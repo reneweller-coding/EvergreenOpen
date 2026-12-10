@@ -1,0 +1,294 @@
+/**
+ * @file Config.cpp
+ * @brief Settings, records, command line.
+ * @author Rene Weller
+ */
+#include "Config.h"
+
+#include <raylib.h>
+
+#include <algorithm>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+
+namespace evergreen
+{
+
+namespace
+{
+
+std::string g_settingsDir;   ///< see setSettingsDir()
+
+/**
+ * @brief An environment variable.
+ * @param[in] name  its name
+ * @return its value or ""
+ */
+std::string envOr( const char *name )
+{
+    const char *v = std::getenv( name );
+    return v ? v : "";
+}
+
+/** @return the settings folder */
+std::filesystem::path settingsFolder()
+{
+    if ( !g_settingsDir.empty() ) return std::filesystem::path( std::u8string( g_settingsDir.begin(), g_settingsDir.end() ) );
+    const std::string env = envOr( "EVERGREEN_SETTINGS_DIR" );
+    if ( !env.empty() ) return std::filesystem::path( std::u8string( env.begin(), env.end() ) );
+#ifdef _WIN32
+    std::filesystem::path dir = envOr( "APPDATA" );
+    if ( dir.empty() ) dir = ".";
+    return dir / "Evergreen";
+#else
+    std::filesystem::path dir = envOr( "XDG_CONFIG_HOME" );
+    if ( dir.empty() ) dir = std::filesystem::path( envOr( "HOME" ) ) / ".config";
+    return dir / "evergreen";
+#endif
+}
+
+}   // namespace
+
+AssistsS assistsFor( int difficulty )
+{
+    AssistsS a;
+    switch ( difficulty )
+    {
+    case 0:   // easy: everything helps, a mulligan per round, the full preview with the wind in it
+        a.m_windAim = true;
+        a.m_mulligans = 3;
+        break;
+    case 2:   // hard: the club and the type are suggested, nothing else
+        a.m_preview = PreviewE::LANDING;
+        a.m_puttLine = false;
+        a.m_slopeGrid = false;
+        a.m_powerMark = false;
+        a.m_autoAim = false;
+        break;
+    default:   // medium
+        a.m_puttLine = false;
+        a.m_mulligans = 1;
+        break;
+    }
+    return a;
+}
+
+DifficultyS difficultyFor( int difficulty )
+{
+    DifficultyS d;
+    if ( difficulty <= 0 )
+        d = { 1.45f, 1.25f, 0.6f, 0.7f, 0.45f };
+    else if ( difficulty >= 2 )
+        d = { 0.7f, 0.85f, 1.25f, 1.2f, 0.8f };
+    return d;
+}
+
+LaunchS parseCommandLine( int argc, char **argv )
+{
+    LaunchS o;
+    for ( int i = 1; i < argc; ++i )
+    {
+        const std::string a = argv[i];
+        auto              next = [&]() { return i + 1 < argc ? std::string( argv[++i] ) : std::string(); };
+        auto              nextF = [&]() { return static_cast<float>( std::atof( next().c_str() ) ); };
+        auto              nextI = [&]() { return std::atoi( next().c_str() ); };
+        if ( a == "--sim" )
+            o.m_sim = true;
+        else if ( a == "--check" )
+            o.m_check = true;
+        else if ( a == "--suite" )
+            o.m_suite = next();
+        else if ( a == "--seed" )
+            o.m_seed = static_cast<unsigned>( std::max( 1, nextI() ) );
+        else if ( a == "--skeleton" )
+            o.m_skeleton = true;
+        else if ( a == "--demo" )
+            o.m_demo = true;
+        else if ( a == "--play" )
+            o.m_play = true;
+        else if ( a == "--course" )
+            o.m_course = nextI();
+        else if ( a == "--hole" )
+            o.m_hole = nextI();
+        else if ( a == "--start" )
+            o.m_start = next();
+        else if ( a == "--no-intro" )
+            o.m_noIntro = true;
+        else if ( a == "--closeup" )
+            o.m_closeup = true;
+        else if ( a == "--angle" )
+            o.m_closeAngle = nextF();
+        else if ( a == "--character" )
+            o.m_character = nextI();
+        else if ( a == "--difficulty" )
+            o.m_difficulty = nextI();
+        else if ( a == "--windowed" )
+            o.m_display = 0;
+        else if ( a == "--fullscreen" )
+            o.m_display = 1;
+        else if ( a == "--quit-after" )
+            o.m_quitAfter = nextF();
+        else if ( a == "--shot-at" )
+            o.m_shotAt = nextF();
+        else if ( a == "--shot-every" )
+            o.m_shotEvery = nextF();
+        else if ( a == "--screenshot" )
+            o.m_screenshot = next();
+        else if ( a == "--mute" )
+            o.m_mute = true;
+        else if ( a == "--debug" )
+            o.m_debug = true;
+        else if ( a == "--bench" )
+            o.m_bench = true;
+        else if ( a == "--graphics" )
+            o.m_graphics = nextI();
+        else if ( a == "--lang" )
+            o.m_language = next() == "en" ? 1 : 0;
+        else if ( a == "--settings-dir" )
+            o.m_settingsDir = next();
+        else if ( a == "--title" )
+            o.m_title = "1";
+        else if ( a == "--scorecard" )
+            o.m_scorecard = true;
+        else if ( a == "--size" )
+        {
+            std::istringstream s( next() );
+            char               x = 0;
+            s >> o.m_width >> x >> o.m_height;
+        }
+    }
+    return o;
+}
+
+void setSettingsDir( const std::string &dir )
+{
+    g_settingsDir = dir;
+}
+
+std::string dataDir()
+{
+    const std::u8string u = settingsFolder().u8string();
+    return std::string( u.begin(), u.end() );
+}
+
+bool loadSettings( SettingsS &s )
+{
+    std::ifstream in( settingsFolder() / "settings.ini" );
+    if ( !in ) return false;
+    readSettings( in, s );
+    return true;
+}
+
+void readSettings( std::istream &in, SettingsS &s )
+{
+    std::string line;
+    while ( std::getline( in, line ) )
+    {
+        if ( !line.empty() && line.back() == '\r' ) line.pop_back();
+        const size_t eq = line.find( '=' );
+        if ( eq == std::string::npos ) continue;
+        const std::string key = line.substr( 0, eq ), value = line.substr( eq + 1 );
+        const float       v = static_cast<float>( std::atof( value.c_str() ) );
+        const int         n = static_cast<int>( v );
+        if ( key == "language" ) s.m_language = std::clamp( n, 0, 1 );
+        if ( key == "difficulty" ) s.m_difficulty = std::clamp( n, 0, 2 );
+        if ( key == "character" ) s.m_character = std::max( 0, n );
+        if ( key == "course" ) s.m_course = std::max( 0, n );
+        if ( key == "mode" ) s.m_mode = std::max( 0, n );
+        if ( key == "volume" ) s.m_volume = std::clamp( v, 0.0f, 1.0f );
+        if ( key == "music" ) s.m_music = v != 0.0f;
+        if ( key == "fullscreen" ) s.m_fullscreen = v != 0.0f;
+        if ( key == "window_width" ) s.m_windowWidth = std::clamp( n, 640, 7680 );
+        if ( key == "window_height" ) s.m_windowHeight = std::clamp( n, 400, 4320 );
+        if ( key == "graphics" ) s.m_graphics = std::clamp( n, 0, 2 );
+        if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
+        if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
+        if ( key == "vibration" ) s.m_vibration = v != 0.0f;
+        AssistsS &as = s.m_assists;
+        if ( key == "assist_auto_club" ) as.m_autoClub = v != 0.0f;
+        if ( key == "assist_auto_type" ) as.m_autoShotType = v != 0.0f;
+        if ( key == "assist_preview" ) as.m_preview = static_cast<PreviewE>( std::clamp( n, 0, 2 ) );
+        if ( key == "assist_wind_aim" ) as.m_windAim = v != 0.0f;
+        if ( key == "assist_putt_line" ) as.m_puttLine = v != 0.0f;
+        if ( key == "assist_slope_grid" ) as.m_slopeGrid = v != 0.0f;
+        if ( key == "assist_power_mark" ) as.m_powerMark = v != 0.0f;
+        if ( key == "assist_auto_aim" ) as.m_autoAim = v != 0.0f;
+        if ( key == "assist_mulligans" ) as.m_mulligans = std::clamp( n, 0, 9 );
+        if ( key == "assist_two_click" ) as.m_twoClick = v != 0.0f;
+        if ( key.compare( 0, 5, "best:" ) == 0 ) s.m_best[key.substr( 5 )] = n;
+        if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
+    }
+}
+
+bool saveSettings( const SettingsS &s )
+{
+    const std::filesystem::path dir = settingsFolder();
+    std::error_code             ec;
+    std::filesystem::create_directories( dir, ec );
+    std::ofstream out( dir / "settings.ini" );
+    if ( !out ) return false;
+    writeSettings( out, s );
+    return static_cast<bool>( out );
+}
+
+void writeSettings( std::ostream &out, const SettingsS &s )
+{
+    out << "language=" << s.m_language << "\n";
+    out << "difficulty=" << s.m_difficulty << "\n";
+    out << "character=" << s.m_character << "\n";
+    out << "course=" << s.m_course << "\n";
+    out << "mode=" << s.m_mode << "\n";
+    out << "volume=" << s.m_volume << "\n";
+    out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";
+    out << "fullscreen=" << ( s.m_fullscreen ? 1 : 0 ) << "\n";
+    out << "window_width=" << s.m_windowWidth << "\n";
+    out << "window_height=" << s.m_windowHeight << "\n";
+    out << "graphics=" << s.m_graphics << "\n";
+    out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
+    out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
+    out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
+    const AssistsS &as = s.m_assists;
+    out << "assist_auto_club=" << ( as.m_autoClub ? 1 : 0 ) << "\n";
+    out << "assist_auto_type=" << ( as.m_autoShotType ? 1 : 0 ) << "\n";
+    out << "assist_preview=" << static_cast<int>( as.m_preview ) << "\n";
+    out << "assist_wind_aim=" << ( as.m_windAim ? 1 : 0 ) << "\n";
+    out << "assist_putt_line=" << ( as.m_puttLine ? 1 : 0 ) << "\n";
+    out << "assist_slope_grid=" << ( as.m_slopeGrid ? 1 : 0 ) << "\n";
+    out << "assist_power_mark=" << ( as.m_powerMark ? 1 : 0 ) << "\n";
+    out << "assist_auto_aim=" << ( as.m_autoAim ? 1 : 0 ) << "\n";
+    out << "assist_mulligans=" << as.m_mulligans << "\n";
+    out << "assist_two_click=" << ( as.m_twoClick ? 1 : 0 ) << "\n";
+    for ( const auto &[key, value] : s.m_best ) out << "best:" << key << "=" << value << "\n";
+    for ( const auto &[key, value] : s.m_stats ) out << "stat:" << key << "=" << value << "\n";
+}
+
+bool runningOnSteamDeck()
+{
+#ifdef _WIN32
+    return false;
+#else
+    if ( envOr( "SteamDeck" ) == "1" || !envOr( "GAMESCOPE_WAYLAND_DISPLAY" ).empty() ) return true;
+    std::ifstream board( "/sys/devices/virtual/dmi/id/board_vendor" );
+    std::string   vendor;
+    std::getline( board, vendor );
+    std::ifstream product( "/sys/devices/virtual/dmi/id/product_name" );
+    std::string   name;
+    std::getline( product, name );
+    return vendor.find( "Valve" ) != std::string::npos && ( name == "Jupiter" || name == "Galileo" );
+#endif
+}
+
+std::string assetsDir()
+{
+    const std::string beside = std::string( GetApplicationDirectory() ) + "assets";
+    if ( DirectoryExists( beside.c_str() ) ) return beside;
+#ifdef EVERGREEN_ROOT
+    return std::string( EVERGREEN_ROOT ) + "/assets";
+#else
+    return "assets";
+#endif
+}
+
+}   // namespace evergreen

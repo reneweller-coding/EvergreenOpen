@@ -1,0 +1,196 @@
+/**
+ * @file Shot.h
+ * @brief The shot: its setup (club, type, impact point, aim, power shot), the three-click swing meter (or the two-click
+ *        assist), and the ball's launch from both; the club and type suggestions.
+ *
+ * The meter: the first click starts the marker, which climbs from 0 to full power; the second click sets the power and
+ * sends it back down; the third click must come when it passes the impact line at 0. Early is a hook (positive
+ * error), late a slice; the window is narrower from the rough and the sand, with a power shot, on hard. Inside a
+ * quarter of the window the shot is perfect. Nothing is ever mashed: every input is a timed click.
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Characters.h"
+#include "Config.h"
+#include "MathUtil.h"
+#include "Surface.h"
+
+namespace evergreen
+{
+
+/** @brief Kinds of shot. */
+enum class ShotTypeE : int
+{
+    NORMAL = 0,   ///< full swing
+    PUNCH,        ///< low, under branches and against the wind, runs out
+    LOB,          ///< high and soft
+    CHIP,         ///< short and low near the green
+    PUTT,         ///< rolled on the green
+    COUNT         ///< how many
+};
+
+/**
+ * @param[in] t  a type
+ * @return its name in the language in use
+ */
+const char *shotTypeName( ShotTypeE t );
+
+/** @brief How a shot is set up before the swing. */
+struct ShotSetupS
+{
+    int       m_club = 0;                     ///< the club
+    ShotTypeE m_type = ShotTypeE::NORMAL;     ///< the type
+    Vector2   m_impact = { 0.0f, 0.0f };      ///< impact point on the ball -1..1 (x: - left side = draw; y: + top)
+    float     m_aim = 0.0f;                   ///< direction (rad from +z towards +x)
+    bool      m_powerShot = false;            ///< +10 %, a narrower window
+    float     m_puttRange = 10.0f;            ///< a full putt rolls this far on a flat green (m)
+};
+
+/** @brief How the swing went. */
+struct SwingResultS
+{
+    float m_power = 1.0f;      ///< 0..1 of the meter
+    float m_error = 0.0f;      ///< timing error in windows (+ early: hook; - late: slice)
+    bool  m_perfect = false;   ///< inside a quarter of the window
+    bool  m_missed = false;    ///< the third click never came
+};
+
+/** @brief A ball's start. */
+struct BallLaunchS
+{
+    Vector3 m_vel{};    ///< m/s
+    Vector3 m_spin{};   ///< rad/s
+};
+
+/**
+ * @brief The ball's launch from a setup and a swing.
+ * @param[in] setup  the setup
+ * @param[in] swing  the swing
+ * @param[in] golfer the character
+ * @param[in] lie    where the ball lies
+ * @return the launch
+ */
+BallLaunchS computeLaunch( const ShotSetupS &setup, const SwingResultS &swing, const CharacterS &golfer, SurfaceE lie );
+
+/**
+ * @brief The carry a full swing gives, roughly (from the club table, not flown).
+ * @param[in] setup   the setup
+ * @param[in] golfer  the character
+ * @param[in] lie     the lie
+ * @return metres (for a putt: its range)
+ */
+float nominalCarry( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie );
+
+/**
+ * @brief The meter's accuracy window.
+ * @param[in] setup   the setup
+ * @param[in] golfer  the character
+ * @param[in] lie     the lie
+ * @param[in] diff    the difficulty
+ * @return half its width in meter units (the meter runs 0..1)
+ */
+float meterWindow( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, const DifficultyS &diff );
+
+/**
+ * @brief The club that carries a distance from a lie (the auto club assist; also the start for the player's choice).
+ * @param[in] distance  to the target (m)
+ * @param[in] lie       the lie
+ * @param[in] tee       from the tee box
+ * @param[in] golfer    the character
+ * @param[in] tailwind  the wind along the shot (m/s, + from behind)
+ * @return the club
+ */
+int suggestClub( float distance, SurfaceE lie, bool tee, const CharacterS &golfer, float tailwind );
+
+/**
+ * @brief The shot type for a lie and a distance (the auto type assist).
+ * @param[in] distanceToPin  m
+ * @param[in] lie            the lie
+ * @return the type
+ */
+ShotTypeE suggestType( float distanceToPin, SurfaceE lie );
+
+/**
+ * @param[in] distance  to the hole (m)
+ * @return the putt's range that suits it (3, 6, 10, 15, 20, 30 or 45 m)
+ */
+float puttRangeFor( float distance );
+
+/**
+ * @brief The power that carries (or, putting, rolls) a distance: the power mark on the meter.
+ * @param[in] setup     the setup
+ * @param[in] golfer    the character
+ * @param[in] lie       the lie
+ * @param[in] distance  m
+ * @return 0..1
+ */
+float recommendedPower( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float distance );
+
+/** @brief The swing meter. */
+class SwingMeter
+{
+public:
+    /** @brief Its states. */
+    enum class StateE : int
+    {
+        IDLE,      ///< waiting for the first click
+        RISING,    ///< the power climbs
+        FALLING,   ///< back down to the impact line
+        DONE       ///< the swing is over (result())
+    };
+
+    /**
+     * @brief Gets the meter ready for a shot.
+     * @param[in] window      half the accuracy window (meterWindow())
+     * @param[in] riseTime    seconds from 0 to full power
+     * @param[in] twoClick    the accuracy click is done for the player
+     * @param[in] recommend   the power mark (negative: none)
+     */
+    void arm( float window, float riseTime, bool twoClick, float recommend );
+
+    /** @brief A click: start, power, accuracy. */
+    void click();
+
+    /**
+     * @brief Moves the marker.
+     * @param[in] dt  seconds
+     */
+    void update( float dt );
+
+    /** @return the state */
+    StateE state() const { return m_state; }
+    /** @return the marker (-0.3 .. 1) */
+    float marker() const { return m_marker; }
+    /** @return the power set by the second click (or the marker while rising) */
+    float power() const { return m_state == StateE::RISING ? m_marker : m_power; }
+    /** @return half the window */
+    float window() const { return m_window; }
+    /** @return the power mark (negative: none) */
+    float recommend() const { return m_recommend; }
+    /** @return the swing's result (valid when DONE) */
+    const SwingResultS &result() const { return m_result; }
+    /** @return seconds since the first click */
+    float time() const { return m_time; }
+    /** @return seconds the marker needs from the power to the impact line once it falls */
+    float fallTime() const { return m_power * m_riseTime / FallSpeedUp; }
+    /** @return the marker falls this much faster than it rose */
+    static constexpr float FallSpeedUp = 1.25f;
+
+private:
+    StateE       m_state = StateE::IDLE;
+    float        m_marker = 0.0f;
+    float        m_power = 0.0f;
+    float        m_window = 0.06f;
+    float        m_riseTime = 1.0f;
+    bool         m_twoClick = false;
+    float        m_recommend = -1.0f;
+    float        m_time = 0.0f;
+    SwingResultS m_result;
+
+    /** @brief Ends the swing at the marker's place. */
+    void finish( float error, bool missed );
+};
+
+}   // namespace evergreen

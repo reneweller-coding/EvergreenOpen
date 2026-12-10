@@ -1,0 +1,630 @@
+/**
+ * @file Terrain.cpp
+ * @brief Height grid, surface map, water and trees from the hole's data.
+ *
+ * The work is done in two resolutions: coarse fields every metre (distance to the fairway's centre line and its edge,
+ * the line's height, the path, the streams, the forest bands: everything that needs a search along a line) and the fine
+ * grid every half metre (heights, water levels, surfaces), which reads the coarse fields bilinearly and adds what is
+ * cheap to compute directly (green, tees, bunkers, ponds, noise).
+ *
+ * @author Rene Weller
+ */
+#include "Terrain.h"
+
+#include "Rng.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace evergreen
+{
+
+namespace
+{
+
+constexpr float FineCell = 0.5f;     ///< the grid's spacing (m)
+constexpr float CoarseCell = 1.0f;   ///< the coarse fields' spacing (m)
+constexpr float Margin = 45.0f;      ///< the grid reaches this far beyond the out-of-bounds line (m)
+constexpr float BucketSize = 8.0f;   ///< the trees' lookup cells (m)
+
+/**
+ * @brief A Catmull-Rom curve through points, sampled about every step metres.
+ * @param[in] pts   the points
+ * @param[in] step  metres between samples
+ * @param[out] t    for each sample, the segment index plus the fraction along it
+ * @return the samples
+ */
+std::vector<Vector2> densify( const std::vector<Vector2> &pts, float step, std::vector<float> *t = nullptr )
+{
+    std::vector<Vector2> out;
+    if ( pts.empty() ) return out;
+    if ( pts.size() == 1 )
+    {
+        out.push_back( pts[0] );
+        if ( t ) t->push_back( 0.0f );
+        return out;
+    }
+    const int n = static_cast<int>( pts.size() );
+    for ( int i = 0; i + 1 < n; ++i )
+    {
+        const Vector2 p0 = pts[std::max( i - 1, 0 )], p1 = pts[i], p2 = pts[i + 1], p3 = pts[std::min( i + 2, n - 1 )];
+        const int     k = std::max( 1, static_cast<int>( std::ceil( Vector2Distance( p1, p2 ) / step ) ) );
+        for ( int s = 0; s < k; ++s )
+        {
+            const float u = static_cast<float>( s ) / k, u2 = u * u, u3 = u2 * u;
+            const Vector2 q = ( p1 * 2.0f + ( p2 - p0 ) * u + ( p0 * 2.0f - p1 * 5.0f + p2 * 4.0f - p3 ) * u2 +
+                                ( p1 * 3.0f - p0 - p2 * 3.0f + p3 ) * u3 ) *
+                              0.5f;
+            out.push_back( q );
+            if ( t ) t->push_back( static_cast<float>( i ) + u );
+        }
+    }
+    out.push_back( pts.back() );
+    if ( t ) t->push_back( static_cast<float>( n - 1 ) );
+    return out;
+}
+
+/** @brief The nearest point of a polyline. */
+struct NearestS
+{
+    int   m_seg = 0;        ///< segment index
+    float m_t = 0.0f;       ///< 0..1 along it
+    float m_dist = 1e6f;    ///< distance
+    float m_side = 0.0f;    ///< +1 the point lies to the left of the line's direction (towards +x for a line along +z)
+};
+
+/**
+ * @brief The nearest point of a dense polyline (a coarse pass over every fourth vertex, then the segments around the
+ *        best one).
+ * @param[in] poly  the polyline
+ * @param[in] p     the point
+ * @return where
+ */
+NearestS nearestOn( const std::vector<Vector2> &poly, Vector2 p )
+{
+    NearestS r;
+    const int n = static_cast<int>( poly.size() );
+    if ( n == 0 ) return r;
+    if ( n == 1 )
+    {
+        r.m_dist = Vector2Distance( p, poly[0] );
+        return r;
+    }
+    int   best = 0;
+    float bestD = 1e30f;
+    for ( int i = 0; i < n; i += 3 )
+    {
+        const float d = Vector2DistanceSqr( p, poly[i] );
+        if ( d < bestD )
+        {
+            bestD = d;
+            best = i;
+        }
+    }
+    bestD = 1e30f;
+    for ( int i = std::max( 0, best - 6 ); i < std::min( n - 1, best + 6 ); ++i )
+    {
+        const Vector2 a = poly[i], b = poly[i + 1], ab = b - a;
+        const float   len2 = std::max( Vector2LengthSqr( ab ), 1e-8f );
+        const float   t = clampf( Vector2DotProduct( p - a, ab ) / len2, 0.0f, 1.0f );
+        const Vector2 q = a + ab * t;
+        const float   d = Vector2DistanceSqr( p, q );
+        if ( d < bestD )
+        {
+            bestD = d;
+            r.m_seg = i;
+            r.m_t = t;
+            const Vector2 ap = p - a;
+            // +x is left of +z: the cross product's sign flipped.
+            r.m_side = ( ab.x * ap.y - ab.y * ap.x ) < 0.0f ? 1.0f : -1.0f;
+        }
+    }
+    r.m_dist = std::sqrt( bestD );
+    return r;
+}
+
+/**
+ * @brief A Gaussian bump.
+ * @param[in] p  the point
+ * @param[in] b  the bump
+ * @return its height there
+ */
+float bump( Vector2 p, const BumpS &b )
+{
+    const float sigma = std::max( b.m_radius * 0.5f, 0.1f );
+    return b.m_height * std::exp( -Vector2DistanceSqr( p, b.m_pos ) / ( 2.0f * sigma * sigma ) );
+}
+
+}   // namespace
+
+float outlineMeasure( Vector2 p, Vector2 centre, Vector2 radii, float angle, float lobe, float phase )
+{
+    const float   a = -angle * DegToRad, c = std::cos( a ), s = std::sin( a );
+    const Vector2 d = p - centre;
+    const Vector2 l = { d.x * c - d.y * s, d.x * s + d.y * c };
+    const float   q = std::sqrt( ( l.x * l.x ) / ( radii.x * radii.x ) + ( l.y * l.y ) / ( radii.y * radii.y ) );
+    if ( lobe <= 0.0f ) return q;
+    const float th = std::atan2( l.y / radii.y, l.x / radii.x );
+    return q / ( 1.0f + lobe * std::cos( 2.0f * th + phase * DegToRad ) + 0.4f * lobe * std::sin( 3.0f * th ) );
+}
+
+void Terrain::build( const HoleSpecS &hole )
+{
+    m_hole = hole;
+    m_trees.clear();
+
+    // The dense centre line with its widths and heights.
+    std::vector<Vector2> ctrl;
+    for ( const FairwayPointS &p : hole.m_fairway ) ctrl.push_back( p.m_pos );
+    if ( ctrl.empty() )
+    {
+        ctrl.push_back( hole.m_tees.empty() ? Vector2{ 0, 0 } : hole.m_tees[0].m_pos );
+        ctrl.push_back( hole.m_green.m_centre );
+    }
+    std::vector<float>   param;
+    std::vector<Vector2> dense = densify( ctrl, 2.0f, &param );
+    m_centre.clear();
+    float along = 0.0f;
+    for ( size_t i = 0; i < dense.size(); ++i )
+    {
+        if ( i > 0 ) along += Vector2Distance( dense[i - 1], dense[i] );
+        CentreS c;
+        c.m_pos = dense[i];
+        c.m_along = along;
+        const int   seg = std::min( static_cast<int>( param[i] ), static_cast<int>( hole.m_fairway.size() ) - 2 );
+        const float f = param[i] - seg;
+        if ( hole.m_fairway.size() >= 2 )
+        {
+            const FairwayPointS &a = hole.m_fairway[seg], &b = hole.m_fairway[seg + 1];
+            c.m_width = lerpf( a.m_width, b.m_width, smooth01( f ) );
+            c.m_height = lerpf( a.m_height, b.m_height, smooth01( f ) );
+        }
+        else
+        {
+            c.m_width = 0.0f;
+            c.m_height = 0.0f;
+        }
+        m_centre.push_back( c );
+    }
+
+    // The grid's extent: the centre line and everything placed, plus the out-of-bounds distance and a margin.
+    Vector2 lo = { 1e9f, 1e9f }, hi = { -1e9f, -1e9f };
+    auto    grow = [&]( Vector2 p, float r )
+    {
+        lo.x = std::min( lo.x, p.x - r );
+        lo.y = std::min( lo.y, p.y - r );
+        hi.x = std::max( hi.x, p.x + r );
+        hi.y = std::max( hi.y, p.y + r );
+    };
+    for ( const CentreS &c : m_centre ) grow( c.m_pos, hole.m_bounds + Margin );
+    m_cell = FineCell;
+    m_min = lo;
+    m_nx = static_cast<int>( ( hi.x - lo.x ) / m_cell ) + 2;
+    m_nz = static_cast<int>( ( hi.y - lo.y ) / m_cell ) + 2;
+
+    // The coarse fields.
+    m_cmin = lo;
+    m_cnx = static_cast<int>( ( hi.x - lo.x ) / CoarseCell ) + 2;
+    m_cnz = static_cast<int>( ( hi.y - lo.y ) / CoarseCell ) + 2;
+    m_coarse.assign( static_cast<size_t>( m_cnx ) * m_cnz, CoarseS{} );
+    std::vector<Vector2> line;
+    for ( const CentreS &c : m_centre ) line.push_back( c.m_pos );
+    const std::vector<Vector2> path = densify( hole.m_path, 2.0f );
+    std::vector<std::vector<Vector2>> forests;
+    for ( const ForestEdgeS &f : hole.m_forests ) forests.push_back( densify( f.m_path, 2.0f ) );
+    for ( int j = 0; j < m_cnz; ++j )
+        for ( int i = 0; i < m_cnx; ++i )
+        {
+            const Vector2 p = { m_cmin.x + i * CoarseCell, m_cmin.y + j * CoarseCell };
+            CoarseS      &c = m_coarse[static_cast<size_t>( j ) * m_cnx + i];
+            const NearestS n = nearestOn( line, p );
+            const CentreS &a = m_centre[n.m_seg], &b = m_centre[std::min( n.m_seg + 1, static_cast<int>( m_centre.size() ) - 1 )];
+            c.m_dist = n.m_dist;
+            c.m_along = lerpf( a.m_along, b.m_along, n.m_t );
+            c.m_height = lerpf( a.m_height, b.m_height, n.m_t );
+            const float w = lerpf( a.m_width, b.m_width, n.m_t );
+            c.m_edge = w > 1.0f ? n.m_dist - w * 0.5f : n.m_dist + 30.0f;
+            if ( !path.empty() ) c.m_path = nearestOn( path, p ).m_dist;
+            for ( size_t f = 0; f < forests.size(); ++f )
+            {
+                const NearestS fn = nearestOn( forests[f], p );
+                const ForestEdgeS &fe = hole.m_forests[f];
+                if ( fn.m_side * fe.m_side > 0.0f && fn.m_dist < fe.m_depth )
+                    c.m_forest = std::max( c.m_forest, 1.0f - smooth01( ( fn.m_dist - fe.m_depth + 4.0f ) / 4.0f ) );
+            }
+        }
+    // The streams: their water levels along them from the terrain they run through, never rising downstream.
+    for ( const StreamS &s : hole.m_streams )
+    {
+        const std::vector<Vector2> sp = densify( s.m_path, 2.0f );
+        std::vector<float>         level( sp.size() );
+        for ( size_t k = 0; k < sp.size(); ++k )
+        {
+            level[k] = baseHeight( sp[k].x, sp[k].y ) - 0.45f;
+            if ( k > 0 ) level[k] = std::min( level[k], level[k - 1] );
+        }
+        for ( int j = 0; j < m_cnz; ++j )
+            for ( int i = 0; i < m_cnx; ++i )
+            {
+                const Vector2  p = { m_cmin.x + i * CoarseCell, m_cmin.y + j * CoarseCell };
+                CoarseS       &c = m_coarse[static_cast<size_t>( j ) * m_cnx + i];
+                const NearestS n = nearestOn( sp, p );
+                const float    d = n.m_dist - s.m_width * 0.5f;
+                if ( d < c.m_stream )
+                {
+                    c.m_stream = d;
+                    c.m_streamLevel = lerpf( level[n.m_seg], level[std::min( n.m_seg + 1, static_cast<int>( sp.size() ) - 1 )], n.m_t );
+                }
+            }
+    }
+
+    // Levels of what is flattened: the green, the tees, the ponds.
+    m_greenBase = baseHeight( hole.m_green.m_centre.x, hole.m_green.m_centre.y ) + 0.25f;
+    m_teeLevel.clear();
+    for ( const TeeS &t : hole.m_tees ) m_teeLevel.push_back( baseHeight( t.m_pos.x, t.m_pos.y ) + t.m_raise );
+    m_pondLevel.clear();
+    for ( const PondS &p : hole.m_ponds ) m_pondLevel.push_back( baseHeight( p.m_centre.x, p.m_centre.y ) - 0.35f );
+
+    // The fine grid.
+    const size_t count = static_cast<size_t>( m_nx ) * m_nz;
+    m_height.assign( count, 0.0f );
+    m_water.assign( count, NoWater );
+    m_surface.assign( count, static_cast<unsigned char>( SurfaceE::ROUGH ) );
+    m_range = { 1e9f, -1e9f };
+    for ( int j = 0; j < m_nz; ++j )
+        for ( int i = 0; i < m_nx; ++i )
+        {
+            const float   x = m_min.x + i * m_cell, z = m_min.y + j * m_cell;
+            const CoarseS c = coarseAt( x, z );
+            const float   h = computeHeight( x, z, c );
+            const size_t  k = idx( i, j );
+            m_height[k] = h;
+            m_range.x = std::min( m_range.x, h );
+            m_range.y = std::max( m_range.y, h );
+            const SurfaceE s = computeSurface( x, z, c );
+            m_surface[k] = static_cast<unsigned char>( s );
+            if ( s == SurfaceE::WATER )
+            {
+                float level = NoWater;
+                for ( size_t p = 0; p < hole.m_ponds.size(); ++p )
+                {
+                    const PondS &pd = hole.m_ponds[p];
+                    if ( outlineMeasure( { x, z }, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe ) < 1.0f )
+                        level = std::max( level, m_pondLevel[p] );
+                }
+                if ( c.m_stream < 0.0f ) level = std::max( level, c.m_streamLevel );
+                m_water[k] = level;
+            }
+        }
+    plantTrees();
+}
+
+Terrain::CoarseS Terrain::coarseAt( float x, float z ) const
+{
+    const float fx = clampf( ( x - m_cmin.x ) / CoarseCell, 0.0f, m_cnx - 1.001f );
+    const float fz = clampf( ( z - m_cmin.y ) / CoarseCell, 0.0f, m_cnz - 1.001f );
+    const int   i = static_cast<int>( fx ), j = static_cast<int>( fz );
+    const float u = fx - i, v = fz - j;
+    const CoarseS &a = m_coarse[static_cast<size_t>( j ) * m_cnx + i], &b = m_coarse[static_cast<size_t>( j ) * m_cnx + i + 1];
+    const CoarseS &c = m_coarse[static_cast<size_t>( j + 1 ) * m_cnx + i], &d = m_coarse[static_cast<size_t>( j + 1 ) * m_cnx + i + 1];
+    auto mix4 = [&]( float CoarseS::*m ) { return lerpf( lerpf( a.*m, b.*m, u ), lerpf( c.*m, d.*m, u ), v ); };
+    CoarseS r;
+    r.m_edge = mix4( &CoarseS::m_edge );
+    r.m_dist = mix4( &CoarseS::m_dist );
+    r.m_along = mix4( &CoarseS::m_along );
+    r.m_height = mix4( &CoarseS::m_height );
+    r.m_path = mix4( &CoarseS::m_path );
+    r.m_stream = mix4( &CoarseS::m_stream );
+    r.m_streamLevel = mix4( &CoarseS::m_streamLevel );
+    r.m_forest = mix4( &CoarseS::m_forest );
+    return r;
+}
+
+float Terrain::baseHeight( float x, float z ) const
+{
+    const CoarseS c = coarseAt( x, z );
+    const float   s = static_cast<float>( m_hole.m_seed % 97u ) * 13.7f;
+    const float   edge = std::max( c.m_edge, 0.0f );
+    float         h = c.m_height + m_hole.m_banks * std::min( edge, 45.0f );
+    // Long, gentle swells everywhere (flatter on the fairway), finer lumps in the rough.
+    const float swell = ( fbm( x * 0.016f + s, z * 0.016f - s ) - 0.5f ) * 2.0f;
+    h += swell * m_hole.m_roughness * ( 0.45f + 1.9f * smooth01( edge / 30.0f ) );
+    const float lumps = ( valueNoise( x * 0.11f + s, z * 0.11f ) - 0.5f ) * 0.45f;
+    h += lumps * m_hole.m_roughness * smooth01( ( edge - 2.0f ) / 10.0f );
+    for ( const BumpS &b : m_hole.m_hills ) h += bump( { x, z }, b );
+    return h;
+}
+
+float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
+{
+    (void)c;
+    const Vector2 p = { x, z };
+    float         h = baseHeight( x, z );
+
+    // The green: a tilted plane with its own bumps, blended into the surroundings over a few metres.
+    const GreenS &g = m_hole.m_green;
+    const float   gm = greenMeasure( x, z );
+    const float   gr = 0.5f * ( g.m_radii.x + g.m_radii.y );
+    if ( gm < 1.0f + 10.0f / gr )
+    {
+        float plane = m_greenBase + g.m_tilt.x * ( x - g.m_centre.x ) + g.m_tilt.y * ( z - g.m_centre.y );
+        for ( const BumpS &b : g.m_bumps ) plane += bump( p, b );
+        const float w = 1.0f - smooth01( ( gm - 1.0f ) * gr / 8.0f );
+        h = lerpf( h, plane, w );
+    }
+    // The tees: flat boxes, raised a little.
+    for ( size_t t = 0; t < m_hole.m_tees.size(); ++t )
+    {
+        const TeeS   &tee = m_hole.m_tees[t];
+        const Vector2 dir = m_centre.size() > 3 ? Vector2Normalize( m_centre[3].m_pos - m_centre[0].m_pos ) : Vector2{ 0, 1 };
+        const Vector2 d = p - tee.m_pos;
+        const float   v = Vector2DotProduct( d, dir ), u = d.x * dir.y - d.y * dir.x;
+        const float   db = std::max( std::fabs( u ) - tee.m_size.x * 0.5f, std::fabs( v ) - tee.m_size.y * 0.5f );
+        if ( db < 3.0f ) h = lerpf( h, m_teeLevel[t], 1.0f - smooth01( db / 3.0f ) );
+    }
+    // Bunkers: dug in, with a small lip.
+    for ( const BunkerS &b : m_hole.m_bunkers )
+    {
+        const float bm = outlineMeasure( p, b.m_centre, b.m_radii, b.m_angle, b.m_lobe, 30.0f );
+        if ( bm > 1.4f ) continue;
+        h -= b.m_depth * smooth01( ( 1.0f - bm ) / 0.3f );
+        h += 0.22f * std::exp( -( ( bm - 1.07f ) / 0.09f ) * ( ( bm - 1.07f ) / 0.09f ) );
+    }
+    // Ponds: a hollow below the level, the banks above it.
+    for ( size_t k = 0; k < m_hole.m_ponds.size(); ++k )
+    {
+        const PondS &pd = m_hole.m_ponds[k];
+        const float  pm = outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe );
+        const float  level = m_pondLevel[k];
+        if ( pm < 1.0f )
+            h = level - 0.15f - pd.m_depth * smooth01( ( 1.0f - pm ) / 0.5f );
+        else if ( pm < 1.6f )
+            h = lerpf( std::max( h, level + 0.3f ), h, smooth01( ( pm - 1.0f ) / 0.6f ) );
+    }
+    // Streams: a channel, the banks above the water.
+    if ( c.m_stream < 4.0f && !m_hole.m_streams.empty() )
+    {
+        const float level = c.m_streamLevel;
+        if ( c.m_stream < 0.0f )
+            h = level - 0.12f - m_hole.m_streams[0].m_depth * smooth01( -c.m_stream / 1.5f );
+        else
+            h = lerpf( std::max( h, level + 0.35f ), h, smooth01( c.m_stream / 4.0f ) );
+    }
+    return h;
+}
+
+SurfaceE Terrain::computeSurface( float x, float z, const CoarseS &c ) const
+{
+    const Vector2 p = { x, z };
+    for ( const PondS &pd : m_hole.m_ponds )
+        if ( outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe ) < 1.0f ) return SurfaceE::WATER;
+    if ( c.m_stream < 0.0f ) return SurfaceE::WATER;
+    if ( c.m_dist > m_hole.m_bounds ) return SurfaceE::OB;
+    for ( const BunkerS &b : m_hole.m_bunkers )
+        if ( outlineMeasure( p, b.m_centre, b.m_radii, b.m_angle, b.m_lobe, 30.0f ) < 1.0f ) return SurfaceE::BUNKER;
+    const float gm = greenMeasure( x, z );
+    const float gr = 0.5f * ( m_hole.m_green.m_radii.x + m_hole.m_green.m_radii.y );
+    if ( gm < 1.0f ) return SurfaceE::PUTTING_GREEN;
+    if ( gm < 1.0f + 1.8f / gr ) return SurfaceE::FRINGE;
+    for ( const TeeS &tee : m_hole.m_tees )
+    {
+        const Vector2 dir = m_centre.size() > 3 ? Vector2Normalize( m_centre[3].m_pos - m_centre[0].m_pos ) : Vector2{ 0, 1 };
+        const Vector2 d = p - tee.m_pos;
+        const float   v = Vector2DotProduct( d, dir ), u = d.x * dir.y - d.y * dir.x;
+        if ( std::fabs( u ) < tee.m_size.x * 0.5f && std::fabs( v ) < tee.m_size.y * 0.5f ) return SurfaceE::TEE;
+    }
+    if ( c.m_path < 1.25f ) return SurfaceE::PATH;
+    if ( c.m_edge < 0.0f ) return SurfaceE::FAIRWAY;
+    if ( c.m_edge < 2.2f ) return SurfaceE::SEMIROUGH;
+    if ( c.m_forest > 0.5f ) return SurfaceE::FOREST;
+    return SurfaceE::ROUGH;
+}
+
+float Terrain::greenMeasure( float x, float z ) const
+{
+    const GreenS &g = m_hole.m_green;
+    return outlineMeasure( { x, z }, g.m_centre, g.m_radii, g.m_angle, g.m_lobe, g.m_lobePhase );
+}
+
+void Terrain::plantTrees()
+{
+    Rng                rng( m_hole.m_seed * 7919u + 17u );
+    const float        gr = 0.5f * ( m_hole.m_green.m_radii.x + m_hole.m_green.m_radii.y );
+    std::vector<int>   near;
+    // Where a tree may stand: not on what is played, not in the water, not too close to the green, bunkers or tees.
+    auto ok = [&]( Vector2 p, float fairwayGap, float spacing )
+    {
+        if ( p.x < m_min.x + 2.0f || p.y < m_min.y + 2.0f || p.x > gridMax().x - 2.0f || p.y > gridMax().y - 2.0f ) return false;
+        const SurfaceE s = surfaceAt( p.x, p.y );
+        if ( s != SurfaceE::ROUGH && s != SurfaceE::FOREST && s != SurfaceE::OB ) return false;
+        const CoarseS c = coarseAt( p.x, p.y );
+        if ( c.m_edge < fairwayGap || c.m_path < 3.0f || c.m_stream < 3.0f ) return false;
+        // Never on the line of play, and the tee shot's first metres stay open.
+        if ( c.m_dist < 12.0f || ( c.m_along < 50.0f && c.m_dist < 22.0f ) ) return false;
+        if ( greenMeasure( p.x, p.y ) < 1.0f + 7.0f / gr ) return false;
+        for ( const BunkerS &b : m_hole.m_bunkers )
+            if ( outlineMeasure( p, b.m_centre, b.m_radii, b.m_angle, b.m_lobe, 30.0f ) < 1.5f ) return false;
+        for ( const PondS &pd : m_hole.m_ponds )
+            if ( outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe ) < 1.2f ) return false;
+        for ( const TeeS &t : m_hole.m_tees )
+            if ( Vector2Distance( p, t.m_pos ) < std::max( t.m_size.x, t.m_size.y ) * 0.5f + 6.0f ) return false;
+        for ( const TreeS &t : m_trees )
+            if ( std::fabs( t.m_pos.x - p.x ) < spacing && std::fabs( t.m_pos.z - p.y ) < spacing &&
+                 Vector2Distance( { t.m_pos.x, t.m_pos.z }, p ) < spacing )
+                return false;
+        return true;
+    };
+    auto plant = [&]( Vector2 p, float height, float conifers )
+    {
+        TreeS t;
+        t.m_conifer = rng.uniform() < conifers;
+        t.m_height = height * rng.range( 0.75f, 1.25f ) * ( t.m_conifer ? 1.1f : 1.0f );
+        t.m_crown = t.m_height * ( t.m_conifer ? rng.range( 0.20f, 0.25f ) : rng.range( 0.28f, 0.36f ) );
+        t.m_trunk = 0.16f + t.m_height * 0.012f;
+        t.m_turn = rng.range( 0.0f, 2.0f * Pi );
+        t.m_variant = t.m_conifer ? rng.below( 2 ) : rng.below( 3 );
+        t.m_pos = { p.x, heightAt( p.x, p.y ) - 0.25f, p.y };
+        m_trees.push_back( t );
+    };
+    // The forest edges: a jittered lattice through the band.
+    for ( const ForestEdgeS &f : m_hole.m_forests )
+    {
+        const std::vector<Vector2> line = densify( f.m_path, 1.0f );
+        float                      walked = 0.0f;
+        for ( size_t k = 1; k < line.size(); ++k )
+        {
+            walked += Vector2Distance( line[k - 1], line[k] );
+            if ( walked < f.m_spacing ) continue;
+            walked = 0.0f;
+            const Vector2 dir = Vector2Normalize( line[k] - line[k - 1] );
+            const Vector2 left = { dir.y, -dir.x };   // +x is left of +z
+            for ( float d = 0.0f; d < f.m_depth; d += f.m_spacing * 0.85f )
+            {
+                const Vector2 p = line[k] + left * ( f.m_side * ( d + rng.range( 0.0f, 0.8f ) * f.m_spacing * 0.5f ) ) +
+                                  dir * rng.range( -0.45f, 0.45f ) * f.m_spacing;
+                if ( ok( p, 4.0f, f.m_spacing * 0.55f ) ) plant( p, f.m_height, f.m_conifers );
+            }
+        }
+    }
+    // The groups.
+    for ( const TreeGroupS &g : m_hole.m_treeGroups )
+        for ( int n = 0, tries = 0; n < g.m_count && tries < g.m_count * 30; ++tries )
+        {
+            const float   a = rng.range( 0.0f, 2.0f * Pi ), r = g.m_radius * std::sqrt( rng.uniform() );
+            const Vector2 p = g.m_centre + Vector2{ std::cos( a ), std::sin( a ) } * r;
+            if ( !ok( p, 2.0f, 4.0f ) ) continue;
+            plant( p, g.m_height, g.m_conifers );
+            ++n;
+        }
+    // A few solitary trees in the wide rough, then the woods beyond the out-of-bounds line that close the hole in.
+    for ( float z = m_min.y; z < gridMax().y; z += 22.0f )
+        for ( float x = m_min.x; x < gridMax().x; x += 22.0f )
+        {
+            const Vector2 p = { x + rng.range( 0.0f, 22.0f ), z + rng.range( 0.0f, 22.0f ) };
+            const CoarseS c = coarseAt( p.x, p.y );
+            if ( c.m_edge > 14.0f && c.m_dist < m_hole.m_bounds - 4.0f && rng.uniform() < 0.25f && ok( p, 14.0f, 10.0f ) )
+                plant( p, 15.0f, 0.15f );
+        }
+    for ( float z = m_min.y; z < gridMax().y; z += 6.5f )
+        for ( float x = m_min.x; x < gridMax().x; x += 6.5f )
+        {
+            const Vector2 p = { x + rng.range( 0.0f, 6.0f ), z + rng.range( 0.0f, 6.0f ) };
+            const CoarseS c = coarseAt( p.x, p.y );
+            if ( c.m_dist > m_hole.m_bounds + 1.0f && rng.uniform() < 0.8f && ok( p, 10.0f, 3.5f ) )
+                plant( p, 17.0f, 0.35f );
+        }
+
+    // The lookup cells.
+    m_bnx = static_cast<int>( ( gridMax().x - m_min.x ) / BucketSize ) + 1;
+    m_bnz = static_cast<int>( ( gridMax().y - m_min.y ) / BucketSize ) + 1;
+    m_buckets.assign( static_cast<size_t>( m_bnx ) * m_bnz, {} );
+    for ( size_t t = 0; t < m_trees.size(); ++t )
+    {
+        const int i = std::clamp( static_cast<int>( ( m_trees[t].m_pos.x - m_min.x ) / BucketSize ), 0, m_bnx - 1 );
+        const int j = std::clamp( static_cast<int>( ( m_trees[t].m_pos.z - m_min.y ) / BucketSize ), 0, m_bnz - 1 );
+        m_buckets[static_cast<size_t>( j ) * m_bnx + i].push_back( static_cast<int>( t ) );
+    }
+}
+
+void Terrain::treesNear( float x, float z, float radius, std::vector<int> &out ) const
+{
+    out.clear();
+    if ( m_buckets.empty() ) return;
+    const int i0 = std::clamp( static_cast<int>( ( x - radius - m_min.x ) / BucketSize ), 0, m_bnx - 1 );
+    const int i1 = std::clamp( static_cast<int>( ( x + radius - m_min.x ) / BucketSize ), 0, m_bnx - 1 );
+    const int j0 = std::clamp( static_cast<int>( ( z - radius - m_min.y ) / BucketSize ), 0, m_bnz - 1 );
+    const int j1 = std::clamp( static_cast<int>( ( z + radius - m_min.y ) / BucketSize ), 0, m_bnz - 1 );
+    for ( int j = j0; j <= j1; ++j )
+        for ( int i = i0; i <= i1; ++i )
+            for ( int t : m_buckets[static_cast<size_t>( j ) * m_bnx + i] )
+            {
+                const float dx = m_trees[t].m_pos.x - x, dz = m_trees[t].m_pos.z - z;
+                if ( dx * dx + dz * dz < radius * radius ) out.push_back( t );
+            }
+}
+
+float Terrain::heightAt( float x, float z ) const
+{
+    if ( m_height.empty() ) return 0.0f;
+    const float fx = clampf( ( x - m_min.x ) / m_cell, 0.0f, m_nx - 1.001f );
+    const float fz = clampf( ( z - m_min.y ) / m_cell, 0.0f, m_nz - 1.001f );
+    const int   i = static_cast<int>( fx ), j = static_cast<int>( fz );
+    const float u = fx - i, v = fz - j;
+    const float a = m_height[idx( i, j )], b = m_height[idx( i + 1, j )];
+    const float c = m_height[idx( i, j + 1 )], d = m_height[idx( i + 1, j + 1 )];
+    return lerpf( lerpf( a, b, u ), lerpf( c, d, u ), v );
+}
+
+Vector3 Terrain::normalAt( float x, float z ) const
+{
+    const float e = m_cell;
+    const float hx = heightAt( x - e, z ) - heightAt( x + e, z );
+    const float hz = heightAt( x, z - e ) - heightAt( x, z + e );
+    return Vector3Normalize( { hx, 2.0f * e, hz } );
+}
+
+SurfaceE Terrain::surfaceAt( float x, float z ) const
+{
+    if ( m_surface.empty() ) return SurfaceE::OB;
+    const int i = static_cast<int>( std::lround( ( x - m_min.x ) / m_cell ) );
+    const int j = static_cast<int>( std::lround( ( z - m_min.y ) / m_cell ) );
+    if ( i < 0 || j < 0 || i >= m_nx || j >= m_nz ) return SurfaceE::OB;
+    return static_cast<SurfaceE>( m_surface[idx( i, j )] );
+}
+
+float Terrain::waterLevelAt( float x, float z ) const
+{
+    if ( m_water.empty() ) return NoWater;
+    const int i = static_cast<int>( std::lround( ( x - m_min.x ) / m_cell ) );
+    const int j = static_cast<int>( std::lround( ( z - m_min.y ) / m_cell ) );
+    if ( i < 0 || j < 0 || i >= m_nx || j >= m_nz ) return NoWater;
+    return m_water[idx( i, j )];
+}
+
+float Terrain::alongAt( float x, float z ) const
+{
+    return coarseAt( x, z ).m_along;
+}
+
+float Terrain::fairwayEdgeAt( float x, float z ) const
+{
+    return coarseAt( x, z ).m_edge;
+}
+
+Vector3 Terrain::tee() const
+{
+    const Vector2 t = m_hole.m_tees.empty() ? Vector2{ 0, 0 } : m_hole.m_tees[0].m_pos;
+    return { t.x, heightAt( t.x, t.y ), t.y };
+}
+
+Vector3 Terrain::pin() const
+{
+    const Vector2 p = m_hole.m_green.m_pin;
+    return { p.x, heightAt( p.x, p.y ), p.y };
+}
+
+Vector2 Terrain::centreAt( float along ) const
+{
+    if ( m_centre.empty() ) return { 0, 0 };
+    if ( along <= 0.0f ) return m_centre.front().m_pos;
+    for ( size_t i = 1; i < m_centre.size(); ++i )
+        if ( m_centre[i].m_along >= along )
+        {
+            const float f = ( along - m_centre[i - 1].m_along ) / std::max( m_centre[i].m_along - m_centre[i - 1].m_along, 1e-4f );
+            return Vector2Lerp( m_centre[i - 1].m_pos, m_centre[i].m_pos, f );
+        }
+    return m_centre.back().m_pos;
+}
+
+float Terrain::alongOf( Vector2 p ) const
+{
+    std::vector<Vector2> line;
+    line.reserve( m_centre.size() );
+    for ( const CentreS &c : m_centre ) line.push_back( c.m_pos );
+    const NearestS n = nearestOn( line, p );
+    if ( m_centre.empty() ) return 0.0f;
+    const int b = std::min( n.m_seg + 1, static_cast<int>( m_centre.size() ) - 1 );
+    return lerpf( m_centre[n.m_seg].m_along, m_centre[b].m_along, n.m_t );
+}
+
+}   // namespace evergreen

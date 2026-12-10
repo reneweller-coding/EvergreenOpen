@@ -1,0 +1,84 @@
+# EVERGREEN OPEN -- an arcade golf game: three-click swing, stylized parkland courses, easy to pick up, hard to master.
+# C++20 on raylib, for Windows and Linux (Steam Deck), later Android. Scaffold taken over from Cold Gold.
+cmake_minimum_required( VERSION 3.22 )   # 3.22: Ubuntu 22.04, the Steam Deck's build box
+
+# raylib 5.5 and its GLFW still ask for old CMake versions; CMake 4 refuses those without this floor. The static
+# runtime must reach raylib too, whose cmake_minimum_required leaves CMP0091 unset.
+set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
+set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
+set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
+
+project( Evergreen VERSION 0.1.0 LANGUAGES C CXX )
+
+set( CMAKE_CXX_STANDARD 20 )
+set( CMAKE_CXX_STANDARD_REQUIRED ON )
+set( CMAKE_CXX_EXTENSIONS OFF )
+
+set( EVERGREEN_BIN_DIR "" CACHE PATH "where the game is copied after each build (bin/<preset>)" )
+
+include( FetchContent )
+set( BUILD_EXAMPLES OFF CACHE BOOL "" FORCE )
+set( BUILD_GAMES OFF CACHE BOOL "" FORCE )
+set( BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE )
+# raylib 5.5's sources travel with the game in third_party/raylib, so a build needs no network.
+if( NOT EXISTS ${CMAKE_SOURCE_DIR}/third_party/raylib/CMakeLists.txt )
+    message( FATAL_ERROR "third_party/raylib is missing (raylib 5.5 sources)" )
+endif()
+set( FETCHCONTENT_SOURCE_DIR_RAYLIB ${CMAKE_SOURCE_DIR}/third_party/raylib )
+FetchContent_Declare( raylib URL https://github.com/raysan5/raylib/archive/refs/tags/5.5.tar.gz )
+FetchContent_MakeAvailable( raylib )
+
+# The font is built into the program as a byte array, so the game stays one file.
+set( EVERGREEN_ASSETS ${CMAKE_SOURCE_DIR}/assets/fonts/Barlow-Regular.ttf )
+set( EVERGREEN_EMBEDDED ${CMAKE_BINARY_DIR}/generated/EmbeddedAssets.cpp )
+add_custom_command( OUTPUT ${EVERGREEN_EMBEDDED}
+    COMMAND ${CMAKE_COMMAND} -DOUT=${EVERGREEN_EMBEDDED} "-DFILES=${EVERGREEN_ASSETS}" -P ${CMAKE_SOURCE_DIR}/cmake/Embed.cmake
+    DEPENDS ${EVERGREEN_ASSETS} ${CMAKE_SOURCE_DIR}/cmake/Embed.cmake
+    COMMENT "Embedding assets" VERBATIM )
+
+function( evergreen_options target )
+    if( MSVC )
+        target_compile_options( ${target} PRIVATE /W4 /permissive- /utf-8 /wd4244 /wd4267 /wd4305 /MP )
+        target_compile_definitions( ${target} PRIVATE _CRT_SECURE_NO_WARNINGS )
+    else()
+        target_compile_options( ${target} PRIVATE -Wall -Wextra -Wno-missing-field-initializers )
+    endif()
+endfunction()
+
+# Everything but main() is an OBJECT library: every object file reaches the program, so the self-registering
+# registries (courses in src/Holes_*.cpp, characters, game modes, HUD elements, sim suites) need no central list. A
+# STATIC library would let the linker drop a file that nothing names.
+file( GLOB EVERGREEN_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp ${CMAKE_SOURCE_DIR}/src/*.h )
+list( FILTER EVERGREEN_SOURCES EXCLUDE REGEX ".*/main\\.cpp$" )
+add_library( evergreen_core OBJECT ${EVERGREEN_SOURCES} ${EVERGREEN_EMBEDDED} )
+target_include_directories( evergreen_core PUBLIC ${CMAKE_SOURCE_DIR}/src )
+target_link_libraries( evergreen_core PUBLIC raylib )
+# The assets (the golfer's body and its motion capture) are read from beside the program, else from the source tree.
+target_compile_definitions( evergreen_core PUBLIC EVERGREEN_VERSION="${PROJECT_VERSION}" EVERGREEN_ROOT="${CMAKE_SOURCE_DIR}" )
+evergreen_options( evergreen_core )
+
+add_executable( Evergreen WIN32 src/main.cpp )
+target_link_libraries( Evergreen PRIVATE evergreen_core )
+evergreen_options( Evergreen )
+if( MSVC )
+    # A window program without a console that still starts in main().
+    target_link_options( Evergreen PRIVATE /ENTRY:mainCRTStartup )
+else()
+    # The C++ runtime inside, so the binary runs on SteamOS and other distributions without matching libstdc++.
+    target_link_options( Evergreen PRIVATE -static-libstdc++ -static-libgcc )
+endif()
+
+if( EVERGREEN_BIN_DIR )
+    add_custom_command( TARGET Evergreen POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${EVERGREEN_BIN_DIR}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Evergreen> "${EVERGREEN_BIN_DIR}" )
+endif()
+
+enable_testing()
+# The checks without a window (src/Sim*.cpp), one test per suite. Each runs with a scratch settings folder, so the
+# player's own settings are never touched.
+set( EVERGREEN_TEST_SETTINGS ${CMAKE_BINARY_DIR}/test-settings )
+foreach( suite physics holes settings )
+    add_test( NAME ${suite} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS} )
+    set_tests_properties( ${suite} PROPERTIES ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}" )
+endforeach()

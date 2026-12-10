@@ -1,0 +1,188 @@
+/**
+ * @file Config.h
+ * @brief Settings and records (kept between runs), the command line, where the assets and the settings are.
+ *
+ * The settings live in their own folder "Evergreen" (%APPDATA%\Evergreen on Windows, ~/.config/evergreen elsewhere).
+ * Tests and screenshot runs point it elsewhere with --settings-dir PATH or the environment variable
+ * EVERGREEN_SETTINGS_DIR, so the player's own settings are never touched.
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include <iosfwd>
+#include <map>
+#include <string>
+
+namespace evergreen
+{
+
+/** @brief How the trajectory preview shows a shot. */
+enum class PreviewE : int
+{
+    OFF = 0,       ///< nothing
+    LANDING = 1,   ///< only the landing circle
+    FULL = 2       ///< the arc, the landing point and the roll
+};
+
+/**
+ * @brief The player's assists, each switchable on its own (PLAN section 2a). A difficulty presets them
+ *        (assistsFor()); the options page may change each one afterwards. The shot code, the HUD and the autopilot read
+ *        this one struct.
+ */
+struct AssistsS
+{
+    bool     m_autoClub = true;          ///< the best club for distance, lie and wind is chosen when a shot is set up
+    bool     m_autoShotType = true;      ///< the shot type (chip, putt, punch ...) is chosen from the lie
+    PreviewE m_preview = PreviewE::FULL; ///< trajectory preview
+    bool     m_windAim = false;          ///< the preview and the auto aim include the wind's drift
+    bool     m_puttLine = true;          ///< a preview line for the first metres of a putt
+    bool     m_slopeGrid = true;         ///< the green's slope grid with wandering dots
+    bool     m_powerMark = true;         ///< a mark on the meter where the recommended power is
+    bool     m_autoAim = true;           ///< aims at the best line when a shot is set up (now: the fairway or the pin;
+                                         ///< TODO(assists): the autopilot's full plan)
+    int      m_mulligans = 0;            ///< take-backs per round (TODO(assists): not wired into the round yet)
+    bool     m_twoClick = false;         ///< the swing needs two clicks: power, then the accuracy is automatic
+};
+
+/** @brief What a difficulty changes besides the assists. */
+struct DifficultyS
+{
+    float m_window = 1.0f;      ///< the accuracy window's width (factor)
+    float m_meterTime = 1.0f;   ///< seconds the meter takes from 0 to full power
+    float m_wind = 1.0f;        ///< the holes' wind (factor)
+    float m_rough = 1.0f;       ///< how much the rough and the bunkers cost (factor on their penalties)
+    float m_rivalSkill = 0.6f;  ///< computer rivals' skill 0..1 (for the rivals agent)
+};
+
+/**
+ * @param[in] difficulty  0 easy, 1 medium, 2 hard
+ * @return its preset assists
+ */
+AssistsS assistsFor( int difficulty );
+
+/**
+ * @param[in] difficulty  0 easy, 1 medium, 2 hard
+ * @return what it changes
+ */
+DifficultyS difficultyFor( int difficulty );
+
+/** @brief What is kept between runs. */
+struct SettingsS
+{
+    int   m_language = 0;                ///< 0 Deutsch, 1 English
+    int   m_difficulty = 1;              ///< 0 easy, 1 normal, 2 hard (window width, guides)
+    int   m_character = 0;               ///< the golfer chosen last (index into the character registry)
+    int   m_course = 0;                  ///< the course chosen last
+    int   m_mode = 0;                    ///< the game mode chosen last
+    float m_volume = 0.8f;               ///< master volume 0..1
+    bool  m_music = true;                ///< menu music
+    bool  m_fullscreen = false;          ///< display mode
+    int   m_windowWidth = 1280;          ///< window size
+    int   m_windowHeight = 800;          ///< window size
+    int   m_graphics = 2;                ///< 0 low, 1 medium, 2 high
+    bool  m_showFps = false;             ///< frames per second in a corner
+    bool  m_colorBlind = false;          ///< blue/orange instead of green/red
+    bool  m_vibration = true;            ///< the gamepad rumbles
+    AssistsS m_assists = assistsFor( 1 );   ///< the assists (preset by the difficulty, then changed by the player)
+    std::map<std::string, int>   m_best;    ///< best scores, by "course:<id>:<holes>" or "hole:<course>:<n>"
+    std::map<std::string, float> m_stats;   ///< counters, by name
+
+    /**
+     * @brief Counts for the statistics.
+     * @param[in] what  the counter
+     * @param[in] by    how much
+     */
+    void count( const std::string &what, float by = 1.0f ) { m_stats[what] += by; }
+};
+
+/** @brief What the command line asks for. */
+struct LaunchS
+{
+    bool        m_sim = false;          ///< --sim: the checks without a window
+    bool        m_check = false;        ///< --check: fail on bad numbers
+    std::string m_suite;                ///< --suite NAME: one sim suite (physics, holes, settings ...); empty: all
+    unsigned    m_seed = 1;             ///< --seed N: the round's wind and the computer's errors
+    bool        m_skeleton = false;     ///< --skeleton: print the rig and the clips
+    bool        m_demo = false;         ///< --demo: the computer plays a round
+    bool        m_play = false;         ///< --play: straight into a round
+    int         m_course = -1;          ///< --course N (0-based)
+    int         m_hole = -1;            ///< --hole N (1-based): start at this hole
+    std::string m_start;                ///< --start tee|approach|green: where the ball lies at the hole's start
+    bool        m_noIntro = false;      ///< --no-intro: no flyover at the hole's start
+    bool        m_closeup = false;      ///< --closeup: the camera close beside the golfer (to look at the swing)
+    float       m_closeAngle = 90.0f;   ///< --angle A: from where the closeup looks (0 behind, 90 face-on, 180 front)
+    int         m_character = -1;       ///< --character N
+    int         m_difficulty = -1;      ///< --difficulty N (0 easy .. 2 hard)
+    int         m_width = 0;            ///< --size WxH
+    int         m_height = 0;           ///< --size WxH
+    int         m_display = -1;         ///< --windowed (0) / --fullscreen (1)
+    float       m_quitAfter = 0.0f;     ///< --quit-after S
+    float       m_shotAt = -1.0f;       ///< --shot-at S (with --screenshot)
+    float       m_shotEvery = 0.0f;     ///< --shot-every S: from --shot-at on a picture every S seconds (name_NNN.png)
+    std::string m_screenshot;           ///< --screenshot file.png
+    bool        m_mute = false;         ///< --mute
+    bool        m_debug = false;        ///< --debug: positions and numbers on the screen
+    bool        m_bench = false;        ///< --bench: frame times printed at the end
+    int         m_graphics = -1;        ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
+    int         m_language = -1;        ///< --lang de|en (this run only)
+    std::string m_settingsDir;          ///< --settings-dir PATH: the settings folder (tests, screenshot runs)
+    std::string m_title;                ///< --title: stay on the title screen (to look at it)
+    bool        m_scorecard = false;    ///< --scorecard: the round's card after the demo's first hole (to look at it)
+
+    /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
+    bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f; }
+};
+
+/**
+ * @brief Reads the command line.
+ * @param[in] argc  count
+ * @param[in] argv  arguments
+ * @return the options
+ */
+LaunchS parseCommandLine( int argc, char **argv );
+
+/**
+ * @brief Points the settings folder elsewhere for this run (tests, screenshot runs).
+ * @param[in] dir  the folder (empty: back to the environment variable or the default)
+ */
+void setSettingsDir( const std::string &dir );
+
+/** @return the folder of the settings (UTF-8): --settings-dir, else EVERGREEN_SETTINGS_DIR, else the user's own */
+std::string dataDir();
+
+/**
+ * @brief Reads the settings.
+ * @param[out] s  the settings (defaults where the file says nothing)
+ * @return there was a file
+ */
+bool loadSettings( SettingsS &s );
+
+/**
+ * @brief Writes the settings.
+ * @param[in] s  the settings
+ * @return written
+ */
+bool saveSettings( const SettingsS &s );
+
+/**
+ * @brief Reads settings in the file's format (key=value lines).
+ * @param[in]  in  the text
+ * @param[out] s   the settings (defaults where the text says nothing)
+ */
+void readSettings( std::istream &in, SettingsS &s );
+
+/**
+ * @brief Writes settings in the file's format.
+ * @param[out] out  the text
+ * @param[in]  s    the settings
+ */
+void writeSettings( std::ostream &out, const SettingsS &s );
+
+/** @return the game runs on a Steam Deck */
+bool runningOnSteamDeck();
+
+/** @return the assets folder (beside the program, else the source tree's) */
+std::string assetsDir();
+
+}   // namespace evergreen
