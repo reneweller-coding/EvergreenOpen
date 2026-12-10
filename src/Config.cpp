@@ -150,6 +150,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_settingsDir = next();
         else if ( a == "--title" )
             o.m_title = "1";
+        else if ( a == "--pose" )
+            o.m_posePhase = nextF();
+        else if ( a == "--putt" )
+            o.m_putt = true;
         else if ( a == "--scorecard" )
             o.m_scorecard = true;
         else if ( a == "--size" )

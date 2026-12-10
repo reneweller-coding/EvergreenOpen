@@ -1,9 +1,117 @@
-﻿#include "Config.h"
+﻿/**
+ * @file main.cpp
+ * @brief Entry point: settings, the window (hidden and unfocused for test runs), the game loop; or the checks.
+ *
+ * Command line (see docs/ARCHITECTURE.md): --sim [--check] [--suite NAME] [--seed N], --skeleton, --demo, --play,
+ * --course N, --hole N, --start tee|approach|green, --no-intro, --closeup [--angle A], --character N, --difficulty N,
+ * --lang de|en, --graphics N, --size WxH, --windowed, --fullscreen, --mute, --screenshot file.png --shot-at S
+ * [--shot-every S], --quit-after S, --scorecard, --title, --bench, --settings-dir PATH.
+ *
+ * @author Rene Weller
+ */
+#include "Config.h"
+#include "Game.h"
 #include "Sim.h"
+#include "Skin.h"
+
+#include <raylib.h>
+
+#include <algorithm>
+#include <cstdio>
+
+namespace
+{
+
+/**
+ * @brief Prints the golfer's rig, its meshes and the clips of the motion capture libraries.
+ * @return 0 when they load
+ */
+int printSkeleton()
+{
+    SetTraceLogLevel( LOG_WARNING );
+    SetConfigFlags( FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED );
+    InitWindow( 64, 64, "skeleton" );
+    const std::string    dir = evergreen::assetsDir() + "/models/quaternius/";
+    evergreen::SkinModel m;
+    if ( !m.load( dir + "Superhero_Male_FullBody.gltf", dir + "anim_library2.glb" ) ) return 1;
+    for ( int b = 0; b < m.bones(); ++b )
+    {
+        const Transform &t = m.bindPose( b );
+        std::printf( "  %2d %-16s at %6.3f %6.3f %6.3f\n", b, m.boneName( b ).c_str(), t.translation.x, t.translation.y, t.translation.z );
+    }
+    for ( int i = 0; i < m.m_body.meshCount; ++i )
+        std::printf( "  mesh %d: %d vertices, skinned %d\n", i, m.m_body.meshes[i].vertexCount, m.m_skinned[i] ? 1 : 0 );
+    m.addClips( dir + "anim_library.glb" );
+    m.addClips( dir + "anim_library2.glb" );
+    std::printf( "clips %d\n", m.clips() );
+    CloseWindow();
+    return 0;
+}
+
+}   // namespace
+
+/**
+ * @brief Starts the game.
+ * @param[in] argc  argument count
+ * @param[in] argv  arguments
+ * @return 0 when all went well
+ */
 int main( int argc, char **argv )
 {
     using namespace evergreen;
     const LaunchS launch = parseCommandLine( argc, argv );
     if ( !launch.m_settingsDir.empty() ) setSettingsDir( launch.m_settingsDir );
-    return runSimulation( launch.m_check, launch.m_suite, launch.m_seed );
+    if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite, launch.m_seed );
+    if ( launch.m_skeleton ) return printSkeleton();
+
+    SettingsS  settings;
+    const bool hadFile = loadSettings( settings );
+    if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
+    if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
+
+    SetTraceLogLevel( launch.background() ? LOG_INFO : LOG_WARNING );
+    // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
+    const bool background = launch.background();
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | FLAG_MSAA_4X_HINT |
+                    ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
+    int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
+    int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
+    InitWindow( w, h, "Evergreen Open" );
+    const int monitor = GetCurrentMonitor();
+    const int mw = GetMonitorWidth( monitor ), mh = GetMonitorHeight( monitor );
+    if ( !launch.m_width && mw > 0 && ( w > mw * 9 / 10 || h > mh * 9 / 10 ) )
+    {
+        w = mw * 4 / 5;
+        h = mh * 4 / 5;
+        SetWindowSize( w, h );
+    }
+    if ( mw > 0 && !background )
+    {
+        const Vector2 mpos = GetMonitorPosition( monitor );
+        SetWindowPosition( static_cast<int>( mpos.x ) + ( mw - w ) / 2, static_cast<int>( mpos.y ) + ( mh - h ) / 2 );
+    }
+    SetWindowMinSize( 640, 400 );
+    SetExitKey( KEY_NULL );
+    if ( settings.m_fullscreen && !background ) ToggleBorderlessWindowed();
+    SetTargetFPS( 0 );
+
+    {
+        Game game( settings, launch );
+        game.init();
+        while ( !WindowShouldClose() && !game.wantsQuit() )
+        {
+            const float dt = std::min( GetFrameTime(), 0.05f );
+            game.frame( dt );
+        }
+        if ( !launch.m_width && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
+        {
+            settings.m_windowWidth = GetScreenWidth();
+            settings.m_windowHeight = GetScreenHeight();
+        }
+        // Test runs never write the player's settings.
+        if ( !launch.m_demo && !background ) saveSettings( settings );
+        game.shutdown();
+    }
+    CloseWindow();
+    return 0;
 }

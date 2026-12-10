@@ -49,10 +49,10 @@ CharacterS ole()
     c.m_accuracy = 0.45f;
     c.m_spin = 0.45f;
     c.m_putting = 0.5f;
-    c.m_shirt = { 74, 140, 210, 255 };
-    c.m_trousers = { 236, 228, 206, 255 };
-    c.m_cap = { 240, 186, 60, 255 };
-    c.m_shoes = { 250, 250, 248, 255 };
+    c.m_shirt = { 232, 124, 76, 255 };
+    c.m_trousers = { 70, 88, 116, 255 };
+    c.m_cap = { 246, 196, 72, 255 };
+    c.m_shoes = { 60, 44, 36, 255 };
     c.m_skin = { 232, 190, 152, 255 };
     return c;
 }
@@ -72,9 +72,9 @@ CharacterS tilda()
     c.m_spin = 0.58f;
     c.m_putting = 0.62f;
     c.m_shirt = { 236, 120, 130, 255 };
-    c.m_trousers = { 60, 80, 120, 255 };
+    c.m_trousers = { 92, 74, 116, 255 };
     c.m_cap = { 250, 250, 245, 255 };
-    c.m_shoes = { 250, 250, 248, 255 };
+    c.m_shoes = { 246, 246, 244, 255 };
     c.m_skin = { 206, 156, 118, 255 };
     return c;
 }

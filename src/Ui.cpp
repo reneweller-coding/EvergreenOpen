@@ -1,0 +1,121 @@
+/**
+ * @file Ui.cpp
+ * @brief Text and panels.
+ * @author Rene Weller
+ */
+#include "Ui.h"
+
+#include "Assets.h"
+#include "Lang.h"
+
+#include <cmath>
+#include <cstdio>
+#include <vector>
+
+namespace evergreen
+{
+
+namespace
+{
+
+bool g_colorBlind = false;   ///< see setColorBlind()
+
+}   // namespace
+
+void setColorBlind( bool on )
+{
+    g_colorBlind = on;
+}
+
+bool colorBlind()
+{
+    return g_colorBlind;
+}
+
+Color goodColor()
+{
+    return g_colorBlind ? Color{ 96, 186, 255, 255 } : Color{ 80, 220, 120, 255 };
+}
+
+Color warnColor()
+{
+    return g_colorBlind ? Color{ 240, 228, 66, 255 } : Color{ 250, 190, 50, 255 };
+}
+
+Color badColor()
+{
+    return g_colorBlind ? Color{ 236, 110, 20, 255 } : Color{ 240, 80, 70, 255 };
+}
+
+void Ui::init()
+{
+    int                  size = 0;
+    const unsigned char *data = embeddedAsset( "Barlow-Regular.ttf", &size );
+    std::vector<int>     cps;
+    for ( int c = 32; c < 127; ++c ) cps.push_back( c );
+    for ( int c = 0xA0; c <= 0xFF; ++c ) cps.push_back( c );     // Latin-1: umlauts and the names of the field
+    for ( int c = 0x100; c <= 0x17F; ++c ) cps.push_back( c );   // Latin Extended-A: the Czech, Polish, Slovene names
+    for ( int c : { 0x2013, 0x2212, 0x2026, 0x2039, 0x203A } ) cps.push_back( c );
+    if ( data && size > 0 )
+    {
+        m_font = LoadFontFromMemory( ".ttf", data, size, 72, cps.data(), static_cast<int>( cps.size() ) );
+        GenTextureMipmaps( &m_font.texture );
+        SetTextureFilter( m_font.texture, TEXTURE_FILTER_TRILINEAR );
+        m_loaded = m_font.texture.id > 0;
+    }
+    if ( !m_loaded ) m_font = GetFontDefault();
+}
+
+void Ui::shutdown()
+{
+    if ( m_loaded ) UnloadFont( m_font );
+    m_loaded = false;
+}
+
+float Ui::scale()
+{
+    return GetScreenHeight() / 800.0f;
+}
+
+float Ui::width( const std::string &text, float size ) const
+{
+    return MeasureTextEx( m_font, text.c_str(), size, 0.0f ).x;
+}
+
+void Ui::text( const std::string &text, float x, float y, float size, Color color, AlignE align, bool shadow ) const
+{
+    if ( align != AlignE::LEFT )
+    {
+        const float w = width( text, size );
+        x -= align == AlignE::CENTER ? w * 0.5f : w;
+    }
+    if ( shadow )
+    {
+        const float o = std::max( 1.0f, size * 0.05f );
+        DrawTextEx( m_font, text.c_str(), { x + o, y + o }, size, 0.0f,
+                    { 0, 0, 0, static_cast<unsigned char>( color.a * 0.55f ) } );
+    }
+    DrawTextEx( m_font, text.c_str(), { x, y }, size, 0.0f, color );
+}
+
+void Ui::panel( Rectangle r, Color fill ) const
+{
+    DrawRectangleRounded( r, 0.18f, 8, fill );
+}
+
+std::string number( float v, int decimals, bool sign )
+{
+    char buf[64];
+    // What rounds to zero is zero (no "-0,0").
+    if ( std::fabs( v ) < 0.5f * std::pow( 10.0f, static_cast<float>( -decimals ) ) ) v = 0.0f;
+    std::snprintf( buf, sizeof( buf ), sign ? "%+.*f" : "%.*f", decimals, v );
+    std::string s = buf;
+    if ( language() == LangE::DE )
+        for ( char &c : s )
+            if ( c == '.' ) c = ',';
+    // A real minus sign.
+    if ( !s.empty() && s[0] == '-' ) s = "\xE2\x88\x92" + s.substr( 1 );
+    return s;
+}
+
+}   // namespace evergreen

@@ -1,0 +1,182 @@
+/**
+ * @file Game.h
+ * @brief The game's flow: title and options, a round hole by hole (flyover, aim, swing, flight, result), the
+ *        scorecard; the computer playing in --demo; screenshots and timed quits for the test runs.
+ *
+ * Adding a game mode: register a GameModeS (Round.h) in its own file; the title menu lists the modes. A mode that
+ * needs more than a list of holes (match play, rivals) extends RoundS and the result step in Game::finishHole().
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Audio.h"
+#include "Autopilot.h"
+#include "CameraRig.h"
+#include "Config.h"
+#include "Decor.h"
+#include "GameHud.h"
+#include "Golfer.h"
+#include "Input.h"
+#include "Renderer.h"
+#include "Round.h"
+#include "Scenery.h"
+#include "Ui.h"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace evergreen
+{
+
+/** @brief The game's screens and phases. */
+enum class ScreenE
+{
+    TITLE,       ///< the title menu
+    OPTIONS,     ///< the assists and settings page
+    INTRO,       ///< the hole's flyover
+    AIM,         ///< setting up a shot
+    SWING,       ///< the meter runs
+    FLIGHT,      ///< the ball moves
+    RESULT,      ///< a moment after the ball stopped
+    HOLE_DONE,   ///< the hole's score
+    SCORECARD,   ///< the round's card
+    PAUSE        ///< paused
+};
+
+/** @brief The game. */
+class Game
+{
+public:
+    /**
+     * @brief Creates the game.
+     * @param[in,out] settings  the settings (changed by the options, saved by main)
+     * @param[in]     launch    the command line
+     */
+    Game( SettingsS &settings, const LaunchS &launch );
+
+    /** @brief Loads everything (the window exists). */
+    void init();
+
+    /**
+     * @brief One frame: input, update, drawing, screenshots.
+     * @param[in] dt  seconds since the last frame
+     */
+    void frame( float dt );
+
+    /** @brief Frees everything (before the window closes). */
+    void shutdown();
+
+    /** @return the game wants to end */
+    bool wantsQuit() const { return m_quit; }
+
+private:
+    SettingsS &m_settings;
+    LaunchS    m_launch;
+    bool       m_quit = false;
+    ScreenE    m_screen = ScreenE::TITLE;
+    ScreenE    m_paused = ScreenE::AIM;   ///< the screen under the pause
+    float      m_time = 0.0f;             ///< seconds since the start
+    float      m_screenTime = 0.0f;       ///< seconds on this screen
+    int        m_menu = 0;                ///< the menu's selected line
+    bool       m_shotTaken = false;
+    int        m_shotCount = 0;
+    std::vector<float> m_frameTimes;      ///< --bench
+
+    Renderer  m_renderer;
+    Ui        m_ui;
+    Input     m_input;
+    InputS    m_in;
+    Audio     m_audio;
+    CameraRig m_camera;
+    Golfer    m_golfer;
+    Terrain   m_terrain;
+    Scenery   m_scenery;
+    HolePlay  m_play;
+    RoundS    m_round;
+    LightS    m_light;
+    Texture2D m_minimap = {};
+    Mesh      m_ballMesh = {};    ///< the ball
+    Mesh      m_discMesh = {};    ///< a unit disc (the ball's shadow)
+    std::vector<std::unique_ptr<DecorLayer>> m_decor;
+    bool      m_holeLoaded = false;
+    int       m_loadedHole = -1;
+
+    // The shot.
+    ShotSetupS   m_setup;
+    SwingMeter   m_meter;
+    Autopilot    m_pilot;
+    ShotPlanS    m_plan;
+    SwingResultS m_aiSwing;
+    bool         m_demo = false;
+    int          m_powerShots = 3;
+    bool         m_look = false;               ///< the camera looks ahead to the landing
+    float        m_spinBudget = 1.0f;          ///< seconds of in-flight spin left
+    std::vector<Vector3> m_preview;            ///< the preview's path
+    size_t       m_previewLand = 0;            ///< where in it the ball first lands
+    bool         m_previewDirty = true;
+    std::vector<Vector3> m_trail;              ///< the ball's recent path in flight
+    Vector3      m_landing{};                  ///< where the struck ball will come down
+    bool         m_landingCam = false;
+    float        m_resultTimer = 0.0f;
+    OutcomeE     m_outcome = OutcomeE::NONE;
+
+    // The golfer.
+    SwingPoseS m_pose;
+    Vector3    m_golferAt{};
+    float      m_golferYaw = 0.0f;
+    float      m_follow = 0.0f;                ///< the follow-through's time
+    float      m_react = 0.0f;                 ///< the reaction's target (-1 .. 1)
+
+    // Messages.
+    std::string m_banner, m_subBanner;
+    float       m_bannerAge = 99.0f;
+    Color       m_bannerColor = WHITE;
+
+    /** @brief Starts a round of the chosen mode. */
+    void startRound();
+    /** @brief Builds the current hole. */
+    void loadHole();
+    /** @brief Sets up the next shot. */
+    void beginShot();
+    /** @brief Recomputes the trajectory preview. */
+    void updatePreview();
+    /** @brief The swing is over: hits the ball. */
+    void strike();
+    /** @brief A shot ended. */
+    void shotEnded( OutcomeE o );
+    /** @brief The hole is over. */
+    void finishHole();
+    /** @brief Places the golfer at the ball for the aim. */
+    void placeGolfer();
+    /** @brief The club changed: type, range, preview. */
+    void clubChanged();
+    /** @return the character in use */
+    const CharacterS &golfer() const;
+    /** @return the distance from the ball to its target along the aim (for the club and the power mark) */
+    float targetDistance() const;
+
+    /** @brief Updates by screen. */
+    void updateTitle();
+    void updateOptions();
+    void updateAim( float dt );
+    void updateSwing( float dt );
+    void updateFlight( float dt );
+    void updateCamera( float dt );
+
+    /** @brief Draws. */
+    void draw();
+    void drawScene();
+    void drawPreview();
+    void drawSlopeGrid();
+    void drawMenu();
+    void drawOptions();
+
+    /** @brief Shows a message. */
+    void say( const std::string &text, const std::string &sub, Color c );
+    /** @brief Saves the screenshot when it is time. */
+    void takeScreenshot();
+};
+
+}   // namespace evergreen

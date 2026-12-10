@@ -111,7 +111,7 @@ struct LaunchS
     std::string m_start;                ///< --start tee|approach|green: where the ball lies at the hole's start
     bool        m_noIntro = false;      ///< --no-intro: no flyover at the hole's start
     bool        m_closeup = false;      ///< --closeup: the camera close beside the golfer (to look at the swing)
-    float       m_closeAngle = 90.0f;   ///< --angle A: from where the closeup looks (0 behind, 90 face-on, 180 front)
+    float       m_closeAngle = 180.0f;  ///< --angle A: from where the closeup looks (0 behind the golfer, 90 from the target side, 180 face-on, 270 down the line)
     int         m_character = -1;       ///< --character N
     int         m_difficulty = -1;      ///< --difficulty N (0 easy .. 2 hard)
     int         m_width = 0;            ///< --size WxH
@@ -129,6 +129,8 @@ struct LaunchS
     std::string m_settingsDir;          ///< --settings-dir PATH: the settings folder (tests, screenshot runs)
     std::string m_title;                ///< --title: stay on the title screen (to look at it)
     bool        m_scorecard = false;    ///< --scorecard: the round's card after the demo's first hole (to look at it)
+    float       m_posePhase = -1.0f;    ///< --pose P: the golfer held at swing phase P (0 address .. 3 finish), to look at it
+    bool        m_putt = false;         ///< --putt: with --pose, the putting stroke
 
     /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
     bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f; }
