@@ -761,7 +761,13 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
     if ( wants( CritterKindE::DACHSHUND ) )
     {
         const Vector3 tee = t.tee();
-        add( CritterKindE::DACHSHUND, { tee.x + 1.6f, tee.y, tee.z - 1.4f }, 0, 0.0f );
+        const Vector2 a = t.centreAt( 30.0f );
+        Vector2       d = { a.x - tee.x, a.y - tee.z };
+        const float   dl = std::max( std::hypot( d.x, d.y ), 0.01f );
+        d = { d.x / dl, d.y / dl };
+        // on the player's right, a little behind: where it sits at heel
+        const int i = add( CritterKindE::DACHSHUND, { tee.x - d.y * 2.3f - d.x * 0.6f, tee.y, tee.z + d.x * 2.3f - d.y * 0.6f }, 0, 0.0f );
+        v[static_cast<size_t>( i )].m_yaw = yawOf( d.x, d.y ) + 0.5f;
     }
 
     // Squirrels at trees beside the hole (a "squirrels" spot picks the tree nearest to it).

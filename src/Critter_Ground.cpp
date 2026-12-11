@@ -570,11 +570,12 @@ void updateDachshundI( CritterS &c, float dt, WorldS &w )
 {
     const QuadP &P = dachshundP();
     poseRest( c, dt );
-    // Where the dog likes to be: a step behind and beside the golfer, on the side away from the pin.
+    // Where the dog likes to be: beside the golfer
     Vector3     fwd = { w.m_pin.x - w.m_golfer.x, 0, w.m_pin.z - w.m_golfer.z };
     const float fl = std::max( std::hypot( fwd.x, fwd.z ), 0.1f );
     fwd = { fwd.x / fl, 0, fwd.z / fl };
-    const Vector3 heel = { w.m_golfer.x + fwd.z * 1.5f - fwd.x * 1.2f, 0, w.m_golfer.z - fwd.x * 1.5f - fwd.z * 1.2f };
+    // (on the player's right, a little behind: in the aiming camera's view, clear of the HUD and the swing)
+    const Vector3 heel = { w.m_golfer.x - fwd.z * 2.3f - fwd.x * 0.6f, 0, w.m_golfer.z + fwd.x * 2.3f - fwd.z * 0.6f };
     const float   toHeel = dist2( c.m_pos, heel );
     c.m_wait -= dt;
     GaitE gait = GaitE::WALK;
