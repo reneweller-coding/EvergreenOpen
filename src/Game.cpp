@@ -293,7 +293,7 @@ void Game::placeGolfer()
     const Vector3 z = { -f.z, 0.0f, f.x };
     const ClubS  &c = club( m_setup.m_club );
     const bool    putt = m_setup.m_type == ShotTypeE::PUTT;
-    const Vector3 b = Golfer::ballOffset( c.m_lie, putt );
+    const Vector3 b = m_golfer.addressBall( c.m_lie, putt, golfer() );
     const Vector3 ball = m_play.ballPos();
     Vector3       feet = ball - f * b.x - z * b.z;
     feet.y = m_terrain.heightAt( feet.x, feet.z );
@@ -303,6 +303,7 @@ void Game::placeGolfer()
     m_pose.m_clubLie = c.m_lie;
     m_pose.m_clubKind = headKind( m_setup.m_club );
     m_pose.m_putt = putt;
+    m_pose.m_chip = m_setup.m_type == ShotTypeE::CHIP || ( m_launch.m_chip && !putt );
     const Vector3 l = feet + f * 0.2f, r = feet - f * 0.2f;
     m_pose.m_groundL = clampf( m_terrain.heightAt( l.x, l.z ) - feet.y, -0.15f, 0.15f );
     m_pose.m_groundR = clampf( m_terrain.heightAt( r.x, r.z ) - feet.y, -0.15f, 0.15f );
@@ -399,6 +400,7 @@ void Game::shotEnded( OutcomeE o )
              s < par ? Gold : s == par ? Friendly : Calm );
         if ( s <= par ) m_audio.play( SoundE::CHEER );
         m_react = 1.0f;
+        m_pose.m_reaction = s < par ? ReactionE::HOP : s == par ? ReactionE::FIST : ReactionE::NOD;
         m_resultTimer = 2.6f;
         DecorEventS e{ DecorEventE::HOLED, m_terrain.pin(), 1.0f, s, par };
         for ( auto &dl : m_decor ) dl->onEvent( e );
@@ -408,17 +410,32 @@ void Game::shotEnded( OutcomeE o )
         say( L( "Platsch!", "Splash!" ), L( "Ein Strafschlag – der Ball liegt am Ufer bereit.", "One penalty stroke – your ball waits on the bank." ), Calm );
         m_audio.play( SoundE::AWW );
         m_react = -1.0f;
+        m_pose.m_reaction = ReactionE::FOREHEAD;
         break;
     case OutcomeE::OB:
         say( L( "Im Aus", "Out of bounds" ), L( "Ein Strafschlag, noch einmal von dort.", "One penalty stroke, again from there." ), Calm );
         m_audio.play( SoundE::AWW );
         m_react = -1.0f;
+        m_pose.m_reaction = ReactionE::FOREHEAD;
         break;
     case OutcomeE::PICKUP:
         say( L( "Aufgenommen", "Picked up" ), L( "Weiter geht's zum nächsten Loch.", "On to the next hole." ), Calm );
         m_react = -0.5f;
+        m_pose.m_reaction = ReactionE::SHRUG;
         break;
     default:
+        // The golfer's reaction to how it went: pleased on the green or the fairway, a shrug or a scratch of the head
+        // elsewhere, a hand to the forehead for a putt that only just missed.
+        if ( m_setup.m_type == ShotTypeE::PUTT )
+            m_react = -0.8f, m_pose.m_reaction = d < 0.6f ? ReactionE::FOREHEAD : d > 3.0f ? ReactionE::SCRATCH : ReactionE::SHRUG;
+        else if ( lie == SurfaceE::PUTTING_GREEN )
+            m_react = 1.0f, m_pose.m_reaction = d < 2.0f ? ReactionE::HOP : ReactionE::FIST;
+        else if ( lie == SurfaceE::FAIRWAY || lie == SurfaceE::FRINGE )
+            m_react = 0.8f, m_pose.m_reaction = ReactionE::NOD;
+        else if ( lie == SurfaceE::BUNKER || lie == SurfaceE::FOREST )
+            m_react = -0.8f, m_pose.m_reaction = ReactionE::SCRATCH;
+        else
+            m_react = -0.6f, m_pose.m_reaction = ReactionE::SHRUG;
         if ( lie == SurfaceE::PUTTING_GREEN && m_setup.m_type != ShotTypeE::PUTT )
         {
             say( L( "Auf dem Grün!", "On the green!" ), TextFormat( L( "Noch %s m", "%s m to go" ), number( d, 1 ).c_str() ), Friendly );
@@ -553,8 +570,8 @@ void Game::frame( float realDt )
     // The golfer and the critters move on.
     if ( m_holeLoaded )
     {
-        if ( ( m_screen == ScreenE::RESULT && m_screenTime > 0.7f ) || m_screen == ScreenE::HOLE_DONE )
-            m_pose.m_react = approach( m_pose.m_react, m_react, 5.0f, dt );
+        if ( ( m_screen == ScreenE::RESULT && m_screenTime > 0.7f ) || m_screen == ScreenE::HOLE_DONE || m_launch.m_react >= 0 )
+            m_pose.m_react = approach( m_pose.m_react, m_launch.m_react >= 0 ? 1.0f : m_react, 5.0f, dt );
         else
             m_pose.m_react = approach( m_pose.m_react, 0.0f, 6.0f, dt );
         m_golfer.update( m_pose, golfer(), dt );
@@ -679,6 +696,7 @@ void Game::updateAim( float dt )
         }
         m_pose.m_top = 1.0f;
         m_pose.m_phase = m_launch.m_posePhase;
+        if ( m_launch.m_react >= 0 ) m_pose.m_reaction = static_cast<ReactionE>( m_launch.m_react );
         placeGolfer();
         return;
     }
@@ -784,7 +802,7 @@ void Game::updateSwing( float dt )
     {
         m_pose.m_top = std::max( m_meter.power(), putt ? 0.15f : 0.3f );
         const float left = std::max( m_meter.marker(), 0.0f ) * difficultyFor( m_settings.m_difficulty ).m_meterTime / SwingMeter::FallSpeedUp;
-        const float down = putt ? 0.45f : 0.30f;
+        const float down = putt ? 0.55f : 0.50f;   // the golfer's downswing eases out of the top (Golfer.cpp)
         m_pose.m_phase = 1.0f + clampf( 1.0f - left / down, 0.0f, 1.0f );
     }
     if ( m_meter.state() == SwingMeter::StateE::DONE ) strike();
@@ -867,6 +885,8 @@ void Game::updateCamera( float dt )
     in.m_golfer = m_golferAt;
     in.m_golferYaw = m_golferYaw;
     in.m_closeAngle = m_launch.m_closeAngle;
+    in.m_closeDist = m_launch.m_closeDist;
+    in.m_closeHeight = m_launch.m_closeHeight;
     in.m_flyover = m_screenTime / IntroTime;
     in.m_time = m_time;
     CamModeE mode = CamModeE::AIM;
@@ -935,7 +955,7 @@ void Game::draw()
     h.m_bannerAge = m_bannerAge;
     h.m_bannerColor = m_bannerColor;
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::OPTIONS && m_screen != ScreenE::SCORECARD;
-    if ( play ) drawHud( h );
+    if ( play && !m_launch.m_closeup ) drawHud( h );
     if ( m_screen == ScreenE::TITLE ) drawMenu();
     if ( m_screen == ScreenE::OPTIONS ) drawOptions();
     if ( m_screen == ScreenE::SCORECARD ) drawScorecard( m_ui, m_round, L( "Scorekarte", "Scorecard" ) );

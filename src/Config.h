@@ -112,6 +112,8 @@ struct LaunchS
     std::string m_start;                ///< --start tee|approach|green: where the ball lies at the hole's start
     bool        m_noIntro = false;      ///< --no-intro: no flyover at the hole's start
     bool        m_closeup = false;      ///< --closeup: the camera close beside the golfer (to look at the swing)
+    float       m_closeDist = 3.4f;     ///< --dist D: the closeup's distance (m)
+    float       m_closeHeight = 0.95f;  ///< --height H: the height the closeup looks at (m)
     float       m_closeAngle = 180.0f;  ///< --angle A: from where the closeup looks (0 behind the golfer, 90 from the target side, 180 face-on, 270 down the line)
     std::string m_critterCloseup;       ///< --critter-closeup KIND: the camera 2 m from one animal (squirrel, sparrow ...)
     int         m_character = -1;       ///< --character N
@@ -133,6 +135,8 @@ struct LaunchS
     bool        m_scorecard = false;    ///< --scorecard: the round's card after the demo's first hole (to look at it)
     float       m_posePhase = -1.0f;    ///< --pose P: the golfer held at swing phase P (0 address .. 3 finish), to look at it
     bool        m_putt = false;         ///< --putt: with --pose, the putting stroke
+    bool        m_chip = false;         ///< --chip: with --pose, a chip
+    int         m_react = -1;           ///< --react N: with --pose, the golfer reacts (ReactionE, Golfer.h)
 
     /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
     bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f; }

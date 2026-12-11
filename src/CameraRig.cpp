@@ -107,8 +107,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const float   a = in.m_golferYaw + in.m_closeAngle * DegToRad;
         // From behind (0) the camera stands at the golfer's back (-z of the model), face-on (90) at the ball's side.
         const Vector3 dir = { -std::sin( a ), 0.0f, -std::cos( a ) };
-        pos = in.m_golfer + dir * 3.4f + up * 1.25f;
-        target = in.m_golfer + up * 0.95f;
+        pos = in.m_golfer + dir * in.m_closeDist + up * ( in.m_closeHeight + 0.3f );
+        target = in.m_golfer + up * in.m_closeHeight;
         fov = 45.0f;
         rate = 8.0f;
         break;

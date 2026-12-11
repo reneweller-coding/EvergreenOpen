@@ -360,6 +360,17 @@ void Renderer::shutdown()
 void Renderer::uniform( const char *name, const void *value, int type )
 {
     for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValue( *s, GetShaderLocation( *s, name ), value, type );
+    for ( Shader &s : m_extra ) SetShaderValue( s, GetShaderLocation( s, name ), value, type );
+}
+
+void Renderer::addLitShader( Shader shader )
+{
+    m_extra.push_back( shader );
+    const int   slot = 10;
+    const float texel = 1.0f / static_cast<float>( m_shadowRes ), off = 0.0f;
+    SetShaderValue( shader, GetShaderLocation( shader, "shadowMap" ), &slot, SHADER_UNIFORM_INT );
+    SetShaderValue( shader, GetShaderLocation( shader, "shadowTexel" ), &texel, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( shader, GetShaderLocation( shader, "shadowOn" ), &off, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::setOutfit( Color shirt, Color trousers, Color shoes, Color skin )
@@ -390,6 +401,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time, V
     if ( m_shadowValid )
     {
         for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
+        for ( Shader &s : m_extra ) SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
         rlActiveTextureSlot( 10 );
         rlEnableTexture( m_shadowMap.depth.id );
         rlActiveTextureSlot( 0 );
