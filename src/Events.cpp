@@ -414,7 +414,10 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
         const int   n = m.m_total;
         const float cell = std::min( S( 36 ), ( p.width - S( 60 ) ) / std::max( 1, n ) );
         const float x0 = p.x + p.width * 0.5f - cell * n * 0.5f, cy = p.y + S( 150 );
-        const Color rc = rival( g_s.m_rival ).m_shirt;
+        // The rival's holes in their shirt colour, unless it is too close to the green of the player's holes.
+        const Color shirt = rival( g_s.m_rival ).m_shirt;
+        const int   near = std::abs( shirt.r - Leaf.r ) + std::abs( shirt.g - Leaf.g ) + std::abs( shirt.b - Leaf.b );
+        const Color rc = near < 150 ? Color{ 214, 120, 80, 255 } : shirt;
         for ( int i = 0; i < n; ++i )
         {
             const Vector2 c = { x0 + cell * ( i + 0.5f ), cy };

@@ -513,7 +513,10 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             float       ry = p.y + S( 30 );
             ui.text( L( "Loch für Loch", "Hole by hole" ), rx, ry, S( 20 ), Soft, AlignE::LEFT, false );
             ry += S( 40 );
-            const Color rc = rival( std::max( 0, res.m_rival ) ).m_shirt;
+            // The rival's holes in their shirt colour, unless it is too close to the green of the player's holes.
+            const Color shirt = rival( std::max( 0, res.m_rival ) ).m_shirt;
+            const int   near = std::abs( shirt.r - Leaf.r ) + std::abs( shirt.g - Leaf.g ) + std::abs( shirt.b - Leaf.b );
+            const Color rc = near < 150 ? Color{ 214, 120, 80, 255 } : shirt;
             const float cell = std::min( S( 34 ), ( p.x + p.width - S( 30 ) - rx ) / std::max( 1, res.m_match.m_total ) );
             for ( int i = 0; i < res.m_match.m_total; ++i )
             {
