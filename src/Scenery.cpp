@@ -281,7 +281,7 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_birchShare = 0.0f;
         p.m_conLo = { 40, 70, 46, 255 }, p.m_conHi = { 92, 116, 68, 255 };
         p.m_bushLo = { 64, 80, 40, 255 }, p.m_bushHi = { 150, 146, 70, 255 };
-        p.m_rough = { 150, 148, 86, 255 }, p.m_semi = { 118, 140, 64, 255 }, p.m_forest = { 128, 118, 72, 255 }, p.m_bank = { 120, 124, 74, 255 };
+        p.m_rough = { 140, 142, 92, 255 }, p.m_semi = { 112, 136, 66, 255 }, p.m_forest = { 124, 116, 76, 255 }, p.m_bank = { 120, 124, 74, 255 };
         p.m_tuftLo = { 112, 116, 64, 255 }, p.m_tuftHi = { 214, 204, 146, 255 };
         p.m_tuftHeight = 1.8f;
         p.m_meadow[0] = { 168, 164, 108, 255 }, p.m_meadow[1] = { 150, 150, 92, 255 }, p.m_meadow[2] = { 190, 180, 128, 255 },
@@ -289,11 +289,11 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_wood = { 70, 88, 52, 255 };
         p.m_backdrop = BackdropE::SEA;
         p.m_pines = true;
-        p.m_backTrees = 0.12f;
+        p.m_backTrees = 0.035f;
         p.m_ground.m_fairway = { 0.44f, 0.56f, 0.24f };
         p.m_ground.m_green = { 0.36f, 0.58f, 0.25f };
         p.m_ground.m_flowers = 0.5f;
-        p.m_ground.m_heather = 1.0f;
+        p.m_ground.m_heather = 0.7f;
         break;
     case ThemeE::AUTUMN:
         p.m_broadLo[0] = { 150, 92, 22, 255 }, p.m_broadHi[0] = { 244, 192, 70, 255 };   // beech gold
@@ -305,7 +305,7 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_birchLo = { 170, 136, 40, 255 }, p.m_birchHi = { 246, 218, 96, 255 };
         p.m_farLo = { 140, 76, 26, 255 }, p.m_farHi = { 226, 156, 58, 255 };
         p.m_bushLo = { 120, 66, 30, 255 }, p.m_bushHi = { 196, 136, 56, 255 };
-        p.m_rough = { 104, 120, 50, 255 }, p.m_semi = { 104, 138, 54, 255 }, p.m_forest = { 112, 88, 50, 255 }, p.m_bank = { 100, 104, 58, 255 };
+        p.m_rough = { 116, 128, 56, 255 }, p.m_semi = { 112, 144, 58, 255 }, p.m_forest = { 112, 88, 50, 255 }, p.m_bank = { 100, 104, 58, 255 };
         p.m_tuftLo = { 90, 98, 44, 255 }, p.m_tuftHi = { 196, 176, 96, 255 };
         p.m_meadow[0] = { 124, 140, 62, 255 }, p.m_meadow[1] = { 146, 150, 70, 255 }, p.m_meadow[2] = { 172, 148, 82, 255 },
         p.m_meadow[3] = { 150, 110, 70, 255 };
@@ -320,28 +320,28 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_accentShare = 0.1f;
         p.m_birchShare = 0.04f;
         p.m_conLo = { 22, 60, 40, 255 }, p.m_conHi = { 52, 98, 58, 255 };
-        p.m_rough = { 76, 138, 46, 255 }, p.m_semi = { 92, 158, 56, 255 }, p.m_forest = { 70, 96, 50, 255 }, p.m_bank = { 84, 110, 60, 255 };
+        p.m_rough = { 84, 132, 54, 255 }, p.m_semi = { 96, 148, 60, 255 }, p.m_forest = { 74, 96, 54, 255 }, p.m_bank = { 84, 110, 60, 255 };
         p.m_flowerPlants = 0.3f;
         p.m_meadow[0] = { 100, 162, 58, 255 }, p.m_meadow[1] = { 122, 172, 66, 255 }, p.m_meadow[2] = { 140, 170, 74, 255 },
         p.m_meadow[3] = { 112, 156, 60, 255 };
         p.m_wood = { 30, 66, 42, 255 };
         p.m_backdrop = BackdropE::MOUNTAINS;
-        p.m_ground.m_fairway = { 0.34f, 0.62f, 0.22f };
-        p.m_ground.m_green = { 0.33f, 0.64f, 0.24f };
+        p.m_ground.m_fairway = { 0.35f, 0.58f, 0.24f };
+        p.m_ground.m_green = { 0.34f, 0.60f, 0.25f };
         p.m_ground.m_flowers = 3.0f;
         p.m_ground.m_litter = 0.1f;
         p.m_ground.m_calm = 0.4f;
         break;
     case ThemeE::ORCHARD:
-        p.m_broadLo[0] = { 222, 196, 202, 255 }, p.m_broadHi[0] = { 255, 248, 250, 255 };   // white cherry
-        p.m_broadLo[1] = { 212, 144, 170, 255 }, p.m_broadHi[1] = { 252, 214, 228, 255 };   // pink cherry
-        p.m_broadLo[2] = { 226, 170, 190, 255 }, p.m_broadHi[2] = { 255, 232, 240, 255 };   // pale pink
+        p.m_broadLo[0] = { 244, 230, 234, 255 }, p.m_broadHi[0] = { 255, 255, 255, 255 };   // white cherry
+        p.m_broadLo[1] = { 240, 170, 196, 255 }, p.m_broadHi[1] = { 255, 228, 238, 255 };   // pink cherry
+        p.m_broadLo[2] = { 248, 206, 220, 255 }, p.m_broadHi[2] = { 255, 246, 250, 255 };   // pale pink
         for ( int v = 0; v < 3; ++v ) p.m_broadSquash[v] = 0.78f + 0.06f * v;
         p.m_accentLo = { 220, 190, 200, 255 }, p.m_accentHi = { 255, 250, 252, 255 };
         p.m_accentShare = 0.0f;
         p.m_birchShare = 0.04f;
         p.m_birchLo = { 110, 160, 60, 255 }, p.m_birchHi = { 190, 220, 110, 255 };
-        p.m_farLo = { 214, 170, 186, 255 }, p.m_farHi = { 252, 236, 240, 255 };
+        p.m_farLo = { 240, 200, 214, 255 }, p.m_farHi = { 255, 244, 248, 255 };
         p.m_bushLo = { 50, 98, 40, 255 }, p.m_bushHi = { 120, 170, 66, 255 };
         p.m_rough = { 86, 148, 48, 255 }, p.m_semi = { 100, 168, 58, 255 }, p.m_forest = { 88, 118, 50, 255 }, p.m_bank = { 92, 120, 60, 255 };
         p.m_tuftLo = { 60, 104, 40, 255 }, p.m_tuftHi = { 150, 196, 84, 255 };
@@ -491,9 +491,20 @@ void Scenery::build( const Terrain &terrain, int quality )
     buildBackdrop( quality );
 
     // The trees of the hole: broadleaves, conifers, a few birches and the landscape's accent trees.
-    for ( const TreeS &t : terrain.trees() )
+    for ( const TreeS &t0 : terrain.trees() )
     {
+        TreeS       t = t0;
         const float u = hash2( t.m_pos.x, t.m_pos.z );
+        if ( terrain.surfaceAt( t.m_pos.x, t.m_pos.z ) == SurfaceE::OB )
+        {
+            // The woods beyond out of bounds follow the landscape: none on the dunes but a few pines, spruce groups
+            // in the mountains, the course's conifer share elsewhere.
+            const float u2 = hash2( t.m_pos.z + 3.1f, t.m_pos.x - 7.7f );
+            if ( m_look.m_theme == ThemeE::LINKS && u2 > 0.05f ) continue;
+            if ( m_look.m_theme == ThemeE::ALPINE && fbm( t.m_pos.x * 0.025f + 4.0f, t.m_pos.z * 0.025f ) < 0.5f ) continue;
+            t.m_conifer = u2 < m_look.m_conifers;
+            t.m_crown = t.m_height * ( t.m_conifer ? 0.22f : 0.32f );
+        }
         int         proto = t.m_conifer ? CONIFER_A + ( t.m_variant % 2 ) : BROAD_A + t.m_variant % 3;
         if ( !t.m_conifer && u < pal.m_birchShare ) proto = BIRCH;
         else if ( !t.m_conifer && u < pal.m_birchShare + pal.m_accentShare ) proto = ACCENT;
@@ -681,6 +692,17 @@ void Scenery::buildGround( int quality )
                             wild += wildness( s );
                             ++cnt;
                         }
+                    // On the coast a sandy beach round the water: pale sand, no wild grass.
+                    if ( m_look.m_theme == ThemeE::LINKS )
+                    {
+                        int wet = 0;
+                        for ( float rr : { 2.5f, 5.0f, 8.0f } )
+                            for ( int a = 0; a < 8; ++a )
+                                wet += t.surfaceAt( x + std::cos( a * 0.785f ) * rr, z + std::sin( a * 0.785f ) * rr ) == SurfaceE::WATER ? 1 : 0;
+                        const float beach = smooth01( wet / 7.0f );
+                        r = lerpf( r, 222.0f * cnt, beach ), gg = lerpf( gg, 206.0f * cnt, beach ), b = lerpf( b, 162.0f * cnt, beach );
+                        wild *= 1.0f - beach;
+                    }
                     // Large, soft patches of a different green.
                     const float var = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 0.3f * ( wild / cnt );
                     const float k = 1.0f / cnt;
@@ -713,6 +735,7 @@ void Scenery::buildWater()
 {
     const Terrain &t = *m_terrain;
     const int      step = 2;   // every metre
+    const bool     coast = m_look.m_theme == ThemeE::LINKS;   // the water is the sea: surf on a beach
     const int      nx = t.nx() / step, nz = t.nz() / step;
     std::vector<float> level( static_cast<size_t>( nx ) * nz, Terrain::NoWater );
     for ( int j = 0; j < nz; ++j )
@@ -740,7 +763,7 @@ void Scenery::buildWater()
             auto v = [&]( int di, int dj, float lv )
             {
                 const float x = lo.x + ( i + di ) * c, z = lo.y + ( j + dj ) * c;
-                mb.vertex( { x, lv, z }, { 0, 1, 0 }, WHITE, { lv - t.heightAt( x, z ), 0.0f } );
+                mb.vertex( { x, lv, z }, { 0, 1, 0 }, WHITE, { lv - t.heightAt( x, z ), coast ? 1.0f : 0.0f } );
             };
             v( 0, 0, l[0] ), v( 0, 1, l[2] ), v( 1, 1, l[3] );
             v( 0, 0, l[0] ), v( 1, 1, l[3] ), v( 1, 0, l[1] );
@@ -794,8 +817,8 @@ struct BackdropS
             // Ridges and peaks round the valley: rising behind the near hills, highest far out.
             const float ridge = std::pow( clampf( 1.0f - std::fabs( fbm( x * 0.00055f + 5.0f, z * 0.00055f ) * 2.0f - 1.0f ) * 1.7f, 0.0f, 1.0f ), 1.4f );
             const float jag = fbm( x * 0.0035f, z * 0.0035f ) - 0.5f;
-            const float rise = smooth01( ( d - 380.0f ) / 1700.0f );
-            h = std::max( h, m_base + rise * ( 260.0f + 1150.0f * ridge + jag * 260.0f ) + d * 0.02f );
+            const float rise = smooth01( ( d - 600.0f ) / 2400.0f );
+            h = std::max( h, m_base + rise * ( 180.0f + 820.0f * ridge + jag * 220.0f ) + d * 0.015f );
         }
         for ( int k = 0; k < m_waterDirs; ++k )
         {
@@ -1003,8 +1026,8 @@ void Scenery::buildBackdrop( int quality )
             const float wobble = ( fbm( x * 0.004f, z * 0.004f ) - 0.5f ) * 260.0f;
             c = mixColor( c, pal.m_wood, smooth01( ( rel - 120.0f - wobble * 0.5f ) / 80.0f ) * ( 1.0f - smooth01( ( rel - 520.0f - wobble ) / 80.0f ) ) * 0.85f );
             const Color rock = scaleColor( { 132, 126, 118, 255 }, 0.8f + 0.4f * fbm( x * 0.02f, z * 0.02f ) );
-            c = mixColor( c, rock, clampf( smooth01( ( rel - 480.0f - wobble ) / 120.0f ) + smooth01( ( slope - 0.42f ) / 0.15f ) * smooth01( ( rel - 150.0f ) / 100.0f ), 0.0f, 1.0f ) );
-            c = mixColor( c, Color{ 244, 248, 255, 255 }, smooth01( ( rel - 820.0f - wobble ) / 90.0f ) * ( 1.0f - smooth01( ( slope - 0.62f ) / 0.12f ) ) );
+            c = mixColor( c, rock, clampf( smooth01( ( rel - 400.0f - wobble ) / 120.0f ) + smooth01( ( slope - 0.42f ) / 0.15f ) * smooth01( ( rel - 150.0f ) / 100.0f ), 0.0f, 1.0f ) );
+            c = mixColor( c, Color{ 244, 248, 255, 255 }, smooth01( ( rel - 640.0f - wobble ) / 90.0f ) * ( 1.0f - smooth01( ( slope - 0.62f ) / 0.12f ) ) );
         }
         return c;
     };
@@ -1049,7 +1072,7 @@ void Scenery::buildBackdrop( int quality )
             const float dens = fbm( px * 0.008f, pz * 0.008f );
             if ( rng.uniform() > 0.85f * pal.m_backTrees * smooth01( ( dens - 0.25f ) / 0.25f ) * ( 1.0f - 0.5f * d / far ) ) continue;
             const bool  conifer = rng.uniform() < m_look.m_conifers;
-            const float h = rng.range( 13.0f, 22.0f ) * ( pal.m_pines ? 0.7f : 1.0f ), crown = h * ( conifer ? 0.22f : 0.32f );
+            const float h = rng.range( 13.0f, 22.0f ) * ( pal.m_pines ? 0.5f : 1.0f ), crown = h * ( conifer ? 0.22f : 0.32f );
             const bool  close = d < 60.0f;
             int         proto = conifer ? ( close ? CONIFER_A + rng.below( 2 ) : CONIFER_FAR ) : ( close ? BROAD_A + rng.below( 3 ) : BROAD_FAR );
             if ( conifer && pal.m_pines ) proto = CONIFER_A + rng.below( 2 );
@@ -1257,11 +1280,12 @@ void Scenery::buildTrees()
         if ( pal.m_pines )
         {
             // A wind-bent pine: a long reddish trunk leaning off the sea wind, a flat crown of dark clumps.
-            const Vector3 top = { 0.07f + 0.03f * v, 0.66f, 0.0f };
+            const Vector3 top = { 0.09f + 0.03f * v, 0.46f, 0.0f };
             mb.tube( { 0, 0, 0 }, top, 0.03f, 7, { 128, 84, 60, 255 } );
             mb.tube( top * 0.7f, top + Vector3{ -0.14f, 0.05f, 0.08f }, 0.012f, 5, { 120, 80, 58, 255 } );
             const Vector3 c = top + Vector3{ 0.04f, 0.1f, 0 };
-            blob( mb, c, 0.2f, 0.42f, c, 0.3f, pal.m_conLo, pal.m_conHi, rng, 6, 10 );
+            blob( mb, c, 0.22f, 0.6f, c, 0.32f, pal.m_conLo, pal.m_conHi, rng, 6, 10 );
+            blob( mb, c + Vector3{ -0.06f, -0.14f, 0.02f }, 0.17f, 0.6f, c, 0.32f, pal.m_conLo, pal.m_conHi, rng, 5, 8 );
             for ( int k = 0; k < 5 + v; ++k )
             {
                 const float a = 2.0f * Pi * k / ( 5 + v ) + rng.range( -0.3f, 0.3f );

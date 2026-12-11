@@ -197,9 +197,15 @@ LightS lightFor( MoodE mood, const CourseLookS &look )
     {
         const Vector3 d = Vector3Normalize( l.m_sunDir );
         const float   elev = std::asin( clampf( d.y, -1.0f, 1.0f ) );
-        const float   e = clampf( elev * ( 0.5f + look.m_sunHeight ), 6.0f * DegToRad, 70.0f * DegToRad );
+        const float   e = clampf( elev * ( 0.5f + look.m_sunHeight ), 10.0f * DegToRad, 70.0f * DegToRad );
         const Vector2 h = Vector2Normalize( { d.x, d.z } );
         l.m_sunDir = { h.x * std::cos( e ), std::sin( e ), h.y * std::cos( e ) };
+    }
+    {
+        // A low sun leaves much of the ground in shade: more sky light then, so the shade stays readable.
+        const float k = clampf( ( 0.42f - Vector3Normalize( l.m_sunDir ).y ) / 0.3f, 0.0f, 1.0f );
+        l.m_skyAmbient = l.m_skyAmbient * ( 1.0f + 0.85f * k );
+        l.m_groundAmbient = l.m_groundAmbient * ( 1.0f + 0.6f * k );
     }
     l.m_zenith = tinted( l.m_zenith, look.m_skyTint );
     l.m_horizon = tinted( l.m_horizon, look.m_skyTint );

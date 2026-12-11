@@ -474,6 +474,12 @@ void main()
     vec2 ms = mapShadow( n );
     float sh = mix( baked, ms.x, ms.y ) * cloudShade();
     vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 ) * ao;
+    if ( mode == 3 )
+    {
+        // Pale crowns (blossom) scatter light: brighter, less blue in the shade.
+        float pale = smoothstep( 0.5, 0.75, min( fragColor.r, min( fragColor.g, fragColor.b ) ) );
+        amb = mix( amb, vec3( dot( amb, vec3( 0.36, 0.4, 0.24 ) ) ) * 1.5, pale * 0.7 );
+    }
     vec3 col = base * ( amb * mix( shadowDim, 1.0, sh ) + sunColor * ndl * sh );
     if ( mode == 3 )
     {
