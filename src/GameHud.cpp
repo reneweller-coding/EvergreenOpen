@@ -141,7 +141,7 @@ void swingMeter( const HudContextS &h )
     if ( !h.m_meter || !h.m_setup || ( !h.m_aiming && !h.m_swinging ) ) return;
     const SwingMeter &m = *h.m_meter;
     const float       W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
-    const float       bw = S( 560 ), bh = S( 34 ), x0 = W * 0.5f - bw * 0.5f, y = H - S( 92 );
+    const float       bw = S( 560 ), bh = S( 34 ), x0 = W * 0.5f - bw * 0.5f, y = H - S( 108 );
     const float       lo = -0.3f, hi = 1.0f;
     auto              X = [&]( float v ) { return x0 + ( v - lo ) / ( hi - lo ) * bw; };
     h.m_ui->panel( { x0 - S( 14 ), y - S( 14 ), bw + S( 28 ), bh + S( 46 ) }, Paper );
@@ -226,7 +226,7 @@ void hints( const HudContextS &h )
                              "Stick aim · D-pad club · X shot type · right stick spin · RB power · A swing" )
                         : L( "Pfeile zielen/Schläger · Tab Schlagart · WASD Spin · Q Power · C Blick · Leertaste Schwung",
                              "Arrows aim/club · Tab shot type · WASD spin · Q power · C look · Space swing" );
-    h.m_ui->text( t, W * 0.5f, H - S( 30 ), S( 17 ), { 255, 255, 255, 220 }, AlignE::CENTER );
+    h.m_ui->text( t, W * 0.5f, H - S( 26 ), S( 17 ), { 255, 255, 255, 220 }, AlignE::CENTER );
 }
 
 const HudRegistrarS g_hole( "hole", 10, &holePanel );       ///< built-in
