@@ -113,6 +113,12 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         rate = 8.0f;
         break;
     }
+    case CamModeE::FREE:
+        pos = in.m_freePos;
+        target = in.m_freeTarget;
+        fov = 42.0f;
+        rate = 6.0f;
+        break;
     case CamModeE::TITLE:
     {
         // In front of the green, high over the approach, drifting gently from side to side.
@@ -132,7 +138,7 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         pos.y = std::max( pos.y, inTrees( terrain, pos ) );
     const float ground = terrain.heightAt( pos.x, pos.z );
     const float water = terrain.waterLevelAt( pos.x, pos.z );
-    pos.y = std::max( pos.y, std::max( ground, water ) + ( mode == CamModeE::PUTT || mode == CamModeE::CLOSEUP ? 0.5f : 1.2f ) );
+    pos.y = std::max( pos.y, std::max( ground, water ) + ( mode == CamModeE::FREE ? 0.08f : mode == CamModeE::PUTT || mode == CamModeE::CLOSEUP ? 0.5f : 1.2f ) );
     if ( m_snap )
     {
         m_pos = pos;
