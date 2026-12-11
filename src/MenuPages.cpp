@@ -462,15 +462,13 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         return;
     }
     case PageE::TOURNAMENT:
-        drawStub( env, L( "Turnier", "Tournament" ),
-                  L( "Zählspiel gegen ein ganzes Feld mit Rangliste – das Turnier wird gerade angelegt und ist bald dabei.",
-                     "Stroke play against a whole field with a leaderboard – the tournament is being set up and will be here soon." ) );
-        return;
     case PageE::TRAINING:
-        drawStub( env, L( "Training", "Training" ),
-                  L( "Driving Range, Putting-Grün und Annäherung zum entspannten Üben – das kommt bald.",
-                     "A driving range, a putting green and approach practice for relaxed training – coming soon." ) );
-        return;
+    case PageE::CAREER:
+    case PageE::TOURNEY_SETUP:
+    case PageE::MATCH_SETUP:
+    case PageE::STANDINGS:
+    case PageE::PRIZES:
+    case PageE::TRAINING_DONE: drawEventPage( env, rs ); break;
     case PageE::TUTORIAL: drawTutorial( env ); return;
     default: break;
     }
@@ -483,7 +481,7 @@ void Menu::draw( const MenuEnvS &env )
     MenuOutS          dummy;
     std::vector<RowS> rs;
     const PageE       pg = page();
-    if ( pg != PageE::TITLE && pg != PageE::CARD && pg != PageE::TOURNAMENT && pg != PageE::TRAINING && pg != PageE::TUTORIAL ) rs = rows( env, dummy );
+    if ( pg != PageE::TITLE && pg != PageE::CARD && pg != PageE::TUTORIAL ) rs = rows( env, dummy );
     if ( !rs.empty() ) m_sel[static_cast<int>( pg )] = std::clamp( m_sel[static_cast<int>( pg )], 0, static_cast<int>( rs.size() ) - 1 );
     drawPage( env, rs );
 }

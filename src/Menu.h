@@ -100,7 +100,9 @@ struct MenuEnvS
 
 /**
  * @param[in] name  "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "achievements",
- *                  "records", "options", "assists", "display", "sound", "controls", "pause", "card", "tutorial"
+ *                  "records", "options", "assists", "display", "sound", "controls", "pause", "card", "tutorial",
+ *                  "career", "tourney", "match", "standings", "prizes", "prizesmatch", "trainingdone" (the result pages
+ *                  get sample results)
  * @param[out] tab  the album tab (0 collection, 1 achievements, 2 records) for the album pages
  * @return the page, or PageE::COUNT when the name is unknown
  */
@@ -115,6 +117,12 @@ public:
      * @param[in] page  the page
      */
     void open( PageE page );
+
+    /**
+     * @brief Opens a stack of pages (the last on top; Back walks down them), e.g. after an event.
+     * @param[in] pages  bottom first
+     */
+    void openStack( const std::vector<PageE> &pages );
 
     /** @brief Closes the menu. */
     void close() { m_stack.clear(); }
@@ -193,6 +201,16 @@ private:
     void              drawRecords( const MenuEnvS &env, Rectangle r ) const;
     void              drawTutorial( const MenuEnvS &env ) const;
     void              drawStub( const MenuEnvS &env, const char *title, const char *line ) const;
+    // The competition and training pages (MenuEvents.cpp).
+    std::vector<RowS> eventRows( const MenuEnvS &env, MenuOutS &out );
+    Rectangle         eventListArea() const;
+    void              drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    /** @return the page is one of MenuEvents.cpp's */
+    static bool       isEventPage( PageE p )
+    {
+        return p == PageE::TOURNAMENT || p == PageE::TRAINING || p == PageE::CAREER || p == PageE::TOURNEY_SETUP || p == PageE::MATCH_SETUP ||
+               p == PageE::STANDINGS || p == PageE::PRIZES || p == PageE::TRAINING_DONE;
+    }
 };
 
 }   // namespace evergreen

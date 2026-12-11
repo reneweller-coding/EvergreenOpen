@@ -8,7 +8,9 @@
 #include "Achievements.h"
 #include "Album.h"
 #include "Characters.h"
+#include "Career.h"
 #include "Course.h"
+#include "Events.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 
@@ -38,10 +40,17 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "options", PageE::OPTIONS, 0 },       { "assists", PageE::OPT_ASSISTS, 0 },
                   { "display", PageE::OPT_DISPLAY, 0 },   { "sound", PageE::OPT_SOUND, 0 },
                   { "controls", PageE::OPT_CONTROLS, 0 }, { "pause", PageE::PAUSE, 0 },
-                  { "card", PageE::CARD, 0 },             { "tutorial", PageE::TUTORIAL, 0 } };
+                  { "card", PageE::CARD, 0 },             { "tutorial", PageE::TUTORIAL, 0 },
+                  { "career", PageE::CAREER, 0 },         { "tourney", PageE::TOURNEY_SETUP, 0 },
+                  { "match", PageE::MATCH_SETUP, 0 },     { "standings", PageE::STANDINGS, 0 },
+                  { "prizes", PageE::PRIZES, 0 },         { "prizesmatch", PageE::PRIZES, 1 },
+                  { "trainingdone", PageE::TRAINING_DONE, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
+            if ( e.m_page == PageE::PRIZES ) eventSampleResults( e.m_tab == 1 ? EventKindE::MATCH : EventKindE::TOURNAMENT );
+            if ( e.m_page == PageE::TRAINING_DONE ) eventSampleResults( EventKindE::TRAINING );
+            if ( e.m_page == PageE::PRIZES ) return e.m_page;
             if ( tab ) *tab = e.m_tab;
             return e.m_page;
         }
@@ -55,6 +64,13 @@ void Menu::open( PageE page )
     m_pageTime = 0.0f;
     m_confirmQuit = false;
     if ( page == PageE::TUTORIAL ) m_tutorial = 0;
+}
+
+void Menu::openStack( const std::vector<PageE> &pages )
+{
+    m_stack.clear();
+    for ( PageE p : pages ) push( p );
+    if ( m_stack.empty() ) m_stack.push_back( PageE::MAIN );
 }
 
 void Menu::startTutorial()
@@ -258,6 +274,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         break;
     }
     case PageE::ALBUM: r = albumRows( env ); break;
+    case PageE::TOURNAMENT:
+    case PageE::TRAINING:
+    case PageE::CAREER:
+    case PageE::TOURNEY_SETUP:
+    case PageE::MATCH_SETUP:
+    case PageE::STANDINGS:
+    case PageE::PRIZES:
+    case PageE::TRAINING_DONE: r = eventRows( env, out ); break;
     case PageE::OPTIONS:
     {
         add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
@@ -443,14 +467,17 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 160 ), S( 680 ), S( 3 * 52 + 28 ) };
     case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 60 ), S( 920 ), S( 12 * 44 + 28 ) };
     case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 190 ), S( 600 ), S( 7 * 52 + 28 ) };
-    default: return { 0, 0, 0, 0 };
+    default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }
 }
 
 float Menu::rowHeight() const
 {
     const PageE pg = page();
-    return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM ? S( 44 ) : S( 52 );
+    return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
+                   pg == PageE::TRAINING
+               ? S( 44 )
+               : S( 52 );
 }
 
 bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle area, float rowH, MenuOutS &out )
@@ -570,7 +597,7 @@ MenuOutS Menu::update( const MenuEnvS &env )
         if ( m_stack.empty() ) out.m_event = MenuEventE::RESUME;
         return out;
     }
-    if ( pg == PageE::CARD || pg == PageE::TOURNAMENT || pg == PageE::TRAINING )
+    if ( pg == PageE::CARD )
     {
         if ( m_pageTime > 0.2f && ( in.pressed( ActionE::SWING ) || in.pressed( ActionE::BACK ) ) )
         {

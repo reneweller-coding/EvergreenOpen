@@ -162,6 +162,12 @@ private:
     void clubChanged();
     /** @return the character in use */
     const CharacterS &golfer() const;
+    /** @return a player's golfer (a match's rival wears their own look) */
+    const CharacterS &lookOf( int p ) const;
+    /** @return the wind seed of the loaded hole (an event may have its own) */
+    unsigned holeSeed() const;
+    /** @return the computer plays this turn (the demo, or a match's rival) */
+    bool computerTurn() const;
     /** @return the distance from the ball to its target along the aim (for the club and the power mark) */
     float targetDistance() const;
 
