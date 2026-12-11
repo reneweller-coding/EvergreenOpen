@@ -51,20 +51,39 @@ void holePanel( const HudContextS &h )
 {
     if ( !h.m_hole ) return;
     const Ui &ui = *h.m_ui;
-    ui.panel( { S( 20 ), S( 18 ), S( 300 ), S( 112 ) }, Paper );
+    const bool many = h.m_playerCount > 1 && h.m_golfer;
+    ui.panel( { S( 20 ), S( 18 ), S( 300 ), S( many ? 144 : 112 ) }, Paper );
     ui.text( TextFormat( L( "Loch %d", "Hole %d" ), h.m_holeNumber ), S( 36 ), S( 26 ), S( 30 ), Ink, AlignE::LEFT, false );
     ui.text( holeName( *h.m_hole ), S( 140 ), S( 31 ), S( 22 ), Soft, AlignE::LEFT, false );
     ui.text( TextFormat( "Par %d  ·  %.0f m", h.m_hole->m_par, holeLength( *h.m_hole ) ), S( 36 ), S( 62 ), S( 22 ), Ink, AlignE::LEFT, false );
     int total = 0, par = 0;
     if ( h.m_round )
     {
-        total = h.m_round->total();
-        par = h.m_round->parSoFar();
+        total = h.m_round->total( h.m_player );
+        par = h.m_round->parSoFar( h.m_player );
     }
     const int   diff = total - par;
     const char *round = diff == 0 ? "E" : TextFormat( "%+d", diff );
     ui.text( TextFormat( L( "Schlag %d", "Stroke %d" ), h.m_strokes + ( h.m_flying ? 0 : 1 ) ), S( 36 ), S( 92 ), S( 22 ), Ink, AlignE::LEFT, false );
     ui.text( TextFormat( L( "Runde %s", "Round %s" ), round ), S( 304 ), S( 92 ), S( 22 ), diff <= 0 ? Leaf : Soft, AlignE::RIGHT, false );
+    if ( many )
+    {
+        // Whose turn it is: a dot in the golfer's colour and the name.
+        DrawCircleV( { S( 46 ), S( 136 ) }, S( 9 ), h.m_golfer->m_shirt );
+        DrawCircleLinesV( { S( 46 ), S( 136 ) }, S( 9 ), Ink );
+        ui.text( TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), S( 64 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
+    }
+}
+
+/** @brief A standing note: why the ball lies where it lies (penalties), and what a take-back would cost. */
+void noteBar( const HudContextS &h )
+{
+    if ( h.m_note.empty() || ( !h.m_aiming && !h.m_swinging ) ) return;
+    const Ui   &ui = *h.m_ui;
+    const float W = static_cast<float>( GetScreenWidth() );
+    const float w = std::min( W - S( 60 ), ui.width( h.m_note, S( 24 ) ) + S( 60 ) );
+    ui.panel( { W * 0.5f - w * 0.5f, S( 126 ), w, S( 46 ) }, { 255, 244, 214, 235 } );
+    ui.text( h.m_note, W * 0.5f, S( 135 ), S( 24 ), Ink, AlignE::CENTER, false );
 }
 
 /** @brief The wind: an arrow turned as the camera looks, its speed. */
@@ -194,8 +213,16 @@ void minimap( const HudContextS &h )
         const float   len = h.m_carry / ( hi.y - lo.y ) * mh;
         DrawLineEx( ball, { ball.x + d.x * len, ball.y + d.y * len }, S( 2 ), { 255, 255, 255, 200 } );
     }
-    DrawCircleV( ball, S( 4 ), WHITE );
-    DrawCircleLinesV( ball, S( 4 ), Ink );
+    for ( int i = 0; i < h.m_playerCount - 1 && i < 3; ++i )
+    {
+        const HudContextS::OtherS &ot = h.m_others[i];
+        if ( ot.m_finished ) continue;
+        const Vector2 p = at( ot.m_pos );
+        DrawCircleV( p, S( 4 ), ot.m_color );
+        DrawCircleLinesV( p, S( 4 ), Ink );
+    }
+    DrawCircleV( ball, S( 5 ), WHITE );
+    DrawCircleLinesV( ball, S( 5 ), Ink );
 }
 
 /** @brief The big friendly message. */
@@ -226,11 +253,15 @@ void hints( const HudContextS &h )
                              "Stick aim · D-pad club · X shot type · right stick spin · RB power · A swing" )
                         : L( "Pfeile zielen/Schläger · Tab Schlagart · WASD Spin · Q Power · C Blick · Leertaste Schwung",
                              "Arrows aim/club · Tab shot type · WASD spin · Q power · C look · Space swing" );
+    if ( h.m_aiming && h.m_canTakeBack )
+        t += std::string( "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
+                                                     : TextFormat( L( "M Schlag zurück (%d)", "M take back (%d)" ), h.m_mulligansLeft ) );
     h.m_ui->text( t, W * 0.5f, H - S( 26 ), S( 17 ), { 255, 255, 255, 220 }, AlignE::CENTER );
 }
 
 const HudRegistrarS g_hole( "hole", 10, &holePanel );       ///< built-in
 const HudRegistrarS g_wind( "wind", 20, &windGauge );       ///< built-in
+const HudRegistrarS g_note( "note", 25, &noteBar );         ///< built-in
 const HudRegistrarS g_shot( "shot", 30, &shotPanel );       ///< built-in
 const HudRegistrarS g_impact( "impact", 40, &impactBall );  ///< built-in
 const HudRegistrarS g_meter( "meter", 50, &swingMeter );    ///< built-in
@@ -250,45 +281,6 @@ HudRegistrarS::HudRegistrarS( const char *id, int order, HudDrawFn fn )
 void drawHud( const HudContextS &h )
 {
     for ( const ElementS &e : elements() ) e.m_fn( h );
-}
-
-void drawScorecard( const Ui &ui, const RoundS &round, const std::string &title )
-{
-    const float        W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
-    const CourseSpecS &c = course( round.m_course );
-    const int          n = static_cast<int>( round.m_holes.size() );
-    const float        cw = S( 92 ), x0 = W * 0.5f - ( n + 2 ) * cw * 0.5f, y0 = H * 0.30f;
-    ui.panel( { x0 - S( 30 ), y0 - S( 110 ), ( n + 2 ) * cw + S( 60 ), S( 340 ) }, Paper );
-    ui.text( title, W * 0.5f, y0 - S( 96 ), S( 40 ), Ink, AlignE::CENTER, false );
-    ui.text( courseName( c ), W * 0.5f, y0 - S( 50 ), S( 22 ), Soft, AlignE::CENTER, false );
-    const char *rows[3] = { L( "Loch", "Hole" ), "Par", L( "Schläge", "Strokes" ) };
-    for ( int r = 0; r < 3; ++r ) ui.text( rows[r], x0, y0 + r * S( 52 ), S( 24 ), Soft, AlignE::LEFT, false );
-    int par = 0, total = 0;
-    for ( int i = 0; i < n; ++i )
-    {
-        const float      x = x0 + ( i + 1 ) * cw + cw * 0.5f;
-        const HoleSpecS &h = c.m_holes[round.m_holes[i]];
-        ui.text( TextFormat( "%d", round.m_holes[i] + 1 ), x, y0, S( 24 ), Ink, AlignE::CENTER, false );
-        ui.text( TextFormat( "%d", h.m_par ), x, y0 + S( 52 ), S( 24 ), Ink, AlignE::CENTER, false );
-        if ( i < static_cast<int>( round.m_strokes.size() ) )
-        {
-            const int s = round.m_strokes[i];
-            const Color col = s < h.m_par ? Leaf : s == h.m_par ? Ink : Color{ 170, 120, 90, 255 };
-            if ( s < h.m_par ) DrawCircleLinesV( { x, y0 + S( 104 + 14 ) }, S( 18 ), Leaf );
-            ui.text( TextFormat( "%d", s ), x, y0 + S( 104 ), S( 28 ), col, AlignE::CENTER, false );
-            total += s;
-            par += h.m_par;
-        }
-    }
-    const float xt = x0 + ( n + 1 ) * cw + cw * 0.5f;
-    ui.text( L( "Gesamt", "Total" ), xt, y0, S( 22 ), Soft, AlignE::CENTER, false );
-    ui.text( TextFormat( "%d", par ), xt, y0 + S( 52 ), S( 24 ), Ink, AlignE::CENTER, false );
-    ui.text( TextFormat( "%d", total ), xt, y0 + S( 104 ), S( 28 ), Ink, AlignE::CENTER, false );
-    const int   d = total - par;
-    const char *line = d < 0 ? L( "Unter Par – wunderbar gespielt!", "Under par – lovely golf!" )
-                       : d == 0 ? L( "Genau Par – sehr schön!", "Level par – very nice!" )
-                                : L( "Schöne Runde – bis zum nächsten Mal!", "A nice round – see you next time!" );
-    ui.text( line, W * 0.5f, y0 + S( 170 ), S( 26 ), Leaf, AlignE::CENTER, false );
 }
 
 Texture2D makeMinimap( const Terrain &t )

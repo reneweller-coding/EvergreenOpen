@@ -1,0 +1,626 @@
+/**
+ * @file Menu.cpp
+ * @brief The menu's pages as rows (what each row shows and does), the list widget's input, the page stack.
+ * @author Rene Weller
+ */
+#include "Menu.h"
+
+#include "Achievements.h"
+#include "Album.h"
+#include "Characters.h"
+#include "Course.h"
+#include "Lang.h"
+#include "MenuUtil.h"
+
+#include <raylib.h>
+
+#include <algorithm>
+#include <cmath>
+
+namespace evergreen
+{
+
+using namespace menu;
+
+PageE pageFromName( const std::string &n, int *tab )
+{
+    if ( tab ) *tab = 0;
+    static const struct
+    {
+        const char *m_name;
+        PageE       m_page;
+        int         m_tab;
+    } names[] = { { "title", PageE::TITLE, 0 },           { "main", PageE::MAIN, 0 },
+                  { "setup", PageE::SETUP, 0 },           { "setup4", PageE::SETUP, 0 },
+                  { "tournament", PageE::TOURNAMENT, 0 }, { "training", PageE::TRAINING, 0 },
+                  { "characters", PageE::CHARACTERS, 0 }, { "album", PageE::ALBUM, 0 },
+                  { "achievements", PageE::ALBUM, 1 },    { "records", PageE::ALBUM, 2 },
+                  { "options", PageE::OPTIONS, 0 },       { "assists", PageE::OPT_ASSISTS, 0 },
+                  { "display", PageE::OPT_DISPLAY, 0 },   { "sound", PageE::OPT_SOUND, 0 },
+                  { "controls", PageE::OPT_CONTROLS, 0 }, { "pause", PageE::PAUSE, 0 },
+                  { "card", PageE::CARD, 0 },             { "tutorial", PageE::TUTORIAL, 0 } };
+    for ( const auto &e : names )
+        if ( n == e.m_name )
+        {
+            if ( tab ) *tab = e.m_tab;
+            return e.m_page;
+        }
+    return PageE::COUNT;
+}
+
+void Menu::open( PageE page )
+{
+    m_stack.clear();
+    m_stack.push_back( page );
+    m_pageTime = 0.0f;
+    m_confirmQuit = false;
+    if ( page == PageE::TUTORIAL ) m_tutorial = 0;
+}
+
+void Menu::startTutorial()
+{
+    m_tutorial = 0;
+}
+
+void Menu::push( PageE p )
+{
+    m_stack.push_back( p );
+    m_pageTime = 0.0f;
+    m_confirmQuit = false;
+    m_sel[static_cast<int>( p )] = 0;
+    m_scroll[static_cast<int>( p )] = 0;
+    if ( p == PageE::TUTORIAL ) m_tutorial = 0;
+}
+
+void Menu::pop()
+{
+    if ( !m_stack.empty() ) m_stack.pop_back();
+    m_pageTime = 0.0f;
+    m_confirmQuit = false;
+}
+
+int Menu::previewCharacter() const
+{
+    if ( page() != PageE::CHARACTERS ) return -1;
+    return std::clamp( m_sel[static_cast<int>( PageE::CHARACTERS )], 0, std::max( 0, characterCount() - 1 ) );
+}
+
+std::vector<Menu::RowS> Menu::albumRows( const MenuEnvS &env )
+{
+    (void)env;
+    std::vector<RowS> r;
+    if ( m_tab == 0 )
+    {
+        std::string group;
+        for ( int i = 0; i < albumCount(); ++i )
+        {
+            const AlbumEntryS e = albumEntry( i );
+            const std::string g = L( e.m_groupDe.c_str(), e.m_groupEn.c_str() );
+            if ( g != group )
+            {
+                group = g;
+                RowS h;
+                h.m_label = g;
+                h.m_header = true;
+                h.m_selectable = false;
+                r.push_back( h );
+            }
+            RowS       row;
+            const bool found = albumFound( e.m_id );
+            row.m_label = found ? L( e.m_nameDe.c_str(), e.m_nameEn.c_str() ) : "???";
+            row.m_chip = found ? Color{ 140, 214, 120, 255 } : Color{ 210, 200, 184, 255 };
+            row.m_id = i;
+            r.push_back( row );
+        }
+    }
+    else if ( m_tab == 1 )
+    {
+        for ( int i = 0; i < achievementCount(); ++i )
+        {
+            RowS       row;
+            const bool done = achievementDone( achievement( i ).m_id );
+            row.m_label = L( achievement( i ).m_nameDe, achievement( i ).m_nameEn );
+            row.m_value = done ? L( "geschafft", "done" ) : "";
+            row.m_chip = done ? Sun : Color{ 210, 200, 184, 255 };
+            row.m_id = i;
+            r.push_back( row );
+        }
+    }
+    RowS back;
+    back.m_label = L( "Zurück", "Back" );
+    back.m_center = true;
+    back.m_act = [this]( int ) { pop(); };
+    r.push_back( back );
+    return r;
+}
+
+std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
+{
+    std::vector<RowS> r;
+    SettingsS        &st = *env.m_settings;
+    auto              add = [&]( const std::string &label, const std::string &value, std::function<void( int )> act, bool arrows = false,
+                    const std::string &hint = "" )
+    {
+        RowS row;
+        row.m_label = label;
+        row.m_value = value;
+        row.m_act = std::move( act );
+        row.m_arrows = arrows;
+        row.m_hint = hint;
+        r.push_back( row );
+        return static_cast<int>( r.size() ) - 1;
+    };
+    auto head = [&]( const std::string &label )
+    {
+        RowS row;
+        row.m_label = label;
+        row.m_header = true;
+        row.m_selectable = false;
+        r.push_back( row );
+    };
+    auto back = [&]()
+    {
+        const int i = add( L( "Zurück", "Back" ), "", [this]( int ) { pop(); } );
+        r[i].m_center = true;
+    };
+    auto        onOff = []( bool v ) { return std::string( v ? L( "an", "on" ) : L( "aus", "off" ) ); };
+    const char *diffName[3] = { L( "leicht", "easy" ), L( "mittel", "medium" ), L( "schwer", "hard" ) };
+    AssistsS   &a = st.m_assists;
+
+    switch ( page() )
+    {
+    case PageE::MAIN:
+    {
+        add( L( "Spielen", "Play" ), "", [this]( int ) { push( PageE::SETUP ); } );
+        add( L( "Turnier", "Tournament" ), "", [this]( int ) { push( PageE::TOURNAMENT ); } );
+        add( L( "Training", "Training" ), "", [this]( int ) { push( PageE::TRAINING ); } );
+        add( L( "Figuren", "Characters" ), "", [this]( int ) { push( PageE::CHARACTERS ); } );
+        add( L( "Album & Rekorde", "Album & records" ), "",
+             [this]( int )
+             {
+                 m_tab = 0;
+                 push( PageE::ALBUM );
+             } );
+        add( L( "So wird gespielt", "How to play" ), "", [&]( int ) { out.m_event = MenuEventE::START_TUTORIAL; } );
+        add( L( "Optionen", "Options" ), "", [this]( int ) { push( PageE::OPTIONS ); } );
+        add( L( "Beenden", "Quit" ), "", [&]( int ) { out.m_event = MenuEventE::QUIT_GAME; } );
+        for ( RowS &row : r ) row.m_center = true;
+        break;
+    }
+    case PageE::SETUP:
+    {
+        const int courses = std::max( 1, courseCount() ), chars = std::max( 1, characterCount() );
+        st.m_course = std::clamp( st.m_course, 0, courses - 1 );
+        st.m_mode = std::clamp( st.m_mode, 0, std::max( 0, gameModeCount() - 1 ) );
+        add( L( "Platz", "Course" ), courseName( course( st.m_course ) ),
+             [&]( int d )
+             {
+                 st.m_course = cyc( st.m_course, d, courses );
+                 out.m_changed |= CH_COURSE;
+             },
+             true, L( "Jeder Platz hat seine eigene Stimmung.", "Every course has a mood of its own." ) );
+        const GameModeS &m = gameMode( st.m_mode );
+        add( L( "Runde", "Round" ), L( m.m_nameDe.c_str(), m.m_nameEn.c_str() ),
+             [&]( int d )
+             {
+                 st.m_mode = cyc( st.m_mode, d, gameModeCount() );
+                 out.m_changed |= CH_COURSE;
+             },
+             true, L( "3 Loch, 9 vorne, 9 hinten oder alle 18.", "3 holes, front 9, back 9 or all 18." ) );
+        add( L( "Spieler", "Players" ), TextFormat( "%d", st.m_players ), [&]( int d ) { st.m_players = 1 + cyc( st.m_players - 1, d, 4 ); }, true,
+             L( "Bis zu vier Spieler an einem Gerät, reihum.", "Up to four players on one device, taking turns." ) );
+        for ( int p = 0; p < st.m_players; ++p )
+        {
+            const int c = std::clamp( st.m_playerChar[p], 0, chars - 1 );
+            const int i = add( TextFormat( L( "Spieler %d", "Player %d" ), p + 1 ), character( c ).m_name,
+                               [&st, p, chars]( int d ) { st.m_playerChar[p] = cyc( st.m_playerChar[p], d, chars ); }, true,
+                               L( character( c ).m_blurbDe.c_str(), character( c ).m_blurbEn.c_str() ) );
+            r[i].m_chip = character( c ).m_shirt;
+        }
+        add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],
+             [&]( int d )
+             {
+                 st.m_difficulty = cyc( st.m_difficulty, d, 3 );
+                 st.m_assists = assistsFor( st.m_difficulty );
+             },
+             true, L( "Stellt die Hilfen ein – einzeln änderbar unter Optionen.", "Sets the assists – each can be changed in the options." ) );
+        const char *tee[5] = { L( "Standard", "Default" ), L( "Morgen", "Morning" ), L( "Mittag", "Midday" ), L( "Nachmittag", "Afternoon" ),
+                               L( "Abend", "Evening" ) };
+        add( L( "Tageszeit", "Tee time" ), tee[std::clamp( st.m_teeMood + 1, 0, 4 )],
+             [&]( int d )
+             {
+                 st.m_teeMood = cyc( st.m_teeMood + 1, d, 5 ) - 1;
+                 out.m_changed |= CH_COURSE;
+             },
+             true, L( "Das Licht auf dem Platz.", "The light on the course." ) );
+        add( L( "Übungsrunde", "Practice round" ), onOff( st.m_practice ), [&]( int ) { st.m_practice = !st.m_practice; }, true,
+             L( "Zählt nicht für Rekorde; ein Loch darf neu begonnen werden.", "Does not count for records; a hole may be restarted." ) );
+        const int s = add( L( "Los geht's!", "Let's go!" ), "", [&]( int ) { out.m_event = MenuEventE::START_ROUND; } );
+        r[s].m_center = true;
+        r[s].m_primary = true;
+        back();
+        break;
+    }
+    case PageE::CHARACTERS:
+    {
+        for ( int i = 0; i < characterCount(); ++i )
+        {
+            const CharacterS &c = character( i );
+            const int         k = add( c.m_name, st.m_playerChar[0] == i ? L( "gewählt", "chosen" ) : "",
+                                       [&st, i]( int )
+                                       {
+                                           st.m_playerChar[0] = i;
+                                           st.m_character = i;
+                                       } );
+            r[k].m_chip = c.m_shirt;
+        }
+        back();
+        break;
+    }
+    case PageE::ALBUM: r = albumRows( env ); break;
+    case PageE::OPTIONS:
+    {
+        add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
+        add( L( "Anzeige & Sprache", "Display & language" ), "", [this]( int ) { push( PageE::OPT_DISPLAY ); } );
+        add( L( "Ton", "Sound" ), "", [this]( int ) { push( PageE::OPT_SOUND ); } );
+        add( L( "Steuerung", "Controls" ), "", [this]( int ) { push( PageE::OPT_CONTROLS ); } );
+        for ( RowS &row : r ) row.m_center = true;
+        back();
+        break;
+    }
+    case PageE::OPT_ASSISTS:
+    {
+        head( L( "Schwierigkeit", "Difficulty" ) );
+        add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],
+             [&]( int d )
+             {
+                 st.m_difficulty = cyc( st.m_difficulty, d, 3 );
+                 st.m_assists = assistsFor( st.m_difficulty );
+             },
+             true,
+             L( "Breite des Treffer-Fensters, Wind, Tempo – und die Hilfen darunter als Voreinstellung.",
+                "Width of the accuracy window, wind, speed – and the assists below as a preset." ) );
+        head( L( "Hilfen", "Assists" ) );
+        add( L( "Schlägerwahl", "Club choice" ), onOff( a.m_autoClub ), [&]( int ) { a.m_autoClub = !a.m_autoClub; }, true,
+             L( "Das Spiel schlägt den passenden Schläger vor.", "The game suggests the right club." ) );
+        add( L( "Schlagart", "Shot type" ), onOff( a.m_autoShotType ), [&]( int ) { a.m_autoShotType = !a.m_autoShotType; }, true,
+             L( "Chip, Putt und Co. je nach Lage.", "Chip, putt and so on, by the lie." ) );
+        const char *pv[3] = { L( "aus", "off" ), L( "Landekreis", "landing circle" ), L( "voll", "full" ) };
+        add( L( "Flugbahn-Vorschau", "Trajectory preview" ), pv[static_cast<int>( a.m_preview )],
+             [&]( int d ) { a.m_preview = static_cast<PreviewE>( cyc( static_cast<int>( a.m_preview ), d, 3 ) ); }, true,
+             L( "Zeigt, wo der Ball landet und ausrollt.", "Shows where the ball lands and rolls." ) );
+        add( L( "Wind in der Vorschau", "Wind in the preview" ), onOff( a.m_windAim ), [&]( int ) { a.m_windAim = !a.m_windAim; }, true,
+             L( "Die Vorschau rechnet den Wind mit ein.", "The preview takes the wind into account." ) );
+        add( L( "Putt-Linie", "Putt line" ), onOff( a.m_puttLine ), [&]( int ) { a.m_puttLine = !a.m_puttLine; }, true,
+             L( "Eine Hilfslinie für die ersten Meter des Putts.", "A guide for the first metres of a putt." ) );
+        add( L( "Gefällegitter", "Slope grid" ), onOff( a.m_slopeGrid ), [&]( int ) { a.m_slopeGrid = !a.m_slopeGrid; }, true,
+             L( "Wandernde Punkte zeigen das Gefälle des Grüns.", "Wandering dots show the green's slope." ) );
+        add( L( "Kraft-Marke", "Power mark" ), onOff( a.m_powerMark ), [&]( int ) { a.m_powerMark = !a.m_powerMark; }, true,
+             L( "Eine Marke auf dem Balken für die passende Kraft.", "A mark on the meter for the right power." ) );
+        add( L( "Automatisch zielen", "Auto aim" ), onOff( a.m_autoAim ), [&]( int ) { a.m_autoAim = !a.m_autoAim; }, true,
+             L( "Zielt zu Beginn auf Fairway oder Fahne.", "Starts aimed at the fairway or the pin." ) );
+        add( L( "Zwei-Klick-Schwung", "Two-click swing" ), onOff( a.m_twoClick ), [&]( int ) { a.m_twoClick = !a.m_twoClick; }, true,
+             L( "Nur die Kraft zählt; die Präzision läuft von selbst.", "Only the power counts; accuracy takes care of itself." ) );
+        head( L( "Regeln", "Rules" ) );
+        add( L( "Zurücknahmen (Mulligans)", "Mulligans" ), TextFormat( "%d", a.m_mulligans ), [&]( int d ) { a.m_mulligans = cyc( a.m_mulligans, d, 10 ); },
+             true,
+             L( "Wie oft pro Runde und Spieler der letzte Schlag zurückgenommen werden darf.",
+                "How often per round and player the last shot may be taken back." ) );
+        add( L( "Geschenkte Putts", "Gimmies" ), onOff( a.m_gimmies ), [&]( int ) { a.m_gimmies = !a.m_gimmies; }, true,
+             L( "Putts innerhalb von 0,5 m werden gegeben.", "Putts inside 0.5 m are given." ) );
+        add( L( "Aufnehmen bei dreifachem Par", "Pick up at triple par" ), onOff( a.m_strokeLimit ), [&]( int ) { a.m_strokeLimit = !a.m_strokeLimit; },
+             true, L( "Dann ist das Loch beendet – ganz ohne Schande.", "Then the hole is over – no shame in it." ) );
+        back();
+        break;
+    }
+    case PageE::OPT_DISPLAY:
+    {
+        add( L( "Sprache", "Language" ), L( "Deutsch", "English" ),
+             [&]( int )
+             {
+                 st.m_language = 1 - st.m_language;
+                 setLanguage( st.m_language == 1 ? LangE::EN : LangE::DE );
+                 out.m_changed |= CH_LANGUAGE;
+             },
+             true );
+        add( L( "Vollbild", "Fullscreen" ), onOff( st.m_fullscreen ),
+             [&]( int )
+             {
+                 st.m_fullscreen = !st.m_fullscreen;
+                 out.m_changed |= CH_FULLSCREEN;
+             },
+             true, L( "Auch mit F11.", "Also with F11." ) );
+        const char *gfx[3] = { L( "niedrig", "low" ), L( "mittel", "medium" ), L( "hoch", "high" ) };
+        add( L( "Grafik", "Graphics" ), gfx[std::clamp( st.m_graphics, 0, 2 )],
+             [&]( int d )
+             {
+                 st.m_graphics = cyc( st.m_graphics, d, 3 );
+                 out.m_changed |= CH_GRAPHICS;
+             },
+             true, L( "Niedriger ist flüssiger auf schwachen Geräten.", "Lower is smoother on weaker devices." ) );
+        add( L( "FPS anzeigen", "Show FPS" ), onOff( st.m_showFps ), [&]( int ) { st.m_showFps = !st.m_showFps; }, true );
+        add( L( "Farbenblind-Palette", "Colour-blind palette" ), onOff( st.m_colorBlind ),
+             [&]( int )
+             {
+                 st.m_colorBlind = !st.m_colorBlind;
+                 out.m_changed |= CH_COLORBLIND;
+             },
+             true, L( "Blau und Orange statt Grün und Rot.", "Blue and orange instead of green and red." ) );
+        add( L( "Controller-Vibration", "Gamepad rumble" ), onOff( st.m_vibration ), [&]( int ) { st.m_vibration = !st.m_vibration; }, true,
+             L( "Nur mit einem angeschlossenen Controller.", "Only with a connected gamepad." ) );
+        back();
+        break;
+    }
+    case PageE::OPT_SOUND:
+    {
+        const int v = add( L( "Lautstärke", "Volume" ), TextFormat( "%d %%", static_cast<int>( std::round( st.m_volume * 100.0f ) ) ),
+                           [&]( int d )
+                           {
+                               st.m_volume = std::clamp( st.m_volume + 0.1f * ( d == 0 ? 1 : d ), 0.0f, 1.0f );
+                               out.m_changed |= CH_VOLUME;
+                           },
+                           true );
+        r[v].m_bar = st.m_volume;
+        add( L( "Musik", "Music" ), onOff( st.m_music ),
+             [&]( int )
+             {
+                 st.m_music = !st.m_music;
+                 out.m_changed |= CH_VOLUME;
+             },
+             true );
+        back();
+        break;
+    }
+    case PageE::OPT_CONTROLS:
+    {
+        struct Line
+        {
+            const char *m_keyDe, *m_keyEn, *m_pad, *m_what, *m_whatEn;
+        };
+        static const Line lines[] = { { "← →", "← →", "linker Stick", "Zielen / Menü links-rechts", "Aim / menu left-right" },
+                                      { "↑ ↓ / Mausrad", "↑ ↓ / wheel", "Steuerkreuz", "Schläger / Menü auf-ab", "Club / menu up-down" },
+                                      { "Leertaste, Enter, Klick", "Space, Enter, click", "A", "Schwung-Klick / bestätigen", "Swing click / confirm" },
+                                      { "W A S D", "W A S D", "rechter Stick", "Treffpunkt (Spin)", "Impact point (spin)" },
+                                      { "Tab", "Tab", "X", "Schlagart", "Shot type" },
+                                      { "Q", "Q", "RB", "Power-Schlag", "Power shot" },
+                                      { "C", "C", "Y", "Blick zum Ziel", "Look ahead" },
+                                      { "M", "M", "linker Stick drücken", "Schlag zurücknehmen", "Take the shot back" },
+                                      { "X (halten)", "X (hold)", "LB", "Überspringen / schneller", "Skip / faster" },
+                                      { "Esc, P", "Esc, P", "Start", "Pause", "Pause" },
+                                      { "F11", "F11", "", "Vollbild", "Fullscreen" } };
+        for ( const Line &l : lines )
+        {
+            RowS row;
+            row.m_label = L( l.m_what, l.m_whatEn );
+            row.m_value = std::string( L( l.m_keyDe, l.m_keyEn ) ) + ( l.m_pad[0] ? std::string( "  ·  " ) + l.m_pad : "" );
+            row.m_selectable = false;
+            r.push_back( row );
+        }
+        back();
+        break;
+    }
+    case PageE::PAUSE:
+    {
+        add( L( "Weiterspielen", "Resume" ), "", [&]( int ) { out.m_event = MenuEventE::RESUME; } );
+        add( L( "Scorekarte", "Scorecard" ), "", [this]( int ) { push( PageE::CARD ); } );
+        const int t = add( TextFormat( L( "Schlag zurücknehmen (%d)", "Take the shot back (%d)" ), env.m_mulligansLeft ), "",
+                           [&]( int )
+                           {
+                               if ( env.m_canTakeBack ) out.m_event = MenuEventE::TAKE_BACK;
+                           } );
+        r[t].m_selectable = env.m_canTakeBack;
+        r[t].m_hint = L( "Der Ball liegt wieder, wo er vor dem Schlag lag.", "The ball goes back to where it lay before the shot." );
+        add( L( "So wird gespielt", "How to play" ), "", [this]( int ) { push( PageE::TUTORIAL ); } );
+        add( L( "Optionen", "Options" ), "", [this]( int ) { push( PageE::OPTIONS ); } );
+        if ( st.m_practice ) add( L( "Loch neu beginnen", "Restart the hole" ), "", [&]( int ) { out.m_event = MenuEventE::RESTART_HOLE; } );
+        add( m_confirmQuit ? L( "Wirklich? Nochmal wählen", "Really? Choose again" ) : L( "Zum Hauptmenü", "Back to the main menu" ), "",
+             [&]( int )
+             {
+                 if ( m_confirmQuit ) out.m_event = MenuEventE::QUIT_TO_MENU;
+                 else m_confirmQuit = true;
+             } );
+        for ( RowS &row : r ) row.m_center = true;
+        break;
+    }
+    default: break;
+    }
+    return r;
+}
+
+Rectangle Menu::listArea( const MenuEnvS &env ) const
+{
+    (void)env;
+    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    switch ( page() )
+    {
+    case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 168 ), S( 500 ), S( 8 * 52 + 28 ) };
+    case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
+    case PageE::CHARACTERS: return { x0, S( 40 ), S( 330 ), H - S( 120 ) };
+    case PageE::ALBUM: return { x0, S( 100 ), S( 470 ), H - S( 180 ) };
+    case PageE::OPTIONS: return { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) };
+    case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
+    case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 7 * 52 + 28 ) };
+    case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 160 ), S( 680 ), S( 3 * 52 + 28 ) };
+    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 40 ), S( 920 ), H - S( 120 ) };
+    case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 120 ), S( 600 ), S( 7 * 52 + 28 ) };
+    default: return { 0, 0, 0, 0 };
+    }
+}
+
+float Menu::rowHeight() const
+{
+    const PageE pg = page();
+    return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM ? S( 44 ) : S( 52 );
+}
+
+bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle area, float rowH, MenuOutS &out )
+{
+    const int pg = static_cast<int>( page() );
+    const int n = static_cast<int>( rs.size() );
+    if ( n == 0 ) return false;
+    int &sel = m_sel[pg];
+    int &scroll = m_scroll[pg];
+    const int visible = std::max( 1, static_cast<int>( ( area.height - S( 28 ) ) / rowH ) );
+    sel = std::clamp( sel, 0, n - 1 );
+    auto ok = [&]( int i ) { return i >= 0 && i < n && rs[i].m_selectable; };
+    if ( !ok( sel ) )
+        for ( int i = 0; i < n; ++i )
+            if ( ok( i ) )
+            {
+                sel = i;
+                break;
+            }
+    auto move = [&]( int dir )
+    {
+        for ( int k = 1; k <= n; ++k )
+        {
+            const int i = ( ( sel + dir * k ) % n + n ) % n;
+            if ( ok( i ) )
+            {
+                sel = i;
+                out.m_moved = true;
+                return;
+            }
+        }
+    };
+    const InputS &in = *env.m_in;
+    if ( in.pressed( ActionE::CLUB_UP ) ) move( -1 );
+    if ( in.pressed( ActionE::CLUB_DOWN ) ) move( 1 );
+    if ( scroll > sel ) scroll = sel;
+    if ( sel >= scroll + visible ) scroll = sel - visible + 1;
+    scroll = std::clamp( scroll, 0, std::max( 0, n - visible ) );
+    // The mouse: hovering selects, a click acts; the arrows' halves step.
+    const Vector2 mp = GetMousePosition();
+    const bool    moved = std::fabs( mp.x - m_mouse.x ) + std::fabs( mp.y - m_mouse.y ) > 1.0f;
+    m_mouse = mp;
+    const bool click = IsMouseButtonPressed( MOUSE_BUTTON_LEFT );
+    int        hovered = -1;
+    for ( int i = scroll; i < std::min( n, scroll + visible ); ++i )
+    {
+        const Rectangle rr = { area.x + S( 12 ), area.y + S( 14 ) + ( i - scroll ) * rowH, area.width - S( 24 ), rowH - S( 4 ) };
+        if ( CheckCollisionPointRec( mp, rr ) && rs[i].m_selectable ) hovered = i;
+    }
+    if ( hovered >= 0 && ( moved || click ) )
+    {
+        if ( sel != hovered ) out.m_moved = true;
+        sel = hovered;
+    }
+    int act = -2, idx = sel;
+    if ( click )
+    {
+        if ( hovered >= 0 )
+        {
+            idx = hovered;
+            act = 0;
+            if ( rs[idx].m_arrows )
+            {
+                const float vw = env.m_ui->width( rs[idx].m_value, S( 24 ) );
+                const float right = area.x + area.width - S( 24 );
+                if ( mp.x < right - vw - S( 4 ) && mp.x > right - vw - S( 60 ) ) act = -1;
+                else if ( mp.x >= right - vw * 0.5f ) act = 1;
+            }
+        }
+    }
+    else if ( in.pressed( ActionE::AIM_LEFT ) && rs[sel].m_arrows ) act = -1;
+    else if ( in.pressed( ActionE::AIM_RIGHT ) && rs[sel].m_arrows ) act = 1;
+    else if ( in.pressed( ActionE::SWING ) ) act = 0;
+    if ( act != -2 && ok( idx ) && rs[idx].m_act )
+    {
+        rs[idx].m_act( act );
+        out.m_chosen = true;
+        return true;
+    }
+    return false;
+}
+
+MenuOutS Menu::update( const MenuEnvS &env )
+{
+    MenuOutS out;
+    if ( m_stack.empty() ) return out;
+    m_pageTime += 1.0f / 60.0f;
+    const InputS &in = *env.m_in;
+    const PageE   pg = page();
+    if ( pg == PageE::TITLE )
+    {
+        if ( m_pageTime > 0.4f && in.pressed( ActionE::SWING ) )
+        {
+            open( PageE::MAIN );
+            out.m_chosen = true;
+        }
+        return out;
+    }
+    if ( pg == PageE::TUTORIAL )
+    {
+        if ( in.pressed( ActionE::SWING ) && m_pageTime > 0.2f )
+        {
+            out.m_chosen = true;
+            if ( ++m_tutorial >= 4 )
+            {
+                env.m_settings->m_tutorialSeen = true;
+                achievementUnlock( "good_listener" );
+                pop();
+            }
+            m_pageTime = 0.0f;
+        }
+        else if ( in.pressed( ActionE::BACK ) || in.pressed( ActionE::PAUSE ) )
+        {
+            env.m_settings->m_tutorialSeen = true;
+            pop();
+        }
+        if ( m_stack.empty() ) out.m_event = MenuEventE::RESUME;
+        return out;
+    }
+    if ( pg == PageE::CARD || pg == PageE::TOURNAMENT || pg == PageE::TRAINING )
+    {
+        if ( m_pageTime > 0.2f && ( in.pressed( ActionE::SWING ) || in.pressed( ActionE::BACK ) ) )
+        {
+            pop();
+            out.m_chosen = true;
+        }
+        return out;
+    }
+    if ( pg == PageE::ALBUM )
+    {
+        int tab = m_tab;
+        if ( in.pressed( ActionE::AIM_LEFT ) ) tab = ( m_tab + 2 ) % 3;
+        if ( in.pressed( ActionE::AIM_RIGHT ) ) tab = ( m_tab + 1 ) % 3;
+        if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
+        {
+            const float W = static_cast<float>( GetScreenWidth() );
+            for ( int t = 0; t < 3; ++t )
+            {
+                const Rectangle tr = { W * 0.5f - S( 390 ) + t * S( 264 ), S( 22 ), S( 252 ), S( 56 ) };
+                if ( CheckCollisionPointRec( GetMousePosition(), tr ) ) tab = t;
+            }
+        }
+        if ( tab != m_tab )
+        {
+            m_tab = tab;
+            m_sel[static_cast<int>( PageE::ALBUM )] = 0;
+            m_scroll[static_cast<int>( PageE::ALBUM )] = 0;
+            out.m_moved = true;
+            return out;
+        }
+        if ( m_tab == 2 )
+        {
+            SettingsS &st = *env.m_settings;
+            if ( in.pressed( ActionE::CLUB_UP ) ) st.m_course = cyc( st.m_course, -1, std::max( 1, courseCount() ) ), out.m_moved = true;
+            if ( in.pressed( ActionE::CLUB_DOWN ) ) st.m_course = cyc( st.m_course, 1, std::max( 1, courseCount() ) ), out.m_moved = true;
+            if ( in.pressed( ActionE::BACK ) || in.pressed( ActionE::SWING ) ) pop();
+            return out;
+        }
+    }
+    std::vector<RowS> rs = rows( env, out );
+    if ( !rs.empty() ) listUpdate( env, rs, listArea( env ), rowHeight(), out );
+    if ( in.pressed( ActionE::BACK ) && !m_stack.empty() && out.m_event == MenuEventE::NONE )
+    {
+        if ( pg == PageE::MAIN ) m_sel[static_cast<int>( PageE::MAIN )] = 7;
+        else if ( pg == PageE::PAUSE ) out.m_event = MenuEventE::RESUME;
+        else pop();
+    }
+    if ( m_stack.empty() && out.m_event == MenuEventE::NONE ) out.m_event = MenuEventE::RESUME;
+    return out;
+}
+
+}   // namespace evergreen
