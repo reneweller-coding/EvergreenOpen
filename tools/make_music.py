@@ -317,6 +317,54 @@ def check(path):
         len(x) / fs, loud, peak_db(x), mono - loud, best * w / fs, jump, steps, fs)
 
 
+FIT = ["cosy warm acoustic folk music", "gentle cafe jazz with piano and brushes", "calm storybook film music",
+       "light playful acoustic music with ukulele and marimba", "gentle alpine folk waltz with accordion",
+       "breezy celtic folk with tin whistle"]
+OFF = ["loud rock with electric guitars", "EDM dance club track", "dark ominous horror score", "aggressive heavy metal",
+       "hip hop beat with rap", "epic orchestral battle music", "harsh noise"]
+VOCAL = ["instrumental music without singing", "a person singing, vocals, lyrics"]
+
+
+def hear(paths):
+    """CLAP (a listening model, on the CPU; as Dark Concordance's redo_music.py) hears each file at one loudness: how
+    sure it is the piece is instrumental, how much of it the cosy genres claim against loud and dark ones. A take that
+    sings or strays is printed with "REDO" (make it again: --only CUE --force)."""
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")
+    import torch
+    from transformers import ClapModel, ClapProcessor
+    torch.set_num_threads(6)
+    model = ClapModel.from_pretrained("laion/clap-htsat-unfused").eval()
+    proc = ClapProcessor.from_pretrained("laion/clap-htsat-unfused")
+    texts = VOCAL + FIT + OFF
+    with torch.no_grad():
+        t = model.get_text_features(**proc(text=texts, return_tensors="pt", padding=True))
+    t = t / t.norm(dim=-1, keepdim=True)
+    scale = float(model.logit_scale_a.exp())
+    for path in paths:
+        x, fs = decode(path)
+        x = resample_poly(x.mean(axis=1), 160, 147).astype(np.float32) if fs == 44100 else x.mean(axis=1)
+        x = x * np.float32(10.0 ** ((-20.0 - lufs(x, 48000)) / 20.0))
+        n = 10 * 48000
+        waves = [x[int(len(x) * p):int(len(x) * p) + n] for p in (0.05, 0.3, 0.55, 0.8)]
+        waves = [w for w in waves if len(w) > 48000]
+        with torch.no_grad():
+            try:
+                inp = proc(audio=waves, sampling_rate=48000, return_tensors="pt", padding=True)
+            except TypeError:
+                inp = proc(audios=waves, sampling_rate=48000, return_tensors="pt", padding=True)
+            a = model.get_audio_features(**inp)
+            a = a / a.norm(dim=-1, keepdim=True)
+            sims = a @ t.T
+        instr = torch.softmax(sims[:, :2] * scale, dim=1)[:, 0]
+        genre = torch.softmax(sims[:, 2:] * scale, dim=1)
+        cosy = genre[:, :len(FIT)].sum(dim=1)
+        best = FIT[int(genre[:, :len(FIT)].mean(dim=0).argmax())]
+        bad = float(instr.min()) < 0.5 or float(cosy.min()) < 0.5
+        print("%-14s instrumental %.2f (min %.2f)  cosy %.2f (min %.2f)  sounds like: %s%s" % (
+            os.path.basename(path), float(instr.mean()), float(instr.min()), float(cosy.mean()), float(cosy.min()),
+            best, "  REDO" if bad else ""), flush=True)
+
+
 def target(cue):
     return LUFS.get(cue, LUFS_DEFAULT)
 
@@ -329,9 +377,15 @@ def main():
     ap.add_argument("--only", nargs="*", default=[], help="only these cues")
     ap.add_argument("--work", default=os.path.join(ROOT, "work", "music"), help="the generator's output")
     ap.add_argument("--check", action="store_true", help="only report how assets/music/*.ogg play")
+    ap.add_argument("--hear", action="store_true", help="only let CLAP hear assets/music/*.ogg (CPU)")
     args = ap.parse_args()
     FORCE = args.force
     out = os.path.join(ROOT, "assets", "music")
+    if args.hear:
+        below_normal()
+        hear([os.path.join(out, n) for n in sorted(os.listdir(out)) if n.endswith(".ogg") and
+              (not args.only or n[:-4] in args.only)])
+        return
     if args.check:
         total = 0
         for name in sorted(os.listdir(out)):
