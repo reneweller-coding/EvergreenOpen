@@ -86,17 +86,13 @@ makes once in `work/android/debug.keystore` (git-ignored, like all `*.keystore`)
   `Platform.cpp` asks the NativeActivity for it. Window size and fullscreen are not saved on Android.
 * **Icon:** the build uses `android/res/` (the PNG mipmaps that `tools/make_icon.py` will write) if that folder
   exists, else `android/res_placeholder/`.
-* **Fullscreen:** the theme `EvergreenTheme` (`android/res_common`: Black.NoTitleBar.Fullscreen, and from API 28 the cut-out mode
-  "short edges") hides the status bar and runs the picture under a camera cut-out. **The navigation bar is not hidden**
-  (the emulator shows its thin gesture line over the bottom edge): `Platform.cpp::enterImmersive()` tries the sticky-immersive
-  flags through JNI, but the system only accepts that on the UI thread and the app has no Java code, so the call throws
-  `CalledFromWrongThreadException`, which is caught and logged ("JNI: setSystemUiVisibility threw"). Hiding the bar needs a few
-  lines of Java (`javac` + `d8` are in the JDK / build-tools) or a `onWindowFocusChanged` hook; not done.
+* **Fullscreen:** the theme `EvergreenTheme` (Black.NoTitleBar.Fullscreen; from API 28 cut-out mode "short edges") plus a tiny Java class, `android/java/de/evergreenopen/game/MainActivity.java` (a `NativeActivity` subclass, manifest `hasCode="true"`): `onWindowFocusChanged`/`onResume` hide the status and navigation bars (`WindowInsetsController` on API 30+, sticky-immersive flags below). `build_android.ps1` compiles it with `javac --release 8` + `d8` into `classes.dex` inside the APK. Verified on the emulator: bars gone (Android shows its one-off "Viewing full screen" hint the first time; tap "Got it").
 * **Window:** `InitWindow( 0, 0 )` on Android (the whole display; with a fixed size raylib letterboxes), no MSAA flag (the scene is
   drawn into render textures; phone EGL configs often lack multisampling and raylib then fails to create a context), the log
   level is INFO (`adb logcat -s raylib`).
-* **Safe area:** `Platform.cpp::safeArea()` reads the root window insets and the display cut-out; the touch layer keeps
-  its controls inside it (plus 4 mm, 5 mm at the bottom for the gesture bar).
+* **Safe area:** `Platform.cpp::safeArea()` reads the root window insets and the display cut-out. The touch layer keeps its controls inside it (plus 4 mm); HUD, menus, scorecard, toasts and the other pages lay themselves out inside it too: `Ui::viewW()/viewH()` replace `GetScreenWidth()/Height()` in their layout code, `Game::draw` shifts everything by the inset (`rlTranslatef`), `Ui::mouse()` gives the pointer in layout coordinates, full-screen veils extend under the margin. Zero insets: layout unchanged. Desktop test: `--safe-inset L,T,R,B` (pixels).
+* **UI scale:** `Ui::scale()` is inner height / 800 times a user scale: `--ui-scale K`, or automatically on Android and with `--touch` up to 1.15 on screens with a short side below about 11 cm (the main menu still fits at 2400x1080; 1.3 did not). Row height on a 6.4" phone is about 5 mm.
+* **Lifecycle:** raylib blocks inside `EndDrawing` while the app is in the background (and keeps the GL context across pause/resume), so `main.cpp` writes the settings every 4 s on Android instead of only at exit. HOME then relaunch on the emulator: same process, rendering continues.
 * **Density:** the touch layer sizes everything in millimetres from `AConfiguration_getDensity`; on the desktop
   `screenDpi()` pretends the window's short side is 68 mm, a phone, so `--touch` shows what a phone shows.
 * **raylib's Android backend** maps a touch to the mouse; `Input::setTouchMode(true)` stops that from clicking through
@@ -153,7 +149,7 @@ Screenshots of the layer (hidden window, nothing covers the screen):
 | Android APK, arm64-v8a + x86_64 | `bin/android/EvergreenOpen.apk`, 14.3 MB, signed v2/v3, package `de.evergreenopen.game`, minSdk 26, targetSdk 34, GLES 3.0 required |
 | Android emulator (`EvergreenTest`, API 34 google_apis x86_64, headless `-no-window -no-audio -gpu swiftshader_indirect`) | installs, starts, no crash: title menu, round start, flyover, aim with the touch layer, golfer, swing meter. Taps and a swipe sent with `adb shell input` operated the d-pad/OK button, skipped the flyover, aimed (swipe) and started the meter (swing button). A software GPU at 2400x1080 with the 4096 shadow map runs at roughly one frame a second; frame times on a phone are untested |
 
-Not tested: a physical phone (arm64 code was compiled and linked, never run), the real sticky immersive mode, the cut-out insets on a
+Not tested: screen-off/on on the emulator (the emulator process died during that test, unclear why), a physical phone (arm64 code was compiled and linked, never run), the real sticky immersive mode, the cut-out insets on a
 device with a camera notch other than the emulator's Pixel 6 profile, sound on a device, gamepad on Android, the HDR render target on GPUs without
 `EXT_color_buffer_half_float` (the fallback is in the code), multi-touch beyond what the `touch` suite simulates, `tools/make_icon.py`
 icons (not written yet; the placeholder is used). The HUD and menus ignore the safe area (only the touch layer honours it): a HUD panel
@@ -164,6 +160,8 @@ sits at the very edge under a cut-out.
 | Option | Meaning |
 |---|---|
 | `--touch` | the touch layer on, the mouse acts as a finger |
+| `--safe-inset L,T,R,B` | pretend a safe area (pixels) |
+| `--ui-scale K` | HUD and menus K times larger |
 | `--shader-check [--glsl es\|desktop]` | compile and link every program in a dialect, print the driver's messages |
 
 ## Edits outside the platform lane
@@ -190,3 +188,7 @@ is 12/12 in both dialects, the round-headed golfers render on the emulator. The 
 touch on Android arrives as a mouse click, so tapping a menu row works; the d-pad of the touch layer overlaps the wide setup page
 (it is only the fallback). On a software-GPU emulator a tap shorter than a frame is lost: use `adb shell input swipe x y x y 1500`
 for a long press. Audio (raylib device, miniaudio through AAudio) opens on Android without errors.
+
+## Android bring-up on current master (2026-12-11)
+
+The APK (x86_64 + arm64-v8a, with music, sound and voices) is 35.4 MB. Started on the emulator: title, main menu, setup page, flyover of the first hole; no crash, no ANR. Fixed: the critter/decor shader was built in the desktop dialect (`Critters.cpp` now uses `defaultGlsl()`). Audio and voices are read through `LoadFileData`/`assetExists` (already so in `Audio.cpp`). Known: on wide menu pages (setup) the touch layer's Back circle overlaps the left edge of the panel; the weather pill under the minimap is touched by the Swing button's rim; the debug key is made once per machine, so an APK from another machine must be uninstalled first (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
