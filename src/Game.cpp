@@ -162,7 +162,7 @@ void Game::startRound()
         const int skip = std::min( m_launch.m_hole - 1, static_cast<int>( m_round.m_holes.size() ) - 1 );
         m_round.m_holes.erase( m_round.m_holes.begin(), m_round.m_holes.begin() + skip );
     }
-    m_round.m_players = m_demo || m_tutorialRun ? 1 : std::clamp( m_settings.m_players, 1, 4 );
+    m_round.m_players = m_tutorialRun ? 1 : std::clamp( m_demo ? std::max( 1, m_launch.m_players ) : m_settings.m_players, 1, 4 );
     for ( int p = 0; p < 4; ++p )
         m_round.m_character[p] = std::clamp( m_settings.m_playerChar[p], 0, std::max( 0, characterCount() - 1 ) );
     m_round.m_practice = m_settings.m_practice || m_tutorialRun;

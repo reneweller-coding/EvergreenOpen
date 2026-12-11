@@ -49,7 +49,11 @@ void Menu::listDraw( const MenuEnvS &env, const std::vector<RowS> &rs, Rectangle
             DrawRectangleRounded( rr, 0.4f, 8, selected ? Color{ 96, 168, 84, 255 } : Color{ 150, 200, 130, 255 } );
         else if ( selected )
             DrawRectangleRounded( rr, 0.4f, 8, Pick );
-        const Color col = row.m_primary ? Color{ 255, 255, 255, 255 } : selected ? Ink : row.m_selectable ? Soft : Color{ 90, 80, 70, 255 };
+        const Color col = row.m_primary ? Color{ 255, 255, 255, 255 }
+                          : selected    ? Ink
+                          : row.m_selectable ? Soft
+                          : row.m_act   ? Color{ 196, 184, 168, 255 }
+                                        : Color{ 90, 80, 70, 255 };
         float       lx = rr.x + S( 18 );
         if ( row.m_chip.a > 0 )
         {
@@ -192,7 +196,7 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
     float       x = r.x + S( 30 ), y = r.y + S( 20 );
     DrawTriangle( { x, y + S( 20 ) }, { x + S( 12 ), y + S( 8 ) }, { x + S( 12 ), y + S( 32 ) }, Leaf );
     ui.text( courseName( c ), x + S( 24 ), y, S( 34 ), Ink, AlignE::LEFT, false );
-    ui.text( L( "↑ ↓ wechselt den Platz", "↑ ↓ changes the course" ), x + S( 24 ), y + S( 42 ), S( 17 ), Soft, AlignE::LEFT, false );
+    ui.text( L( "Hoch/Runter wechselt den Platz", "Up/Down changes the course" ), x + S( 24 ), y + S( 42 ), S( 17 ), Soft, AlignE::LEFT, false );
     y += S( 76 );
     const char *lens[4] = { "3", "9", "9b", "18" };
     const char *lensName[4] = { L( "3 Loch", "3 holes" ), L( "Vordere 9", "Front 9" ), L( "Hintere 9", "Back 9" ), L( "18 Loch", "18 holes" ) };
@@ -296,7 +300,7 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
           "Auf dem Grün zeigen wandernde Punkte das Gefälle: sie rollen bergab. Ein Klick für die Kraft, einer für die Präzision. Viel Spaß!",
           "On the green wandering dots show the slope: they roll downhill. One click for power, one for accuracy. Have fun!" } };
     const Card &c = cards[std::clamp( m_tutorial, 0, 3 )];
-    const float pw = std::min( S( 900 ), W - S( 60 ) ), ph = S( 210 ), px = W * 0.5f - pw * 0.5f, py = H * 0.5f - ph * 0.5f - S( 20 );
+    const float pw = std::min( S( 900 ), W - S( 60 ) ), ph = S( 220 ), px = W * 0.5f - pw * 0.5f, py = H * 0.28f;
     ui.panel( { px, py, pw, ph }, Paper );
     ui.text( L( c.m_titleDe, c.m_titleEn ), px + S( 30 ), py + S( 18 ), S( 36 ), Ink, AlignE::LEFT, false );
     ui.text( TextFormat( "%d / 4", m_tutorial + 1 ), px + pw - S( 30 ), py + S( 24 ), S( 22 ), Soft, AlignE::RIGHT, false );
@@ -308,14 +312,14 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
     }
     if ( m_tutorial == 2 )
     {
-        const float bx = px + S( 30 ), bw = pw - S( 60 ), by = py + ph - S( 34 );
+        const float bx = px + S( 30 ), bw = pw - S( 60 ), by = py + ph - S( 78 );
         DrawRectangleRounded( { bx, by, bw, S( 14 ) }, 0.5f, 6, { 236, 228, 214, 255 } );
         DrawRectangle( static_cast<int>( bx + bw * 0.22f ), static_cast<int>( by ), static_cast<int>( bw * 0.06f ), static_cast<int>( S( 14 ) ), Leaf );
         const float t = std::fmod( env.m_time * 0.5f, 1.0f );
         DrawCircleV( { bx + bw * ( t < 0.6f ? t / 0.6f * 0.9f : 0.9f - ( t - 0.6f ) / 0.4f * 0.65f ), by + S( 7 ) }, S( 9 ), Ink );
     }
     ui.text( pad ? L( "A: weiter · B: überspringen", "A: next · B: skip" ) : L( "Leertaste: weiter · Esc: überspringen", "Space: next · Esc: skip" ), W * 0.5f,
-             py + ph + S( 14 ), S( 20 ), { 255, 255, 255, 230 }, AlignE::CENTER );
+             py + ph - S( 36 ), S( 19 ), Soft, AlignE::CENTER, false );
 }
 
 void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
@@ -334,7 +338,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     const RowS *selRow = !rs.empty() && m_sel[pgi] < static_cast<int>( rs.size() ) ? &rs[m_sel[pgi]] : nullptr;
     const std::string navHint = env.m_in && env.m_in->m_gamepad
                                     ? L( "Stick wählen · A bestätigen · B zurück", "Stick choose · A confirm · B back" )
-                                    : L( "↑ ↓ wählen · ← → ändern · Leertaste bestätigt · Esc zurück", "↑ ↓ choose · ← → change · Space confirms · Esc back" );
+                                    : L( "Hoch/Runter wählen · Links/Rechts ändern · Leertaste bestätigt · Esc zurück", "Up/Down choose · Left/Right change · Space confirms · Esc back" );
     switch ( pg )
     {
     case PageE::TITLE:
@@ -422,7 +426,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
                 }
             }
         }
-        ui.text( L( "← → wechselt die Seite · ↑ ↓ wählt · Esc zurück", "← → changes the tab · ↑ ↓ chooses · Esc back" ), W * 0.5f, H - S( 40 ), S( 18 ),
+        ui.text( L( "Links/Rechts wechselt die Seite · Hoch/Runter wählt · Esc zurück", "Left/Right changes the tab · Up/Down chooses · Esc back" ), W * 0.5f, H - S( 40 ), S( 18 ),
                  { 255, 255, 255, 210 }, AlignE::CENTER );
         return;
     }
@@ -445,7 +449,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     }
     case PageE::PAUSE:
         veil( 0.35f );
-        ui.text( L( "Pause", "Paused" ), W * 0.5f, S( 40 ), S( 56 ), White, AlignE::CENTER );
+        ui.text( L( "Pause", "Paused" ), W * 0.5f, S( 126 ), S( 52 ), White, AlignE::CENTER );
         listDraw( env, rs, area, rowH );
         hintAt( selRow ? selRow->m_hint : "" );
         break;

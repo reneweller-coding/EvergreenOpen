@@ -270,7 +270,6 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     }
     case PageE::OPT_ASSISTS:
     {
-        head( L( "Schwierigkeit", "Difficulty" ) );
         add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],
              [&]( int d )
              {
@@ -377,8 +376,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         {
             const char *m_keyDe, *m_keyEn, *m_pad, *m_what, *m_whatEn;
         };
-        static const Line lines[] = { { "← →", "← →", "linker Stick", "Zielen / Menü links-rechts", "Aim / menu left-right" },
-                                      { "↑ ↓ / Mausrad", "↑ ↓ / wheel", "Steuerkreuz", "Schläger / Menü auf-ab", "Club / menu up-down" },
+        static const Line lines[] = { { "Links / Rechts", "Left / Right", "linker Stick", "Zielen / Menü links-rechts", "Aim / menu left-right" },
+                                      { "Hoch / Runter, Mausrad", "Up / Down, wheel", "Steuerkreuz", "Schläger / Menü auf-ab", "Club / menu up-down" },
                                       { "Leertaste, Enter, Klick", "Space, Enter, click", "A", "Schwung-Klick / bestätigen", "Swing click / confirm" },
                                       { "W A S D", "W A S D", "rechter Stick", "Treffpunkt (Spin)", "Impact point (spin)" },
                                       { "Tab", "Tab", "X", "Schlagart", "Shot type" },
@@ -442,8 +441,8 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
     case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 7 * 52 + 28 ) };
     case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 160 ), S( 680 ), S( 3 * 52 + 28 ) };
-    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 40 ), S( 920 ), H - S( 120 ) };
-    case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 120 ), S( 600 ), S( 7 * 52 + 28 ) };
+    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 60 ), S( 920 ), S( 12 * 44 + 28 ) };
+    case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 190 ), S( 600 ), S( 7 * 52 + 28 ) };
     default: return { 0, 0, 0, 0 };
     }
 }
