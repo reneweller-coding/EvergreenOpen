@@ -113,7 +113,7 @@ banner 80, hints 90.
 `onEvent( DecorEventS )` for HOLE_START, SHOT_STRUCK, BALL_LANDED, BALL_REST, SPLASH, HOLED with strokes and par,
 `draw( renderer )`), register it with `DecorRegistrarS`. Hole data carries `DecorSpotS` spots (`m_decor`, free-form
 `m_kind` tags such as "bench", "ducks", "heron", "squirrels", "birdhouse", "picnic", "bridge"). The foundation's
-`FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball.
+`FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball. `src/Critters.*` and `Critter_*.cpp` are the animal layer (rig of `NodeS` parts, per-kind state machines, `planCritters()` placement from the terrain, the album in `CritterAlbum.*`; sim suite `critters`).
 
 ### A sim suite
 
@@ -151,6 +151,7 @@ mulligans, and auto aim using the autopilot's full plan (it aims at the pin or t
 | `--quit-after S` | end after S seconds |
 | `--title`, `--scorecard` | stay on the title; jump to the scorecard after the first hole |
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
+| `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
 
 Runs with `--screenshot` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
