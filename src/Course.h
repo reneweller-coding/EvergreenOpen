@@ -165,9 +165,21 @@ enum class MoodE : int
     EVENING = 3      ///< low golden sun, pink horizon
 };
 
+/** @brief The landscape a course lies in: the graphics pick trees, ground, backdrop and small things from it. */
+enum class ThemeE : int
+{
+    PARKLAND = 0,   ///< old broadleaf woods, meadows, ponds (Lindenhain)
+    LAKES = 1,      ///< lakes in a conifer forest (Silbersee)
+    LINKS = 2,      ///< dunes and heather by the sea, few trees, the sea as the backdrop (Duenenkamm)
+    AUTUMN = 3,     ///< hilly beech woods in autumn colours (Goldbuche)
+    ALPINE = 4,     ///< a mountain valley: flower meadows, a mountain brook, huts, peaks behind (Almwiese)
+    ORCHARD = 5     ///< an orchard in spring: cherry blossom, hedges, ponds with jetties (Kirschgarten)
+};
+
 /** @brief The look of a course, for the graphics (palette tints are multipliers; 1 leaves the default). */
 struct CourseLookS
 {
+    ThemeE m_theme = ThemeE::PARKLAND;             ///< the landscape
     Color m_grassTint = { 255, 255, 255, 255 };    ///< multiplies the grass colours
     Color m_foliageTint = { 255, 255, 255, 255 }; ///< multiplies the trees' leaves
     Color m_skyTint = { 255, 255, 255, 255 };     ///< multiplies the sky

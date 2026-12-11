@@ -193,6 +193,7 @@ CourseSpecS silbersee()
     c.m_blurbDe = "Seen im Nadelwald, viel Wasser, ein Inselgrün und Morgennebel";
     c.m_blurbEn = "Lakes in a conifer forest, much water, an island green and morning mist";
     c.m_mood = MoodE::MORNING;
+    c.m_look.m_theme = ThemeE::LAKES;
     c.m_look.m_grassTint = { 232, 244, 238, 255 };
     c.m_look.m_foliageTint = { 214, 238, 232, 255 };
     c.m_look.m_skyTint = { 226, 238, 250, 255 };
