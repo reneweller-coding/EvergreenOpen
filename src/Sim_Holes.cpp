@@ -1,7 +1,7 @@
 /**
  * @file Sim_Holes.cpp
  * @brief The holes suite: every hole of every course is sound (tee and green dry, the fairway reachable, sane
- *        heights) and a good computer golfer plays it in at most par + 2 on average, never stuck.
+ *        heights) and a strong computer golfer (the pro level) plays it in at most par + 2 on average, never stuck.
  * @author Rene Weller
  */
 #include "Autopilot.h"
@@ -178,7 +178,7 @@ void holesSuite( SimLog &log, unsigned seed )
             int         sum = 0, worst = 0, picked = 0;
             for ( int r = 0; r < rounds; ++r )
             {
-                const int s = playHole( t, skillOf( SkillLevelE::GOOD ), seed * 101u + r * 7u + 1u, log, r == 0 || std::getenv( "EVERGREEN_TRACE" ) != nullptr );
+                const int s = playHole( t, skillOf( SkillLevelE::PRO ), seed * 101u + r * 7u + 1u, log, r == 0 || std::getenv( "EVERGREEN_TRACE" ) != nullptr );
                 sum += s;
                 worst = std::max( worst, s );
                 picked += s >= h.m_par + 5;

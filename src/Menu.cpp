@@ -340,7 +340,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Kraft-Marke", "Power mark" ), onOff( a.m_powerMark ), [&]( int ) { a.m_powerMark = !a.m_powerMark; }, true,
              L( "Eine Marke auf dem Balken für die passende Kraft.", "A mark on the meter for the right power." ) );
         add( L( "Automatisch zielen", "Auto aim" ), onOff( a.m_autoAim ), [&]( int ) { a.m_autoAim = !a.m_autoAim; }, true,
-             L( "Zielt zu Beginn auf Fairway oder Fahne.", "Starts aimed at the fairway or the pin." ) );
+             L( "Zielt zu Beginn auf die beste Linie, mit passendem Schläger.", "Starts aimed along the best line, with a fitting club." ) );
         add( L( "Zwei-Klick-Schwung", "Two-click swing" ), onOff( a.m_twoClick ), [&]( int ) { a.m_twoClick = !a.m_twoClick; }, true,
              L( "Nur die Kraft zählt; die Präzision läuft von selbst.", "Only the power counts; accuracy takes care of itself." ) );
         head( L( "Regeln", "Rules" ) );

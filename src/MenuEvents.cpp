@@ -99,15 +99,6 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
         r.push_back( row );
         return static_cast<int>( r.size() ) - 1;
     };
-    auto info = [&]( const std::string &label, const std::string &value, Color chip = BLANK )
-    {
-        RowS row;
-        row.m_label = label;
-        row.m_value = value;
-        row.m_selectable = false;
-        row.m_chip = chip;
-        r.push_back( row );
-    };
     auto head = [&]( const std::string &label )
     {
         RowS row;
@@ -181,8 +172,10 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
         for ( const StandingS &s : careerStandings( st ) )
         {
             const int ri = rivalIndex( s.m_who );
-            info( TextFormat( "%d.  %s", s.m_pos, s.m_name.c_str() ), TextFormat( L( "%d Pkt.", "%d pts" ), s.m_points ),
-                  ri >= 0 ? rival( ri ).m_shirt : Sun );
+            // Selectable (without an action), so the table can be scrolled from its top.
+            const int i = add( s.m_points > 0 ? std::string( TextFormat( "%d.  %s", s.m_pos, s.m_name.c_str() ) ) : "–  " + s.m_name,
+                               TextFormat( L( "%d Pkt.", "%d pts" ), s.m_points ), []( int ) {} );
+            r[i].m_chip = ri >= 0 ? rival( ri ).m_shirt : Sun;
         }
         back();
         break;

@@ -350,6 +350,16 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
         }
         s.m_aim = aim;
         for ( float k : { -1.0f, 1.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
+        if ( !putt )
+        {
+            // Full shots: the wider misses too (a ravine or a pond just short or long of the target).
+            for ( float k : { -2.0f, 2.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
+            s.m_aim = aim + 2.0f * spread;
+            sum += evaluate( play, golfer, s, c.m_power, nullptr );
+            s.m_aim = aim - 2.0f * spread;
+            sum += evaluate( play, golfer, s, c.m_power, nullptr );
+            sum *= 5.0f / 9.0f;   // comparable with the putts' five samples
+        }
         if ( sum < bestV )
         {
             bestV = sum;
