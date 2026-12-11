@@ -847,7 +847,7 @@ void Game::frame( float realDt, bool render )
     {   // The touch layer (Touch.h) adds the fingers to the input; the computer's demo needs no controls.
         TouchViewS tv;
         const bool menu = m_screen == ScreenE::TITLE || m_screen == ScreenE::SCORECARD || m_screen == ScreenE::PAUSE;
-        tv.m_mode = m_demo ? TouchModeE::OFF : menu ? TouchModeE::MENU : m_screen == ScreenE::AIM ? TouchModeE::AIM
+        tv.m_mode = m_demo ? TouchModeE::OFF : menu ? ( m_screen != ScreenE::SCORECARD && m_menuUi.rowsTappable() ? TouchModeE::MENU_ROWS : TouchModeE::MENU ) : m_screen == ScreenE::AIM ? TouchModeE::AIM
                     : m_screen == ScreenE::SWING ? TouchModeE::SWING : TouchModeE::TAP;
         tv.m_putt = m_setup.m_type == ShotTypeE::PUTT;
         tv.m_powerOn = m_setup.m_powerShot;

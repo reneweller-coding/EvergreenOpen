@@ -138,6 +138,9 @@ public:
      */
     void setAlbumTab( int tab ) { m_tab = tab; }
 
+    /** @return the page is a list whose rows take taps and clicks (the touch layer then hides its d-pad) */
+    bool rowsTappable() const;
+
     /** @return the character shown on the characters page, or -1 on other pages (the game draws it in 3D) */
     int previewCharacter() const;
 
