@@ -185,6 +185,12 @@ struct GameModeRegistrarS
 int gameModeCount();
 
 /**
+ * @param[in] id  a mode's id ("quick", "front9", "back9", "full18")
+ * @return its index, or -1
+ */
+int gameModeIndex( const std::string &id );
+
+/**
  * @param[in] i  0 .. gameModeCount() - 1 (clamped)
  * @return the mode
  */

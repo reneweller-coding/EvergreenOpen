@@ -108,6 +108,7 @@ struct LaunchS
     bool        m_play = false;         ///< --play: straight into a round
     int         m_course = -1;          ///< --course N (0-based)
     int         m_hole = -1;            ///< --hole N (1-based): start at this hole
+    std::string m_holes;                ///< --holes 3|9|9b|18: the round's length (3, front 9, back 9, 18 holes)
     std::string m_start;                ///< --start tee|approach|green: where the ball lies at the hole's start
     bool        m_noIntro = false;      ///< --no-intro: no flyover at the hole's start
     bool        m_closeup = false;      ///< --closeup: the camera close beside the golfer (to look at the swing)

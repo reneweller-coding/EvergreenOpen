@@ -112,6 +112,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_course = nextI();
         else if ( a == "--hole" )
             o.m_hole = nextI();
+        else if ( a == "--holes" )
+            o.m_holes = next();
         else if ( a == "--start" )
             o.m_start = next();
         else if ( a == "--no-intro" )

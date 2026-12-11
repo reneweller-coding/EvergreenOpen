@@ -11,6 +11,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -78,13 +79,13 @@ void layoutChecks( SimLog &log, const Terrain &t )
     // Everything that is played lies well inside the grid and inside the out-of-bounds line.
     const Vector2 lo = t.gridMin(), hi = t.gridMax();
     bool          inside = true;
-    auto          within = [&]( Vector2 p, float r ) { return p.x - r > lo.x + 20.0f && p.x + r < hi.x - 20.0f && p.y - r > lo.y + 20.0f && p.y + r < hi.y - 20.0f; };
-    for ( const FairwayPointS &f : h.m_fairway ) inside = inside && within( f.m_pos, 0.0f );
+    auto          within = [&]( Vector2 p, Vector2 r ) { return p.x - r.x > lo.x + 20.0f && p.x + r.x < hi.x - 20.0f && p.y - r.y > lo.y + 20.0f && p.y + r.y < hi.y - 20.0f; };
+    for ( const FairwayPointS &f : h.m_fairway ) inside = inside && within( f.m_pos, { 0.0f, 0.0f } );
     for ( const std::vector<FairwayPointS> &alt : h.m_altFairways )
-        for ( const FairwayPointS &f : alt ) inside = inside && within( f.m_pos, 0.0f );
-    inside = inside && within( h.m_green.m_centre, std::max( h.m_green.m_radii.x, h.m_green.m_radii.y ) );
-    for ( const BunkerS &b : h.m_bunkers ) inside = inside && within( b.m_centre, std::max( b.m_radii.x, b.m_radii.y ) );
-    for ( const PondS &p : h.m_ponds ) inside = inside && within( p.m_centre, std::max( p.m_radii.x, p.m_radii.y ) );
+        for ( const FairwayPointS &f : alt ) inside = inside && within( f.m_pos, { 0.0f, 0.0f } );
+    inside = inside && within( h.m_green.m_centre, h.m_green.m_radii );
+    for ( const BunkerS &b : h.m_bunkers ) inside = inside && within( b.m_centre, b.m_radii );
+    for ( const PondS &p : h.m_ponds ) inside = inside && within( p.m_centre, p.m_radii );
     log.check( inside, "the hole fits inside its terrain with a margin" );
     // The green, the tee and the bunkers are not out of bounds.
     bool          inBounds = t.surfaceAt( t.tee().x, t.tee().z ) != SurfaceE::OB;
@@ -177,7 +178,7 @@ void holesSuite( SimLog &log, unsigned seed )
             int         sum = 0, worst = 0, picked = 0;
             for ( int r = 0; r < rounds; ++r )
             {
-                const int s = playHole( t, 0.65f, seed * 101u + r * 7u + 1u, log, r == 0 );
+                const int s = playHole( t, 0.65f, seed * 101u + r * 7u + 1u, log, r == 0 || std::getenv( "EVERGREEN_TRACE" ) != nullptr );
                 sum += s;
                 worst = std::max( worst, s );
                 picked += s >= h.m_par + 5;

@@ -213,32 +213,90 @@ const std::vector<GameModeS> &modes()
     return m;
 }
 
-/** @return the quick round: every hole of the course (the foundation's three) */
+/**
+ * @brief A round over a stretch of a course's holes.
+ * @param[in] c      the course's index
+ * @param[in] first  the first hole (0-based; clamped so that the stretch fits)
+ * @param[in] count  how many holes at most
+ * @return the round
+ */
+RoundS stretch( int c, int first, int count )
+{
+    RoundS r;
+    r.m_course = c;
+    const int n = static_cast<int>( course( c ).m_holes.size() );
+    const int len = std::min( count, n );
+    const int from = std::clamp( first, 0, std::max( 0, n - len ) );
+    for ( int i = 0; i < len; ++i ) r.m_holes.push_back( from + i );
+    return r;
+}
+
+/** @return the quick round over the first three holes */
 GameModeS quickRound()
 {
     GameModeS m;
     m.m_id = "quick";
-    m.m_nameDe = "Schnelle Runde";
-    m.m_nameEn = "Quick round";
+    m.m_nameDe = "3 Loch";
+    m.m_nameEn = "3 holes";
     m.m_order = 0;
-    m.m_setup = []( int c )
-    {
-        RoundS r;
-        r.m_course = c;
-        const int n = std::min( 3, static_cast<int>( course( c ).m_holes.size() ) );
-        for ( int i = 0; i < n; ++i ) r.m_holes.push_back( i );
-        return r;
-    };
+    m.m_setup = []( int c ) { return stretch( c, 0, 3 ); };
+    return m;
+}
+
+/** @return the front nine */
+GameModeS frontNine()
+{
+    GameModeS m;
+    m.m_id = "front9";
+    m.m_nameDe = "Vordere 9";
+    m.m_nameEn = "Front 9";
+    m.m_order = 1;
+    m.m_setup = []( int c ) { return stretch( c, 0, 9 ); };
+    return m;
+}
+
+/** @return the back nine (the last nine holes; on a short course what is left) */
+GameModeS backNine()
+{
+    GameModeS m;
+    m.m_id = "back9";
+    m.m_nameDe = "Hintere 9";
+    m.m_nameEn = "Back 9";
+    m.m_order = 2;
+    m.m_setup = []( int c ) { return stretch( c, 9, 9 ); };
+    return m;
+}
+
+/** @return all eighteen holes */
+GameModeS fullRound()
+{
+    GameModeS m;
+    m.m_id = "full18";
+    m.m_nameDe = "18 Loch";
+    m.m_nameEn = "18 holes";
+    m.m_order = 3;
+    m.m_setup = []( int c ) { return stretch( c, 0, 18 ); };
     return m;
 }
 
 const GameModeRegistrarS g_quick( &quickRound );   ///< registers the quick round
+const GameModeRegistrarS g_front( &frontNine );    ///< registers the front nine
+const GameModeRegistrarS g_back( &backNine );      ///< registers the back nine
+const GameModeRegistrarS g_full( &fullRound );     ///< registers the full round
 
 }   // namespace
 
 GameModeRegistrarS::GameModeRegistrarS( GameModeS ( *make )() )
 {
     modeMakers().push_back( make );
+}
+
+int gameModeIndex( const std::string &id )
+{
+    const std::vector<GameModeS> &m = modes();
+    for ( size_t i = 0; i < m.size(); ++i )
+        if ( m[i].m_id == id ) return static_cast<int>( i );
+    return -1;
 }
 
 int gameModeCount()

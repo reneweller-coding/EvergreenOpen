@@ -126,8 +126,14 @@ void Game::say( const std::string &text, const std::string &sub, Color c )
 
 void Game::startRound()
 {
-    m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
-    if ( m_launch.m_course >= 0 ) m_round = gameMode( m_settings.m_mode ).m_setup( m_launch.m_course );
+    int mode = m_settings.m_mode;
+    if ( !m_launch.m_holes.empty() )   // --holes 3|9|9b|18
+    {
+        const std::string &hs = m_launch.m_holes;
+        const int          found = gameModeIndex( hs == "3" ? "quick" : hs == "9" ? "front9" : hs == "9b" ? "back9" : "full18" );
+        if ( found >= 0 ) mode = found;
+    }
+    m_round = gameMode( mode ).m_setup( m_launch.m_course >= 0 ? m_launch.m_course : m_settings.m_course );
     if ( m_launch.m_hole > 1 )
     {
         const int skip = std::min( m_launch.m_hole - 1, static_cast<int>( m_round.m_holes.size() ) - 1 );
@@ -145,7 +151,7 @@ void Game::loadHole()
     const CourseSpecS &c = course( m_round.m_course );
     if ( c.m_holes.empty() ) return;
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
-    if ( idx != m_loadedHole )
+    if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( c.m_holes[idx] );
@@ -154,6 +160,7 @@ void Game::loadHole()
         m_minimap = makeMinimap( m_terrain );
         for ( auto &d : m_decor ) d->loadHole( m_terrain );
         m_loadedHole = idx;
+        m_loadedCourse = m_round.m_course;
     }
     m_light = lightFor( c.m_mood );
     m_play.start( m_terrain, m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u, difficultyFor( m_settings.m_difficulty ).m_wind );
@@ -191,7 +198,7 @@ void Game::loadHole()
     else
     {
         m_screen = ScreenE::INTRO;
-        say( TextFormat( L( "Loch %d · %s", "Hole %d · %s" ), m_round.m_current + 1 + ( m_launch.m_hole > 1 ? m_launch.m_hole - 1 : 0 ), holeName( m_terrain.hole() ) ),
+        say( TextFormat( L( "Loch %d · %s", "Hole %d · %s" ), idx + 1, holeName( m_terrain.hole() ) ),
              TextFormat( "Par %d · %.0f m", m_terrain.hole().m_par, holeLength( m_terrain.hole() ) ), Calm );
     }
 }
@@ -560,7 +567,7 @@ void Game::frame( float realDt )
 
 void Game::updateTitle()
 {
-    const int items = 6;
+    const int items = 7;
     if ( m_in.pressed( ActionE::CLUB_UP ) ) m_menu = ( m_menu + items - 1 ) % items, m_audio.play( SoundE::MENU_MOVE );
     if ( m_in.pressed( ActionE::CLUB_DOWN ) ) m_menu = ( m_menu + 1 ) % items, m_audio.play( SoundE::MENU_MOVE );
     const int step = m_in.pressed( ActionE::AIM_LEFT ) ? -1 : m_in.pressed( ActionE::AIM_RIGHT ) ? 1 : 0;
@@ -572,33 +579,41 @@ void Game::updateTitle()
         if ( step != 0 ) m_settings.m_mode = ( m_settings.m_mode + gameModeCount() + step ) % std::max( 1, gameModeCount() );
         if ( ok ) startRound();
         break;
-    case 1:
+    case 1:   // the course: the title shows its first hole behind the menu
+        if ( step != 0 || ok )
+        {
+            m_settings.m_course = ( m_settings.m_course + courseCount() + ( step != 0 ? step : 1 ) ) % std::max( 1, courseCount() );
+            m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
+            loadHole();
+        }
+        break;
+    case 2:
         if ( step != 0 || ok )
             m_settings.m_character = ( m_settings.m_character + characterCount() + ( step != 0 ? step : 1 ) ) % std::max( 1, characterCount() );
         break;
-    case 2:
+    case 3:
         if ( step != 0 || ok )
         {
             m_settings.m_difficulty = ( m_settings.m_difficulty + 3 + ( step != 0 ? step : 1 ) ) % 3;
             m_settings.m_assists = assistsFor( m_settings.m_difficulty );
         }
         break;
-    case 3:
+    case 4:
         if ( ok ) m_screen = ScreenE::OPTIONS, m_menu = 0;
         break;
-    case 4:
+    case 5:
         if ( step != 0 || ok )
         {
             m_settings.m_language = 1 - m_settings.m_language;
             setLanguage( m_settings.m_language == 1 ? LangE::EN : LangE::DE );
         }
         break;
-    case 5:
+    case 6:
         if ( ok ) m_quit = true;
         break;
     default: break;
     }
-    if ( m_in.pressed( ActionE::BACK ) && m_screenTime > 0.3f ) m_menu = 5;
+    if ( m_in.pressed( ActionE::BACK ) && m_screenTime > 0.3f ) m_menu = 6;
 }
 
 void Game::updateOptions()
@@ -632,11 +647,11 @@ void Game::updateOptions()
             m_audio.setVolume( m_settings.m_volume );
             break;
         case 12:
-            if ( ok ) m_screen = ScreenE::TITLE, m_menu = 3;
+            if ( ok ) m_screen = ScreenE::TITLE, m_menu = 4;
             break;
         default: break;
         }
-    if ( m_in.pressed( ActionE::BACK ) ) m_screen = ScreenE::TITLE, m_menu = 3;
+    if ( m_in.pressed( ActionE::BACK ) ) m_screen = ScreenE::TITLE, m_menu = 4;
 }
 
 void Game::updateAim( float dt )
@@ -1076,25 +1091,30 @@ void Game::drawMenu()
     const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
     m_ui.text( "Evergreen Open", W * 0.5f, H * 0.10f, 84 * s, { 255, 252, 240, 255 }, AlignE::CENTER );
     m_ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), W * 0.5f, H * 0.10f + 90 * s, 26 * s, { 255, 250, 235, 230 }, AlignE::CENTER );
-    const float pw = 520 * s, ph = 330 * s, x = W * 0.5f - pw * 0.5f, y = H * 0.40f;
+    const float pw = 520 * s, ph = 380 * s, x = W * 0.5f - pw * 0.5f, y = H * 0.40f;
     m_ui.panel( { x, y, pw, ph }, { 252, 247, 236, 232 } );
     const CharacterS &g = golfer();
     const char *diff[3] = { L( "leicht", "easy" ), L( "mittel", "medium" ), L( "schwer", "hard" ) };
     const GameModeS &mode = gameMode( m_settings.m_mode );
-    const std::string items[6] = {
-        std::string( L( "Spielen: ", "Play: " ) ) + L( mode.m_nameDe.c_str(), mode.m_nameEn.c_str() ) + " · " + courseName( course( m_settings.m_course ) ),
+    const CourseSpecS &crs = course( m_settings.m_course );
+    int                par = 0;
+    for ( const HoleSpecS &hh : crs.m_holes ) par += hh.m_par;
+    const std::string items[7] = {
+        std::string( L( "Spielen: ", "Play: " ) ) + L( mode.m_nameDe.c_str(), mode.m_nameEn.c_str() ),
+        std::string( L( "Platz: ", "Course: " ) ) + courseName( crs ) +
+            TextFormat( L( " (%d Loch, Par %d)", " (%d holes, par %d)" ), static_cast<int>( crs.m_holes.size() ), par ),
         std::string( L( "Golfer: ", "Golfer: " ) ) + g.m_name,
         std::string( L( "Schwierigkeit: ", "Difficulty: " ) ) + diff[std::clamp( m_settings.m_difficulty, 0, 2 )],
         L( "Hilfen und Optionen", "Assists and options" ),
         std::string( L( "Sprache: ", "Language: " ) ) + L( "Deutsch", "English" ),
         L( "Beenden", "Quit" ) };
-    for ( int i = 0; i < 6; ++i )
+    for ( int i = 0; i < 7; ++i )
     {
         const bool sel = i == m_menu;
         if ( sel ) DrawRectangleRounded( { x + 16 * s, y + ( 18 + i * 50 ) * s, pw - 32 * s, 44 * s }, 0.4f, 8, { 214, 236, 200, 255 } );
         m_ui.text( items[i], W * 0.5f, y + ( 24 + i * 50 ) * s, 28 * s, sel ? ink : soft, AlignE::CENTER, false );
     }
-    if ( m_menu == 1 )
+    if ( m_menu == 2 )
         m_ui.text( L( g.m_blurbDe.c_str(), g.m_blurbEn.c_str() ), W * 0.5f, y + ph + 14 * s, 22 * s, { 255, 252, 240, 240 }, AlignE::CENTER );
     m_ui.text( L( "Pfeile wählen · Leertaste bestätigt", "Arrows choose · Space confirms" ), W * 0.5f, H - 40 * s, 18 * s,
                { 255, 255, 255, 200 }, AlignE::CENTER );

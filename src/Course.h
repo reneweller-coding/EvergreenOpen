@@ -80,6 +80,7 @@ struct PondS
     float   m_angle = 0.0f;    ///< turned about y (deg)
     float   m_lobe = 0.1f;     ///< outline wobble 0 .. 0.25
     float   m_depth = 1.6f;    ///< below the water level at the middle (m)
+    float   m_inner = 0.0f;    ///< > 0: an island: inside this outline measure (0..1) the ground stays dry (island greens)
 };
 
 /** @brief A stream: a channel along a line, its water following the terrain down. */

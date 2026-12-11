@@ -102,6 +102,7 @@ private:
     std::vector<std::unique_ptr<DecorLayer>> m_decor;
     bool      m_holeLoaded = false;
     int       m_loadedHole = -1;
+    int       m_loadedCourse = -1;   ///< the course the loaded hole belongs to
 
     // The shot.
     ShotSetupS   m_setup;

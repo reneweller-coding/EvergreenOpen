@@ -313,8 +313,8 @@ void Terrain::build( const HoleSpecS &hole )
                 for ( size_t p = 0; p < hole.m_ponds.size(); ++p )
                 {
                     const PondS &pd = hole.m_ponds[p];
-                    if ( outlineMeasure( { x, z }, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe ) < 1.0f )
-                        level = std::max( level, m_pondLevel[p] );
+                    const float  pmm = outlineMeasure( { x, z }, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe );
+                    if ( pmm < 1.0f && ( pd.m_inner <= 0.0f || pmm > pd.m_inner + 0.1f ) ) level = std::max( level, m_pondLevel[p] );
                 }
                 if ( c.m_stream < 0.0f ) level = std::max( level, c.m_streamLevel );
                 m_water[k] = level;
@@ -401,7 +401,10 @@ float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
         const float  pm = outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe );
         const float  level = m_pondLevel[k];
         if ( pm < 1.0f )
-            h = level - 0.15f - pd.m_depth * smooth01( ( 1.0f - pm ) / 0.5f );
+        {
+            const float waterH = level - 0.15f - pd.m_depth * smooth01( ( 1.0f - pm ) / 0.5f );
+            h = pd.m_inner > 0.0f ? lerpf( h, waterH, smooth01( ( pm - pd.m_inner ) / 0.15f ) ) : waterH;   // an island keeps its ground
+        }
         else if ( pm < 1.6f )
             h = lerpf( std::max( h, level + 0.3f ), h, smooth01( ( pm - 1.0f ) / 0.6f ) );
     }
@@ -421,7 +424,10 @@ SurfaceE Terrain::computeSurface( float x, float z, const CoarseS &c ) const
 {
     const Vector2 p = { x, z };
     for ( const PondS &pd : m_hole.m_ponds )
-        if ( outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe ) < 1.0f ) return SurfaceE::WATER;
+    {
+        const float pm = outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe );
+        if ( pm < 1.0f && ( pd.m_inner <= 0.0f || pm > pd.m_inner + 0.1f ) ) return SurfaceE::WATER;
+    }
     if ( c.m_stream < 0.0f ) return SurfaceE::WATER;
     if ( c.m_dist > m_hole.m_bounds ) return SurfaceE::OB;
     for ( const BunkerS &b : m_hole.m_bunkers )
