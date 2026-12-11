@@ -238,6 +238,9 @@ struct RoundS
     int                     m_mulligans[4] = {};   ///< take-backs left per player
     int                     m_honour[4] = { 0, 1, 2, 3 };      ///< the tee order of the next hole (first = honour)
     bool                    m_practice = false; ///< a practice round: no records
+    bool                    m_computer[4] = {}; ///< the autopilot plays this player (a match-play rival)
+    bool                    m_hasLook[4] = {};  ///< the player wears m_look instead of m_character's registry entry
+    CharacterS              m_look[4];          ///< a rival's own golfer (look, colours, stats)
 
     /** @return the round is over */
     bool over() const { return m_current >= static_cast<int>( m_holes.size() ); }
