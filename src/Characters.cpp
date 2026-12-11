@@ -54,11 +54,12 @@ CharacterS ole()
     c.m_shoes = { 92, 60, 42, 255 };
     c.m_skin = { 236, 196, 162, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.42f, f.m_build = 1.24f, f.m_belly = 0.6f, f.m_legs = 0.82f, f.m_hands = 1.35f;
-    f.m_hair = HairE::PARTED, f.m_beard = true, f.m_hairColor = { 196, 104, 52, 255 };
+    f.m_head = 1.06f, f.m_build = 1.22f, f.m_belly = 0.7f, f.m_legs = 0.50f, f.m_torso = 0.74f, f.m_arms = 0.80f, f.m_hands = 1.1f, f.m_feet = 1.0f;
+    f.m_hair = HairE::PARTED, f.m_beard = 1.0f, f.m_hairColor = { 196, 104, 52, 255 };
     f.m_headwear = HeadwearE::BOBBLE, f.m_headwear2 = { 250, 248, 240, 255 };
     f.m_top = TopE::SWEATER, f.m_pattern = 1, f.m_top2 = { 248, 214, 150, 255 };
     f.m_iris = { 70, 110, 150, 255 };
+    f.m_eyes = 0.95f;
     return c;
 }
 
@@ -82,11 +83,12 @@ CharacterS tilda()
     c.m_shoes = { 150, 92, 120, 255 };
     c.m_skin = { 228, 178, 140, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.52f, f.m_build = 1.02f, f.m_legs = 0.80f;
+    f.m_head = 1.0f, f.m_build = 0.92f, f.m_legs = 0.46f, f.m_torso = 0.64f, f.m_arms = 0.74f, f.m_hands = 0.92f, f.m_feet = 0.85f;
     f.m_hair = HairE::PONYTAIL, f.m_hairColor = { 112, 64, 38, 255 };
     f.m_headwear = HeadwearE::CAP, f.m_headwear2 = { 238, 128, 142, 255 };
     f.m_top2 = { 252, 252, 248, 255 }, f.m_legwear = LegwearE::SKIRT;
     f.m_freckles = true, f.m_iris = { 84, 120, 70, 255 };
+    f.m_eyes = 1.05f;
     return c;
 }
 
@@ -109,12 +111,13 @@ CharacterS hinnerk()
     c.m_shoes = { 110, 62, 40, 255 };
     c.m_skin = { 238, 200, 178, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.42f, f.m_build = 1.04f, f.m_belly = 0.45f, f.m_legs = 0.78f, f.m_torso = 0.9f;
-    f.m_hair = HairE::BUZZED, f.m_beard = true, f.m_hairColor = { 228, 226, 220, 255 };
+    f.m_head = 0.98f, f.m_build = 1.0f, f.m_belly = 0.55f, f.m_legs = 0.42f, f.m_torso = 0.66f, f.m_arms = 0.74f;
+    f.m_hair = HairE::BUZZED, f.m_beard = 0.45f, f.m_hairColor = { 228, 226, 220, 255 };
     f.m_headwear = HeadwearE::FLATCAP;
     f.m_top = TopE::VEST, f.m_pattern = 2, f.m_top2 = { 246, 240, 226, 255 };
     f.m_legwear = LegwearE::PLUSFOURS, f.m_socks = { 196, 60, 52, 255 };
     f.m_glasses = true, f.m_iris = { 90, 110, 130, 255 };
+    f.m_eyes = 0.88f;
     return c;
 }
 
@@ -137,11 +140,12 @@ CharacterS mats()
     c.m_shoes = { 236, 236, 232, 255 };
     c.m_skin = { 242, 204, 172, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.68f, f.m_build = 0.94f, f.m_legs = 0.70f, f.m_torso = 0.80f, f.m_arms = 0.98f, f.m_hands = 1.32f, f.m_feet = 1.22f;
+    f.m_head = 0.96f, f.m_build = 0.86f, f.m_legs = 0.36f, f.m_torso = 0.54f, f.m_arms = 0.62f, f.m_hands = 0.9f, f.m_feet = 0.85f;
     f.m_hair = HairE::PARTED, f.m_hairColor = { 232, 190, 100, 255 };
     f.m_headwear = HeadwearE::CAP, f.m_headwear2 = { 250, 250, 250, 255 };
     f.m_pattern = 1, f.m_top2 = { 250, 248, 236, 255 }, f.m_legwear = LegwearE::SHORTS;
     f.m_freckles = true, f.m_iris = { 70, 120, 170, 255 };
+    f.m_eyes = 1.12f;
     return c;
 }
 
@@ -165,11 +169,12 @@ CharacterS frieda()
     c.m_shoes = { 120, 84, 62, 255 };
     c.m_skin = { 232, 190, 160, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.45f, f.m_build = 1.06f, f.m_belly = 0.35f, f.m_legs = 0.76f, f.m_torso = 0.88f;
+    f.m_head = 0.98f, f.m_build = 1.04f, f.m_belly = 0.45f, f.m_legs = 0.40f, f.m_torso = 0.64f, f.m_arms = 0.72f, f.m_feet = 0.85f;
     f.m_hair = HairE::BUNS, f.m_hairColor = { 210, 210, 216, 255 };
     f.m_headwear = HeadwearE::NONE;
     f.m_top = TopE::SWEATER, f.m_pattern = 2, f.m_top2 = { 250, 246, 236, 255 };
     f.m_glasses = true, f.m_iris = { 110, 84, 60, 255 };
+    f.m_eyes = 0.9f;
     return c;
 }
 
@@ -193,11 +198,12 @@ CharacterS juna()
     c.m_shoes = { 250, 210, 80, 255 };
     c.m_skin = { 178, 122, 86, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.5f, f.m_build = 0.98f, f.m_legs = 0.84f;
+    f.m_head = 0.98f, f.m_build = 0.9f, f.m_legs = 0.50f, f.m_torso = 0.66f, f.m_arms = 0.76f;
     f.m_hair = HairE::LONG, f.m_hairColor = { 44, 32, 30, 255 };
     f.m_headwear = HeadwearE::VISOR, f.m_headwear2 = { 40, 52, 80, 255 };
     f.m_top2 = { 40, 52, 80, 255 }, f.m_legwear = LegwearE::SHORTS, f.m_socks = { 250, 250, 250, 255 };
     f.m_iris = { 70, 44, 30, 255 };
+    f.m_eyes = 1.06f;
     return c;
 }
 
@@ -220,11 +226,12 @@ CharacterS bruno()
     c.m_shoes = { 40, 36, 36, 255 };
     c.m_skin = { 128, 84, 58, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.38f, f.m_build = 1.32f, f.m_belly = 0.85f, f.m_legs = 0.80f, f.m_hands = 1.42f, f.m_arms = 1.1f;
+    f.m_head = 1.02f, f.m_build = 1.32f, f.m_belly = 0.95f, f.m_legs = 0.46f, f.m_torso = 0.74f, f.m_arms = 0.80f, f.m_hands = 1.15f, f.m_feet = 1.0f;
     f.m_hair = HairE::BUZZED, f.m_hairColor = { 40, 30, 26, 255 };
     f.m_headwear = HeadwearE::NONE;
     f.m_top = TopE::VEST, f.m_top2 = { 246, 236, 214, 255 }, f.m_pattern = 0;
     f.m_iris = { 60, 40, 30, 255 };
+    f.m_eyes = 0.94f;
     return c;
 }
 
@@ -248,11 +255,12 @@ CharacterS selma()
     c.m_shoes = { 70, 50, 40, 255 };
     c.m_skin = { 240, 206, 180, 255 };
     FigureS &f = c.m_figure;
-    f.m_head = 1.46f, f.m_build = 1.06f, f.m_legs = 0.84f;
+    f.m_head = 1.0f, f.m_build = 0.98f, f.m_legs = 0.50f, f.m_torso = 0.70f, f.m_arms = 0.78f;
     f.m_hair = HairE::LONG, f.m_hairColor = { 160, 70, 42, 255 };
     f.m_headwear = HeadwearE::NONE;
     f.m_top = TopE::SWEATER, f.m_pattern = 1, f.m_top2 = { 236, 240, 226, 255 };
     f.m_iris = { 70, 120, 90, 255 };
+    f.m_eyes = 1.0f;
     return c;
 }
 

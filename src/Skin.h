@@ -124,6 +124,15 @@ public:
     void skin( const std::vector<Transform> &pose, const std::vector<Matrix> &scales, std::vector<Matrix> &bones ) const;
 
     /**
+     * @brief The skin matrices of a pose for a mesh modelled in a rest pose of its own (the bind pose's rotations, its
+     *        joints moved: a figure in other proportions).
+     * @param[in]  pose   each bone's place in the model's space
+     * @param[in]  rest   each bone's place in the mesh's rest pose
+     * @param[out] bones  one per bone (rest pose to posed)
+     */
+    void skin( const std::vector<Transform> &pose, const std::vector<Transform> &rest, std::vector<Matrix> &bones ) const;
+
+    /**
      * @param[in] bone  a bone
      * @return its parent (-1 for the root)
      */

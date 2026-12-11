@@ -480,7 +480,7 @@ void Game::strike()
 void Game::shotEnded( OutcomeE o )
 {
     m_outcome = o;
-    m_resultTimer = 1.8f;
+    m_resultTimer = 2.4f;   // long enough for the golfer's reaction to read
     const SurfaceE lie = m_play.lie();
     const float    d = m_play.distanceToPin();
     const int      par = m_terrain.hole().m_par;
@@ -795,7 +795,7 @@ void Game::frame( float realDt )
     // The golfer and the critters move on.
     if ( m_holeLoaded )
     {
-        if ( ( m_screen == ScreenE::RESULT && m_screenTime > 0.7f ) || m_screen == ScreenE::HOLE_DONE || m_launch.m_react >= 0 )
+        if ( ( m_screen == ScreenE::RESULT && m_screenTime > 0.4f ) || m_screen == ScreenE::HOLE_DONE || m_launch.m_react >= 0 )
             m_pose.m_react = approach( m_pose.m_react, m_launch.m_react >= 0 ? 1.0f : m_react, 5.0f, dt );
         else
             m_pose.m_react = approach( m_pose.m_react, 0.0f, 6.0f, dt );
