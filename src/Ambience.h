@@ -69,6 +69,24 @@ public:
      */
     static synth::Stereo render( const AmbienceSceneS &scene, float seconds, uint32_t seed );
 
+    /** @return how many kinds of creature events there are */
+    static int speciesCount();
+
+    /**
+     * @param[in] species  0..speciesCount()-1
+     * @return the creature's name (blackbird, tit, bluetit, cuckoo, woodpecker, gull, marmot, cowbell, bee)
+     */
+    static const char *speciesName( int species );
+
+    /**
+     * @brief Renders a few events of one creature, a second apart, at the level they have in the ambience.
+     * @param[in] species  0..speciesCount()-1
+     * @param[in] count    how many
+     * @param[in] seed     the seed
+     * @return the sound
+     */
+    static synth::Stereo renderSpecies( int species, int count, uint32_t seed );
+
 private:
     struct Impl;
     std::unique_ptr<Impl> m_p;   ///< the state

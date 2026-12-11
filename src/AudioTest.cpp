@@ -6,12 +6,15 @@
 #include "AudioTest.h"
 
 #include "Ambience.h"
+#include "Audio.h"
 #include "Music.h"
 #include "Sfx.h"
 
 #include <chrono>
+#include <thread>
 #include <cstdio>
 #include <filesystem>
+#include <vector>
 
 namespace evergreen
 {
@@ -89,6 +92,14 @@ int runAudioTest( const std::string &what, const std::string &outDir )
             failed += emit( dir, name, Ambience::render( sceneFor( t, m ), 20.0f, 3u + static_cast<uint32_t>( t ) ) ) ? 0 : 1;
             ++count;
         }
+    // The creatures, three events each.
+    for ( int i = 0; i < Ambience::speciesCount(); ++i )
+    {
+        const std::string name = std::string( "amb_creature_" ) + Ambience::speciesName( i );
+        if ( !wanted( what, name, "amb" ) ) continue;
+        failed += emit( dir, name, Ambience::renderSpecies( i, 3, 5u + static_cast<uint32_t>( i ) ) ) ? 0 : 1;
+        ++count;
+    }
     // The music: full loops.
     for ( int p = 0; p < static_cast<int>( PieceE::COUNT ); ++p )
     {
@@ -96,6 +107,49 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         const std::string name = std::string( "music_" ) + pieceName( piece );
         if ( !wanted( what, name, "music" ) ) continue;
         failed += emit( dir, name, renderPiece( piece, 1u ) ) ? 0 : 1;
+        ++count;
+    }
+    // The engine itself, pulled without a device: one-shots, a scene, the music crossfading, the mixer.
+    if ( what == "all" || what.rfind( "engine", 0 ) == 0 )
+    {
+        Audio audio;
+        audio.initOffline();
+        audio.setScene( ThemeE::LINKS, MoodE::AFTERNOON, 0.6f, 0.5f, 0.0f );
+        audio.setMusic( MusicE::TITLE );
+        std::this_thread::sleep_for( std::chrono::seconds( 4 ) );   // the worker renders the title theme
+        Stereo           mix;
+        std::vector<float> block( 1024 * 2 );
+        auto             run = [&]( float seconds )
+        {
+            const size_t frames = static_cast<size_t>( seconds * Rate ) / 1024 * 1024;
+            for ( size_t done = 0; done < frames; done += 1024 )
+            {
+                audio.pull( block.data(), 1024 );
+                const size_t at = mix.size();
+                mix.resize( at + 1024 );
+                for ( size_t i = 0; i < 1024; ++i ) mix.m_l[at + i] = block[2 * i], mix.m_r[at + i] = block[2 * i + 1];
+            }
+        };
+        run( 3.0f );
+        audio.playImpact( ClubKindE::WOOD, SurfaceE::TEE, 0.9f, true );
+        run( 1.0f );
+        audio.playLanding( SurfaceE::FAIRWAY, 0.8f );
+        audio.setRoll( 0.5f, SurfaceE::FAIRWAY );
+        run( 1.5f );
+        audio.setRoll( 0.0f, SurfaceE::FAIRWAY );
+        audio.playShotReaction( 2.0f, true, false );
+        audio.setMusic( MusicE::ROUND );
+        audio.setScene( ThemeE::ORCHARD, MoodE::MORNING, 0.3f, 0.2f, 0.0f );
+        std::this_thread::sleep_for( std::chrono::seconds( 4 ) );
+        run( 5.0f );
+        audio.playScore( 3, 4 );
+        run( 5.0f );
+        audio.setMixer( 0.5f, 1.0f, 1.0f );
+        audio.setMusic( MusicE::ROUND_SOFT );
+        audio.playScore( 5, 4 );
+        run( 5.0f );
+        audio.shutdown();
+        failed += emit( dir, "engine_mix", mix ) ? 0 : 1;
         ++count;
     }
     const double secs = std::chrono::duration<double>( std::chrono::steady_clock::now() - t0 ).count();

@@ -4,8 +4,9 @@
  *        synthesized in the audio thread; these are simple placeholders for the sound agent to replace behind the
  *        same calls.
  *
- * Adding a sound: append to SoundE (before COUNT), give it a voice in Audio.cpp's trigger(), call play() where it
- * happens.
+ * Adding a sound: append to SoundE (before COUNT), give it a recipe in Sfx.cpp's renderSfx() and a name in soundName(),
+ * call play() where it happens. The sound is built when it is asked for; music pieces in Music.cpp, ambience in
+ * Ambience.cpp (see docs/ARCHITECTURE.md, "Sound").
  *
  * @author Rene Weller
  */
@@ -91,6 +92,19 @@ public:
     void shutdown();
 
     /**
+     * @brief Starts the engine without a sound device, for tests: the mix is pulled with pull().
+     * @return true
+     */
+    bool initOffline();
+
+    /**
+     * @brief Pulls a block of the mix (only after initOffline()); this is what the audio device's callback does.
+     * @param[out] interleaved  frames * 2 floats, left and right
+     * @param[in]  frames       how many
+     */
+    void pull( float *interleaved, unsigned frames );
+
+    /**
      * @brief Plays an event.
      * @param[in] s         the sound
      * @param[in] strength  0..1 (loudness, brightness)
@@ -174,7 +188,8 @@ public:
     void setVolume( float v );
 
 private:
-    bool m_ready = false;   ///< the stream runs
+    bool m_ready = false;     ///< the stream runs
+    bool m_offline = false;   ///< no device (initOffline())
 };
 
 }   // namespace evergreen

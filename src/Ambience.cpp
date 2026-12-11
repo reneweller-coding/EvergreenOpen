@@ -295,7 +295,7 @@ Stereo makeEvent( SpeciesE e, Rng &rng )
 /** @brief The loudness of a species' events relative to the others. */
 float speciesGain( SpeciesE e )
 {
-    static const float g[SPECIES_COUNT] = { 0.085f, 0.05f, 0.04f, 0.1f, 0.09f, 0.07f, 0.06f, 0.1f, 0.05f };
+    static const float g[SPECIES_COUNT] = { 0.085f, 0.07f, 0.07f, 0.07f, 0.09f, 0.07f, 0.09f, 0.08f, 0.07f };
     return g[e];
 }
 
@@ -684,6 +684,31 @@ void Ambience::process( float *out, unsigned frames )
         out[2 * i] += l;
         out[2 * i + 1] += r;
     }
+}
+
+int Ambience::speciesCount()
+{
+    return SPECIES_COUNT;
+}
+
+const char *Ambience::speciesName( int species )
+{
+    static const char *names[SPECIES_COUNT] = { "blackbird", "tit", "bluetit", "cuckoo", "woodpecker", "gull", "marmot", "cowbell", "bee" };
+    return species >= 0 && species < SPECIES_COUNT ? names[species] : "?";
+}
+
+Stereo Ambience::renderSpecies( int species, int count, uint32_t seed )
+{
+    Rng    rng( seed );
+    Stereo out;
+    double at = 0.0;
+    for ( int i = 0; i < count; ++i )
+    {
+        Stereo e = makeEvent( static_cast<SpeciesE>( species ), rng );
+        out.add( e, at, speciesGain( static_cast<SpeciesE>( species ) ) );
+        at += static_cast<double>( e.size() ) / Rate + 1.0;
+    }
+    return out;
 }
 
 Stereo Ambience::render( const AmbienceSceneS &scene, float seconds, uint32_t seed )

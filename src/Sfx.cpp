@@ -405,14 +405,14 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         loud = false;
         break;
     }
-    case SoundE::APPLAUSE_S: out = applause( rng, 1.6f, 14.0f, 3 ), peak = 0.3f; loud = false; break;
-    case SoundE::APPLAUSE_M: out = applause( rng, 2.6f, 26.0f, 6 ), peak = 0.36f; loud = false; break;
-    case SoundE::APPLAUSE_L: out = applause( rng, 4.0f, 44.0f, 10 ), peak = 0.42f; loud = false; break;
+    case SoundE::APPLAUSE_S: out = applause( rng, 1.6f, 14.0f, 3 ), peak = 0.42f; loud = false; break;
+    case SoundE::APPLAUSE_M: out = applause( rng, 2.6f, 26.0f, 6 ), peak = 0.5f; loud = false; break;
+    case SoundE::APPLAUSE_L: out = applause( rng, 4.0f, 44.0f, 10 ), peak = 0.6f; loud = false; break;
     case SoundE::CHEER:
     {
         // The old "cheer" call: a middling round of applause.
         out = applause( rng, 2.6f, 26.0f, 6 );
-        peak = 0.36f;
+        peak = 0.5f;
         loud = false;
         break;
     }
@@ -504,6 +504,15 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
     }
     // Level: the strength changes the loudness of the impacts and landings (a soft one is a third as loud).
     normalizePeak( out, peak * ( loud ? 0.3f + 0.7f * k : 1.0f ) );
+    // Never a click at either end: a hair of fade-in and a short fade-out.
+    const size_t n = out.size(), fin = std::min<size_t>( n / 2, 20 ), fout = std::min<size_t>( n / 2, static_cast<size_t>( 0.012f * Rate ) );
+    for ( size_t i = 0; i < fin; ++i ) out.m_l[i] *= static_cast<float>( i ) / static_cast<float>( fin ), out.m_r[i] *= static_cast<float>( i ) / static_cast<float>( fin );
+    for ( size_t i = 0; i < fout; ++i )
+    {
+        const float g = static_cast<float>( i ) / static_cast<float>( fout );
+        out.m_l[n - 1 - i] *= g;
+        out.m_r[n - 1 - i] *= g;
+    }
     return out;
 }
 

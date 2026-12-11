@@ -263,21 +263,39 @@ bool Audio::init()
     return true;
 }
 
+bool Audio::initOffline()
+{
+    g_synth = new SynthS();
+    g_synth->m_shots.reserve( MaxShots );
+    g_worker.m_quit = false;
+    g_worker.m_thread = std::thread( workerLoop );
+    m_ready = m_offline = true;
+    return true;
+}
+
+void Audio::pull( float *interleaved, unsigned frames )
+{
+    if ( m_offline ) callback( interleaved, frames );
+}
+
 void Audio::shutdown()
 {
     if ( !m_ready ) return;
-    StopAudioStream( g_stream );
-    UnloadAudioStream( g_stream );
+    if ( !m_offline )
+    {
+        StopAudioStream( g_stream );
+        UnloadAudioStream( g_stream );
+    }
     {
         std::lock_guard<std::mutex> lock( g_worker.m_lock );
         g_worker.m_quit = true;
     }
     g_worker.m_cv.notify_all();
     if ( g_worker.m_thread.joinable() ) g_worker.m_thread.join();
-    CloseAudioDevice();
+    if ( !m_offline ) CloseAudioDevice();
     delete g_synth;
     g_synth = nullptr;
-    m_ready = false;
+    m_ready = m_offline = false;
 }
 
 void Audio::play( SoundE s, float strength )
