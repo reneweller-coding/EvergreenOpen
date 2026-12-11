@@ -63,7 +63,6 @@ AssistsS assistsFor( int difficulty )
     case 0:   // easy: everything helps, a mulligan per round, the full preview with the wind in it
         a.m_windAim = true;
         a.m_mulligans = 3;
-        a.m_gimmies = true;
         break;
     case 2:   // hard: the club and the type are suggested, nothing else
         a.m_preview = PreviewE::LANDING;
@@ -285,7 +284,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "tutorial_seen" ) s.m_tutorialSeen = v != 0.0f;
         if ( key.compare( 0, 11, "player_char" ) == 0 && key.size() == 12 && key[11] >= '0' && key[11] <= '3' )
             s.m_playerChar[key[11] - '0'] = std::max( 0, n );
-        if ( key == "assist_gimmies" ) s.m_assists.m_gimmies = v != 0.0f;
+        if ( key == "assist_gimmies_on" ) s.m_assists.m_gimmies = v != 0.0f;
         if ( key == "assist_stroke_limit" ) s.m_assists.m_strokeLimit = v != 0.0f;
         if ( key.compare( 0, 4, "ach:" ) == 0 ) s.m_achieved.insert( key.substr( 4 ) );
         if ( key.compare( 0, 5, "disc:" ) == 0 ) s.m_discovered.insert( key.substr( 5 ) );
@@ -348,7 +347,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "weather=" << s.m_weather << "\n";
     out << "practice=" << ( s.m_practice ? 1 : 0 ) << "\n";
     out << "tutorial_seen=" << ( s.m_tutorialSeen ? 1 : 0 ) << "\n";
-    out << "assist_gimmies=" << ( s.m_assists.m_gimmies ? 1 : 0 ) << "\n";
+    out << "assist_gimmies_on=" << ( s.m_assists.m_gimmies ? 1 : 0 ) << "\n";
     out << "assist_stroke_limit=" << ( s.m_assists.m_strokeLimit ? 1 : 0 ) << "\n";
     for ( const std::string &id : s.m_achieved ) out << "ach:" << id << "=1\n";
     for ( const std::string &id : s.m_discovered ) out << "disc:" << id << "=1\n";

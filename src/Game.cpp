@@ -350,7 +350,7 @@ float Game::targetDistance() const
 void Game::beginShot()
 {
     std::string giver;
-    if ( m_screen != ScreenE::TITLE && m_round.m_players == 2 && eventConcedes( m_round, m_player, m_play, m_plays[1 - m_player], &giver ) )
+    if ( m_screen != ScreenE::TITLE && m_round.m_players == 2 && m_settings.m_assists.m_gimmies && eventConcedes( m_round, m_player, m_play, m_plays[1 - m_player], &giver ) )
     {
         m_play.giveGimmie();
         shotEnded( OutcomeE::HOLED );

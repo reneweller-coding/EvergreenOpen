@@ -384,7 +384,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              L( "Wie oft pro Runde und Spieler der letzte Schlag zurückgenommen werden darf.",
                 "How often per round and player the last shot may be taken back." ) );
         add( L( "Geschenkte Putts", "Gimmies" ), onOff( a.m_gimmies ), [&]( int ) { a.m_gimmies = !a.m_gimmies; }, true,
-             L( "Putts innerhalb von 0,5 m werden gegeben.", "Putts inside 0.5 m are given." ) );
+             L( "Putts innerhalb von 0,5 m werden gegeben, auch vom Gegner im Lochspiel. Aus: du lochst immer selbst ein.",
+                "Putts inside 0.5 m are given, also by the rival in match play. Off: you always hole out yourself." ) );
         add( L( "Aufnehmen bei dreifachem Par", "Pick up at triple par" ), onOff( a.m_strokeLimit ), [&]( int ) { a.m_strokeLimit = !a.m_strokeLimit; },
              true, L( "Dann ist das Loch beendet – ganz ohne Schande.", "Then the hole is over – no shame in it." ) );
         back();
