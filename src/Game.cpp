@@ -84,7 +84,11 @@ void Game::init()
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
     m_ui.init();
-    if ( !m_launch.m_mute && m_audio.init() ) m_audio.setVolume( m_settings.m_volume );
+    if ( !m_launch.m_mute && m_audio.init() )
+    {
+        m_audio.setVolume( m_settings.m_volume );
+        m_audio.setMixer( m_settings.m_music ? m_settings.m_musicVolume : 0.0f, m_settings.m_effectsVolume, m_settings.m_ambienceVolume );
+    }
     m_golfer.load( assetsDir() );
     critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
     m_decor = makeDecorLayers();
@@ -175,7 +179,7 @@ void Game::startRound()
     m_note.clear();
     m_tutorialPending = !m_demo && !m_settings.m_tutorialSeen && m_launch.m_screenshot.empty() && !m_launch.m_play;
     if ( m_tutorialRun ) m_tutorialPending = true;
-    m_audio.setMusic( MusicE::NONE );
+    m_audio.setMusic( MusicE::ROUND_SOFT );
     m_menuUi.close();
     m_screen = ScreenE::INTRO;
     loadHole();
@@ -243,8 +247,8 @@ void Game::loadHole()
     m_light = lightFor( mood, m_scenery.look() );
     m_play.start( m_terrain, m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u, difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
-    const bool water = !m_terrain.hole().m_ponds.empty() || !m_terrain.hole().m_streams.empty();
-    m_audio.setAmbience( 0.7f, clampf( Vector3Length( m_play.wind().mean() ) / 7.0f, 0.15f, 1.0f ), water ? 0.35f : 0.0f );
+    m_audio.setScene( c.m_look.m_theme, mood, clampf( Vector3Length( m_play.wind().mean() ) / 7.0f, 0.15f, 1.0f ),
+                      m_terrain.hole().m_ponds.empty() ? 0.0f : 0.35f, m_terrain.hole().m_streams.empty() ? 0.0f : 0.45f );
     if ( m_launch.m_start == "approach" )
     {
         const float len = m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along;
@@ -277,6 +281,8 @@ void Game::loadHole()
     else
     {
         m_screen = ScreenE::INTRO;
+        m_audio.setMusic( MusicE::ROUND_SOFT );
+        m_audio.play( SoundE::STING_HOLE );
         say( TextFormat( L( "Loch %d · %s", "Hole %d · %s" ), idx + 1, holeName( m_terrain.hole() ) ),
              TextFormat( "Par %d · %.0f m", m_terrain.hole().m_par, holeLength( m_terrain.hole() ) ), Calm );
     }
@@ -448,12 +454,9 @@ void Game::strike()
     if ( r.m_perfect && recording() ) m_settings.count( "perfects" );
     if ( r.m_perfect ) rumble( 0.35f, 0.14f );
     const ClubS &c = club( m_setup.m_club );
-    m_audio.play( SoundE::SWING, r.m_power );
-    m_audio.play( c.m_kind == ClubKindE::PUTTER ? SoundE::HIT_PUTT : c.m_kind == ClubKindE::WOOD ? SoundE::HIT_WOOD : SoundE::HIT_IRON,
-                  0.4f + 0.6f * r.m_power );
+    m_audio.playImpact( c.m_kind, lie, r.m_power, r.m_perfect && m_setup.m_type != ShotTypeE::PUTT );
     if ( r.m_perfect && m_setup.m_type != ShotTypeE::PUTT )
     {
-        m_audio.play( SoundE::PERFECT );
         say( L( "Perfekt!", "Perfect!" ), "", Gold );
     }
     else if ( r.m_missed )
@@ -492,7 +495,7 @@ void Game::shotEnded( OutcomeE o )
                              : L( "Eingelocht – gut gemacht.", "In the hole – well done." ),
              s < par ? Gold : s == par ? Friendly : Calm );
         rumble( 0.5f, 0.3f );
-        if ( s <= par ) m_audio.play( SoundE::CHEER );
+        m_audio.playScore( s, par );
         m_react = 1.0f;
         m_pose.m_reaction = s < par ? ReactionE::HOP : s == par ? ReactionE::FIST : ReactionE::NOD;
         m_resultTimer = 2.6f;
@@ -572,10 +575,10 @@ void Game::finishHole()
     else if ( flags & REC_PUTT ) toastShow( L( "Längster Putt", "Longest putt" ), L( "Neuer Rekord auf diesem Platz.", "A new record on this course." ), { 140, 214, 120, 255 } );
     m_screen = ScreenE::HOLE_DONE;
     m_screenTime = 0.0f;
+    m_audio.setMusic( MusicE::ROUND );
     if ( m_launch.m_scorecard )
     {
         m_screen = ScreenE::SCORECARD;
-        m_audio.setMusic( MusicE::TITLE );
     }
 }
 
@@ -585,7 +588,8 @@ void Game::advanceAfterHole()
     {
         m_screen = ScreenE::SCORECARD;
         m_screenTime = 0.0f;
-        m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
+        m_audio.setMusic( m_settings.m_music ? MusicE::ROUND : MusicE::NONE );
+        if ( !m_demo ) m_audio.play( SoundE::FANFARE_ROUND );
         if ( recording() )
             for ( int p = 0; p < m_round.m_players; ++p )
                 if ( recordRound( m_settings, m_round, p ) & REC_ROUND )
@@ -843,7 +847,7 @@ void Game::updateAim( float dt )
         if ( m_screenTime > 1.1f )
         {
             m_meter.click();
-            m_audio.play( SoundE::METER );
+            m_audio.play( SoundE::METER, 0.0f );
             m_screen = ScreenE::SWING;
         }
         placeGolfer();
@@ -911,7 +915,7 @@ void Game::updateAim( float dt )
     if ( m_in.pressed( ActionE::SWING ) )
     {
         m_meter.click();
-        m_audio.play( SoundE::METER );
+        m_audio.play( SoundE::METER, 0.0f );
         m_screen = ScreenE::SWING;
     }
 }
@@ -928,7 +932,7 @@ void Game::updateSwing( float dt )
     else if ( m_in.pressed( ActionE::SWING ) )
     {
         m_meter.click();
-        m_audio.play( SoundE::METER );
+        m_audio.play( m_meter.state() == SwingMeter::StateE::DONE ? SoundE::METER_CONFIRM : SoundE::METER, 0.55f );
         m_previewDirty = true;
     }
     // The golfer: the backswing follows the climbing marker, holds at the top, and the downswing comes in the last
@@ -975,8 +979,7 @@ void Game::updateFlight( float dt )
         case BallEventE::LAND:
         case BallEventE::BOUNCE:
         {
-            m_audio.play( e.m_surface == SurfaceE::BUNKER ? SoundE::SAND : e.m_surface == SurfaceE::PATH ? SoundE::BOUNCE_HARD : SoundE::BOUNCE,
-                          e.m_strength );
+            m_audio.playLanding( e.m_surface, e.m_strength );
             if ( e.m_kind == BallEventE::LAND )
             {
                 DecorEventS d{ DecorEventE::BALL_LANDED, e.m_pos, e.m_strength };
@@ -987,17 +990,18 @@ void Game::updateFlight( float dt )
         case BallEventE::TRUNK: m_audio.play( SoundE::TRUNK, e.m_strength ); break;
         case BallEventE::LEAVES: m_audio.play( SoundE::LEAVES, e.m_strength ); break;
         case BallEventE::FLAGSTICK: m_audio.play( SoundE::FLAGSTICK ); break;
-        case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ); break;
+        case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ), m_audio.play( SoundE::OOH ); break;
         case BallEventE::HOLED: m_audio.play( SoundE::CUP ); break;
         case BallEventE::SPLASH:
         {
-            m_audio.play( SoundE::SPLASH );
+            m_audio.play( SoundE::SPLASH, e.m_strength );
             DecorEventS d{ DecorEventE::SPLASH, e.m_pos, 1.0f };
             for ( auto &l : m_decor ) l->onEvent( d );
             break;
         }
         case BallEventE::REST:
         {
+            m_audio.playShotReaction( m_play.distanceToPin(), m_play.lie() == SurfaceE::PUTTING_GREEN || m_play.lie() == SurfaceE::FRINGE, m_setup.m_type == ShotTypeE::PUTT );
             DecorEventS d{ DecorEventE::BALL_REST, e.m_pos };
             for ( auto &l : m_decor ) l->onEvent( d );
             break;
@@ -1005,6 +1009,7 @@ void Game::updateFlight( float dt )
         default: break;
         }
     }
+    m_audio.setRoll( m_play.ball().m_phase == BallPhaseE::ROLL ? Vector3Length( m_play.ball().m_vel ) / 12.0f : 0.0f, m_play.lie() );
     m_trail.push_back( m_play.ballPos() );
     if ( m_trail.size() > 120 ) m_trail.erase( m_trail.begin() );
     if ( !m_landingCam && b.m_phase == BallPhaseE::FLIGHT && b.m_vel.y < 0.0f &&
