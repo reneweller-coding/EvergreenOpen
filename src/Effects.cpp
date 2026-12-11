@@ -72,15 +72,15 @@ public:
             for ( int k = 0; k < 16; ++k )
                 spawn( e.m_pos, { m_rng.range( -0.3f, 0.3f ), m_rng.range( 4.0f, 7.5f ), m_rng.range( -0.3f, 0.3f ) }, m_rng.range( 0.8f, 1.2f ),
                        m_rng.range( 0.12f, 0.2f ), { 250, 252, 255, 220 }, 0.8f, 9.81f );
-            for ( int k = 0; k < 28; ++k )
+            for ( int k = 0; k < 36; ++k )
             {
-                const float a = 6.2832f * k / 28.0f;
+                const float a = 6.2832f * k / 36.0f;
                 BitS b;
                 b.m_pos = e.m_pos + Vector3{ 0, 0.03f, 0 };
                 b.m_vel = { std::cos( a ) * 1.1f, 0.0f, std::sin( a ) * 1.1f };
                 b.m_life = 1.6f;
-                b.m_size = 0.16f;
-                b.m_color = { 250, 252, 255, 170 };
+                b.m_size = 0.07f;
+                b.m_color = { 250, 252, 255, 150 };
                 b.m_drag = 1.4f;
                 b.m_fall = -0.0001f;   // stays on the water (not a leaf: m_fall != 0)
                 m_bits.push_back( b );
@@ -96,24 +96,24 @@ public:
         if ( s == SurfaceE::BUNKER )
         {
             // A puff of sand: grains thrown up, a soft cloud that hangs a moment.
-            for ( int i = 0; i < 50; ++i )
+            for ( int i = 0; i < 80; ++i )
             {
                 const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.4f, 2.0f ) * k;
                 spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 1.0f, 3.4f ) * k, std::sin( a ) * sp }, m_rng.range( 0.7f, 1.4f ),
-                       m_rng.range( 0.05f, 0.1f ), { 238, 216, 170, 230 }, 2.0f, 7.0f );
+                       m_rng.range( 0.035f, 0.08f ), { 240, 218, 168, 240 }, 2.0f, 7.0f );
             }
             for ( int i = 0; i < 14; ++i )
             {
                 const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.2f, 0.8f );
                 spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.3f, 0.9f ), std::sin( a ) * sp }, m_rng.range( 1.4f, 2.2f ),
-                       m_rng.range( 0.25f, 0.42f ), { 236, 220, 184, 120 }, 1.8f, 0.4f );
+                       m_rng.range( 0.16f, 0.26f ), { 236, 222, 190, 70 }, 1.8f, 0.4f );
             }
             return;
         }
         if ( s == SurfaceE::WATER || s == SurfaceE::PUTTING_GREEN ) return;
         const bool grass = s != SurfaceE::PATH;
         // Dust and bits of grass where it lands; a little soft cloud on dry ground.
-        for ( int i = 0; i < 22; ++i )
+        for ( int i = 0; i < 30; ++i )
         {
             const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.3f, 1.2f ) * k;
             const Color c = grass ? ( i % 2 ? Color{ 128, 170, 80, 220 } : Color{ 176, 160, 120, 190 } ) : Color{ 206, 192, 160, 210 };
@@ -123,8 +123,8 @@ public:
         for ( int i = 0; i < 6; ++i )
         {
             const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.2f, 0.6f );
-            spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.2f, 0.6f ), std::sin( a ) * sp }, m_rng.range( 0.9f, 1.4f ), m_rng.range( 0.16f, 0.26f ) * ( 0.5f + k ),
-                   grass ? Color{ 206, 200, 170, 90 } : Color{ 220, 206, 176, 120 }, 2.0f, 0.3f );
+            spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.2f, 0.6f ), std::sin( a ) * sp }, m_rng.range( 0.8f, 1.2f ), m_rng.range( 0.08f, 0.14f ) * ( 0.5f + k ),
+                   grass ? Color{ 206, 200, 170, 45 } : Color{ 220, 206, 176, 80 }, 2.0f, 0.3f );
         }
     }
 
@@ -222,7 +222,7 @@ public:
                 m_cols.push_back( c );
                 // Each its own size, a little larger far away so it still reads; clouds swell as they fade.
                 const float d = Vector3Distance( r.cameraPosition(), b.m_pos );
-                m_rads.push_back( leaves ? clampf( 0.05f + d * 0.0015f, 0.05f, 0.09f ) : b.m_size * ( 1.0f + f * ( b.m_size > 0.15f ? 1.2f : 0.2f ) ) * ( 1.0f + d * 0.012f ) );
+                m_rads.push_back( leaves ? clampf( 0.05f + d * 0.0015f, 0.05f, 0.09f ) : b.m_size * ( 1.0f + f * ( b.m_size > 0.12f ? 0.8f : 0.2f ) ) * ( 1.0f + d * 0.012f ) );
             }
             if ( m_pts.empty() ) continue;
             r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ) );

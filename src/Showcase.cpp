@@ -429,7 +429,7 @@ void Showcase::divot( Vector3 at, float aim, SurfaceE lie )
         b.m_pos = at + f * 0.15f + Vector3{ 0, 0.02f, 0 };
         b.m_vel = f * rnd( 2.0f, kind == 0 ? 6.5f : 4.5f ) + Vector3{ -f.z * side, rnd( 1.2f, kind == 0 ? 3.5f : 2.8f ), f.x * side };
         b.m_life = kind == 0 ? rnd( 1.6f, 2.4f ) : rnd( 0.7f, 1.3f );
-        b.m_size = kind == 0 ? rnd( 0.09f, 0.13f ) : kind == 1 ? rnd( 0.03f, 0.06f ) : rnd( 0.025f, 0.045f );
+        b.m_size = kind == 0 ? rnd( 0.12f, 0.17f ) : kind == 1 ? rnd( 0.045f, 0.08f ) : rnd( 0.03f, 0.055f );
         b.m_fall = 9.0f;
         b.m_drag = kind == 0 ? 0.3f : 1.0f;
         b.m_color = kind == 0 ? Color{ 84, 120, 52, 255 } : kind == 1 ? Color{ 122, 92, 62, 235 } : Color{ 120, 170, 76, 235 };
