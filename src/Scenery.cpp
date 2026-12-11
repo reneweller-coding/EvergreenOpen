@@ -1469,6 +1469,13 @@ void Scenery::buildPlants()
                 const SurfaceE s = t.surfaceAt( px, pz );
                 float          dens = s == SurfaceE::ROUGH ? 0.55f : s == SurfaceE::FOREST ? 0.3f : s == SurfaceE::OB ? 0.35f : s == SurfaceE::SEMIROUGH ? 0.05f : 0.0f;
                 if ( dens <= 0.0f ) continue;
+                if ( heath > 0.0f )
+                {
+                    // No grass or heather on the beach round the water.
+                    bool wet = false;
+                    for ( int k = 0; k < 6 && !wet; ++k ) wet = t.surfaceAt( px + std::cos( k * 1.047f ) * 6.0f, pz + std::sin( k * 1.047f ) * 6.0f ) == SurfaceE::WATER;
+                    if ( wet ) continue;
+                }
                 dens *= 1.0f - 0.7f * smooth01( ( t.fairwayEdgeAt( px, pz ) - 20.0f ) / 30.0f );
                 dens *= 0.4f + 0.9f * fbm( px * 0.15f, pz * 0.15f );
                 if ( rng.uniform() > dens ) continue;
