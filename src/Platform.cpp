@@ -108,6 +108,10 @@ void enterImmersive()
     // Done on the UI thread by MainActivity.java (sticky immersive); the cut-out mode comes from the theme.
 }
 
+void setFakeSafeArea( const SafeAreaS & )
+{
+}
+
 SafeAreaS safeArea()
 {
     static SafeAreaS cached;
@@ -182,9 +186,19 @@ void enterImmersive()
 {
 }
 
+namespace
+{
+SafeAreaS g_fakeSafe;   // --safe-inset
+}
+
+void setFakeSafeArea( const SafeAreaS &area )
+{
+    g_fakeSafe = area;
+}
+
 SafeAreaS safeArea()
 {
-    return {};
+    return g_fakeSafe;
 }
 
 #endif

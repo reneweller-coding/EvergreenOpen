@@ -532,7 +532,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
 Rectangle Menu::listArea( const MenuEnvS &env ) const
 {
     (void)env;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
     switch ( page() )
     {
@@ -601,7 +601,7 @@ bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle are
     if ( sel >= scroll + visible ) scroll = sel - visible + 1;
     scroll = std::clamp( scroll, 0, std::max( 0, n - visible ) );
     // The mouse: hovering selects, a click acts; the arrows' halves step.
-    const Vector2 mp = GetMousePosition();
+    const Vector2 mp = Ui::mouse();
     const bool    moved = std::fabs( mp.x - m_mouse.x ) + std::fabs( mp.y - m_mouse.y ) > 1.0f;
     m_mouse = mp;
     const bool click = IsMouseButtonPressed( MOUSE_BUTTON_LEFT );
@@ -697,11 +697,11 @@ MenuOutS Menu::update( const MenuEnvS &env )
         if ( in.pressed( ActionE::AIM_RIGHT ) ) tab = ( m_tab + 1 ) % 3;
         if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
         {
-            const float W = static_cast<float>( GetScreenWidth() );
+            const float W = Ui::viewW();
             for ( int t = 0; t < 3; ++t )
             {
                 const Rectangle tr = { W * 0.5f - S( 390 ) + t * S( 264 ), S( 22 ), S( 252 ), S( 56 ) };
-                if ( CheckCollisionPointRec( GetMousePosition(), tr ) ) tab = t;
+                if ( CheckCollisionPointRec( Ui::mouse(), tr ) ) tab = t;
             }
         }
         if ( tab != m_tab )

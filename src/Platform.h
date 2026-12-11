@@ -33,6 +33,9 @@ std::string androidDataDir();
  */
 float screenDpi();
 
+/** @brief Desktop test: pretends the screen has this safe area (--safe-inset). Ignored on Android. */
+void setFakeSafeArea( const SafeAreaS &area );
+
 /** @return the screen's safe area (refreshed about once a second; zero where the system reports none) */
 SafeAreaS safeArea();
 

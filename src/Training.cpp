@@ -432,7 +432,7 @@ void drawDrillHud( const HudContextS &h )
     const DrillSessionS *s = activeDrill();
     if ( !s || s->m_drill == DrillE::DAILY ) return;
     const Ui   &ui = *h.m_ui;
-    const float k = Ui::scale(), W = static_cast<float>( GetScreenWidth() );
+    const float k = Ui::scale(), W = Ui::viewW();
     (void)W;
     const Rectangle r = { 20 * k, 142 * k, 300 * k, 112 * k };   // under the hole's panel
     ui.panel( r, { 252, 247, 236, 225 } );

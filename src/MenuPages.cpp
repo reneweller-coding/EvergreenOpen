@@ -93,7 +93,7 @@ void Menu::listDraw( const MenuEnvS &env, const std::vector<RowS> &rs, Rectangle
 void Menu::drawStub( const MenuEnvS &env, const char *title, const char *line ) const
 {
     const Ui   &ui = *env.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     veil( 0.28f );
     ui.panel( { W * 0.5f - S( 330 ), H * 0.5f - S( 150 ), S( 660 ), S( 300 ) }, Paper );
     ui.text( title, W * 0.5f, H * 0.5f - S( 112 ), S( 44 ), Ink, AlignE::CENTER, false );
@@ -272,7 +272,7 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
 void Menu::drawTutorial( const MenuEnvS &env ) const
 {
     const Ui   &ui = *env.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const bool  pad = env.m_in && env.m_in->m_gamepad;
     struct Card
     {
@@ -325,7 +325,7 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
 void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
 {
     const Ui       &ui = *env.m_ui;
-    const float     W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float     W = Ui::viewW(), H = Ui::viewH();
     const PageE     pg = page();
     const int       pgi = static_cast<int>( pg );
     const float     cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;

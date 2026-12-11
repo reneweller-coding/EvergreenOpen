@@ -102,7 +102,7 @@ inline void bar( float x, float y, float w, float h, float v, Color c )
  */
 inline void veil( float a )
 {
-    DrawRectangle( 0, 0, GetScreenWidth(), GetScreenHeight(), { 20, 30, 20, static_cast<unsigned char>( 255 * a ) } );
+    DrawRectangle( static_cast<int>( -Ui::inset().m_left ), static_cast<int>( -Ui::inset().m_top ), GetScreenWidth(), GetScreenHeight(), { 20, 30, 20, static_cast<unsigned char>( 255 * a ) } );
 }
 
 /**
