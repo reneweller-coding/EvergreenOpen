@@ -254,8 +254,10 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
             for ( float sg : { first, -first } )
             {
                 Vector3 p = in.m_pin + turnY( back, sg * ang * DegToRad ) * r;
-                p.y = ground( p ) + 1.3f;
-                if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ) continue;
+                p.y = ground( p ) + 1.5f;
+                if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ||
+                     terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f )
+                    continue;
                 if ( clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f ) )
                 {
                     m_fixed = p;
@@ -319,10 +321,10 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         // Off to the side away from the golfer, and over the golfer's head when passing close.
         const Vector3 side = Vector3CrossProduct( line, up );
         const float   away = Vector3DotProduct( in.m_golfer - in.m_origin, side ) > 0.0f ? -1.0f : 1.0f;
-        pos = pos + side * ( away * 1.0f * clampf( ( along + back ) / 1.5f, 0.0f, 1.0f ) );
+        pos = pos + side * ( away * 1.6f * clampf( ( along + back ) / 1.5f, 0.0f, 1.0f ) );
         const float nearGolfer = Vector2Distance( { pos.x, pos.z }, { in.m_golfer.x, in.m_golfer.z } );
         pos.y += terrain.heightAt( pos.x, pos.z ) - in.m_origin.y;
-        if ( nearGolfer < 2.4f ) pos.y = std::max( pos.y, in.m_golfer.y + 2.5f - nearGolfer * 0.4f );
+        if ( nearGolfer < 3.0f ) pos.y = std::max( pos.y, in.m_golfer.y + 2.3f );
         target = Vector3Lerp( in.m_ball, in.m_pin, 0.35f + 0.4f * near );
         fov = 44.0f;
         rate = 3.5f;

@@ -446,12 +446,23 @@ void main()
             base = mix( base, sandCol, sand );
             spec = 0.05 * sand;
         }
+        // The mountain valley's meadows: speckled with flowers near by (yellow, white, violet, blue).
+        if ( int( groundTheme.x + 0.5 ) == 4 && detail > 0.5 )
+        {
+            vec2 mp = fragPos.xz;
+            float mfw = max( length( fwidth( mp ) ), 1e-4 );
+            float meadow = clamp( ( base.g - max( base.r, base.b ) ) * 6.0, 0.0, 1.0 );
+            float pk = 0.0;
+            float fl = dots( mp, 0.9, 0.16, 0.5 * meadow, mfw, pk );
+            vec3 flower = pk < 0.3 ? vec3( 1.0, 0.86, 0.2 ) : pk < 0.55 ? vec3( 0.98, 0.97, 0.92 ) : pk < 0.8 ? vec3( 0.66, 0.42, 0.88 ) : vec3( 0.4, 0.56, 0.96 );
+            base = mix( base, flower, fl * 0.85 );
+        }
         // The backdrop's mountains: painted rock facets on the grey of the slopes and the snow.
         if ( texDetail > 0.5 && int( groundTheme.x + 0.5 ) == 4 )
         {
             float grey = 1.0 - clamp( ( max( base.r, max( base.g, base.b ) ) - min( base.r, min( base.g, base.b ) ) ) * 4.0, 0.0, 1.0 );
             float rk = texture( detailTex, fragPos.xz * 0.0045 ).a * 0.6 + texture( detailTex, fragPos.xz * 0.017 + 0.3 ).a * 0.4;
-            base *= 1.0 + ( rk - 0.5 ) * 0.9 * grey;
+            base *= 1.0 + ( rk - 0.5 ) * 0.5 * grey;
         }
         wrap = 0.15;
     }

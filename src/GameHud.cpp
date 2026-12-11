@@ -186,9 +186,9 @@ void windGauge( const HudContextS &h )
     const float fill = clampf( speed / 8.0f, 0.12f, 1.0f );
     const float flutter = std::sin( t * ( 5.0f + speed ) ) * ( 0.12f + 0.08f * fill ) * ( 1.0f - 0.4f * fill );
     const int   rings = 5;
-    const float len = S( 46 ) * ( 0.55f + 0.45f * fill );
+    const float len = S( 54 ) * ( 0.55f + 0.45f * fill );
     Vector2     prev = o;
-    float       r0 = S( 7 );
+    float       r0 = S( 9 );
     for ( int k = 0; k < rings; ++k )
     {
         const float   f = static_cast<float>( k + 1 ) / rings;
@@ -196,7 +196,7 @@ void windGauge( const HudContextS &h )
         const float   sway = flutter * f * f;
         const Vector2 dir = Vector2Normalize( Vector2{ d.x + sway * d.y, d.y - sway * d.x } * fill + Vector2{ 0.0f, 1.0f } * ( 1.0f - fill ) * 0.9f );
         const Vector2 next = prev + dir * ( len / rings );
-        const float   r1 = S( 7 ) * ( 1.0f - 0.45f * f );
+        const float   r1 = S( 9 ) * ( 1.0f - 0.45f * f );
         const Vector2 n = { -dir.y, dir.x };
         const Color   col = k % 2 == 0 ? Color{ 230, 96, 74, 255 } : Color{ 250, 248, 242, 255 };
         DrawTriangle( prev + n * r0, prev - n * r0, next - n * r1, col );
@@ -309,7 +309,10 @@ void shotPanel( const HudContextS &h )
     ui.panel( { x, y, S( 300 ), S( 166 ) }, Paper );
     const ClubKindE kind = club( h.m_setup->m_club ).m_kind;
     clubIcon( { x + S( 36 ), y + S( 30 ) }, S( 44 ), kind, { 90, 82, 74, 255 } );
-    ui.text( clubName( h.m_setup->m_club ), x + S( 64 ), y + S( 10 ), S( 32 ), Ink, AlignE::LEFT, false );
+    const float typeW = ui.width( shotTypeName( h.m_setup->m_type ), S( 22 ) );
+    float       nameSize = S( 32 );
+    while ( nameSize > S( 18 ) && ui.width( clubName( h.m_setup->m_club ), nameSize ) > S( 210 ) - typeW ) nameSize -= S( 1 );
+    ui.text( clubName( h.m_setup->m_club ), x + S( 64 ), y + S( 10 ) + ( S( 32 ) - nameSize ) * 0.5f, nameSize, Ink, AlignE::LEFT, false );
     ui.text( shotTypeName( h.m_setup->m_type ), x + S( 284 ), y + S( 18 ), S( 22 ), Leaf, AlignE::RIGHT, false );
     const bool putt = h.m_setup->m_type == ShotTypeE::PUTT;
     ui.text( TextFormat( putt ? L( "Reichweite %.0f m", "Range %.0f m" ) : L( "Weite ~%.0f m", "Carry ~%.0f m" ), h.m_carry ),
@@ -713,7 +716,7 @@ void badges( const HudContextS &h )
     {
         const float a = smooth01( age / 0.3f );
         const float tw = ui.width( text, S( 24 ) );
-        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = S( 56 );
+        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = h.m_show->replaying() ? S( 56 ) : S( 140 );
         ui.panel( { x, y, tw + S( 58 ), S( 40 ) }, fade( { 30, 36, 34, 210 }, a ) );
         const float blink = 0.6f + 0.4f * std::sin( static_cast<float>( GetTime() ) * 5.0f );
         DrawCircleV( { x + S( 22 ), y + S( 20 ) }, S( 7 ), fade( dot, a * blink ) );
