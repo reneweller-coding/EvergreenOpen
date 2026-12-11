@@ -836,7 +836,7 @@ void Game::handleMenu( const MenuOutS &o )
     }
 }
 
-void Game::frame( float realDt )
+void Game::frame( float realDt, bool render )
 {
     const float dt = m_launch.background() ? 1.0f / 60.0f : realDt;
     m_time += dt;
@@ -962,8 +962,9 @@ void Game::frame( float realDt )
                        m_camera.camera() );
     }
     if ( m_previewDirty && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) ) updatePreview();
-    draw();
+    if ( render ) draw();
     if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+    if ( m_launch.m_soak ) soakCheck();
 }
 
 void Game::updateAim( float dt )

@@ -63,9 +63,13 @@ public:
 
     /**
      * @brief One frame: input, update, drawing, screenshots.
-     * @param[in] dt  seconds since the last frame
+     * @param[in] dt      seconds since the last frame
+     * @param[in] render  draw it (--demo-speed N steps N - 1 frames without drawing)
      */
-    void frame( float dt );
+    void frame( float dt, bool render = true );
+
+    /** @return the process's exit code (0; a soak test's failure: 2 stuck, 3 not finished in time) */
+    int exitCode() const { return m_exitCode; }
 
     /** @brief Frees everything (before the window closes). */
     void shutdown();
@@ -77,6 +81,13 @@ private:
     SettingsS &m_settings;
     LaunchS    m_launch;
     bool       m_quit = false;
+    int        m_exitCode = 0;            ///< see exitCode()
+    ScreenE    m_soakScreen = ScreenE::TITLE;   ///< --soak: the screen the watchdog saw last
+    float      m_soakSince = 0.0f;        ///< --soak: when it changed (simulated seconds)
+    bool       m_soakDone = false;        ///< --soak: the round or event came to its end
+
+    /** @brief --soak: ends the run when the round or event is over; the watchdog fails a screen held 60 s (GameSoak.cpp). */
+    void soakCheck();
     ScreenE    m_screen = ScreenE::TITLE;
     ScreenE    m_paused = ScreenE::AIM;   ///< the screen under the pause
     float      m_time = 0.0f;             ///< seconds since the start

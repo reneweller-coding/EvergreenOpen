@@ -157,6 +157,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_out = next();
         else if ( a == "--debug" )
             o.m_debug = true;
+        else if ( a == "--demo-speed" )
+            o.m_demoSpeed = std::max( 1, nextI() );
+        else if ( a == "--soak" )
+            o.m_soak = o.m_demo = true;
         else if ( a == "--bench" )
             o.m_bench = true;
         else if ( a == "--graphics" )

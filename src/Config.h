@@ -167,7 +167,10 @@ struct LaunchS
     int         m_weather = -1;         ///< --weather N: the round's weather (WeatherE), this run only
 
     /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
-    bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f; }
+    int         m_demoSpeed = 1;        ///< --demo-speed N: N fixed 1/60 s steps per drawn frame (test runs; no vsync)
+    bool        m_soak = false;         ///< --soak: with --demo, end with exit code 0 once the round or event is over; a stuck screen fails
+
+    bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f || m_soak; }
 };
 
 /**
