@@ -371,7 +371,7 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         voiceRoundEnd( -1, 9 );
         audio.setMusic( MusicE::RESULTS );
         std::this_thread::sleep_for( std::chrono::seconds( 2 ) );
-        run( 6.0f, true );
+        run( 10.0f, true );
         setLanguage( LangE::DE );
         audio.shutdown();
         failed += emit( dir, "engine_mix", mix ) ? 0 : 1;
