@@ -387,7 +387,8 @@ void voiceShotEnded( const VoiceShotS &s )
 
 void voiceRoundEnd( int relative, int holes )
 {
-    say( "announcer", voiceRoundCategory( relative, holes ), VoicePrioE::RESULT, 1.2f, 6.0f );
+    // After the round's fanfare (7.7 s, its last second fading).
+    say( "announcer", voiceRoundCategory( relative, holes ), VoicePrioE::RESULT, 6.8f, 6.0f );
 }
 
 void voiceCritter( const std::string &kind )
