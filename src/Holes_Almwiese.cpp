@@ -105,7 +105,7 @@ HoleSpecS bachquerung()
 {
     HoleSpecS h = startHole( "Bachquerung", "Brook Crossing", 4, 531,
                              { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 2, 80, 38, 8.6f }, { -2, 180, 40, 7.4f },
-                               { -8, 250, 34, 6.2f }, { -10, 288, 0, 5.0f }, { -8, 322, 26, 6.0f }, { -4, 360, 22, 6.6f },
+                               { -8, 250, 34, 6.2f }, { -10, 288, 0, 5.8f }, { -8, 322, 26, 6.0f }, { -4, 360, 22, 6.6f },
                                { 0, 392, 0, 7.0f } } );
     shapeGreen( h, 12, 13, 5, 0.12f, 60, { -2, 2 }, { 0.006f, -0.010f }, { { { 4, 3 }, 7, 0.14f } } );
     h.m_streams = { { { { 75, 236 }, { 45, 254 }, { 12, 274 }, { -14, 287 }, { -45, 298 }, { -85, 312 } }, 5.0f, 0.9f } };
@@ -119,6 +119,8 @@ HoleSpecS bachquerung()
     addDecor( h, -10, 287, "bridge", 20 );
     addDecor( h, 38, 262, "heron", 110 );
     h.m_wind = { 150, 3.0f, 0.3f };
+    h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
+    h.m_roughness = 0.6f;
     return h;
 }
 
@@ -193,7 +195,7 @@ HoleSpecS blumenmeer()
 {
     HoleSpecS h = startHole( "Blumenmeer", "Sea of Flowers", 5, 571,
                              { { 0, 0, 0, 20.0f }, { 0, 40, 0, 20.0f }, { 0, 80, 40, 19.0f }, { -8, 190, 44, 14.0f },
-                               { -18, 300, 42, 9.5f }, { -8, 385, 36, 6.6f }, { 8, 452, 30, 5.2f }, { 12, 494, 0, 4.0f },
+                               { -18, 300, 42, 9.5f }, { -8, 385, 36, 6.6f }, { 8, 452, 30, 5.2f }, { 12, 494, 0, 4.6f },
                                { 14, 522, 22, 4.6f }, { 16, 540, 0, 4.8f } } );
     shapeGreen( h, 12, 12, 0, 0.2f, 160, { 0, 2 }, { 0.004f, -0.012f }, { { { -5, 3 }, 7, 0.16f }, { { 5, -3 }, 6, -0.1f } } );
     h.m_streams = { { { { 78, 270 }, { 62, 340 }, { 50, 410 }, { 40, 462 }, { 18, 488 }, { -20, 500 }, { -70, 510 } }, 5.0f, 0.9f } };
@@ -209,6 +211,8 @@ HoleSpecS blumenmeer()
     addDecor( h, 56, 436, "heron", 270 );
     addDecor( h, 40, 30, "picnic", 200 );
     h.m_wind = { 170, 3.5f, 0.35f };
+    h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
+    h.m_roughness = 0.6f;
     return h;
 }
 
@@ -346,7 +350,7 @@ HoleSpecS wildbach()
 {
     HoleSpecS h = startHole( "Wildbach", "Torrent", 4, 641,
                              { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 80, 36, 8.6f }, { -4, 170, 38, 7.6f },
-                               { -6, 236, 30, 6.4f }, { -4, 272, 0, 5.0f }, { -4, 298, 24, 5.8f }, { -2, 334, 0, 6.3f } } );
+                               { -6, 236, 30, 6.4f }, { -4, 272, 0, 5.6f }, { -4, 298, 24, 5.8f }, { -2, 334, 0, 6.3f } } );
     shapeGreen( h, 11, 12, -5, 0.14f, 110, { 1, 1 }, { 0.006f, -0.012f }, { { { -4, 3 }, 6, 0.14f }, { { 4, -3 }, 6, -0.1f } } );
     h.m_streams = { { { { 78, 205 }, { 50, 232 }, { 20, 254 }, { -4, 268 }, { -35, 282 }, { -80, 296 } }, 6.0f, 1.0f } };
     addBunker( h, -14, 344, 4.5f, 3.4f, -20 );
@@ -359,6 +363,8 @@ HoleSpecS wildbach()
     addDecor( h, -4, 270, "bridge", 20 );
     addDecor( h, 44, 242, "heron", 120 );
     h.m_wind = { 220, 3.5f, 0.35f };
+    h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
+    h.m_roughness = 0.6f;
     return h;
 }
 
@@ -409,7 +415,7 @@ HoleSpecS abendalm()
 {
     HoleSpecS h = startHole( "Abendalm", "Evening Pasture", 5, 671,
                              { { 0, 0, 0, 6.0f }, { 0, 40, 0, 6.0f }, { 0, 80, 40, 6.4f }, { 4, 150, 42, 7.0f },
-                               { 6, 208, 0, 6.2f }, { 16, 262, 38, 8.4f }, { 34, 360, 36, 11.0f }, { 42, 450, 30, 13.0f },
+                               { 6, 208, 0, 7.4f }, { 16, 262, 38, 8.4f }, { 34, 360, 36, 11.0f }, { 42, 450, 30, 13.0f },
                                { 36, 520, 24, 14.0f }, { 30, 550, 0, 14.4f } } );
     shapeGreen( h, 13, 13, -10, 0.2f, 120, { 1, 2 }, { 0.006f, 0.010f }, { { { -5, 3 }, 7, 0.16f }, { { 5, -4 }, 6, -0.12f } } );
     h.m_streams = { { { { 78, 190 }, { 44, 204 }, { 10, 214 }, { -25, 222 }, { -90, 236 } }, 5.0f, 0.9f } };
@@ -426,6 +432,8 @@ HoleSpecS abendalm()
     addDecor( h, 56, 590, "picnic", 200 );
     addDecor( h, 20, 586, "bench", 200 );
     h.m_wind = { 150, 3.0f, 0.3f };
+    h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
+    h.m_roughness = 0.6f;
     return h;
 }
 
