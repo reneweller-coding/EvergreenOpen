@@ -36,8 +36,8 @@ void buildSparrowI( ModelS &m )
     for ( float sd : { 1.0f, -1.0f } )
     {
         mb = MeshBuilder();
-        blob( mb, { sd * 0.028f, 0.0f, -0.012f }, { 0.03f, 0.007f, 0.036f }, { 120, 84, 58, 255 }, { 96, 68, 48, 255 }, 8, 4 );
-        m.add( SB_BODY, mb, { sd * 0.024f, 0.012f, 0.0f } );
+        blob( mb, { 0.0f, 0.0f, -0.028f }, { 0.006f, 0.017f, 0.04f }, { 124, 86, 60, 255 }, { 96, 68, 48, 255 }, 8, 5 );
+        m.add( SB_BODY, mb, { sd * 0.027f, 0.006f, 0.014f } );
     }
     mb = MeshBuilder();
     blob( mb, { 0, 0, -0.03f }, { 0.012f, 0.005f, 0.032f }, { 120, 84, 58, 255 }, { 96, 68, 48, 255 }, 6, 4 );
@@ -68,16 +68,15 @@ void poseSparrow( CritterS &c, bool flying, bool perched )
     if ( flying )
     {
         const float f = std::sin( 2.0f * Pi * c.m_phase );
-        n[SB_WINGL].m_rot.z = 0.2f + 0.95f * f;
-        n[SB_WINGR].m_rot.z = -0.2f - 0.95f * f;
-        n[SB_WINGL].m_rot.y = 0.0f;
+        n[SB_WINGL].m_rot = { 0.0f, -1.45f, 0.2f + 0.95f * f };
+        n[SB_WINGR].m_rot = { 0.0f, 1.45f, -0.2f - 0.95f * f };
         n[SB_LEGL].m_rot.x = n[SB_LEGR].m_rot.x = 1.35f;
         n[SB_BODY].m_pos.y = SpLeg + 0.022f - 0.03f;
         n[SB_TAIL].m_rot.x = -0.15f - 0.1f * f;
     }
     else
     {
-        n[SB_WINGL].m_rot.z = n[SB_WINGR].m_rot.z = 0.0f;
+        n[SB_WINGL].m_rot = n[SB_WINGR].m_rot = { 0.0f, 0.0f, 0.0f };
         const float hop = c.m_airK >= 0.0f ? std::sin( Pi * c.m_airK ) : 0.0f;
         n[SB_LEGL].m_rot.x = n[SB_LEGR].m_rot.x = -0.7f * hop + 0.25f * c.m_crouch;
         n[SB_BODY].m_pos.y = SpLeg + 0.022f - 0.006f * c.m_crouch;

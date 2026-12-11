@@ -90,7 +90,7 @@ void buildMammal( ModelS &m, const MammalP &p )
         for ( int k = 0; k < 6; ++k )
         {
             const float t = k / 5.0f, a = t * 1.9f, A = tl * 0.5f;
-            const float r = tl * ( 0.17f + 0.13f * std::sin( Pi * std::min( 1.0f, t * 1.15f ) ) );
+            const float r = tl * ( 0.13f + 0.1f * std::sin( Pi * std::min( 1.0f, t * 1.15f ) ) );
             blob( mb, { 0, A * ( 1.0f - std::cos( a ) ), -A * std::sin( a ) }, { r * 0.85f, r, r }, mixColor( p.m_tailC, { 245, 215, 170, 255 }, t * 0.5f ), p.m_tailC, 8, 5 );
         }
     if ( p.m_tail == 3 )
@@ -158,8 +158,8 @@ void poseMammal( CritterS &c, const MammalP &p, bool hop, float walkRate = 1.0f 
         foreB = -a * s;
         hind = -a * s;
     }
-    fore = lerpf( fore, -0.6f, sit );
-    foreB = lerpf( foreB, -0.6f, sit );
+    fore = lerpf( fore, -1.3f, sit );
+    foreB = lerpf( foreB, -1.3f, sit );
     hind = lerpf( hind, -1.15f, sit );
     hindB = lerpf( hindB, -1.15f, sit );
     n[FL].m_rot.x = fore;
@@ -167,8 +167,8 @@ void poseMammal( CritterS &c, const MammalP &p, bool hop, float walkRate = 1.0f 
     n[BL].m_rot.x = hind;
     n[BR].m_rot.x = hindB;
     // fore paws together at the chest when sitting up
-    n[FL].m_rot.z = -0.35f * sit;
-    n[FR].m_rot.z = 0.35f * sit;
+    n[FL].m_rot.z = -0.12f * sit;
+    n[FR].m_rot.z = 0.12f * sit;
 }
 
 /** @brief A bit of ear life: a twitch now and then, drooping when sad. */
@@ -385,7 +385,7 @@ void updateSquirrelI( CritterS &c, float dt, WorldS &w )
     }
     // the tail: a lazy sway, a flick now and then; low and still when sympathetic
     const float flick = std::max( 0.0f, std::sin( c.m_age * 0.9f + c.m_aux[3] * 3.0f ) - 0.9f ) * 10.0f;
-    n[TAIL].m_rot.x = 0.2f * std::sin( c.m_age * 2.0f ) + flick * 0.5f + ( c.m_state == SQ_SIT ? 0.0f : -0.2f );
+    n[TAIL].m_rot.x = 0.2f * std::sin( c.m_age * 2.0f ) + flick * 0.5f + c.m_sit * 1.2f - 0.15f * ( 1.0f - c.m_sit );
     n[TAIL].m_rot.z = 0.15f * std::sin( c.m_age * 1.6f + 1.0f ) + flick * 0.3f;
     if ( w.m_sad > 0.0f && c.m_state == SQ_SIT )
     {

@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace evergreen
 {
@@ -633,7 +634,7 @@ public:
 
     void onEvent( const DecorEventS &e ) override
     {
-        if ( !m_spawned ) return;
+        if ( !m_spawned || ( !g_closeupKind.empty() && !m_inScript ) ) return;
         if ( e.m_kind == DecorEventE::SHOT_STRUCK ) m_w.m_since = 0.0f;
         if ( e.m_kind == DecorEventE::HOLED )
         {
@@ -687,7 +688,8 @@ public:
         const float     a = g_closeupAngle * DegToRad;
         target = { c.m_pos.x, c.m_pos.y + o.m_camLift * c.m_scale / o.m_scale + ( c.m_kind == CritterKindE::SQUIRREL ? c.m_lift * 0.5f : 0.0f ), c.m_pos.z };
         if ( c.m_kind == CritterKindE::BUTTERFLY || c.m_kind == CritterKindE::DRAGONFLY || c.m_kind == CritterKindE::FIREFLY ) target = c.m_pos;
-        pos = { target.x + std::sin( a ) * o.m_camDist, target.y + 0.25f, target.z + std::cos( a ) * o.m_camDist };
+        static const float scale = std::getenv( "EVERGREEN_CRITTER_DIST" ) ? static_cast<float>( std::atof( std::getenv( "EVERGREEN_CRITTER_DIST" ) ) ) : 1.0f;   // debug: closer
+        pos = { target.x + std::sin( a ) * o.m_camDist * scale, target.y + 0.25f * scale, target.z + std::cos( a ) * o.m_camDist * scale };
         return true;
     }
 
@@ -700,6 +702,7 @@ private:
     std::vector<CritterS> m_c;
     Mesh           m_static = {};
     bool           m_spawned = false;
+    bool           m_inScript = false;
     int            m_stage = -1;
     float          m_script = 0.0f;
     bool           m_seenKind[static_cast<int>( CritterKindE::COUNT )] = {};
@@ -723,7 +726,7 @@ private:
                 m_stage = static_cast<int>( m_c.size() );
                 c.m_stage = true;
                 c.m_radius = std::min( c.m_radius, 1.4f );
-                c.m_yaw = g_closeupAngle * DegToRad + 0.55f + Pi;
+                c.m_yaw = g_closeupAngle * DegToRad + 0.55f;
             }
             if ( p.m_kind == CritterKindE::MOLE )
             {
@@ -746,33 +749,38 @@ private:
         m_static = statics.empty() ? Mesh{} : statics.build();
     }
 
-    /** @brief The close-up's script: a shot flies over, lands, a birdie, a bogey (every 14 s). */
+    /** @brief The close-up's script: a shot flies over, lands, a birdie, a bogey (every 17 s: quiet until 4.5 s). */
     void scriptCloseup( float dt )
     {
         if ( m_stage < 0 ) return;
-        const float prev = std::fmod( m_script, 14.0f );
+        const float prev = std::fmod( m_script, 17.0f );
         m_script += dt;
-        const float now = std::fmod( m_script, 14.0f );
+        const float now = std::fmod( m_script, 17.0f );
         const CritterS &s = m_c[static_cast<size_t>( m_stage )];
         const bool      wet = s.m_kind == CritterKindE::FROG || s.m_kind == CritterKindE::FISH || s.m_kind == CritterKindE::DUCK || s.m_kind == CritterKindE::SWAN;
         const Vector3   land = { s.m_pos.x + 2.2f, s.m_pos.y, s.m_pos.z + 1.2f };
         const Vector3   start = { s.m_pos.x - 12.0f, s.m_pos.y + 0.3f, s.m_pos.z - 6.0f };
         auto crossed = [&]( float t ) { return prev < t && now >= t || ( now < prev && t <= now ); };
-        m_w.m_ballFlying = now > 0.5f && now < 2.5f;
+        m_w.m_ballFlying = now > 4.5f && now < 6.5f;
         if ( m_w.m_ballFlying )
         {
-            const float u = ( now - 0.5f ) / 2.0f;
+            const float u = ( now - 4.5f ) / 2.0f;
             m_w.m_ball = Vector3Lerp( start, land, u );
             m_w.m_ball.y += 5.0f * 4.0f * u * ( 1.0f - u );
             m_w.m_ballVel = Vector3Normalize( land - start ) * 20.0f;
         }
         else
             m_w.m_ball = land;
-        auto fire = [&]( DecorEventS e ) { onEvent( e ); };
-        if ( crossed( 0.5f ) ) fire( { DecorEventE::SHOT_STRUCK, start, 0.8f } );
-        if ( crossed( 2.5f ) ) fire( { wet ? DecorEventE::SPLASH : DecorEventE::BALL_LANDED, land, 1.0f } );
-        if ( crossed( 6.0f ) ) fire( { DecorEventE::HOLED, m_w.m_pin, 1.0f, 3, 4 } );
-        if ( crossed( 10.0f ) ) fire( { DecorEventE::HOLED, m_w.m_pin, 1.0f, 5, 4 } );
+        auto fire = [&]( DecorEventS e )
+        {
+            m_inScript = true;
+            onEvent( e );
+            m_inScript = false;
+        };
+        if ( crossed( 4.5f ) ) fire( { DecorEventE::SHOT_STRUCK, start, 0.8f } );
+        if ( crossed( 6.5f ) ) fire( { wet ? DecorEventE::SPLASH : DecorEventE::BALL_LANDED, land, 1.0f } );
+        if ( crossed( 10.0f ) ) fire( { DecorEventE::HOLED, m_w.m_pin, 1.0f, 3, 4 } );
+        if ( crossed( 14.0f ) ) fire( { DecorEventE::HOLED, m_w.m_pin, 1.0f, 5, 4 } );
     }
 
     /** @brief A critter close to the camera and in front of it gets into the album. */
