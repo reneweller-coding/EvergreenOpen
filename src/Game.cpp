@@ -207,6 +207,12 @@ void Game::startRound()
         m_round.m_character[p] = std::clamp( m_settings.m_playerChar[p], 0, std::max( 0, characterCount() - 1 ) );
     m_round.m_practice = m_settings.m_practice || m_tutorialRun;
     m_round.begin( m_settings.m_assists.m_mulligans );
+    for ( int p = 1; p < m_round.m_players; ++p )   // hot seat: a player's own outfit (two Miras wear different ones)
+    {
+        const int c = m_round.m_character[p], o = playerOutfit( m_round.m_character, m_settings.m_playerOutfit, p );
+        m_round.m_hasLook[p] = o != characterOutfit( c );
+        if ( m_round.m_hasLook[p] ) m_round.m_look[p] = dressed( character( c ), o );
+    }
     if ( eventSetupRound( m_round, m_settings ) ) m_loadedHole = -1;   // a tournament, a match, a drill
     for ( int &n : m_powerLeft ) n = 3;
     m_powerShots = 3;
@@ -784,6 +790,7 @@ void Game::handleMenu( const MenuOutS &o )
     if ( o.m_changed & CH_VOLUME )
     {
         m_audio.setVolume( m_settings.m_volume );
+        m_audio.setMixer( m_settings.m_music ? m_settings.m_musicVolume : 0.0f, m_settings.m_effectsVolume, m_settings.m_ambienceVolume );
         if ( m_screen == ScreenE::TITLE ) m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
     }
     if ( o.m_changed & CH_COLORBLIND ) setColorBlind( m_settings.m_colorBlind );

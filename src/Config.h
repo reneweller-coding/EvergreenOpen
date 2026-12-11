@@ -93,6 +93,7 @@ struct SettingsS
     bool  m_vibration = true;            ///< the gamepad rumbles
     int   m_players = 1;                 ///< hot-seat players 1..4
     int   m_playerChar[4] = { 0, 1, 2, 3 };   ///< each player's character (index into the registry)
+    int   m_playerOutfit[4] = { -1, -1, -1, -1 };   ///< hot seat, players 2-4: -1 automatic (see playerOutfit()), else an outfit; not saved
     int   m_teeMood = -1;                ///< tee time: -1 the course's own, else MoodE 0 morning .. 3 evening
     int   m_weather = -1;                ///< weather: -1 as the course likes (per round), else WeatherE (Weather.h)
     bool  m_practice = false;            ///< a practice round: no records, a hole may be restarted

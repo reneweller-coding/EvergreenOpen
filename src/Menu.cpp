@@ -13,6 +13,7 @@
 #include "Events.h"
 #include "Lang.h"
 #include "MenuUtil.h"
+#include "Weather.h"
 
 #include <raylib.h>
 
@@ -242,10 +243,28 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                        st.m_playerChar[p] = cyc( st.m_playerChar[p], d, chars );
                                        if ( characterUnlocked( st, st.m_playerChar[p] ) ) break;
                                    }
+                                   for ( int q = std::max( 1, p ); q < 4; ++q ) st.m_playerOutfit[q] = -1;   // automatic again
                                },
                                true,
                                L( character( c ).m_blurbDe.c_str(), character( c ).m_blurbEn.c_str() ) );
             r[i].m_chip = character( c ).m_shirt;
+            const int o = playerOutfit( st.m_playerChar, st.m_playerOutfit, p ), n = outfitCount( c );
+            if ( n > 1 )
+            {
+                const int k = add( std::string( "      " ) + L( "Outfit", "Outfit" ), outfitName( c, o, language() == LangE::DE ),
+                                   [&st, p, c, o, n]( int d )
+                                   {
+                                       const int next = cyc( o, d == 0 ? 1 : d, n );
+                                       if ( p == 0 )
+                                       {
+                                           setCharacterOutfit( c, next );
+                                           st.m_outfits[character( c ).m_id] = next;
+                                       }
+                                       else st.m_playerOutfit[p] = next;
+                                   },
+                                   true, L( "Zwei Spieler mit derselben Figur tragen verschiedene Outfits.", "Two players with the same character wear different outfits." ) );
+                r[k].m_chip = dressed( character( c ), o ).m_shirt;
+            }
         }
         add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],
              [&]( int d )
@@ -263,11 +282,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_COURSE;
              },
              true, L( "Das Licht auf dem Platz.", "The light on the course." ) );
+        add( L( "Wetter", "Weather" ), weatherName( st.m_weather ),
+             [&]( int d ) { st.m_weather = cyc( st.m_weather + 1, d, weatherCount() + 1 ) - 1; }, true,
+             L( "Regen macht die Grüns langsamer, eine steife Brise die Böen stärker.", "Rain slows the greens, a stiff breeze makes the gusts stronger." ) );
         add( L( "Übungsrunde", "Practice round" ), onOff( st.m_practice ), [&]( int ) { st.m_practice = !st.m_practice; }, true,
              L( "Zählt nicht für Rekorde; ein Loch darf neu begonnen werden.", "Does not count for records; a hole may be restarted." ) );
-        add( L( "Alles freigeschaltet", "Everything unlocked" ), onOff( unlockAll( st ) ), [&]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
-             L( "Alle Plätze und Figuren sofort – sonst schaltet die Evergreen Tour sie frei.",
-                "Every course and character right away – otherwise the Evergreen Tour unlocks them." ) );
+        add( L( "Freischalten durch Spielen", "Unlock by playing" ), onOff( !unlockAll( st ) ), [&]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
+             L( "An: Plätze 3–6 und Figuren 5–8 schaltet die Evergreen Tour frei. Aus: alles sofort.",
+                "On: the Evergreen Tour unlocks courses 3–6 and characters 5–8. Off: everything right away." ) );
         const int s = add( L( "Los geht's!", "Let's go!" ), "", [&]( int ) { out.m_event = MenuEventE::START_ROUND; } );
         r[s].m_center = true;
         r[s].m_primary = true;
@@ -280,13 +302,26 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         {
             const CharacterS &c = character( i );
             const bool        open = characterUnlocked( st, i );
-            const int         k = add( c.m_name, !open ? L( "gesperrt", "locked" ) : st.m_playerChar[0] == i ? L( "gewählt", "chosen" ) : "",
-                                       [&st, i, open]( int )
-                                       {
-                                           if ( !open ) return;
-                                           st.m_playerChar[0] = i;
-                                           st.m_character = i;
-                                       } );
+            const int         n = outfitCount( i ), o = characterOutfit( i );
+            std::string       value = !open ? L( "gesperrt", "locked" ) : n > 1 ? outfitName( i, o, language() == LangE::DE ) : "";
+            if ( open && st.m_playerChar[0] == i ) value = std::string( L( "gewählt", "chosen" ) ) + ( value.empty() ? "" : " · " + value );
+            const int k = add( c.m_name, value,
+                               [&st, i, open, n, o]( int d )
+                               {
+                                   if ( !open ) return;
+                                   if ( d != 0 && n > 1 )   // left/right: the outfit
+                                   {
+                                       const int next = cyc( o, d, n );
+                                       setCharacterOutfit( i, next );
+                                       st.m_outfits[character( i ).m_id] = next;
+                                       return;
+                                   }
+                                   st.m_playerChar[0] = i;
+                                   st.m_character = i;
+                               },
+                               open && n > 1,
+                               open && n > 1 ? L( "Links/Rechts: Outfit wechseln · Bestätigen: diese Figur spielen", "Left/right: change outfit · Confirm: play this character" )
+                                             : "" );
             r[k].m_chip = c.m_shirt;
         }
         back();
@@ -380,6 +415,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_GRAPHICS;
              },
              true, L( "Niedriger ist flüssiger auf schwachen Geräten.", "Lower is smoother on weaker devices." ) );
+        add( L( "Überflug am Lochbeginn", "Flyover at each hole" ), onOff( st.m_flyover ), [&]( int ) { st.m_flyover = !st.m_flyover; }, true,
+             L( "Die Kamera fliegt vom Grün zurück zum Abschlag.", "The camera flies from the green back to the tee." ) );
         add( L( "FPS anzeigen", "Show FPS" ), onOff( st.m_showFps ), [&]( int ) { st.m_showFps = !st.m_showFps; }, true );
         add( L( "Farbenblind-Palette", "Colour-blind palette" ), onOff( st.m_colorBlind ),
              [&]( int )
@@ -410,6 +447,20 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_VOLUME;
              },
              true );
+        auto level = [&]( const char *label, float &vol, const char *hint )
+        {
+            const int k = add( label, TextFormat( "%d %%", static_cast<int>( std::round( vol * 100.0f ) ) ),
+                               [&vol, &out]( int d )
+                               {
+                                   vol = std::clamp( vol + 0.1f * ( d == 0 ? 1 : d ), 0.0f, 1.0f );
+                                   out.m_changed |= CH_VOLUME;
+                               },
+                               true, hint );
+            r[k].m_bar = vol;
+        };
+        level( L( "Musik-Lautstärke", "Music volume" ), st.m_musicVolume, L( "Die Melodien auf dem Platz und im Menü.", "The tunes on the course and in the menu." ) );
+        level( L( "Effekte", "Effects" ), st.m_effectsVolume, L( "Schläge, Aufsetzer, Applaus und Menü.", "Shots, bounces, applause and the menu." ) );
+        level( L( "Umgebung", "Ambience" ), st.m_ambienceVolume, L( "Vögel, Wind und Wasser.", "Birds, wind and water." ) );
         back();
         break;
     }
@@ -426,6 +477,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                       { "Tab", "Tab", "X", "Schlagart", "Shot type" },
                                       { "Q", "Q", "RB", "Power-Schlag", "Power shot" },
                                       { "C", "C", "Y", "Blick zum Ziel", "Look ahead" },
+                                      { "C (nach dem Schlag)", "C (after the shot)", "Y", "Wiederholung ansehen", "Watch the replay" },
+                                      { "F12", "F12", "Select", "Fotomodus", "Photo mode" },
                                       { "M", "M", "linker Stick drücken", "Schlag zurücknehmen", "Take the shot back" },
                                       { "X (halten)", "X (hold)", "LB", "Überspringen / schneller", "Skip / faster" },
                                       { "Esc, P", "Esc, P", "Start", "Pause", "Pause" },
@@ -482,9 +535,9 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::ALBUM: return { x0, S( 100 ), S( 470 ), H - S( 180 ) };
     case PageE::OPTIONS: return { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) };
     case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
-    case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 7 * 52 + 28 ) };
-    case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 160 ), S( 680 ), S( 3 * 52 + 28 ) };
-    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 60 ), S( 920 ), S( 12 * 44 + 28 ) };
+    case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 8 * 52 + 28 ) };
+    case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) };
+    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), S( 14 * 44 + 28 ) };
     case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 190 ), S( 600 ), S( 7 * 52 + 28 ) };
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }

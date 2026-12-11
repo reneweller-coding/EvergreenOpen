@@ -514,6 +514,17 @@ int characterOutfit( int c )
     return selected()[std::clamp( c, 0, static_cast<int>( selected().size() ) - 1 )];
 }
 
+int playerOutfit( const int chars[4], const int wish[4], int p )
+{
+    p = std::clamp( p, 0, 3 );
+    const int c = chars[p], n = outfitCount( c ), own = characterOutfit( c );
+    if ( p == 0 ) return own;
+    if ( wish[p] >= 0 ) return std::clamp( wish[p], 0, n - 1 );
+    int same = 0;
+    for ( int q = 0; q < p; ++q ) same += chars[q] == c ? 1 : 0;
+    return ( own + same ) % n;
+}
+
 CharacterS dressed( const CharacterS &base, int outfit )
 {
     CharacterS c = base;

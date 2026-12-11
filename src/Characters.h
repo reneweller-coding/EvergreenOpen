@@ -304,6 +304,16 @@ void setCharacterOutfit( int c, int outfit );
 int characterOutfit( int c );
 
 /**
+ * @brief The outfit a hot-seat player wears: player 1 the character's own (characterOutfit()); a later player their
+ *        wish, or by default the next outfit when an earlier player has the same character (so two Miras differ).
+ * @param[in] chars  each player's character
+ * @param[in] wish   each player's outfit wish (-1 automatic; player 1's is ignored)
+ * @param[in] p      the player 0..3
+ * @return the outfit
+ */
+int playerOutfit( const int chars[4], const int wish[4], int p );
+
+/**
  * @param[in] base    a character
  * @param[in] outfit  one of its outfits (clamped)
  * @return the character in that outfit
