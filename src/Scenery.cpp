@@ -324,7 +324,7 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_rough = { 84, 132, 54, 255 }, p.m_semi = { 96, 148, 60, 255 }, p.m_forest = { 74, 96, 54, 255 }, p.m_bank = { 84, 110, 60, 255 };
         p.m_meadow[0] = { 100, 162, 58, 255 }, p.m_meadow[1] = { 122, 172, 66, 255 }, p.m_meadow[2] = { 140, 170, 74, 255 },
         p.m_meadow[3] = { 112, 156, 60, 255 };
-        p.m_wood = { 30, 66, 42, 255 };
+        p.m_wood = { 50, 90, 52, 255 };   // the slopes' spruce, painted: a soft green, not a dark wall
         p.m_backdrop = BackdropE::MOUNTAINS;
         p.m_ground.m_fairway = { 0.35f, 0.58f, 0.24f };
         p.m_ground.m_green = { 0.34f, 0.60f, 0.25f };
@@ -503,7 +503,7 @@ void Scenery::build( const Terrain &terrain, int quality )
             // in the mountains, the course's conifer share elsewhere.
             const float u2 = hash2( t.m_pos.z + 3.1f, t.m_pos.x - 7.7f );
             if ( m_look.m_theme == ThemeE::LINKS && u2 > 0.05f ) continue;
-            if ( m_look.m_theme == ThemeE::ALPINE && fbm( t.m_pos.x * 0.025f + 4.0f, t.m_pos.z * 0.025f ) < 0.5f ) continue;
+            if ( m_look.m_theme == ThemeE::ALPINE && ( fbm( t.m_pos.x * 0.025f + 4.0f, t.m_pos.z * 0.025f ) < 0.58f || u2 < 0.35f ) ) continue;   // sparse groups
             t.m_conifer = u2 < m_look.m_conifers;
             t.m_crown = t.m_height * ( t.m_conifer ? 0.22f : 0.32f );
         }
@@ -1043,7 +1043,8 @@ void Scenery::buildBackdrop( int quality )
             // Meadows and dark spruce up the slopes, then rock, then snow on the tops.
             const float rel = h - b.m_base, slope = 1.0f - nrm( x, z ).y;
             const float wobble = ( fbm( x * 0.004f, z * 0.004f ) - 0.5f ) * 260.0f;
-            c = mixColor( c, pal.m_wood, smooth01( ( rel - 120.0f - wobble * 0.5f ) / 80.0f ) * ( 1.0f - smooth01( ( rel - 520.0f - wobble ) / 80.0f ) ) * 0.85f );
+            c = mixColor( c, pal.m_wood, smooth01( ( rel - 120.0f - wobble * 0.5f ) / 80.0f ) * ( 1.0f - smooth01( ( rel - 520.0f - wobble ) / 80.0f ) ) * 0.6f *
+                                    ( 0.55f + 0.45f * smooth01( ( fbm( x * 0.006f + 7.0f, z * 0.006f ) - 0.4f ) / 0.2f ) ) );
             const Color rock = scaleColor( { 132, 132, 142, 255 }, 0.78f + 0.4f * fbm( x * 0.02f, z * 0.02f ) );
             c = mixColor( c, rock, clampf( smooth01( ( rel - 380.0f - wobble ) / 110.0f ) + smooth01( ( slope - 0.42f ) / 0.15f ) * smooth01( ( rel - 150.0f ) / 100.0f ), 0.0f, 1.0f ) );
             // Snow on the tops and in the gentler hollows high up; the steep faces stay rock (crisp contrast).
@@ -1090,7 +1091,9 @@ void Scenery::buildBackdrop( int quality )
             if ( b.m_level > -1e8f && gy < b.m_level + 1.8f ) continue;
             if ( mountains && ( gy - b.m_base > 480.0f || nrm( px, pz ).y < 0.6f ) ) continue;
             const float dens = fbm( px * 0.008f, pz * 0.008f );
-            if ( rng.uniform() > 0.85f * pal.m_backTrees * smooth01( ( dens - 0.25f ) / 0.25f ) * ( 1.0f - 0.5f * d / far ) ) continue;
+            // The mountains: spruce in sparse groups on the meadows, never a closed dark band along the horizon.
+            const float groups = mountains ? 0.4f * smooth01( ( dens - 0.52f ) / 0.12f ) : smooth01( ( dens - 0.25f ) / 0.25f );
+            if ( rng.uniform() > 0.85f * pal.m_backTrees * groups * ( 1.0f - 0.5f * d / far ) ) continue;
             const bool  conifer = rng.uniform() < m_look.m_conifers;
             const float h = rng.range( 13.0f, 22.0f ) * ( pal.m_pines ? 0.5f : 1.0f ), crown = h * ( conifer ? 0.22f : 0.32f );
             const bool  close = d < 60.0f;

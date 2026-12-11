@@ -648,6 +648,14 @@ void main()
             vec2 ruv = gl_FragCoord.xy * reflectInfo.zw + wn.xz * ( 0.03 + 0.02 * calm );
             sky = texture( reflectTex, clamp( ruv, vec2( 0.001 ), vec2( 0.999 ) ) ).rgb;
         }
+        // Seen at a glancing angle (a low camera over flat water) a pond reads by its brightness: more of the bright
+        // horizon sky, a soft glitter towards the sun.
+        float grazing = 1.0 - smoothstep( 0.04, 0.3, v.y );
+        if ( !sea )
+        {
+            sky = mix( sky, skyHorizon * 1.08 + sunColor * 0.04, grazing * 0.45 );
+            sky += sunColor * grazing * 0.18 * pow( max( dot( r, sunDir ), 0.0 ), 6.0 ) * sh;
+        }
         vec3 deep = vec3( 0.05, 0.19, 0.21 ), shallow = vec3( 0.20, 0.38, 0.28 );
         if ( sea ) deep = vec3( 0.06, 0.22, 0.34 ), shallow = vec3( 0.22, 0.50, 0.50 );
         vec3 body = mix( shallow, deep, smoothstep( 0.0, sea ? 6.0 : 1.4, depth ) ) * ( amb + sunColor * 0.5 * sh ) * waterLook.rgb;
@@ -668,6 +676,13 @@ void main()
             foam = max( foam, cap * 0.5 );
         }
         col = mix( col, vec3( 0.92, 0.94, 0.90 ) * ( amb + sunColor * 0.6 * sh ), foam * 0.55 );
+        if ( !sea )
+        {
+            // The shoreline: a pale band of shallows along the bank, wider far away so the outline reads from the tee.
+            float shoreW = 0.25 + length( fragPos - camPos ) * 0.006;
+            float shore = ( 1.0 - smoothstep( 0.0, shoreW, depth ) ) * smoothstep( 0.0, 0.03, depth );
+            col = mix( col, vec3( 0.70, 0.80, 0.74 ) * ( amb + sunColor * 0.55 * sh ), shore * 0.4 );
+        }
         float alpha = clamp( smoothstep( 0.0, 0.35, depth ) * 0.88 + fres * 0.3 + foam * 0.3, 0.0, 1.0 );
         if ( sea ) alpha = clamp( smoothstep( 0.0, 0.6, depth ) + foam, 0.0, 1.0 );
         float dist = length( fragPos - camPos );
