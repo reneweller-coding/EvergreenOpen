@@ -108,7 +108,7 @@ CharacterS ole()
     f.m_eyes = 0.95f;
     // Kind, sleepy eyes under bushy ginger brows that droop at the ends, a big round nose, a wide smile in the beard.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_lids = 0.22f, fc.m_browThick = 1.7f, fc.m_browTilt = -0.12f, fc.m_browArch = 0.3f, fc.m_browLen = 1.15f, fc.m_browY = 0.03f;
+    fc.m_eye = EyeE::OVAL, fc.m_lids = 0.12f, fc.m_browThick = 1.7f, fc.m_browTilt = -0.12f, fc.m_browArch = 0.3f, fc.m_browLen = 1.15f, fc.m_browY = 0.03f;
     fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.1f, fc.m_smile = 0.55f, fc.m_nose = 1.3f, fc.m_noseLong = 1.1f, fc.m_ears = 1.12f, fc.m_blush = 1.25f;
     fc.m_wrinkles = 0.2f;
     f.m_bag = { 62, 112, 82, 255 }, f.m_bag2 = { 246, 232, 200, 255 }, f.m_towel = { 246, 160, 90, 255 };
@@ -378,7 +378,7 @@ CharacterS bruno()
     f.m_eyes = 0.94f;
     // Warm eyes, thick arched brows, a big wide smile with dimples and laugh lines, a round nose.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_lids = 0.12f, fc.m_browThick = 1.45f, fc.m_browArch = 0.55f, fc.m_browTilt = -0.08f, fc.m_browLen = 1.1f, fc.m_browY = 0.03f;
+    fc.m_eye = EyeE::OVAL, fc.m_browThick = 1.35f, fc.m_browArch = 0.6f, fc.m_browTilt = -0.15f, fc.m_browLen = 1.1f, fc.m_browY = 0.05f;
     fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.2f, fc.m_smile = 0.7f, fc.m_dimples = true, fc.m_nose = 1.35f, fc.m_noseLong = 0.95f, fc.m_ears = 1.05f;
     fc.m_blush = 0.75f, fc.m_wrinkles = 0.3f;
     f.m_bag = { 214, 162, 62, 255 }, f.m_bag2 = { 52, 70, 112, 255 }, f.m_towel = { 252, 252, 248, 255 };
@@ -424,7 +424,7 @@ CharacterS selma()
     // Calm eyes a little apart, auburn brows, freckles, a sly ":3" smile.
     f.m_freckles = true;
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_eyeGap = 0.012f, fc.m_lids = 0.1f, fc.m_browThick = 1.1f, fc.m_browArch = 0.35f, fc.m_browY = 0.015f;
+    fc.m_eye = EyeE::OVAL, fc.m_eyeGap = 0.012f, fc.m_lids = 0.1f, fc.m_browThick = 1.0f, fc.m_browArch = 0.45f, fc.m_browTilt = -0.1f, fc.m_browY = 0.04f;
     fc.m_mouth = MouthE::CAT, fc.m_smile = 0.45f, fc.m_nose = 0.95f, fc.m_ears = 0.95f, fc.m_blush = 1.05f;
     f.m_bag = { 72, 112, 82, 255 }, f.m_bag2 = { 206, 176, 120, 255 }, f.m_towel = { 236, 240, 226, 255 };
     c.m_style = { 1.0f, 1.0f, 1.0f, HabitE::WIND_FINGER, CelebrateE::CHAMPION, OhWellE::HANDS_HIPS };
