@@ -365,7 +365,7 @@ HoleSpecS muehlrad()
     addBunker( h, 8, 352, 6, 2.6f, 0 );
     addBunker( h, 14, 235, 4, 8, 0 );
     knolls( h );
-    woods( h, 28, 28, 3, 5 );
+    woods( h, 28, 28, 3, 6 );
     addDecor( h, -23, 296, "pond_bank", 270 );
     addDecor( h, -33, 312, "ducks" );
     addDecor( h, -28, 336, "bench", 90 );
@@ -427,7 +427,7 @@ HoleSpecS abendrot()
     addBunker( h, -26, 250, 4.5f, 9, -5 );
     addBunker( h, 24, 220, 4.5f, 9, 5 );
     knolls( h );
-    woods( h, 29, 29, 0, 2, 4, 5 );
+    woods( h, 29, 29, 0, 2, 4, 6 );
     addHill( h, -40, 400, 30, 2.0f );
     addDecor( h, 20, 352, "pond_bank", 90 );
     addDecor( h, 36, 360, "ducks" );
