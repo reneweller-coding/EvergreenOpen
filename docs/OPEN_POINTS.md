@@ -11,7 +11,8 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
 - **Gamepad:** Belegung steht im Code und auf der Steuerungsseite, aber kein Controller war angeschlossen.
   Vibration (Rumble) ist ungetestet.
 - **Maus und Gamepad in den Menüs:** die Zeilen nehmen Klicks an (Hit-Test), aber nur per Screenshot und Code gelesen.
-- **Tastenbelegung ändern:** gibt es nicht; die Steuerungsseite zeigt die Belegung nur an.
+- **Tastenbelegung ändern:** die Steuerungsseite belegt Tasten und Pad-Knöpfe neu (Tausch bei Konflikt, Standard wiederherstellen,
+  gespeichert in der Settings-Datei); nur per Screenshot und Sim-Test geprüft, das Drücken einer Taste in der Seite nie von Hand.
 - **Hot Seat mit zwei gleichen Figuren:** der zweite Spieler bekommt automatisch das nächste Outfit; nur im Code und in
   der Demo geprüft, nicht im Menü durchgeklickt.
 - **Echtes Telefon:** nur der Emulator (Software-GPU, ~1 Bild/s). Bildrate, Akku, Wärme, Ton, Kerben/Kameraausschnitte
@@ -22,17 +23,17 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
 ## Bekannte Schwächen
 
 - **Wasser vom Abschlag** kaum zu sehen, wenn Bäume davor stehen (die Minikarte zeigt es).
-- **Goldbuche:** Annäherungen wirken dunkel (niedrige Herbstsonne).
+- **Goldbuche:** Annäherungen sind heller und wärmer (mehr Himmels-/Bodenlicht, wärmeres Fairway); nach Standbildern beurteilt, nicht im Spiel.
 - **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.
-- **Eigenheiten der Figuren** (Jubel, Ärger, Gesten) nur an Standbildern beurteilt, nicht in Bewegung.
-- **Kein Regengeräusch** (Regen ist zu sehen, aber nicht zu hören).
+- **Eigenheiten der Figuren** (Gewohnheit, Jubel, Ärger) jetzt als Bildreihen (alle 0,1 s) gesehen, aber nur bei ca. 200 px Figurenhöhe:
+  keine klaren Fehler gefunden, nichts geändert. Kleinigkeit: Selmas Siegerpose führt die Hand kurz vor dem Gesicht vorbei.
+- **Regengeräusch:** synthetisch (Prasseln folgt dem Schauer, Tropfen danach, leisere Vögel, Nieselregen, böigerer Wind bei Brise);
+  nur offline gerendert und numerisch geprüft (`--audio-test amb_rain`), nie mit Ohren gehört, Lautstärke gegen den Wind ungeprüft.
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit in
   `G:/Tools/Games/Golf-art/work/art/flux/round2.json` (nicht gerechnet, die GPU war mit dem Ton beschäftigt).
 - **Android:** die Navigationsleiste wird nicht ausgeblendet (Immersive-Modus braucht ein paar Zeilen Java auf dem
   UI-Thread, die App hat keinen Java-Code). Die HUD-Felder und Menüs halten den sicheren Bereich (Kamera-Ausschnitt)
   nicht ein; nur die Touch-Knöpfe tun das.
-- **Modell-Texturen:** raylib meldet beim Laden der Quaternius-Körper fehlende Haar-Texturen (`T_Hair_*_BaseColor.png`)
-  und "No more than 2 texture coordinates"; harmlos (die Figuren sind eigene Körper), aber unschön im Log.
 - **Tiere im Album:** Funde vor dieser Version zählen (aus dem Zähler `critter:<id>`), das Album zeigt sie; die Toast-
   Meldung "Neu im Album" kommt für Tiere nicht zusätzlich (sie haben ihre eigene "Entdeckt: …").
 
@@ -49,5 +50,5 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
 
 - Soll "Freischalten durch Spielen" für neue Spieler doch an sein (jetzt: aus, alles offen)? Die Tour meldet ihre
   Freischaltungen weiterhin.
-- Versionsnummer: die Pakete heißen `0.1.0`; es gibt noch keine Versionsquelle im Code.
+- Android: `versionName` im Manifest steht noch auf `0.1.0` (Versionsquelle ist sonst `CMakeLists.txt`, jetzt 0.2.0).
 - Steam: App-ID, Depots und Store-Seite sind nicht eingerichtet.
