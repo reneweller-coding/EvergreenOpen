@@ -54,6 +54,7 @@ using synth::Stereo;
 
 constexpr size_t MaxShots = 40;
 constexpr int    StreamBase = 100;   ///< music ids from here on are generated pieces (StreamBase + cue)
+constexpr int    BedBase = 200;      ///< the ambience beds: BedBase + ThemeE (assets/sound/amb_<theme>.ogg)
 constexpr float  DuckLevel = 0.62f;  ///< the music under a spoken line (-4 dB)
 constexpr float  SoftCutHz = 2600.0f;   ///< ROUND_SOFT: the music's highs rolled off above this (a darker, calmer bed)
 // The generated pieces are levelled to about -20.5 LUFS (tools/make_music.py), the synthesized ones measure about the
@@ -62,6 +63,7 @@ constexpr float  StreamGain = 1.0f;
 constexpr float  VoiceGain = 1.0f;   ///< the lines are levelled to -17 LUFS, the golfers -18 (tools/make_voices.py)
 
 const char *CueNames[] = { "title", "parkland", "lakes", "links", "autumn", "alpine", "orchard", "results", "fanfare" };
+const char *ThemeFiles[] = { "parkland", "lakes", "links", "autumn", "alpine", "orchard" };   ///< ThemeE's order
 constexpr int CueTitle = 0, CueTheme = 1, CueResults = 7, CueFanfare = 8;
 
 /** @brief A rendered piece of music as 16 bit stereo (a full loop is 15 MB, not 30). */
@@ -160,6 +162,7 @@ struct SharedS
     bool                      m_sceneDirty = false;
     std::atomic<float>        m_volume{ 0.8f }, m_musicVol{ 0.8f }, m_sfxVol{ 1.0f }, m_ambVol{ 1.0f }, m_voiceVol{ 1.0f };
     std::atomic<int>          m_wantPiece{ -1 };     ///< the music wanted (PieceE, StreamBase + cue, or -1)
+    std::atomic<int>          m_wantBed{ -1 };       ///< the ambience bed wanted (BedBase + theme, or -1)
     std::atomic<float>        m_wantLevel{ 1.0f };   ///< its level
     std::atomic<float>        m_wantSoft{ 0.0f };    ///< 1: the soft bed's low pass
     std::atomic<float>        m_roll{ 0.0f };
@@ -182,6 +185,7 @@ struct MusicWorkerS
     std::vector<int>                                m_requests;   ///< pieces to render or open
     std::map<int, std::shared_ptr<const MusicBufS>> m_cache;      ///< the rendered ones (at most two kept)
     std::vector<int>                                m_recent;     ///< the pieces asked for last
+    int                                             m_bed = -1;   ///< the bed asked for last (kept like a recent piece)
     std::map<int, std::shared_ptr<OggStreamS>>      m_fresh;      ///< an opened decoder per piece, for the audio thread to take
     std::map<int, std::shared_ptr<const std::vector<unsigned char>>> m_bytes;   ///< the OGG files read (the recent ones)
     std::vector<std::shared_ptr<OggStreamS>>        m_retired;    ///< decoders the audio thread is done with (closed here)
@@ -234,6 +238,19 @@ bool hasAsset( const std::string &rel )
 std::string cueFile( int cue )
 {
     return std::string( "music/" ) + CueNames[cue] + ".ogg";
+}
+
+/** @return a stream's file: a generated piece or an ambience bed */
+std::string streamFile( int piece )
+{
+    if ( piece >= BedBase ) return std::string( "sound/amb_" ) + ThemeFiles[std::clamp( piece - BedBase, 0, 5 )] + ".ogg";
+    return cueFile( piece - StreamBase );
+}
+
+/** @return the piece is kept (asked for recently, or the bed) */
+bool wantedPiece( int piece )
+{
+    return piece == g_worker.m_bed || std::find( g_worker.m_recent.begin(), g_worker.m_recent.end(), piece ) != g_worker.m_recent.end();
 }
 
 /** @return a whole asset file's bytes, or nullptr */
@@ -334,13 +351,13 @@ std::shared_ptr<OggStreamS> openStream( int piece )
     }
     if ( !bytes )
     {
-        bytes = readAsset( cueFile( piece - StreamBase ) );
+        bytes = readAsset( streamFile( piece ) );
         if ( !bytes ) return nullptr;
         std::lock_guard<std::mutex> lock( g_worker.m_lock );
         g_worker.m_bytes[piece] = bytes;
         // Keep the files of the pieces asked for recently (a decoder keeps its own file alive anyway).
         for ( auto it = g_worker.m_bytes.begin(); it != g_worker.m_bytes.end() && g_worker.m_bytes.size() > 3; )
-            if ( std::find( g_worker.m_recent.begin(), g_worker.m_recent.end(), it->first ) == g_worker.m_recent.end() )
+            if ( !wantedPiece( it->first ) )
                 it = g_worker.m_bytes.erase( it );
             else
                 ++it;
@@ -380,7 +397,7 @@ void workerLoop()
             if ( s ) g_worker.m_fresh[piece] = s;
             // Spare decoders of pieces no longer wanted close.
             for ( auto it = g_worker.m_fresh.begin(); it != g_worker.m_fresh.end(); )
-                if ( it->first != piece && std::find( g_worker.m_recent.begin(), g_worker.m_recent.end(), it->first ) == g_worker.m_recent.end() )
+                if ( it->first != piece && !wantedPiece( it->first ) )
                     it = g_worker.m_fresh.erase( it );
                 else
                     ++it;
@@ -411,6 +428,7 @@ struct SynthS
     std::vector<ShotS>                       m_shots;
     Ambience                                 m_amb{ 4711u };
     MusicPlayS                               m_cur, m_old;
+    MusicPlayS                               m_bedCur, m_bedOld;   ///< the ambience bed (a loop under the synthesized layers)
     std::vector<float>                       m_ambBuf, m_musBuf;
     std::shared_ptr<const VoiceClip>         m_voice;      ///< the line being spoken
     size_t                                   m_voicePos = 0;
@@ -491,18 +509,27 @@ void callback( void *buffer, unsigned int frames )
         s.m_cur.m_piece = want;
     }
     if ( want >= 0 && !s.m_cur.ready() ) fetchPiece( s.m_cur );
+    // The bed likewise, crossfading when the landscape changes.
+    const int wantBed = g_shared.m_wantBed.load();
+    if ( wantBed != s.m_bedCur.m_piece )
+    {
+        if ( s.m_bedOld.ready() ) retire( s, s.m_bedOld );
+        if ( s.m_bedCur.ready() ) s.m_bedOld = std::move( s.m_bedCur );
+        s.m_bedCur = MusicPlayS();
+        s.m_bedCur.m_piece = wantBed;
+    }
+    if ( wantBed >= 0 && !s.m_bedCur.ready() ) fetchPiece( s.m_bedCur );
     const float wantLevel = g_shared.m_wantLevel.load() * musicVol, wantSoft = g_shared.m_wantSoft.load();
     const float fade = 1.0f / ( 1.6f * Rate );
     const float lpA = 1.0f - std::exp( -2.0f * 3.14159265f * SoftCutHz / Rate );
     s.m_ambBuf.assign( static_cast<size_t>( frames ) * 2, 0.0f );
     s.m_amb.process( s.m_ambBuf.data(), frames );
     // The generated pieces decode their block up front.
-    if ( s.m_musBuf.size() < static_cast<size_t>( frames ) * 4 ) s.m_musBuf.resize( static_cast<size_t>( frames ) * 4 );
-    for ( int w = 0; w < 2; ++w )
-    {
-        MusicPlayS &m = w == 0 ? s.m_cur : s.m_old;
-        if ( m.m_ogg ) m.m_ogg->read( s.m_musBuf.data() + static_cast<size_t>( w ) * frames * 2, frames );
-    }
+    if ( s.m_musBuf.size() < static_cast<size_t>( frames ) * 8 ) s.m_musBuf.resize( static_cast<size_t>( frames ) * 8 );
+    MusicPlayS *players[4] = { &s.m_cur, &s.m_old, &s.m_bedCur, &s.m_bedOld };
+    for ( int w = 0; w < 4; ++w )
+        if ( players[w]->m_ogg ) players[w]->m_ogg->read( s.m_musBuf.data() + static_cast<size_t>( w ) * frames * 2, frames );
+    const float bedFade = 1.0f / ( 2.5f * Rate );
     const bool  talking = static_cast<bool>( s.m_voice );
     const float duckTo = talking ? DuckLevel : 1.0f;
     const float duckStep = talking ? 1.0f / ( 0.12f * Rate ) : 1.0f / ( 0.6f * Rate );
@@ -519,9 +546,18 @@ void callback( void *buffer, unsigned int frames )
             r += v.m_data->m_r[v.m_pos] * v.m_gain * sfxVol;
             ++v.m_pos;
         }
-        // Ambience.
+        // Ambience: the synthesized layers and events, the bed under them.
         l += s.m_ambBuf[2 * i] * ambVol;
         r += s.m_ambBuf[2 * i + 1] * ambVol;
+        for ( int w = 2; w < 4; ++w )
+        {
+            MusicPlayS &m = *players[w];
+            if ( !m.m_ogg ) continue;
+            m.m_gain += std::clamp( ( w == 2 ? 1.0f : 0.0f ) - m.m_gain, -bedFade, bedFade );
+            const float *p = s.m_musBuf.data() + static_cast<size_t>( w ) * frames * 2 + 2 * i;
+            l += p[0] * m.m_gain * ambVol;
+            r += p[1] * m.m_gain * ambVol;
+        }
         // Music, ducked under a spoken line, darker as the soft bed.
         s.m_duck += std::clamp( duckTo - s.m_duck, -duckStep, duckStep );
         s.m_soft += std::clamp( wantSoft - s.m_soft, -softStep, softStep );
@@ -567,6 +603,7 @@ void callback( void *buffer, unsigned int frames )
         out[2 * i + 1] = synth::softLimit( r * master );
     }
     if ( s.m_old.ready() && s.m_old.m_gain < 0.0005f ) retire( s, s.m_old );
+    if ( s.m_bedOld.ready() && s.m_bedOld.m_gain < 0.0005f ) retire( s, s.m_bedOld );
     // Finished sounds go.
     s.m_shots.erase( std::remove_if( s.m_shots.begin(), s.m_shots.end(), []( const ShotS &v ) { return v.m_pos >= v.m_data->size(); } ), s.m_shots.end() );
 }
@@ -754,6 +791,8 @@ void stopMusicWorker()
     g_worker.m_bytes.clear();
     g_worker.m_retired.clear();
     g_worker.m_recent.clear();
+    g_worker.m_bed = -1;
+    g_shared.m_wantBed = -1;
 }
 
 }   // namespace
@@ -941,7 +980,22 @@ void Audio::setScene( ThemeE theme, MoodE mood, float wind, float pond, float st
         g_shared.m_sceneDirty = true;
         g_shared.m_theme = static_cast<int>( theme );
     }
-    if ( m_ready ) applyMusic();
+    if ( !m_ready ) return;
+    // The landscape's bed where tools/make_ambience.py made one (judged a clear gain), else the synthesized layers alone.
+    const int t = std::clamp( static_cast<int>( theme ), 0, 5 );
+    const int bed = hasAsset( streamFile( BedBase + t ) ) ? BedBase + t : -1;
+    if ( bed >= 0 )
+    {
+        std::lock_guard<std::mutex> lock( g_worker.m_lock );
+        g_worker.m_bed = bed;
+        if ( !g_worker.m_fresh.count( bed ) && std::find( g_worker.m_requests.begin(), g_worker.m_requests.end(), bed ) == g_worker.m_requests.end() )
+        {
+            g_worker.m_requests.push_back( bed );
+            g_worker.m_cv.notify_one();
+        }
+    }
+    g_shared.m_wantBed = bed;
+    applyMusic();
 }
 
 void Audio::setAmbience( float, float wind, float water )
