@@ -364,6 +364,9 @@ void critterDiscover( CritterKindE k, SettingsS *s );
  */
 void critterSetCloseup( const std::string &kind, float angleDeg );
 
+/** @return the close-up's kind ("" in normal play; "decor:hut" ... asks the furniture layer for a look at a thing) and angle */
+const std::string &critterCloseupKind( float *angleDeg = nullptr );
+
 /** @brief What the layer plans for a hole: where each animal starts. */
 struct CritterPlanS
 {

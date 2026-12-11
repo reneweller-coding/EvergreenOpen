@@ -80,6 +80,9 @@ public:
      */
     void carve( Vector3 c, Vector3 r, float blend = 0.005f, Vector3 rot = {} );
 
+    /** @brief Cuts a box away (everything added before it). */
+    void carveBox( Vector3 c, Vector3 half, float blend = 0.0f, Vector3 rot = {} );
+
     /**
      * @brief Paints a soft colour region onto the surface (does not change the shape).
      * @param[in] c     centre
@@ -117,7 +120,7 @@ private:
     /** @brief One primitive. */
     struct PrimS
     {
-        int     m_type;        ///< 0 ellipsoid, 1 round cone, 2 box, 3 carve
+        int     m_type;        ///< 0 ellipsoid, 1 round cone, 2 box, 3 carved ellipsoid, 4 carved box
         Vector3 m_a, m_b;      ///< centre / ends
         Vector3 m_r;           ///< radii / (ra, rb, 0) / half extents (round in z of m_b)
         Matrix  m_inv;         ///< world to the primitive's frame (rotated ones)

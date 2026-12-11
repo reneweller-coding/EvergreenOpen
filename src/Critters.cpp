@@ -1057,6 +1057,12 @@ CritterS makeCritter( const CritterPlanS &p, const WorldS &w )
     return c;
 }
 
+const std::string &critterCloseupKind( float *angleDeg )
+{
+    if ( angleDeg ) *angleDeg = g_closeupAngle;
+    return g_closeupKind;
+}
+
 void critterSetCloseup( const std::string &kind, float angleDeg )
 {
     g_closeupKind = kind;

@@ -115,6 +115,12 @@ void Sculpt::carve( Vector3 c, Vector3 r, float blend, Vector3 rot )
     m_prims.back().m_type = 3;
 }
 
+void Sculpt::carveBox( Vector3 c, Vector3 half, float blend, Vector3 rot )
+{
+    box( c, half, 0.0f, BLANK, blend, rot );
+    m_prims.back().m_type = 4;
+}
+
 void Sculpt::paint( Vector3 c, Vector3 r, Color col, float soft, Vector3 rot )
 {
     PaintS p{};
@@ -174,6 +180,7 @@ float Sculpt::primDist( const PrimS &q, Vector3 p )
         return ( std::sqrt( std::max( x2 * a2 * il2, 0.0f ) ) + y * rr ) * il2 - r1;
     }
     case 2:
+    case 4:
     {
         Vector3 l = p - q.m_a;
         if ( q.m_rot ) l = Vector3Transform( l, q.m_inv );
@@ -198,10 +205,10 @@ float Sculpt::field( Vector3 p, Color *col ) const
     {
         const float gap = boxGap( p, q.m_lo, q.m_hi );
         float       di;
-        if ( q.m_type != 3 && gap > d + q.m_blend + 1e-4f && !col ) di = gap;   // too far to matter
+        if ( q.m_type < 3 && gap > d + q.m_blend + 1e-4f && !col ) di = gap;   // too far to matter
         else di = primDist( q, p );
         if ( n < 64 ) dist[n++] = di;
-        if ( q.m_type == 3 ) d = smax( d, -di, q.m_blend );
+        if ( ( q.m_type == 3 || q.m_type == 4 ) ) d = smax( d, -di, q.m_blend );
         else d = smin( d, di, q.m_blend );
     }
     if ( col )
@@ -209,7 +216,7 @@ float Sculpt::field( Vector3 p, Color *col ) const
         for ( int i = 0; i < n; ++i )
         {
             const PrimS &q = m_prims[static_cast<size_t>( i )];
-            if ( q.m_type == 3 ) continue;
+            if ( ( q.m_type == 3 || q.m_type == 4 ) ) continue;
             const float s = std::max( q.m_blend, 0.0015f ) * 0.45f;
             const float w = std::exp( -std::max( dist[i] - d, 0.0f ) / s );
             wsum += w;
@@ -249,7 +256,7 @@ void Sculpt::build( MeshBuilder &mb, int cells, Vector3 at, float yaw ) const
     float   thin = 1e9f;
     for ( const PrimS &q : m_prims )
     {
-        if ( q.m_type == 3 ) continue;
+        if ( ( q.m_type == 3 || q.m_type == 4 ) ) continue;
         lo = Vector3Min( lo, q.m_lo - Vector3{ q.m_blend, q.m_blend, q.m_blend } * 0.5f );
         hi = Vector3Max( hi, q.m_hi + Vector3{ q.m_blend, q.m_blend, q.m_blend } * 0.5f );
         const float t = q.m_type == 1 ? std::min( q.m_r.x, q.m_r.y ) : q.m_type == 2 ? std::min( { q.m_r.x, q.m_r.y, q.m_r.z } ) : std::min( { q.m_r.x, q.m_r.y, q.m_r.z } );

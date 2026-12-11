@@ -159,6 +159,7 @@ public:
             if ( m->vertexCount > 0 ) UnloadMesh( *m );
         m_soft = m_hard = {};
         m_built = false;
+        m_things.clear();
     }
 
     void update( float dt, const DecorContextS &ctx ) override
@@ -184,9 +185,34 @@ public:
         m_toon.flush( r );
     }
 
+    bool cameraShot( Vector3 &pos, Vector3 &target ) const override
+    {
+        // --critter-closeup decor:KIND: a look at the first thing of that kind
+        float              ang = 0.0f;
+        const std::string &k = critterCloseupKind( &ang );
+        if ( k.rfind( "decor:", 0 ) != 0 ) return false;
+        for ( const ThingS &t : m_things )
+            if ( k.compare( 6, std::string::npos, t.m_kind ) == 0 )
+            {
+                const float a = ang * DegToRad, d = t.m_size * 2.2f + 1.0f;
+                target = t.m_pos + Vector3{ 0.0f, t.m_size * 0.4f, 0.0f };
+                pos = target + Vector3{ std::sin( a ) * d, d * 0.35f, std::cos( a ) * d };
+                return true;
+            }
+        return false;
+    }
+
     ~FurnitureLayer() override { unloadHole(); }
 
 private:
+    /** @brief A thing put down (for the close-up). */
+    struct ThingS
+    {
+        std::string m_kind;
+        Vector3     m_pos;
+        float       m_size;
+    };
+    mutable std::vector<ThingS> m_things;
     const Terrain   *m_terrain = nullptr;
     Mesh             m_soft = {}, m_hard = {};
     bool             m_built = false;
@@ -202,6 +228,7 @@ private:
         {
             const float   a = s.m_angle * DegToRad;
             const Vector3 p = { s.m_pos.x, t.heightAt( s.m_pos.x, s.m_pos.y ), s.m_pos.y };
+            if ( s.m_kind != "pond_bank" ) m_things.push_back( { s.m_kind, p, s.m_kind == "hut" ? 3.0f : s.m_kind == "bridge" ? 4.0f : 1.0f } );
             if ( s.m_kind == "bench" ) bench( soft, p, a );
             else if ( s.m_kind == "birdhouse" ) birdhouse( soft, p, a );
             else if ( s.m_kind == "picnic" ) picnic( soft, hard, p, a );
@@ -211,23 +238,23 @@ private:
         }
         Vector3 q;
         // a signpost beside every tee, in view of the aiming camera
-        if ( nearTee( t, 6.0f, teeFrame( t ).m_half + 1.5f, q ) ) signpost( soft, q, std::atan2( -teeFrame( t ).m_fwd.x, -teeFrame( t ).m_fwd.y ) );
+        if ( nearTee( t, 6.0f, teeFrame( t ).m_half + 1.5f, q ) ) m_things.push_back( { "signpost", q, 1.0f } ), signpost( soft, q, std::atan2( -teeFrame( t ).m_fwd.x, -teeFrame( t ).m_fwd.y ) );
         Rng rng( t.hole().m_seed * 7919u + 3u );
         switch ( theme )
         {
         case ThemeE::ORCHARD:
-            if ( beehivePlace( t, q ) ) beehive( soft, q, rng.range( -Pi, Pi ) );
+            if ( beehivePlace( t, q ) ) m_things.push_back( { "beehive", q, 0.6f } ), beehive( soft, q, rng.range( -Pi, Pi ) );
             break;
         case ThemeE::ALPINE:
             for ( int k = 0; k < ( graphics > 0 ? 3 : 1 ); ++k )
-                if ( nearTee( t, 18.0f + 22.0f * k, ( k % 2 ? -1.0f : 1.0f ) * ( teeFrame( t ).m_half + 9.0f + 3.0f * k ), q ) ) hayBale( soft, q, rng.range( -Pi, Pi ) );
+                if ( nearTee( t, 18.0f + 22.0f * k, ( k % 2 ? -1.0f : 1.0f ) * ( teeFrame( t ).m_half + 9.0f + 3.0f * k ), q ) ) m_things.push_back( { "haybale", q, 1.0f } ), hayBale( soft, q, rng.range( -Pi, Pi ) );
             break;
         case ThemeE::LINKS:
-            if ( nearTee( t, 12.0f, -( teeFrame( t ).m_half + 4.0f ), q ) ) strandkorb( soft, q, std::atan2( t.tee().x - q.x, t.tee().z - q.z ) - 0.5f );   // open towards the tee
+            if ( nearTee( t, 12.0f, -( teeFrame( t ).m_half + 4.0f ), q ) ) m_things.push_back( { "strandkorb", q, 1.2f } ), strandkorb( soft, q, std::atan2( t.tee().x - q.x, t.tee().z - q.z ) - 0.5f );   // open towards the tee
             break;
         case ThemeE::AUTUMN:
         {
-            if ( nearTee( t, 8.0f, -( teeFrame( t ).m_half + 2.5f ), q ) ) pumpkins( soft, q, rng );
+            if ( nearTee( t, 8.0f, -( teeFrame( t ).m_half + 2.5f ), q ) ) m_things.push_back( { "pumpkins", q, 0.6f } ), pumpkins( soft, q, rng );
             int n = 0;
             for ( const TreeS &tr : t.trees() )
             {
@@ -237,6 +264,7 @@ private:
                 const float x = tr.m_pos.x + std::sin( an ) * ( tr.m_trunk + 0.5f ), z = tr.m_pos.z + std::cos( an ) * ( tr.m_trunk + 0.5f );
                 if ( !openGround( t, x, z ) ) continue;
                 mushrooms( soft, { x, t.heightAt( x, z ), z }, rng );
+                m_things.push_back( { "mushrooms", { x, t.heightAt( x, z ), z }, 0.4f } );
                 ++n;
             }
             break;
@@ -357,6 +385,7 @@ private:
         const float   deck = std::max( level + 0.28f, t.heightAt( b.x, b.y ) + 0.08f );
         const Vector3 f = { dir.x, 0.0f, dir.y }, side = { dir.y, 0.0f, -dir.x }, up = { 0, 1, 0 };
         const float   len = 5.0f;
+        m_things.push_back( { "jetty", { b.x + dir.x * 2.5f, deck, b.y + dir.y * 2.5f }, 2.0f } );
         int           i = 0;
         for ( float k = 0.0f; k < len; k += 0.3f, ++i ) plank( hard, Vector3{ b.x, deck, b.y } + f * k, f * 0.13f, up * 0.035f, side * 0.6f, i % 2 ? Wood : WoodLight );
         for ( float k : { 0.6f, 2.8f, len - 0.1f } )
@@ -370,41 +399,34 @@ private:
             }
     }
 
-    /** @brief An alpine hut: log walls, a wide roof, a door, a window with a flower box, a bench by the door. */
+    /** @brief An alpine hut: log walls on a stone base, a wide shingled roof, a door, a window with a flower box. */
     static void hut( const Terrain &t, MeshBuilder &soft, MeshBuilder &hard, Vector3 p, float a )
     {
-        const Vector3 f = { std::sin( a ), 0.0f, std::cos( a ) }, side = { std::cos( a ), 0.0f, -std::sin( a ) }, up = { 0, 1, 0 };
+        (void)hard;
+        const Vector3 f = { std::sin( a ), 0.0f, std::cos( a ) }, side = { std::cos( a ), 0.0f, -std::sin( a ) };
         float         g = p.y;
         for ( float sx : { -1.8f, 1.8f } )
             for ( float sz : { -1.4f, 1.4f } ) g = std::min( g, t.heightAt( p.x + side.x * sx + f.x * sz, p.z + side.z * sx + f.z * sz ) );
-        const Vector3 base = { p.x, g, p.z };
-        // a stone base and log walls
-        plank( hard, base + up * 0.2f, side * 1.85f, up * 0.25f, f * 1.45f, { 168, 160, 150, 255 } );
-        for ( int k = 0; k < 8; ++k ) plank( hard, base + up * ( 0.6f + 0.25f * k ), side * 1.75f, up * 0.125f, f * 1.35f, k % 2 ? Wood : WoodDark );
-        // the roof
-        const float   ry = 2.55f;
-        const Vector3 ridge = base + up * ( ry + 1.0f );
-        for ( float sd : { -1.0f, 1.0f } )
-        {
-            const Vector3 eave = base + up * ry + f * ( sd * 1.75f );
-            const Vector3 mid = ( ridge + eave ) * 0.5f;
-            const Vector3 slope = Vector3Normalize( eave - ridge );
-            plank( hard, mid + up * 0.05f, side * 2.15f, Vector3CrossProduct( side, slope ) * ( sd * 0.06f ), slope * ( Vector3Length( eave - ridge ) * 0.5f + 0.2f ), { 120, 84, 60, 255 } );
-        }
-        // gables
-        for ( float sx : { -1.76f, 1.76f } )
-            hard.triangle( base + up * ry + side * sx - f * 1.4f, base + up * ry + side * sx + f * 1.4f, ridge + side * sx, WoodDark );
-        for ( float sx : { -1.76f, 1.76f } )
-            hard.triangle( base + up * ry + side * sx + f * 1.4f, base + up * ry + side * sx - f * 1.4f, ridge + side * sx, WoodDark );
-        // the door and a window with a red flower box (soft)
-        Sculpt s;
-        s.box( { 0.6f, 1.05f, 1.36f }, { 0.4f, 0.65f, 0.05f }, 0.03f, { 150, 96, 60, 255 } );
-        s.ellipsoid( { 0.85f, 1.05f, 1.42f }, { 0.03f, 0.03f, 0.03f }, { 230, 200, 100, 255 }, 0.0f );
-        s.box( { -0.8f, 1.5f, 1.36f }, { 0.35f, 0.3f, 0.04f }, 0.03f, { 250, 240, 214, 255 } );
-        s.box( { -0.8f, 1.5f, 1.38f }, { 0.28f, 0.23f, 0.04f }, 0.02f, { 120, 160, 200, 255 } );
+        const float ry = 2.4f;
+        Sculpt      s;
+        // the roof first: a turned box (a diamond prism) whose lower half is cut away, wide eaves all round
+        s.box( { 0.0f, ry, 0.0f }, { 2.15f, 1.25f, 1.25f }, 0.06f, { 160, 92, 70, 255 }, 0.0f, { 0.785f, 0.0f, 0.0f } );
+        s.carveBox( { 0.0f, ry - 2.0f, 0.0f }, { 3.0f, 2.0f, 3.0f } );
+        for ( int k = 0; k < 6; ++k ) s.paint( { 0.0f, ry + 0.15f + 0.26f * k, 0.0f }, { 2.3f, 0.03f, 2.0f }, { 128, 70, 54, 255 }, 0.4f );   // shingle rows
+        for ( float sx : { -2.15f, 2.15f } ) s.paint( { sx, ry + 0.6f, 0.0f }, { 0.1f, 0.9f, 1.4f }, WoodDark, 0.3f );   // the gable ends
+        // the stone base and the log walls under it
+        s.box( { 0.0f, 0.2f, 0.0f }, { 1.9f, 0.3f, 1.5f }, 0.08f, { 170, 164, 156, 255 } );
+        s.box( { 0.0f, 0.4f + ( ry - 0.4f ) * 0.5f, 0.0f }, { 1.75f, ( ry - 0.4f ) * 0.5f + 0.05f, 1.35f }, 0.06f, Wood );
+        for ( int k = 0; k < 7; ++k ) s.paint( { 0.0f, 0.55f + 0.25f * k, 0.0f }, { 2.0f, 0.045f, 1.6f }, WoodDark, 0.4f );   // the logs' seams
+        // the door, a window with shutters and a flower box
+        s.box( { 0.6f, 1.05f, 1.36f }, { 0.4f, 0.62f, 0.06f }, 0.04f, { 150, 96, 60, 255 } );
+        s.ellipsoid( { 0.85f, 1.05f, 1.44f }, { 0.035f, 0.035f, 0.035f }, { 230, 200, 100, 255 }, 0.0f );
+        s.box( { -0.8f, 1.5f, 1.36f }, { 0.34f, 0.3f, 0.05f }, 0.03f, { 250, 240, 214, 255 } );
+        s.box( { -0.8f, 1.5f, 1.39f }, { 0.27f, 0.23f, 0.04f }, 0.02f, { 130, 176, 214, 255 } );
+        for ( float sx : { -1.22f, -0.38f } ) s.box( { sx, 1.5f, 1.38f }, { 0.08f, 0.3f, 0.04f }, 0.02f, { 90, 140, 90, 255 } );
         s.box( { -0.8f, 1.12f, 1.48f }, { 0.4f, 0.08f, 0.1f }, 0.03f, { 150, 96, 60, 255 } );
-        for ( int k = 0; k < 5; ++k ) s.ellipsoid( { -1.1f + 0.15f * k, 1.24f, 1.5f }, { 0.07f, 0.06f, 0.07f }, k % 2 ? Color{ 240, 70, 80, 255 } : Color{ 255, 120, 150, 255 }, 0.02f );
-        s.build( soft, 70, base, a );
+        for ( int k = 0; k < 5; ++k ) s.ellipsoid( { -1.1f + 0.15f * k, 1.24f, 1.5f }, { 0.08f, 0.07f, 0.08f }, k % 2 ? Color{ 240, 70, 80, 255 } : Color{ 255, 120, 150, 255 }, 0.02f );
+        s.build( soft, 96, { p.x, g, p.z }, a );
     }
 
     static void signpost( MeshBuilder &mb, Vector3 p, float a )
@@ -442,7 +464,7 @@ private:
     static void hayBale( MeshBuilder &mb, Vector3 p, float a )
     {
         Sculpt s;   // a round bale on its side, with a cut face
-        s.cone( { -0.55f, 0.55f, 0.0f }, { 0.55f, 0.55f, 0.0f }, 0.55f, 0.55f, { 232, 200, 110, 255 }, 0.0f );
+        s.box( { 0.0f, 0.55f, 0.0f }, { 0.6f, 0.55f, 0.55f }, 0.25f, { 236, 196, 92, 255 }, 0.0f );
         for ( float x : { -0.56f, 0.56f } ) s.paint( { x, 0.55f, 0.0f }, { 0.08f, 0.45f, 0.45f }, { 214, 176, 90, 255 }, 0.4f );
         for ( float x : { -0.2f, 0.2f } ) s.paint( { x, 0.55f, 0.0f }, { 0.03f, 0.6f, 0.6f }, { 200, 160, 80, 255 }, 0.3f );
         s.build( mb, 40, p + Vector3{ 0.0f, -0.05f, 0.0f }, a );
@@ -450,15 +472,14 @@ private:
 
     static void strandkorb( MeshBuilder &mb, Vector3 p, float a )
     {
-        Sculpt s;   // the hooded wicker beach chair: a wicker base, a round hood, blue and white stripes inside, a seat cushion
-        const Color wick = { 236, 222, 188, 255 }, blue = { 70, 130, 210, 255 }, white = { 250, 250, 246, 255 };
+        Sculpt s;   // the hooded wicker beach chair: a wicker base, a rounded hood, blue and white stripes inside, a seat cushion
+        const Color wick = { 214, 184, 128, 255 }, blue = { 70, 130, 210, 255 }, white = { 250, 250, 246, 255 };
         s.box( { 0.0f, 0.27f, 0.0f }, { 0.68f, 0.27f, 0.45f }, 0.08f, wick );
-        s.ellipsoid( { 0.0f, 1.0f, -0.05f }, { 0.7f, 0.68f, 0.5f }, wick, 0.08f );
-        s.carve( { 0.0f, 0.92f, 0.3f }, { 0.56f, 0.56f, 0.55f }, 0.06f );
-        s.box( { 0.0f, 0.57f, 0.1f }, { 0.55f, 0.06f, 0.3f }, 0.04f, white, 0.02f );
-        for ( int k = -3; k <= 3; ++k ) s.paint( { 0.16f * k, 1.0f, 0.0f }, { 0.04f, 0.7f, 0.5f }, k % 2 ? white : blue, 0.25f );
-        s.paint( { 0.0f, 1.1f, -0.5f }, { 0.8f, 0.8f, 0.12f }, wick, 0.2f );
-        s.paint( { 0.0f, 0.15f, 0.0f }, { 0.8f, 0.15f, 0.6f }, { 200, 180, 140, 255 }, 0.4f );
+        s.box( { 0.0f, 1.0f, -0.1f }, { 0.68f, 0.62f, 0.38f }, 0.26f, wick, 0.05f );
+        s.carve( { 0.0f, 0.95f, 0.22f }, { 0.56f, 0.52f, 0.45f }, 0.04f );
+        s.box( { 0.0f, 0.57f, 0.08f }, { 0.55f, 0.07f, 0.33f }, 0.05f, white, 0.02f );
+        for ( int k = -3; k <= 3; ++k ) s.paint( { 0.16f * k, 1.0f, 0.0f }, { 0.045f, 0.6f, 0.34f }, k % 2 ? white : blue, 0.2f );
+        for ( int k = 0; k < 6; ++k ) s.paint( { 0.0f, 0.12f + 0.1f * k, 0.46f }, { 0.75f, 0.015f, 0.05f }, scaleColor( wick, 0.8f ), 0.3f );   // the wicker's weave
         s.build( mb, 64, p, a );
     }
 
