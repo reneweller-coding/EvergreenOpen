@@ -598,7 +598,7 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         const EventResultS &res = eventResult();
         const DrillSessionS &d = res.m_drill;
         title( drillName( d.m_drill ), S( 40 ) );
-        const Rectangle p = { W * 0.5f - S( 420 ), S( 120 ), S( 840 ), H - S( 310 ) };
+        const Rectangle p = { W * 0.5f - S( 420 ), S( 120 ), S( 840 ), std::min( H - S( 310 ), S( 400 ) ) };
         ui.panel( p, Paper );
         const float x = p.x + S( 36 );
         float       y = p.y + S( 26 );
