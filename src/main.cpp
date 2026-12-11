@@ -11,6 +11,8 @@
  */
 #include "Config.h"
 #include "Game.h"
+#include "Platform.h"
+#include "ShaderCheck.h"
 #include "Sim.h"
 #include "Skin.h"
 
@@ -63,6 +65,7 @@ int main( int argc, char **argv )
     if ( !launch.m_settingsDir.empty() ) setSettingsDir( launch.m_settingsDir );
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite, launch.m_seed );
     if ( launch.m_skeleton ) return printSkeleton();
+    if ( launch.m_shaderCheck ) return runShaderCheck( launch );
 
     SettingsS  settings;
     const bool hadFile = loadSettings( settings );
@@ -77,8 +80,9 @@ int main( int argc, char **argv )
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
     InitWindow( w, h, "Evergreen Open" );
+    if ( onAndroid() ) enterImmersive();   // Android: the window is the whole screen, the system bars hidden
     const int monitor = GetCurrentMonitor();
-    const int mw = GetMonitorWidth( monitor ), mh = GetMonitorHeight( monitor );
+    const int mw = onAndroid() ? 0 : GetMonitorWidth( monitor ), mh = onAndroid() ? 0 : GetMonitorHeight( monitor );
     if ( !launch.m_width && mw > 0 && ( w > mw * 9 / 10 || h > mh * 9 / 10 ) )
     {
         w = mw * 4 / 5;
@@ -92,7 +96,7 @@ int main( int argc, char **argv )
     }
     SetWindowMinSize( 640, 400 );
     SetExitKey( KEY_NULL );
-    if ( settings.m_fullscreen && !background ) ToggleBorderlessWindowed();
+    if ( settings.m_fullscreen && !background && !onAndroid() ) ToggleBorderlessWindowed();
     SetTargetFPS( 0 );
 
     {
@@ -103,7 +107,7 @@ int main( int argc, char **argv )
             const float dt = std::min( GetFrameTime(), 0.05f );
             game.frame( dt );
         }
-        if ( !launch.m_width && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
+        if ( !launch.m_width && !onAndroid() && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
         {
             settings.m_windowWidth = GetScreenWidth();
             settings.m_windowHeight = GetScreenHeight();

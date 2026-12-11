@@ -22,7 +22,7 @@ namespace
 /** @return a program in the desktop dialect (a GLES build passes GlslE::ES_300 here) */
 Shader load( const char *vs, const char *fs )
 {
-    const GlslE       d = GlslE::DESKTOP_330;
+    const GlslE       d = defaultGlsl();
     const std::string v = vs ? shaderSource( d, vs ) : std::string();
     const std::string f = shaderSource( d, fs );
     return LoadShaderFromMemory( vs ? v.c_str() : nullptr, f.c_str() );

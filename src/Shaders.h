@@ -32,9 +32,21 @@ enum class GlslE
  */
 inline std::string shaderSource( GlslE dialect, const char *body )
 {
-    std::string s = dialect == GlslE::ES_300 ? "#version 300 es\nprecision highp float;\nprecision highp int;\n"
-                                             : "#version 330\n";
+    // ES: sampler2D defaults to lowp in a fragment stage, which would crush the shadow map's depth and the masks.
+    std::string s = dialect == GlslE::ES_300
+                        ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
+                        : "#version 330\n";
     return s + body;
+}
+
+/** @return the dialect this build's raylib wants: GLSL ES 3.00 when raylib runs on GLES (Android, EVERGREEN_GLES) */
+inline GlslE defaultGlsl()
+{
+#if defined( EVERGREEN_GLES )
+    return GlslE::ES_300;
+#else
+    return GlslE::DESKTOP_330;
+#endif
 }
 
 /// The varyings every lit vertex stage writes and the lit fragment stage reads.
@@ -318,11 +330,11 @@ void main()
             float pk = 0.0;
             float leaf = dots( p, 0.14, 0.05, 0.75, fw, pk );
             base = mix( base, vec3( 0.20, 0.44, 0.22 ) * ( 0.9 + 0.25 * leaf ), clover * 0.55 );
-            float patch = smoothstep( 0.5, 0.7, noise( p * 0.07 + 2.0 ) ) * smoothstep( 0.45, 0.85, wild );
-            float fl = dots( p, 0.45, 0.04, 0.55 * patch, fw, pk );
+            float blossoms = smoothstep( 0.5, 0.7, noise( p * 0.07 + 2.0 ) ) * smoothstep( 0.45, 0.85, wild );
+            float fl = dots( p, 0.45, 0.04, 0.55 * blossoms, fw, pk );
             vec3 flower = pk < 0.45 ? vec3( 0.98, 0.97, 0.92 ) : pk < 0.8 ? vec3( 1.0, 0.86, 0.25 ) : vec3( 0.86, 0.55, 0.78 );
             base = mix( base, flower, fl );
-            base = mix( base, base * vec3( 1.08, 1.06, 1.0 ), patch * ( 1.0 - near ) * 0.6 );
+            base = mix( base, base * vec3( 1.08, 1.06, 1.0 ), blossoms * ( 1.0 - near ) * 0.6 );
             float wf = dots( p, 0.3, 0.035, 0.35 * clover, fw, pk );
             base = mix( base, vec3( 0.95, 0.9, 0.95 ), wf );
         }

@@ -15,6 +15,15 @@ set( CMAKE_CXX_STANDARD_REQUIRED ON )
 set( CMAKE_CXX_EXTENSIONS OFF )
 
 set( EVERGREEN_BIN_DIR "" CACHE PATH "where the game is copied after each build (bin/<preset>)" )
+option( EVERGREEN_GLES "raylib on OpenGL ES 3.0 and the shaders as GLSL ES 3.00 (always on for Android; on the desktop through EGL, e.g. Mesa)" OFF )
+if( ANDROID )
+    # The NDK toolchain file sets ANDROID: raylib's Android platform (native activity, EGL, asset manager).
+    set( PLATFORM "Android" CACHE STRING "" FORCE )
+    set( EVERGREEN_GLES ON )
+endif()
+if( EVERGREEN_GLES )
+    set( OPENGL_VERSION "ES 3.0" CACHE STRING "" FORCE )
+endif()
 
 include( FetchContent )
 set( BUILD_EXAMPLES OFF CACHE BOOL "" FORCE )
@@ -52,15 +61,32 @@ file( GLOB EVERGREEN_SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp ${C
 list( FILTER EVERGREEN_SOURCES EXCLUDE REGEX ".*/main\\.cpp$" )
 add_library( evergreen_core OBJECT ${EVERGREEN_SOURCES} ${EVERGREEN_EMBEDDED} )
 target_include_directories( evergreen_core PUBLIC ${CMAKE_SOURCE_DIR}/src )
+set_target_properties( evergreen_core PROPERTIES POSITION_INDEPENDENT_CODE ON )
+if( EVERGREEN_GLES )
+    target_compile_definitions( evergreen_core PUBLIC EVERGREEN_GLES )
+endif()
+if( ANDROID )
+    target_include_directories( evergreen_core PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue )
+    target_link_libraries( evergreen_core PUBLIC android log EGL GLESv2 OpenSLES m )
+endif()
 target_link_libraries( evergreen_core PUBLIC raylib )
 # The assets (the golfer's body and its motion capture) are read from beside the program, else from the source tree.
 target_compile_definitions( evergreen_core PUBLIC EVERGREEN_VERSION="${PROJECT_VERSION}" EVERGREEN_ROOT="${CMAKE_SOURCE_DIR}" )
 evergreen_options( evergreen_core )
 
-add_executable( Evergreen WIN32 src/main.cpp )
+if( ANDROID )
+    # NativeActivity loads libmain.so; raylib's android_main (in its static library, kept by -u) calls main().
+    add_library( Evergreen SHARED src/main.cpp )
+    set_target_properties( Evergreen PROPERTIES OUTPUT_NAME main )
+    target_link_options( Evergreen PRIVATE "-Wl,-u,ANativeActivity_onCreate" "-Wl,-u,android_main" "-Wl,-z,max-page-size=16384" )
+else()
+    add_executable( Evergreen WIN32 src/main.cpp )
+endif()
 target_link_libraries( Evergreen PRIVATE evergreen_core )
 evergreen_options( Evergreen )
-if( MSVC )
+if( ANDROID )
+    # nothing more: the C++ runtime is static (ANDROID_STL=c++_static in the preset)
+elseif( MSVC )
     # A window program without a console that still starts in main().
     target_link_options( Evergreen PRIVATE /ENTRY:mainCRTStartup )
 else()
@@ -74,6 +100,9 @@ if( EVERGREEN_BIN_DIR )
         COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Evergreen> "${EVERGREEN_BIN_DIR}" )
 endif()
 
+if( ANDROID )
+    return()   # no tests on the phone
+endif()
 enable_testing()
 # The checks without a window (src/Sim*.cpp), one test per suite. Each runs with a scratch settings folder, so the
 # player's own settings are never touched.

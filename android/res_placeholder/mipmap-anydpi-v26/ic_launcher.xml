@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A placeholder adaptive icon. The real one comes from tools/make_icon.py: put its PNGs in android/res/mipmap-*dpi/ic_launcher.png
+     and tools/build_android.ps1 uses android/res instead of this folder. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground" />
+</adaptive-icon>

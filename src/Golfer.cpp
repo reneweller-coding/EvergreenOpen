@@ -5,6 +5,7 @@
  */
 #include "Golfer.h"
 
+#include "Assets.h"
 #include "FigureShaders.h"
 #include "MeshBuilder.h"
 #include "Shaders.h"
@@ -152,7 +153,7 @@ Mesh buildHead( int kind )
 /** @return a program in the desktop dialect (as Renderer's) */
 Shader loadFigureShader( const char *vs )
 {
-    const std::string v = shaderSource( GlslE::DESKTOP_330, vs ), f = shaderSource( GlslE::DESKTOP_330, FigureFs );
+    const std::string v = shaderSource( defaultGlsl(), vs ), f = shaderSource( defaultGlsl(), FigureFs );
     return LoadShaderFromMemory( v.c_str(), f.c_str() );
 }
 
@@ -452,7 +453,7 @@ bool Golfer::load( const std::string &assets )
     const char *const bodies[2] = { "Superhero_Male_FullBody.gltf", "Superhero_Female_FullBody.gltf" };
     for ( int b = 0; b < 2; ++b )
     {
-        if ( !FileExists( ( dir + bodies[b] ).c_str() ) ) return false;
+        if ( !assetExists( ( dir + bodies[b] ).c_str() ) ) return false;
         if ( !m_body[b].load( dir + bodies[b], dir + "anim_library2.glb" ) ) return false;
         m_body[b].addClips( dir + "anim_library.glb", { "Idle_Loop" } );
         m_body[b].addClips( dir + "anim_library2.glb", { "A_TPose" } );
@@ -516,7 +517,7 @@ bool Golfer::load( const std::string &assets )
     {
         HairS       h;
         std::string file = dir + "hair/" + hair[i] + ".gltf";
-        if ( FileExists( file.c_str() ) )
+        if ( assetExists( file.c_str() ) )
         {
             h.m_model = LoadModel( file.c_str() );
             h.m_box = GetModelBoundingBox( h.m_model );

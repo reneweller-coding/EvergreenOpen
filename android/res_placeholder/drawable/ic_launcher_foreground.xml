@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A white ball on a tee below a flag on a pole (inside the 66 dp safe zone of the 108 dp adaptive icon). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+        android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F4F1E6" android:pathData="M54,70 m-11,0 a11,11 0 1,1 22,0 a11,11 0 1,1 -22,0" />
+    <path android:fillColor="#C9C4B0" android:pathData="M52,81 L56,81 L55,88 L53,88 Z" />
+    <path android:fillColor="#F4F1E6" android:pathData="M53,24 L55,24 L55,60 L53,60 Z" />
+    <path android:fillColor="#E8B33A" android:pathData="M55,24 L73,31 L55,38 Z" />
+</vector>
