@@ -679,9 +679,9 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     // At address the chin is up a little and cocked away from the target (the face shows to the cameras behind the
     // ball); the look at the target turns the face down the line, tilted so it stays in view, the eyes doing the rest.
     const float addr = 1.0f - smooth01( clampf( pose.m_phase, 0.0f, 3.0f ) / 0.35f );
-    sw.m_headYaw = -12.0f * addr * ( 1.0f - ex.m_lookTarget ) + 50.0f * ex.m_lookTarget;
-    sw.m_headPitch = 8.0f * addr + 12.0f * ex.m_lookTarget;
-    sw.m_headRoll = -8.0f * ex.m_lookTarget;
+    sw.m_headYaw = ( putt ? -16.0f : -26.0f ) * addr * ( 1.0f - ex.m_lookTarget ) + 40.0f * ex.m_lookTarget;
+    sw.m_headPitch = ( putt ? 9.0f : 12.0f ) * addr + 10.0f * ex.m_lookTarget;
+    sw.m_headRoll = -14.0f * ex.m_lookTarget;
     // A habit at address: the head, the shoulders, the heels.
     const float        standW = clampf( std::max( ex.m_watch, ex.m_react ), 0.0f, 1.0f );
     const pose::HabitS hab = ex.m_habitW > 0.0f ? pose::habitPose( g.m_style.m_habit, ex.m_habitTime ) : pose::HabitS{};
@@ -1024,6 +1024,8 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     e.m_mouthOpen = golfer.m_figure.m_face.m_grin;
     const float focus = pose.m_putt ? window( p, 0.02f, 2.6f, 0.2f ) : window( p, 0.02f, 2.55f, 0.25f );
     e = mixExpr( e, focusFace(), focus );
+    // The head is cocked away from the target at address (the face to the camera): the eyes stay on the ball.
+    e.m_lookX += 0.45f * ( 1.0f - smooth01( clampf( p / 0.35f, 0.0f, 1.0f ) ) ) * ( 1.0f - ex.m_lookTarget );
     e.m_lookX += 0.7f * ex.m_lookTarget;
     e.m_lookY += 0.45f * ex.m_lookTarget;
     if ( ex.m_habitW > 0.0f )
