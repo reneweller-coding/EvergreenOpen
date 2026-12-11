@@ -130,7 +130,26 @@ void CameraRig::buildFlyover( const Terrain &terrain )
     // The coarse path: behind the green, over the pin, back along the fairway, over the tee and on behind it.
     std::vector<Vector2> key;
     std::vector<float>   lift;   // the height wanted over the ground there
-    key.push_back( pin2 + dEnd * 42.0f + sideEnd * ( lat * 1.6f ) ), lift.push_back( 11.0f );
+    {
+        // The start: behind the green, where nothing stands between the camera and the flag.
+        Vector2 best = pin2 + dEnd * 42.0f + sideEnd * ( lat * 1.6f );
+        float   bestScore = -1e9f;
+        for ( float ang : { 0.0f, 20.0f, -20.0f, 40.0f, -40.0f, 60.0f, -60.0f } )
+            for ( float r : { 40.0f, 30.0f, 52.0f } )
+            {
+                const float   a = ( ang + ( lat > 0 ? 8.0f : -8.0f ) ) * DegToRad;
+                const Vector2 d = { dEnd.x * std::cos( a ) - dEnd.y * std::sin( a ), dEnd.x * std::sin( a ) + dEnd.y * std::cos( a ) };
+                const Vector2 q = pin2 + d * r;
+                const float   g = std::max( terrain.heightAt( q.x, q.y ), terrain.waterLevelAt( q.x, q.y ) );
+                const Vector3 cam = { q.x, g + 11.0f, q.y };
+                const float   tops = treeTops( terrain, q, 10.0f );
+                float         score = -std::fabs( ang ) * 0.05f - std::fabs( r - 40.0f ) * 0.05f;
+                if ( tops > cam.y - 3.0f ) score -= 20.0f;
+                if ( !clearView( terrain, cam, pin + Vector3{ 0, 1.0f, 0 }, 0.5f ) ) score -= 10.0f;
+                if ( score > bestScore ) bestScore = score, best = q;
+            }
+        key.push_back( best ), lift.push_back( 11.0f );
+    }
     key.push_back( pin2 + dEnd * 12.0f + sideEnd * lat ), lift.push_back( 14.0f );
     const float step = std::max( 18.0f, len / 10.0f );
     for ( float s = len - step * 0.8f; s > step * 0.5f; s -= step )
@@ -346,20 +365,36 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const float ease = travel * travel * travel * ( travel * ( travel * 6.0f - 15.0f ) + 10.0f );
         const float along = m_pathAlong.empty() ? 0.0f : m_pathAlong.back() * ease;
         pos = pathAt( along );
-        // Looking ahead along the path (at the ground), first at the green, at last at the tee it turns round over.
-        const Vector3 a = pathAt( std::min( along + 55.0f, m_teeAlong ) );
+        const float total = m_pathAlong.empty() ? 0.0f : m_pathAlong.back();
+        // Looking ahead along the path (at the ground), first at the flag.
+        const Vector3 a = pathAt( std::min( along + 55.0f, total ) );
         Vector3       look = { a.x, terrain.heightAt( a.x, a.z ) + 1.0f, a.z };
         look = Vector3Lerp( terrain.pin() + up * 1.2f, look, smooth01( travel / 0.22f ) );
-        target = look;
+        Vector3 view = Vector3Normalize( look - pos );
+        // Near the tee the view turns round, by its heading, towards the hole (no look straight down).
+        const Vector3 dir = flat( terrain.pin() - in.m_ball, { 0, 0, 1 } );
+        const float   turnFrom = std::max( 0.0f, m_teeAlong - 90.0f );
+        const float   k = smooth01( ( along - turnFrom ) / std::max( 1.0f, total - turnFrom ) );
+        if ( k > 0.0f )
+        {
+            const float yaw0 = std::atan2( view.x, view.z ), yaw1 = std::atan2( dir.x, dir.z );
+            float       dy = yaw1 - yaw0;
+            while ( dy > Pi ) dy -= 2.0f * Pi;
+            while ( dy < -Pi ) dy += 2.0f * Pi;
+            if ( std::fabs( dy ) > 2.8f ) dy = ( terrain.hole().m_seed % 2 ? 1.0f : -1.0f ) * std::fabs( dy );
+            const float yaw = yaw0 + dy * k;
+            const float pitch = lerpf( std::asin( clampf( view.y, -0.95f, 0.95f ) ), -0.12f, k );
+            view = { std::sin( yaw ) * std::cos( pitch ), std::sin( pitch ), std::cos( yaw ) * std::cos( pitch ) };
+        }
+        target = pos + view * 60.0f;
         // The end: down behind the golfer into the aim camera's place.
         if ( t > 0.8f )
         {
-            const float   k = smooth01( ( t - 0.8f ) / 0.2f );
-            const Vector3 dir = flat( terrain.pin() - in.m_ball, { 0, 0, 1 } );
+            const float   e = smooth01( ( t - 0.8f ) / 0.2f );
             const Vector3 aimPos = in.m_ball - dir * 6.5f + up * 2.4f;
             const Vector3 aimTarget = in.m_ball + dir * ( 120.0f * 0.55f ) + up * ( 0.5f - 120.0f * 0.02f );
-            pos = Vector3Lerp( pos, aimPos, k );
-            target = Vector3Lerp( target, aimTarget, k );
+            pos = Vector3Lerp( pos, aimPos, e );
+            target = Vector3Lerp( target, aimTarget, e );
         }
         fov = 50.0f - 2.0f * smooth01( ( t - 0.8f ) / 0.2f );
         exact = true;

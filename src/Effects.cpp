@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace evergreen
 {
@@ -52,43 +53,99 @@ public:
     void onEvent( const DecorEventS &e ) override
     {
         if ( !m_terrain ) return;
-        if ( e.m_kind == DecorEventE::SPLASH )
+        if ( e.m_kind == DecorEventE::SPLASH ) spawnSplash( e.m_pos );
+        if ( e.m_kind == DecorEventE::BALL_LANDED ) landing( e.m_pos, e.m_strength, m_terrain->surfaceAt( e.m_pos.x, e.m_pos.z ) );
+    }
+
+    /** @brief A splash where the ball goes into the water. */
+    void spawnSplash( Vector3 at )
+    {
+        const DecorEventS e{ DecorEventE::SPLASH, at };
         {
-            for ( int k = 0; k < 40; ++k )
+            // A crown of droplets, a column in the middle, a ring of foam spreading on the water.
+            for ( int k = 0; k < 70; ++k )
             {
-                const float a = m_rng.range( 0.0f, 6.28f ), s = m_rng.range( 0.5f, 2.2f );
-                spawn( e.m_pos, { std::cos( a ) * s, m_rng.range( 2.0f, 5.5f ), std::sin( a ) * s }, m_rng.range( 0.6f, 1.1f ),
-                       m_rng.range( 0.04f, 0.09f ), { 235, 245, 250, 220 }, 0.6f, 9.81f );
+                const float a = m_rng.range( 0.0f, 6.28f ), s = m_rng.range( 0.6f, 2.6f );
+                spawn( e.m_pos, { std::cos( a ) * s, m_rng.range( 2.5f, 6.0f ), std::sin( a ) * s }, m_rng.range( 0.7f, 1.3f ),
+                       m_rng.range( 0.06f, 0.14f ), { 236, 246, 252, 235 }, 0.6f, 9.81f );
             }
-            return;
+            for ( int k = 0; k < 16; ++k )
+                spawn( e.m_pos, { m_rng.range( -0.3f, 0.3f ), m_rng.range( 4.0f, 7.5f ), m_rng.range( -0.3f, 0.3f ) }, m_rng.range( 0.8f, 1.2f ),
+                       m_rng.range( 0.12f, 0.2f ), { 250, 252, 255, 220 }, 0.8f, 9.81f );
+            for ( int k = 0; k < 28; ++k )
+            {
+                const float a = 6.2832f * k / 28.0f;
+                BitS b;
+                b.m_pos = e.m_pos + Vector3{ 0, 0.03f, 0 };
+                b.m_vel = { std::cos( a ) * 1.1f, 0.0f, std::sin( a ) * 1.1f };
+                b.m_life = 1.6f;
+                b.m_size = 0.16f;
+                b.m_color = { 250, 252, 255, 170 };
+                b.m_drag = 1.4f;
+                b.m_fall = -0.0001f;   // stays on the water (not a leaf: m_fall != 0)
+                m_bits.push_back( b );
+            }
         }
-        if ( e.m_kind != DecorEventE::BALL_LANDED ) return;
-        const SurfaceE s = m_terrain->surfaceAt( e.m_pos.x, e.m_pos.z );
+    }
+
+    /** @brief Sand, dust and grass where the ball lands. */
+    void landing( Vector3 at, float strength, SurfaceE s )
+    {
+        const DecorEventS e{ DecorEventE::BALL_LANDED, at, strength };
         const float    k = clampf( e.m_strength, 0.2f, 1.0f );
         if ( s == SurfaceE::BUNKER )
         {
-            for ( int i = 0; i < 36; ++i )
+            // A puff of sand: grains thrown up, a soft cloud that hangs a moment.
+            for ( int i = 0; i < 50; ++i )
             {
-                const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.3f, 1.6f ) * k;
-                spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.8f, 3.0f ) * k, std::sin( a ) * sp }, m_rng.range( 0.7f, 1.4f ),
-                       m_rng.range( 0.05f, 0.12f ), { 236, 214, 170, 200 }, 2.2f, 6.0f );
+                const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.4f, 2.0f ) * k;
+                spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 1.0f, 3.4f ) * k, std::sin( a ) * sp }, m_rng.range( 0.7f, 1.4f ),
+                       m_rng.range( 0.05f, 0.1f ), { 238, 216, 170, 230 }, 2.0f, 7.0f );
+            }
+            for ( int i = 0; i < 14; ++i )
+            {
+                const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.2f, 0.8f );
+                spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.3f, 0.9f ), std::sin( a ) * sp }, m_rng.range( 1.4f, 2.2f ),
+                       m_rng.range( 0.25f, 0.42f ), { 236, 220, 184, 120 }, 1.8f, 0.4f );
             }
             return;
         }
         if ( s == SurfaceE::WATER || s == SurfaceE::PUTTING_GREEN ) return;
         const bool grass = s != SurfaceE::PATH;
-        for ( int i = 0; i < 14; ++i )
+        // Dust and bits of grass where it lands; a little soft cloud on dry ground.
+        for ( int i = 0; i < 22; ++i )
         {
-            const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.2f, 0.9f ) * k;
-            const Color c = grass ? Color{ 120, 150, 80, 170 } : Color{ 200, 186, 156, 170 };
-            spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.5f, 1.6f ) * k, std::sin( a ) * sp }, m_rng.range( 0.4f, 0.8f ),
-                   m_rng.range( 0.03f, 0.06f ), c, 3.0f, 5.0f );
+            const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.3f, 1.2f ) * k;
+            const Color c = grass ? ( i % 2 ? Color{ 128, 170, 80, 220 } : Color{ 176, 160, 120, 190 } ) : Color{ 206, 192, 160, 210 };
+            spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.6f, 1.9f ) * k, std::sin( a ) * sp }, m_rng.range( 0.5f, 0.9f ),
+                   m_rng.range( 0.035f, 0.07f ), c, 2.5f, 5.0f );
+        }
+        for ( int i = 0; i < 6; ++i )
+        {
+            const float a = m_rng.range( 0.0f, 6.28f ), sp = m_rng.range( 0.2f, 0.6f );
+            spawn( e.m_pos, { std::cos( a ) * sp, m_rng.range( 0.2f, 0.6f ), std::sin( a ) * sp }, m_rng.range( 0.9f, 1.4f ), m_rng.range( 0.16f, 0.26f ) * ( 0.5f + k ),
+                   grass ? Color{ 206, 200, 170, 90 } : Color{ 220, 206, 176, 120 }, 2.0f, 0.3f );
         }
     }
 
     void update( float dt, const DecorContextS &ctx ) override
     {
         if ( !m_terrain ) return;
+        if ( m_fx )
+        {
+            // EVERGREEN_FX=1: a landing puff, a sand puff and a splash in front of the camera by turns (to look at them).
+            m_fxClock += dt;
+            if ( m_fxClock > 2.0f )
+            {
+                m_fxClock = 0.0f;
+                const Vector3 f = Vector3Normalize( ctx.m_cameraTarget - ctx.m_camera );
+                const Vector3 p = ctx.m_camera + Vector3{ f.x, 0.0f, f.z } * 9.0f + Vector3{ -f.z, 0.0f, f.x } * 2.0f;
+                const Vector3 g = { p.x, m_terrain->heightAt( p.x, p.z ), p.z };
+                const int     kind = m_fxKind++ % 3;
+                if ( kind == 2 ) spawnSplash( g );
+                else landing( g, 0.9f, kind == 1 ? SurfaceE::BUNKER : SurfaceE::FAIRWAY );
+            }
+        }
         // Leaves now and then from a tree near the camera.
         // How often follows the landscape's leaf fall (autumn leaves, orchard petals); the colours follow it too.
         const CourseLookS &look = activeLook();
@@ -154,6 +211,7 @@ public:
         {
             m_pts.clear();
             m_cols.clear();
+            m_rads.clear();
             for ( const BitS &b : m_bits )
             {
                 if ( ( b.m_fall == 0.0f ) != ( leaves == 1 ) ) continue;
@@ -162,12 +220,12 @@ public:
                 c.a = static_cast<unsigned char>( c.a * clampf( ( 1.0f - f ) * 3.0f, 0.0f, 1.0f ) * clampf( b.m_age * 8.0f, 0.0f, 1.0f ) );
                 m_pts.push_back( b.m_pos );
                 m_cols.push_back( c );
+                // Each its own size, a little larger far away so it still reads; clouds swell as they fade.
+                const float d = Vector3Distance( r.cameraPosition(), b.m_pos );
+                m_rads.push_back( leaves ? clampf( 0.05f + d * 0.0015f, 0.05f, 0.09f ) : b.m_size * ( 1.0f + f * ( b.m_size > 0.15f ? 1.2f : 0.2f ) ) * ( 1.0f + d * 0.012f ) );
             }
             if ( m_pts.empty() ) continue;
-            // Puffs grow with distance a little so far ones still read.
-            const float d = Vector3Distance( r.cameraPosition(), m_pts.front() );
-            const float rad = leaves ? clampf( 0.05f + d * 0.0015f, 0.05f, 0.09f ) : clampf( 0.07f + d * 0.002f, 0.07f, 0.4f );
-            r.drawSoftDots( m_pts.data(), m_cols.data(), static_cast<int>( m_pts.size() ), rad );
+            r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ) );
         }
     }
 
@@ -176,8 +234,12 @@ private:
     std::vector<BitS>            m_bits;
     mutable std::vector<Vector3> m_pts;
     mutable std::vector<Color>   m_cols;
+    mutable std::vector<float>   m_rads;
     Rng                          m_rng{ 99 };
     float                        m_leafClock = 0.0f;
+    bool                         m_fx = std::getenv( "EVERGREEN_FX" ) && *std::getenv( "EVERGREEN_FX" ) && *std::getenv( "EVERGREEN_FX" ) != '0';
+    float                        m_fxClock = 0.0f;
+    int                          m_fxKind = 0;
 
     void spawn( Vector3 p, Vector3 v, float life, float size, Color c, float drag, float fall )
     {

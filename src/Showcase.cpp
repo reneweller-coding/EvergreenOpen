@@ -317,8 +317,7 @@ float Showcase::shotEnded( OutcomeE o, const HolePlay &play )
     if ( m_replayGreat && m_frames.size() > 10 )
     {
         m_replayPending = 1.4f;
-        const float len = std::min( 5.5f, m_frames.back().m_t - m_frames.front().m_t );
-        return 1.4f + len * 1.35f + 1.2f;
+        return 0.6f;   // the result waits while the replay runs (Game)
     }
     return 0.0f;
 }
@@ -649,7 +648,7 @@ void Showcase::replayCamera( CamInputS &in ) const
 
 bool Showcase::photoKey() const
 {
-    return IsKeyPressed( KEY_P ) || IsKeyPressed( KEY_F12 ) || ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_LEFT ) ) ||
+    return IsKeyPressed( KEY_F12 ) || ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_LEFT ) ) ||
            ( m_photoAtStart && !m_photo && m_frames.empty() && !m_photoOpened );
 }
 
@@ -668,7 +667,7 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
     }
     const bool pad = IsGamepadAvailable( 0 );
     auto axis = [&]( int a ) { return pad ? ( std::fabs( GetGamepadAxisMovement( 0, a ) ) > 0.15f ? GetGamepadAxisMovement( 0, a ) : 0.0f ) : 0.0f; };
-    if ( IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_P ) || IsKeyPressed( KEY_BACKSPACE ) ||
+    if ( IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_F12 ) || IsKeyPressed( KEY_BACKSPACE ) ||
          ( pad && ( IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT ) || IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_LEFT ) ) ) )
     {
         m_photo = false;
@@ -726,7 +725,8 @@ void Showcase::afterFrame()
     m_capture = false;
     namespace fs = std::filesystem;
     std::error_code ec;
-    const fs::path  dir = fs::u8path( dataDir() ) / "photos";
+    const std::string base = dataDir();
+    const fs::path  dir = fs::path( std::u8string( base.begin(), base.end() ) ) / "photos";
     fs::create_directories( dir, ec );
     const std::time_t now = std::time( nullptr );
     std::tm           tmv{};
