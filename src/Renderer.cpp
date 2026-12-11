@@ -5,6 +5,7 @@
  */
 #include "Renderer.h"
 
+#include "Config.h"
 #include "Shaders.h"
 
 #include <rlgl.h>
@@ -28,8 +29,8 @@ Shader load( const char *vs, const char *fs )
     return LoadShaderFromMemory( vs ? v.c_str() : nullptr, f.c_str() );
 }
 
-/** @return a render target, in half floats where the driver has them */
-RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
+/** @return a render target, in half floats where the driver has them (depth as a texture when asked: the depth of field) */
+RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr, bool depthTexture = false )
 {
     RenderTexture2D t = {};
     t.id = rlLoadFramebuffer();
@@ -44,18 +45,19 @@ RenderTexture2D loadTarget( int w, int h, bool depth, bool hdr )
     rlFramebufferAttach( t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
     if ( depth )
     {
-        t.depth.id = rlLoadTextureDepth( w, h, true );
+        t.depth.id = rlLoadTextureDepth( w, h, !depthTexture );
         t.depth.width = w;
         t.depth.height = h;
         t.depth.format = 19;
         t.depth.mipmaps = 1;
-        rlFramebufferAttach( t.id, t.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_RENDERBUFFER, 0 );
+        rlFramebufferAttach( t.id, t.depth.id, RL_ATTACHMENT_DEPTH, depthTexture ? RL_ATTACHMENT_TEXTURE2D : RL_ATTACHMENT_RENDERBUFFER, 0 );
     }
     const bool ok = t.texture.id > 0 && rlFramebufferComplete( t.id );
     rlDisableFramebuffer();
     if ( !ok )
     {
         if ( t.texture.id > 0 ) rlUnloadTexture( t.texture.id );
+        if ( depthTexture && t.depth.id > 0 ) rlUnloadTexture( t.depth.id );
         rlUnloadFramebuffer( t.id );
         return {};
     }
@@ -222,6 +224,7 @@ void Renderer::setGroundLook( const GroundLookS &g )
     uniform( "greenCol", &g.m_green, SHADER_UNIFORM_VEC3 );
     uniform( "groundTheme", &theme, SHADER_UNIFORM_VEC4 );
     uniform( "waterLook", &water, SHADER_UNIFORM_VEC4 );
+    uniform( "backFog", &g.m_backFog, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::init()
@@ -291,6 +294,27 @@ void Renderer::init()
         const int gslot = 11;
         uniform( "groundMask", &gslot, SHADER_UNIFORM_INT );
     }
+    {
+        // The painted detail (tools/make_textures.py): brush texture for the turf, the meadows, the sand, the rocks,
+        // the leaves and the water. Missing files: the procedural look alone.
+        const char *names[2] = { "ground_detail.png", "nature_detail.png" };
+        for ( int k = 0; k < 2; ++k )
+        {
+            const std::string path = assetsDir() + "/textures/" + names[k];
+            if ( !FileExists( path.c_str() ) ) continue;
+            Image img = LoadImage( path.c_str() );
+            if ( img.data == nullptr ) continue;
+            m_detail[k] = LoadTextureFromImage( img );
+            UnloadImage( img );
+            GenTextureMipmaps( &m_detail[k] );
+            SetTextureFilter( m_detail[k], TEXTURE_FILTER_TRILINEAR );
+            SetTextureWrap( m_detail[k], TEXTURE_WRAP_REPEAT );
+        }
+        const int rslot = 12, dslot = 13, nslot = 14;
+        uniform( "reflectTex", &rslot, SHADER_UNIFORM_INT );
+        uniform( "detailTex", &dslot, SHADER_UNIFORM_INT );
+        uniform( "natureTex", &nslot, SHADER_UNIFORM_INT );
+    }
     m_bright = load( nullptr, BrightFs );
     m_blur = load( nullptr, BlurFs );
     m_composite = load( nullptr, CompositeFs );
@@ -334,6 +358,8 @@ void Renderer::setQuality( int level )
     m_quality = std::clamp( level, 0, 2 );
     const float detail = static_cast<float>( m_quality );
     uniform( "detail", &detail, SHADER_UNIFORM_FLOAT );
+    const float painted = m_detail[0].id > 0 && m_detail[1].id > 0 ? 1.0f : 0.0f;
+    uniform( "texDetail", &painted, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::setGround( const Texture2D &mask, Vector2 origin, float cell, Vector2 greenCentre, Vector2 stripeDir, float lowest )
@@ -358,9 +384,19 @@ void Renderer::ensureTargets()
 {
     const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
     if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
-    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB } )
+    for ( RenderTexture2D *t : { &m_glowA, &m_glowB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
-    m_scene = loadTarget( w, h, true, true );
+    if ( m_scene.id > 0 )
+    {
+        if ( m_depthTex ) rlUnloadTexture( m_scene.depth.id ), m_scene.depth.id = 0;
+        UnloadRenderTexture( m_scene );
+    }
+    if ( m_reflect.id > 0 ) UnloadRenderTexture( m_reflect );
+    m_reflect = {};
+    // The depth as a texture where the driver allows it (the depth of field reads it), else a renderbuffer.
+    m_scene = loadTarget( w, h, true, true, true );
+    m_depthTex = m_scene.id > 0;
+    if ( !m_depthTex ) m_scene = loadTarget( w, h, true, true );
     m_hdr = m_scene.id > 0;
     if ( !m_hdr ) m_scene = LoadRenderTexture( w, h );
     m_glowA = loadTarget( w / 4, h / 4, false, m_hdr );
@@ -437,8 +473,12 @@ void Renderer::composite()
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "grade" ), &m_grade, SHADER_UNIFORM_VEC3 );
+    const float aperture = m_depthTex ? m_aperture : 0.0f;
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "aperture" ), &aperture, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "focusDist" ), &m_focus, SHADER_UNIFORM_FLOAT );
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
+    if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
     DrawTexturePro( m_scene.texture, { 0, 0, w, -h },
                     { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) }, { 0, 0 }, 0.0f,
                     WHITE );
@@ -448,8 +488,11 @@ void Renderer::composite()
 void Renderer::shutdown()
 {
     if ( !m_ready ) return;
-    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB } )
+    if ( m_depthTex && m_scene.depth.id > 0 ) rlUnloadTexture( m_scene.depth.id ), m_scene.depth.id = 0;
+    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_reflect } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
+    for ( Texture2D &t : m_detail )
+        if ( t.id > 0 ) UnloadTexture( t );
     if ( m_shadowMap.id > 0 )
     {
         rlUnloadTexture( m_shadowMap.depth.id );
