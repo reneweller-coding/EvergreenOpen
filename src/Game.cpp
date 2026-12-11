@@ -98,6 +98,11 @@ void Game::init()
     if ( m_launch.m_players > 0 ) m_settings.m_players = m_launch.m_players;
     for ( int &c : m_settings.m_playerChar ) c = std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
     m_settings.m_character = m_settings.m_playerChar[0];
+    for ( int c = 0; c < characterCount(); ++c )   // the outfits (settings "outfit:<id>", --outfit N for this run)
+    {
+        const auto it = m_settings.m_outfits.find( character( c ).m_id );
+        setCharacterOutfit( c, m_launch.m_outfit >= 0 ? m_launch.m_outfit : it != m_settings.m_outfits.end() ? it->second : 0 );
+    }
     achievementsBind( &m_settings );
     setColorBlind( m_settings.m_colorBlind );
     m_renderer.init();
@@ -437,6 +442,7 @@ void Game::placeGolfer()
     m_pose.m_clubKind = headKind( m_setup.m_club );
     m_pose.m_putt = putt;
     m_pose.m_chip = m_setup.m_type == ShotTypeE::CHIP || ( m_launch.m_chip && !putt );
+    m_pose.m_tee = m_play.onTee() && !putt;
     const Vector3 l = feet + f * 0.2f, r = feet - f * 0.2f;
     m_pose.m_groundL = clampf( m_terrain.heightAt( l.x, l.z ) - feet.y, -0.15f, 0.15f );
     m_pose.m_groundR = clampf( m_terrain.heightAt( r.x, r.z ) - feet.y, -0.15f, 0.15f );
@@ -1363,7 +1369,8 @@ void Game::drawScene()
     {
         const Vector3 b = replay ? m_show.replayBall() : m_play.ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
-        m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius, b.z ) ),
+        const float   teed = m_pose.m_tee && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) ? Golfer::TeeLift : 0.0f;   // on its tee peg
+        m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius + teed, b.z ) ),
                          { 252, 252, 250, 255 } );
         const float g = m_terrain.heightAt( b.x, b.z );
         const float hgt = b.y - g;

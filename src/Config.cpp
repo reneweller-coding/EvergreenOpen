@@ -181,6 +181,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_chip = true;
         else if ( a == "--react" )
             o.m_react = nextI();
+        else if ( a == "--outfit" )
+            o.m_outfit = nextI();
         else if ( a == "--page" )
             o.m_page = next();
         else if ( a == "--players" )
@@ -259,6 +261,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "assist_stroke_limit" ) s.m_assists.m_strokeLimit = v != 0.0f;
         if ( key.compare( 0, 4, "ach:" ) == 0 ) s.m_achieved.insert( key.substr( 4 ) );
         if ( key.compare( 0, 5, "disc:" ) == 0 ) s.m_discovered.insert( key.substr( 5 ) );
+        if ( key.compare( 0, 7, "outfit:" ) == 0 ) s.m_outfits[key.substr( 7 )] = std::max( 0, n );
         AssistsS &as = s.m_assists;
         if ( key == "assist_auto_club" ) as.m_autoClub = v != 0.0f;
         if ( key == "assist_auto_type" ) as.m_autoShotType = v != 0.0f;
@@ -315,6 +318,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "assist_stroke_limit=" << ( s.m_assists.m_strokeLimit ? 1 : 0 ) << "\n";
     for ( const std::string &id : s.m_achieved ) out << "ach:" << id << "=1\n";
     for ( const std::string &id : s.m_discovered ) out << "disc:" << id << "=1\n";
+    for ( const auto &[id, o] : s.m_outfits ) out << "outfit:" << id << "=" << o << "\n";
     const AssistsS &as = s.m_assists;
     out << "assist_auto_club=" << ( as.m_autoClub ? 1 : 0 ) << "\n";
     out << "assist_auto_type=" << ( as.m_autoShotType ? 1 : 0 ) << "\n";
