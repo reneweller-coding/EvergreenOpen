@@ -156,7 +156,7 @@ void ToonList::flush( Renderer &r )
     if ( !g_toonTried )
     {
         g_toonTried = true;
-        const std::string v = shaderSource( GlslE::DESKTOP_330, CritterVs ), f = shaderSource( GlslE::DESKTOP_330, CritterFs );
+        const std::string v = shaderSource( defaultGlsl(), CritterVs ), f = shaderSource( defaultGlsl(), CritterFs );
         g_toon = LoadShaderFromMemory( v.c_str(), f.c_str() );
         if ( g_toon.id > 0 )
         {

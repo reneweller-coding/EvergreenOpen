@@ -88,6 +88,16 @@ try {
     Invoke-Tool $aapt2 @("link", "-o", $linked, "--manifest", (Join-Path $root "android\AndroidManifest.xml"), "-I", $androidJar,
                          "--min-sdk-version", "26", "--target-sdk-version", "34", $resZip, $themeZip)
 
+    # 2b. The one Java class (immersive mode): javac + d8 -> classes.dex
+    $javaOut = Join-Path $work "java"
+    Remove-Item $javaOut -Recurse -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $javaOut | Out-Null
+    $javaSrc = Get-ChildItem (Join-Path $root "android\java") -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+    Invoke-Tool (Join-Path $env:JAVA_HOME "bin\javac.exe") (@("--release", "8", "-cp", $androidJar, "-d", $javaOut) + $javaSrc)
+    $classFiles = Get-ChildItem $javaOut -Recurse -Filter *.class | ForEach-Object { $_.FullName }
+    Invoke-Tool (Join-Path $buildTools.FullName "d8.bat") (@("--lib", $androidJar, "--min-api", "26", "--output", $javaOut) + $classFiles)
+    $dex = Join-Path $javaOut "classes.dex"
+
     # 3. The libraries and the assets into the zip. The assets are added here, not by aapt2 -A: aapt2 on Windows writes the
     #    sub-folders' entries with backslashes (assets/assets\models\...), which the AssetManager cannot find.
     Copy-Item $linked $unaligned
@@ -100,6 +110,7 @@ try {
             $rel = $f.FullName.Substring($assetRoot.Length + 1).Replace("\", "/")
             [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $f.FullName, "assets/assets/$rel", [System.IO.Compression.CompressionLevel]::Optimal)
         }
+        [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $dex, "classes.dex", [System.IO.Compression.CompressionLevel]::Optimal)
         foreach ($a in $libs.Keys) {
             [void][System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $libs[$a], "lib/$a/libmain.so", [System.IO.Compression.CompressionLevel]::Optimal)
         }
