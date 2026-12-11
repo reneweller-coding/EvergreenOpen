@@ -171,11 +171,12 @@ std::vector<Autopilot> fieldPilots( const TournamentS &t )
     return p;
 }
 
-std::vector<int> playFieldHole( const TournamentS &t, int k, const Terrain &terrain, std::vector<Autopilot> &pilots )
+std::vector<int> playFieldHole( const TournamentS &t, int k, const Terrain &terrain, std::vector<Autopilot> &pilots, const std::atomic<bool> *stop )
 {
     std::vector<int> s( t.m_field.size(), 0 );
     for ( size_t i = 0; i < t.m_field.size() && i < pilots.size(); ++i )
     {
+        if ( stop && stop->load() ) break;
         const unsigned   seed = t.m_seed * 7919u + static_cast<unsigned>( k ) * 31u + static_cast<unsigned>( i ) * 1009u + 1u;
         const CharacterS golfer = rivalCharacter( t.m_field[i] );
         s[i] = pilotPlayHole( terrain, pilots[i], golfer, seed, t.m_windScale ).m_score.m_strokes;
@@ -190,6 +191,7 @@ void FieldSim::start( const TournamentS &t )
     m_t.m_fieldStrokes.assign( t.m_field.size(), {} );
     m_ready = 0;
     m_stop = false;
+    m_done = false;
     (void)club( 0 );          // the club table and the registries are built here, not on the worker
     (void)course( t.m_course );
     (void)rivalCount();
@@ -203,13 +205,15 @@ void FieldSim::start( const TournamentS &t )
                                 {
                                     const int idx = m_t.holeAt( k );
                                     if ( idx != built ) terrain.build( course( m_t.m_course ).m_holes[idx] ), built = idx;
-                                    const std::vector<int> s = playFieldHole( m_t, k, terrain, pilots );
+                                    const std::vector<int> s = playFieldHole( m_t, k, terrain, pilots, &m_stop );
+                                    if ( m_stop ) break;   // an unfinished hole is not kept
                                     {
                                         std::lock_guard<std::mutex> lock( m_mutex );
                                         for ( size_t i = 0; i < s.size(); ++i ) m_t.m_fieldStrokes[i].push_back( s[i] );
                                     }
                                     m_ready = k + 1;
                                 }
+                                m_done = true;
                             } );
 }
 
@@ -217,11 +221,12 @@ void FieldSim::stop()
 {
     m_stop = true;
     if ( m_thread.joinable() ) m_thread.join();
+    m_thread = std::thread();
 }
 
 void FieldSim::waitFor( int holes ) const
 {
-    while ( m_ready.load() < holes && m_thread.joinable() && !m_stop ) std::this_thread::sleep_for( std::chrono::milliseconds( 5 ) );
+    while ( m_ready.load() < holes && m_thread.joinable() && !m_stop && !m_done ) std::this_thread::sleep_for( std::chrono::milliseconds( 5 ) );
 }
 
 void FieldSim::copyInto( TournamentS &t ) const

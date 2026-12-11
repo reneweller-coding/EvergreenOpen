@@ -148,6 +148,7 @@ void Game::init()
 
 void Game::shutdown()
 {
+    eventShutdown();   // the tournament field's worker ends before anything it reads goes away
     if ( m_launch.m_bench && !m_frameTimes.empty() )
     {
         std::sort( m_frameTimes.begin(), m_frameTimes.end() );
@@ -900,7 +901,10 @@ void Game::frame( float realDt )
     }
     case ScreenE::SCORECARD:
         if ( ( m_demo && m_screenTime > 8.0f && !m_launch.m_scorecard ) )
-            startRound();
+        {
+            if ( eventFinished() ) returnToMenu();   // a demo of an event ends on its prize-giving
+            else startRound();
+        }
         else if ( !m_demo && m_screenTime > 0.6f && ( m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::BACK ) ) && m_launch.m_page.empty() )
             returnToMenu();
         break;
