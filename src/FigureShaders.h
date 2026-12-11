@@ -51,42 +51,11 @@ uniform vec3 camPos;
 )" EVERGREEN_FIGURE_VARYINGS R"(
 void main()
 {
-<<<<<<< HEAD
     mat4 skin = bone( int( vertexBoneIds.x ) ) * vertexBoneWeights.x + bone( int( vertexBoneIds.y ) ) * vertexBoneWeights.y +
                 bone( int( vertexBoneIds.z ) ) * vertexBoneWeights.z + bone( int( vertexBoneIds.w ) ) * vertexBoneWeights.w;
-    // Cloth hangs smoother than the muscles under it: the normals of the torso, the arms and the legs are drawn
-    // towards a round tube's about each limb (the rest pose's axes), keeping their own slope along it.
-    vec3 p = vertexPosition, n0 = vertexNormal;
-    float ax = abs( p.x );
-    // A cartoon face: the nose and the lips pressed flat (in front of face.y).
-    if ( p.y > 1.55 && p.z > face.y ) p.z = face.y + ( p.z - face.y ) * 0.35;
-    if ( p.y > 0.15 && p.y < 1.47 && ax < 0.69 )
-    {
-        vec3 tube = n0;
-        if ( p.y > 1.30 && ax > 0.17 )
-        {
-            vec2 r = normalize( vec2( p.y - 1.455, p.z + 0.07 ) + vec2( 1e-4 ) ) * sqrt( max( 1.0 - n0.x * n0.x, 0.0 ) );
-            tube = vec3( n0.x, r.x, r.y );
-        }
-        else
-        {
-            vec2 c = p.y > 0.95 ? vec2( 0.0, -0.01 ) : vec2( sign( p.x ) * 0.10, -0.03 );
-            vec2 r = normalize( vec2( p.x, p.z ) - c + vec2( 1e-4 ) ) * sqrt( max( 1.0 - n0.y * n0.y, 0.0 ) );
-            tube = vec3( r.x, n0.y, r.y );
-        }
-        n0 = normalize( mix( n0, tube, 0.6 ) );
-    }
-    vec4 wp = matModel * ( skin * vec4( p, 1.0 ) );
-    vec3 wn = normalize( mat3( matModel ) * ( mat3( skin ) * n0 ) );
-=======
-    mat4 skin = boneMatrices[int( vertexBoneIds.x )] * vertexBoneWeights.x +
-                boneMatrices[int( vertexBoneIds.y )] * vertexBoneWeights.y +
-                boneMatrices[int( vertexBoneIds.z )] * vertexBoneWeights.z +
-                boneMatrices[int( vertexBoneIds.w )] * vertexBoneWeights.w;
     vec4 wp = matModel * ( skin * vec4( vertexPosition, 1.0 ) );
     vec3 wn = normalize( mat3( matModel ) * ( mat3( skin ) * vertexNormal ) );
     float line = vertexTexCoord.y;
->>>>>>> master
 )" EVERGREEN_FIGURE_OUTLINE R"(
     fragPos = wp.xyz;
     fragNormal = wn;
