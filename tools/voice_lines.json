@@ -1,0 +1,167 @@
+{
+ "_": "Every spoken line of Evergreen Open (tools/make_voices.py). announcer: the caddie who tells the story of the round, per category a list of variants per language; the hole calls (hole_NN_parP) are written by make_voices.py itself for holes 1-18 and par 3-5. golfers: per character id (src/Characters.cpp) its exclamations. A file is assets/voice/<lang>/<who>/<category>_<n>.ogg (n from 1); src/Voice.cpp picks a variant it did not play last. Keep lines short, kind and never mocking; each language written as it is spoken, not translated word for word.",
+ "announcer": {
+  "welcome": {
+   "de": ["Willkommen bei Evergreen Open! Schön, dass du da bist.", "Hallo! Heute ist ein wunderbarer Tag für eine Runde Golf.", "Da bist du ja! Die Fahnen flattern schon."],
+   "en": ["Welcome to Evergreen Open! Lovely to see you.", "Hello there! It's a wonderful day for a round of golf.", "Ah, there you are! The flags are already waving."]
+  },
+  "result_ace": {
+   "de": ["Ein Ass! Mit einem Schlag im Loch!", "Hole-in-One! Das gibt's doch nicht!", "Ein Ass! Davon erzählt man noch lange."],
+   "en": ["A hole in one! Straight in!", "Hole in one! Can you believe it?", "An ace! People will talk about this one for ages."]
+  },
+  "result_albatross": {
+   "de": ["Ein Albatros! Das sieht man fast nie.", "Albatros! Drei unter Par, einfach zauberhaft."],
+   "en": ["An albatross! You hardly ever see one of those.", "Albatross! Three under par, simply magical."]
+  },
+  "result_eagle": {
+   "de": ["Ein Eagle! Großartig!", "Eagle! Zwei unter Par, wunderbar.", "Ein Eagle, was für ein Loch!"],
+   "en": ["An eagle! Splendid!", "Eagle! Two under par, wonderful.", "An eagle, what a hole!"]
+  },
+  "result_birdie": {
+   "de": ["Birdie! Sehr schön.", "Ein Birdie, ganz wunderbar!", "Birdie! Da freuen sich sogar die Vögel."],
+   "en": ["Birdie! Very nice.", "A birdie, lovely stuff!", "Birdie! Even the birds are cheering."]
+  },
+  "result_par": {
+   "de": ["Par. Schön solide.", "Ein sauberes Par.", "Par, genau richtig."],
+   "en": ["Par. Nice and steady.", "A tidy par.", "Par, just right."]
+  },
+  "result_bogey": {
+   "de": ["Ein Bogey. Kein Problem, weiter geht's.", "Bogey. Das nächste Loch wartet schon.", "Bogey. Den holen wir uns wieder."],
+   "en": ["A bogey. No worries, on we go.", "Bogey. The next hole is waiting.", "Bogey. We'll win that one back."]
+  },
+  "result_double": {
+   "de": ["Doppelbogey. Kopf hoch, das passiert jedem.", "Ein Doppelbogey. Tief durchatmen, das wird wieder.", "Doppelbogey. Abhaken und lächeln."],
+   "en": ["Double bogey. Chin up, it happens to everyone.", "A double bogey. Deep breath, it'll come back.", "Double bogey. Shake it off and smile."]
+  },
+  "result_worse": {
+   "de": ["Geschafft! Manche Löcher sind einfach zickig.", "Eingelocht. Und das nächste wird besser.", "Das war ein Abenteuer. Schön, dass du drangeblieben bist."],
+   "en": ["Done! Some holes are just stubborn.", "In the hole. And the next one will be better.", "That was an adventure. Well done for sticking with it."]
+  },
+  "result_gimme": {
+   "de": ["Geschenkt! Der war so gut wie drin.", "Den schenken wir dir."],
+   "en": ["That's a gimme!", "We'll give you that one."]
+  },
+  "shot_perfect": {
+   "de": ["Perfekt getroffen!", "Was für ein Schlag!", "Genau aus der Mitte!"],
+   "en": ["Perfect strike!", "What a shot!", "Right out of the middle!"]
+  },
+  "shot_fairway": {
+   "de": ["Schön im Fairway.", "Mitten auf der Bahn.", "Da liegt er gut."],
+   "en": ["Nicely on the fairway.", "Right down the middle.", "That's sitting pretty."]
+  },
+  "shot_green": {
+   "de": ["Auf dem Grün!", "Grün getroffen, sehr schön.", "Und da liegt er auf dem Grün."],
+   "en": ["On the green!", "Green found, lovely.", "And it's on the green."]
+  },
+  "shot_close": {
+   "de": ["Ganz nah an der Fahne!", "Oh, der liegt ja fast drin!", "Das ist richtig nah!"],
+   "en": ["Right by the flag!", "Oh, that's nearly in!", "That's really close!"]
+  },
+  "shot_bunker": {
+   "de": ["Ab in den Sand. Kein Grund zur Sorge.", "Im Bunker. Ein bisschen Strandurlaub.", "Sand! Das kriegen wir hin."],
+   "en": ["Into the sand. Nothing to worry about.", "In the bunker. A little beach holiday.", "Sand! We can handle that."]
+  },
+  "shot_water": {
+   "de": ["Oh je, ins Wasser. Die Fische sagen danke.", "Platsch. Das passiert den Besten.", "Ins Wasser. Halb so wild, weiter geht's."],
+   "en": ["Oh dear, into the water. The fish say thank you.", "Splash. Happens to the best of us.", "Into the water. Never mind, on we go."]
+  },
+  "shot_rough": {
+   "de": ["Im hohen Gras. Das geht noch.", "Ein bisschen Rough. Kein Drama.", "Etwas im Gras, aber gut spielbar."],
+   "en": ["In the long grass. Still fine.", "A bit of rough. No drama.", "In the grass, but very playable."]
+  },
+  "shot_lipout": {
+   "de": ["Oh, ganz knapp! Der wollte nicht.", "Um die Lippe herum. So ein Pech!", "Fast! Das Loch war heute schüchtern."],
+   "en": ["Ooh, so close! It just didn't want to.", "Round the lip. What a shame!", "Nearly! The hole was a bit shy today."]
+  },
+  "shot_longputt": {
+   "de": ["Was für ein langer Putt!", "Von ganz weit weg, und drin!", "Wunderschön gelesen!"],
+   "en": ["What a long putt!", "From miles away, and in!", "Beautifully read!"]
+  },
+  "shot_chipin": {
+   "de": ["Direkt reingechippt!", "Vom Rand ins Loch. Zauberhaft!", "Chip-in! Wie im Bilderbuch."],
+   "en": ["Chipped right in!", "From off the green and in. Magic!", "A chip-in! Straight out of a storybook."]
+  },
+  "shot_ob": {
+   "de": ["Ins Aus. Noch einmal, ganz entspannt.", "Ausgeflogen. Probieren wir's noch mal."],
+   "en": ["Out of bounds. Once more, nice and easy.", "Off it went. Let's try that again."]
+  },
+  "round_under": {
+   "de": ["Eine Runde unter Par! Einfach wunderbar.", "Unter Par. Das war eine Glanzrunde."],
+   "en": ["A round under par! Simply wonderful.", "Under par. What a lovely round."]
+  },
+  "round_even": {
+   "de": ["Genau Par gespielt. Sehr schön!", "Eine Runde auf Par. Ganz toll."],
+   "en": ["Level par. Very nice indeed!", "A round right on par. Splendid."]
+  },
+  "round_over": {
+   "de": ["Schöne Runde! Beim nächsten Mal noch ein paar Schläge weniger.", "Das war eine schöne Runde an der frischen Luft."],
+   "en": ["Lovely round! A few strokes fewer next time.", "That was a lovely round in the fresh air."]
+  },
+  "round_long": {
+   "de": ["Geschafft! Hauptsache, es hat Spaß gemacht.", "Was für ein Ausflug! Nächstes Mal geht's noch besser."],
+   "en": ["All done! What matters is that it was fun.", "What an outing! Next time it'll go even better."]
+  },
+  "critter_squirrel": {"de": ["Oh, ein Eichhörnchen!"], "en": ["Oh, a squirrel!"]},
+  "critter_hedgehog": {"de": ["Oh, ein Igel!"], "en": ["Oh, a hedgehog!"]},
+  "critter_rabbit": {"de": ["Schau mal, ein Hase!"], "en": ["Look, a little bunny!"]},
+  "critter_duck": {"de": ["Oh, eine Ente!"], "en": ["Oh, a duck!"]},
+  "critter_fox": {"de": ["Oh, ein Fuchs!"], "en": ["Oh, a fox!"]},
+  "critter_deer": {"de": ["Schau, ein Reh!"], "en": ["Look, a deer!"]},
+  "critter_marmot": {"de": ["Oh, ein Murmeltier!"], "en": ["Oh, a marmot!"]},
+  "critter_owl": {"de": ["Oh, eine Eule!"], "en": ["Oh, an owl!"]},
+  "critter_dachshund": {"de": ["Ach, ein kleiner Dackel!"], "en": ["Aww, a little dachshund!"]},
+  "critter_frog": {"de": ["Oh, ein Frosch!"], "en": ["Oh, a frog!"]},
+  "critter_mole": {"de": ["Oh, ein Maulwurf!"], "en": ["Oh, a mole!"]},
+  "critter_sheep": {"de": ["Oh, ein Schaf!"], "en": ["Oh, a sheep!"]}
+ },
+ "golfers": {
+  "ole": {
+   "joy": {"de": ["Hoho, wunderbar!", "Ja, so geht das!", "Na, sieh mal einer an!"], "en": ["Ho ho, wonderful!", "Yes, that's the way!", "Well, look at that!"]},
+   "nice": {"de": ["Schön!", "Gut so."], "en": ["Lovely!", "That'll do nicely."]},
+   "oops": {"de": ["Hoppla!", "Oh je.", "Na, sowas."], "en": ["Whoops!", "Oh dear.", "Well, I never."]},
+   "thanks": {"de": ["Danke schön!"], "en": ["Thank you kindly!"]}
+  },
+  "tilda": {
+   "joy": {"de": ["Genau so!", "Ja! Perfekt.", "Wunderbar!"], "en": ["Exactly like that!", "Yes! Perfect.", "Wonderful!"]},
+   "nice": {"de": ["Sehr schön.", "Passt."], "en": ["Very nice.", "Spot on."]},
+   "oops": {"de": ["Ups!", "Hm, schade.", "Oh nein."], "en": ["Oops!", "Hmm, pity.", "Oh no."]},
+   "thanks": {"de": ["Danke!"], "en": ["Thanks!"]}
+  },
+  "hinnerk": {
+   "joy": {"de": ["Vorzüglich!", "Na bitte, wie im Lehrbuch!", "Ausgezeichnet!"], "en": ["Splendid!", "There we are, textbook!", "Excellent!"]},
+   "nice": {"de": ["Ordentlich.", "Recht so."], "en": ["Very tidy.", "Quite right."]},
+   "oops": {"de": ["Ach du liebe Zeit.", "Nanu?", "Tja."], "en": ["Oh, goodness me.", "Hello, what's this?", "Ah, well."]},
+   "thanks": {"de": ["Besten Dank!"], "en": ["Much obliged!"]}
+  },
+  "mats": {
+   "joy": {"de": ["Juhuu!", "Jaaa! Hast du das gesehen?", "Cool!"], "en": ["Woohoo!", "Yesss! Did you see that?", "Cool!"]},
+   "nice": {"de": ["Schön!", "Gut, oder?"], "en": ["Nice!", "Good, right?"]},
+   "oops": {"de": ["Ups!", "Oh Mann!", "Menno!"], "en": ["Oops!", "Aw, man!", "Oh no!"]},
+   "thanks": {"de": ["Danke!"], "en": ["Thanks!"]}
+  },
+  "frieda": {
+   "joy": {"de": ["Na also, geht doch!", "Hach, wie schön!", "Das hat die Oma noch drauf!"], "en": ["There we go!", "Oh, how lovely!", "Granny's still got it!"]},
+   "nice": {"de": ["Fein, fein.", "Schön gemacht."], "en": ["Lovely, lovely.", "Nicely done."]},
+   "oops": {"de": ["Ach herrje!", "Oje, oje.", "Na, so was."], "en": ["Oh, my goodness!", "Oh dear, oh dear.", "Oh, bother."]},
+   "thanks": {"de": ["Dankeschön, mein Schatz."], "en": ["Thank you, dear."]}
+  },
+  "juna": {
+   "joy": {"de": ["Yes!", "Krass, voll getroffen!", "Ja! Läuft!"], "en": ["Yes!", "Whoa, nailed it!", "Yes! Let's go!"]},
+   "nice": {"de": ["Nice!", "Gar nicht schlecht."], "en": ["Nice!", "Not bad at all."]},
+   "oops": {"de": ["Ups!", "Ach, Mist.", "Echt jetzt?"], "en": ["Oops!", "Oh, rubbish.", "Seriously?"]},
+   "thanks": {"de": ["Danke!"], "en": ["Thanks!"]}
+  },
+  "bruno": {
+   "joy": {"de": ["Hahaha, ja!", "Frisch aus dem Ofen!", "So muss das!"], "en": ["Ha ha ha, yes!", "Fresh out of the oven!", "That's how it's done!"]},
+   "nice": {"de": ["Schön, schön!", "Gut gebacken!"], "en": ["Nice, nice!", "Nicely baked!"]},
+   "oops": {"de": ["Oha!", "Hoppla, angebrannt!", "Na, sowas!"], "en": ["Whoa!", "Oops, a bit burnt!", "Well, well!"]},
+   "thanks": {"de": ["Danke, danke!"], "en": ["Cheers, thank you!"]}
+  },
+  "selma": {
+   "joy": {"de": ["Ha, genau gelesen!", "Wunderbar!", "Der Wind war mit mir!"], "en": ["Ha, read it just right!", "Wonderful!", "The wind was with me!"]},
+   "nice": {"de": ["Schön.", "Gut so."], "en": ["Nice.", "Good."]},
+   "oops": {"de": ["Oh je.", "Hm, der Wind.", "Ups."], "en": ["Oh dear.", "Hmm, that wind.", "Oops."]},
+   "thanks": {"de": ["Danke!"], "en": ["Thanks!"]}
+  }
+ }
+}

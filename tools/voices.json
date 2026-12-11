@@ -1,0 +1,75 @@
+{
+ "_": "Who speaks how (tools/make_voices.py): a description for Qwen3-TTS VoiceDesign (once per figure and language, then cloned for every line), a pitch range in Hz (several design takes, the one nearest the middle is kept: a description alone lands an octave off now and then, a child as a woman) and a sample per language the designed voice speaks (it becomes the clone reference in tools/voices/<who>_<lang>.flac, so it shows the voice's warmth and range). Child, teen, adults and grandparents must sound their age.",
+ "announcer": {
+  "describe": "A warm, kind woman in her forties, a storybook narrator with a gentle smile in her voice. Soft mid-range, calm and cosy, a little playful twinkle, unhurried and clear, never loud, never a hyped sports commentator.",
+  "pitch": [165, 235],
+  "sample": {
+   "de": "Willkommen auf dem Platz! Die Sonne scheint, die Vögel singen, und das erste Loch wartet schon. Lass dir ruhig Zeit, wir haben den ganzen Nachmittag.",
+   "en": "Welcome to the course! The sun is out, the birds are singing, and the first hole is waiting. Take your time, we have the whole afternoon."
+  }
+ },
+ "ole": {
+  "describe": "A big, gentle giant of a man in his late thirties. A deep, soft, round bass voice, slow and good-natured, a warm chuckle, calm and cheerful.",
+  "pitch": [78, 125],
+  "sample": {
+   "de": "Hoho, was für ein schöner Tag! Ich hau den Ball einfach ganz weit, und dann schauen wir mal, wo er landet.",
+   "en": "Ho ho, what a lovely day! I just hit the ball a long way, and then we'll see where it lands."
+  }
+ },
+ "tilda": {
+  "describe": "A woman around thirty, precise and friendly. A clear, bright mid-high voice, composed and warm, crisp articulation, a quiet smile.",
+  "pitch": [175, 250],
+  "sample": {
+   "de": "Erst die Linie lesen, dann ganz ruhig schwingen. Sehr schön, genau so habe ich mir das vorgestellt.",
+   "en": "First read the line, then swing nice and calmly. Very nice, that's exactly how I pictured it."
+  }
+ },
+ "hinnerk": {
+  "describe": "A retired schoolteacher in his early seventies. A dry, kindly, slightly reedy older man's voice, articulate and a little formal, amused, unhurried.",
+  "pitch": [95, 150],
+  "sample": {
+   "de": "Nun, meine Damen und Herren, das Fairway ist breit genug für uns alle. Ein ordentlicher Schlag, ganz wie im Lehrbuch.",
+   "en": "Well now, ladies and gentlemen, the fairway is wide enough for all of us. A tidy shot, just like in the textbook."
+  }
+ },
+ "mats": {
+  "describe": "A ten-year-old boy. A high, bright, energetic child's voice, excited and bubbly, talks fast with a big grin, clearly a young child.",
+  "pitch": [240, 370],
+  "sample": {
+   "de": "Guck mal, guck mal! Ich hab den Ball fast ins Loch geschlagen! Darf ich noch mal? Bitte, nur noch ein einziges Mal!",
+   "en": "Look, look! I almost hit the ball into the hole! Can I go again? Please, just one more time!"
+  }
+ },
+ "frieda": {
+  "describe": "A grandmother in her late seventies. A soft, warm, slightly thin old woman's voice with a gentle quaver, sweet and amused, calm and loving.",
+  "pitch": [150, 230],
+  "sample": {
+   "de": "Ach, mein Schatz, immer schön langsam. Ich putte schon seit fünfzig Jahren, und der Ball findet seinen Weg ganz von allein.",
+   "en": "Oh, my dear, nice and slowly. I've been putting for fifty years, and the ball finds its own way all by itself."
+  }
+ },
+ "juna": {
+  "describe": "A sixteen-year-old girl. A bright, youthful teenage voice, casual and enthusiastic, quick and lively, a little cheeky but warm.",
+  "pitch": [190, 280],
+  "sample": {
+   "de": "Okay, okay, ich hau jetzt einfach voll drauf. Wow, hast du gesehen, wie weit der geflogen ist? Das war echt krass!",
+   "en": "Okay, okay, I'm just going to give it everything. Whoa, did you see how far that went? That was amazing!"
+  }
+ },
+ "bruno": {
+  "describe": "A big, hearty baker in his forties. A deep, booming, warm baritone full of laughter, jolly and generous, a big belly laugh in his voice.",
+  "pitch": [85, 135],
+  "sample": {
+   "de": "Hahaha, so muss das! Morgens Brötchen backen, nachmittags Golf spielen. Was will man mehr vom Leben?",
+   "en": "Ha ha ha, that's how it's done! Baking bread in the morning, golf in the afternoon. What more could you want from life?"
+  }
+ },
+ "selma": {
+  "describe": "A forest ranger woman in her mid-thirties. A calm, grounded, warm alto, outdoorsy and relaxed, quietly confident, friendly.",
+  "pitch": [155, 225],
+  "sample": {
+   "de": "Spürst du den Wind? Er kommt leicht von links, über die Baumwipfel. Ein bisschen mehr nach rechts zielen, dann passt das.",
+   "en": "Can you feel the wind? It's coming slightly from the left, over the treetops. Aim a little more to the right, and that'll do it."
+  }
+ }
+}
