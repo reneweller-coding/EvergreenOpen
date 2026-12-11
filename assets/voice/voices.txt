@@ -115,7 +115,7 @@ de ole nice 2
 de ole oops 3
 de ole thanks 1
 de selma joy 3
-de selma nice 2
+de selma nice 1
 de selma oops 3
 de selma thanks 1
 de tilda joy 3
