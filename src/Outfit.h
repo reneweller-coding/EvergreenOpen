@@ -24,6 +24,7 @@ struct HeadShapeS
     float   m_back = 0.0f;       ///< the back of the head at the brim (z)
     float   m_front = 0.0f;      ///< the forehead at the brim (z)
     float   m_brim = 0.0f;       ///< where a cap's brim sits (y)
+    float   m_flat = 0.0f;       ///< the face is pressed flat in front of this (z; the nose, the lips)
 };
 
 /**

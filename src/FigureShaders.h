@@ -31,6 +31,7 @@ uniform mat4 matProjection;
 uniform mat4 boneMatrices[72];
 uniform float outline;
 uniform vec3 camPos;
+uniform vec4 face;
 )" EVERGREEN_FIGURE_VARYINGS R"(
 void main()
 {
@@ -42,6 +43,8 @@ void main()
     // towards a round tube's about each limb (the rest pose's axes), keeping their own slope along it.
     vec3 p = vertexPosition, n0 = vertexNormal;
     float ax = abs( p.x );
+    // A cartoon face: the nose and the lips pressed flat (in front of face.y).
+    if ( p.y > 1.55 && p.z > face.y ) p.z = face.y + ( p.z - face.y ) * 0.35;
     if ( p.y > 0.15 && p.y < 1.47 && ax < 0.69 )
     {
         vec3 tube = n0;
@@ -58,7 +61,7 @@ void main()
         }
         n0 = normalize( mix( n0, tube, 0.6 ) );
     }
-    vec4 wp = matModel * ( skin * vec4( vertexPosition, 1.0 ) );
+    vec4 wp = matModel * ( skin * vec4( p, 1.0 ) );
     vec3 wn = normalize( mat3( matModel ) * ( mat3( skin ) * n0 ) );
 )" EVERGREEN_FIGURE_OUTLINE R"(
     fragPos = wp.xyz;
@@ -239,7 +242,7 @@ vec3 bodyColour( out float ink )
     // The torso: polo (collar and buttons), sweater (a rib at the neck and the waist), vest (a V over the polo).
     if ( y > 0.965 )
     {
-        if ( y > 1.42 && ax < 0.095 && y < 1.50 )
+        if ( y > 1.43 && y < 1.51 && length( vec2( x, z + 0.025 ) ) < 0.088 )
             return top > 0.5 && top < 1.5 ? cTop * 0.82 : ( top > 1.5 ? cTop2 : cTop2 );
         if ( top > 1.5 )
         {
@@ -250,7 +253,7 @@ vec3 bodyColour( out float ink )
         }
         if ( top > 0.5 && y < 1.0 ) return cTop * 0.82;
         vec3 c = pattern( cTop, cTop2, objPos.xy ) * fine;
-        if ( top < 0.5 && z > 0.05 && ax < 0.008 && y > 1.33 && y < 1.43 ) c = mix( c, cTop2, 0.85 );
+        if ( top < 0.5 && z > 0.05 && ax < 0.007 && y > 1.37 && y < 1.44 ) c = mix( c, cTop2, 0.85 );
         return c;
     }
     // The belt.

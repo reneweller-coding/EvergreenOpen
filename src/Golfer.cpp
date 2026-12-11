@@ -496,7 +496,10 @@ bool Golfer::load( const std::string &assets )
                 if ( std::fabs( p[0] ) < 0.02f ) front = std::max( front, p[2] ), back = std::min( back, p[2] );
             }
         }
-        h.m_eye = { eye.x, eye.y - 0.004f, surf - 0.002f };
+        // The face is pressed flat in front of this (the shader), the eyes sit on it.
+        const float flat = surf - 0.012f;
+        h.m_eye = { eye.x, eye.y - 0.004f, flat + ( surf - flat ) * 0.35f - 0.001f };
+        h.m_flat = flat;
         h.m_mouth = eye.y - ( b == 0 ? 0.072f : 0.066f );
         h.m_top = top;
         h.m_halfWidth = hw;
@@ -589,7 +592,7 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
         else if ( n == "spine_02" ) len = f.m_torso, girth = f.m_build * ( 1.0f + 0.2f * f.m_belly );
         else if ( n == "spine_03" ) len = f.m_torso, girth = f.m_build;
         else if ( n == "neck_01" ) len = 0.7f, girth = 0.5f * ( f.m_build + f.m_head ) * 0.95f;
-        else if ( n.rfind( "clavicle", 0 ) == 0 ) len = 0.68f, girth = f.m_build;
+        else if ( n.rfind( "clavicle", 0 ) == 0 ) len = 0.55f, girth = f.m_build;
         else if ( n.rfind( "upperarm", 0 ) == 0 || n.rfind( "lowerarm", 0 ) == 0 ) len = f.m_arms, girth = f.m_build;
         else if ( n.rfind( "thigh", 0 ) == 0 || n.rfind( "calf", 0 ) == 0 ) len = f.m_legs, girth = f.m_build * 1.04f;
         else if ( n.rfind( "foot", 0 ) == 0 || n.rfind( "ball", 0 ) == 0 ) len = girth = f.m_feet, uniform = true;
@@ -616,6 +619,7 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
     // Under a cap or a hat short hair is a crop.
     const bool covered = f.m_headwear == HeadwearE::CAP || f.m_headwear == HeadwearE::BOBBLE || f.m_headwear == HeadwearE::FLATCAP;
     c.m_hair = hairIndex[static_cast<int>( covered && f.m_hair == HairE::PARTED ? HairE::BUZZED : f.m_hair )];
+    if ( g.m_female && ( f.m_hair == HairE::BUZZED || ( covered && f.m_hair == HairE::PARTED ) ) ) c.m_hair = 4;   // the female crop
     if ( c.m_hair >= 0 && ( c.m_hair >= (int)m_hair.size() || m_hair[c.m_hair].m_model.meshCount == 0 ) ) c.m_hair = -1;
     c.m_beard = f.m_beard && m_hair.size() > 5 && m_hair[5].m_model.meshCount > 0 ? 5 : -1;
     HeadShapeS wear = h;
@@ -754,7 +758,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         const float heel = s == 1 ? body.m_heel : 0.0f;
         const float ground = ( s == 0 ? pose.m_groundL : pose.m_groundR ) + body.m_hop * 0.92f;
         const Vector3 target = { sign * stance + heel * 0.12f * fig.m_legs, FootHeight * fig.m_feet + ground + heel * 0.075f * fig.m_feet, -0.05f + heel * 0.02f };
-        m.reach( P, thigh, calf, foot, target, { sign * 0.15f + heel * 0.5f, 0.0f, 1.0f } );
+        m.reach( P, thigh, calf, foot, target, { sign * 0.04f + heel * 0.5f, 0.0f, 1.0f } );
         const float   yaw = sign * ( s == 0 ? 18.0f : 8.0f ) * DegToRad + heel * 0.6f;
         const float   point = body.m_hop > 0.01f ? 0.4f : 0.0f;   // toes down in the air
         const Vector3 along = Vector3Normalize( { std::sin( yaw ) * 0.896f, -0.445f - heel * 0.75f - point, std::cos( yaw ) * 0.896f } );
@@ -772,9 +776,13 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     const float p = clampf( pose.m_phase, 0.0f, 3.0f );
     const float atBall = putt ? 0.0f
                               : clampf( std::max( 1.0f - p / 0.12f, 1.0f - std::fabs( p - 2.0f ) / 0.12f ), 0.0f, 1.0f ) * ( 1.0f - std::fabs( ex.m_waggle ) );
-    // The keys were made for longer arms than the base body's (0.49 m to the wrist): they are scaled to these.
-    Vector3 lead = P[upL].translation + ( k.m_hands - P0[upL].translation ) * ( armL / KeyArm );
-    Vector3 dir = Vector3Length( k.m_dir ) > 0.1f ? k.m_dir : Vector3Normalize( ball - lead );
+    // The keys were made for longer arms than the base body's (0.49 m to the wrist): they are scaled to these, taken
+    // from the shoulders' middle. Both hands sit on the grip either side of its middle; if one cannot reach, the grip
+    // moves towards the shoulders until both can.
+    const Vector3 mid = ( P[upL].translation + P[upR].translation ) * 0.5f, mid0 = ( P0[upL].translation + P0[upR].translation ) * 0.5f;
+    const float   reach = ( armL + armR ) * 0.5f / KeyArm;
+    Vector3       lead = mid + ( k.m_hands - mid0 ) * reach;
+    Vector3       dir = Vector3Length( k.m_dir ) > 0.1f ? k.m_dir : Vector3Normalize( ball - lead );
     // The standing pose's hands in the body's frame.
     const Quaternion bodyQ = QuaternionFromAxisAngle( { 0, 1, 0 }, ( body.m_hips + body.m_shoulders ) * 0.5f * DegToRad );
     const Vector3    bx = Vector3RotateByQuaternion( { 1, 0, 0 }, bodyQ ), by = { 0, 1, 0 }, bz = Vector3RotateByQuaternion( { 0, 0, 1 }, bodyQ );
@@ -785,20 +793,22 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         lead = Vector3Lerp( lead, P[upL].translation + inBody( sl ) * fig.m_arms, standW );
         dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( inBody( sd ) ), standW ) );
     }
-    if ( club < 0.0f ) TraceLog( LOG_INFO, "GOLFER: lead target %.2f %.2f %.2f key %.2f %.2f %.2f S0 %.2f %.2f %.2f arms %.3f %.3f", lead.x, lead.y, lead.z, k.m_hands.x, k.m_hands.y, k.m_hands.z, P0[upL].translation.x, P0[upL].translation.y, P0[upL].translation.z, armL, armR );
-    for ( int it = 0; it < 3; ++it )
+    const float onGrip = 1.0f - standW;
+    Vector3     gm = lead + dir * ( grip * 0.5f * onGrip );
+    for ( int it = 0; it < 4; ++it )
     {
+        lead = gm - dir * ( grip * 0.5f * onGrip );
         if ( putt ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
         else if ( atBall > 0.0f ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), atBall ) );
-        const Vector3 toL = lead - P[upL].translation;
-        if ( Vector3Length( toL ) > armL * 0.985f ) lead = P[upL].translation + Vector3Normalize( toL ) * armL * 0.985f;
-        if ( standW >= 1.0f ) break;
-        const Vector3 trail = lead + dir * grip;
-        const Vector3 toR = trail - P[upR].translation;
-        const float   over = Vector3Length( toR ) - armR * 0.985f;
-        if ( over > 0.0f ) lead = lead - Vector3Normalize( toR ) * over;
+        const Vector3 trail = gm + dir * ( grip * 0.5f * onGrip );
+        float over = Vector3Distance( lead, P[upL].translation ) - armL * 0.985f;
+        if ( onGrip > 0.5f ) over = std::max( over, Vector3Distance( trail, P[upR].translation ) - armR * 0.985f );
+        if ( over <= 0.0f ) break;
+        const Vector3 to = ( onGrip > 0.5f ? mid : P[upL].translation ) - gm;
+        gm = gm + Vector3Normalize( to ) * std::min( over * 1.05f, Vector3Length( to ) * 0.5f );
     }
-    m.reach( P, upL, loL, hL, lead, Vector3Lerp( { 0.12f, -1.0f, -0.5f }, { 0.4f, -1.0f, -0.2f }, standW ) );
+    lead = gm - dir * ( grip * 0.5f * onGrip );
+    m.reach( P, upL, loL, hL, lead, Vector3Lerp( { 0.45f, -0.8f, -0.25f }, { 0.4f, -1.0f, -0.2f }, standW ) );
     lead = P[hL].translation;
     if ( putt ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
     else if ( atBall > 0.0f ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), atBall ) );
@@ -841,7 +851,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     freePalm = Vector3Lerp( Vector3Normalize( freePalm ), Vector3Normalize( rPalm ), mixR );
     const float curl = lerpf( sWatch.m_curl, sReact.m_curl, mixR );
     const Vector3 trail = standW > 0.0f ? Vector3Lerp( trailAt, freeAt, standW ) : trailAt;
-    m.reach( P, upR, loR, hR, trail, Vector3Lerp( { -0.12f, -1.0f, -0.5f }, { -0.5f, -1.0f, -0.3f }, standW ) );
+    m.reach( P, upR, loR, hR, trail, Vector3Lerp( { -0.45f, -0.8f, -0.25f }, { -0.5f, -1.0f, -0.3f }, standW ) );
     // Hands: the lead round the grip; the trail round it too, or as the standing pose has it.
     setHand( m, P, true, dir * 0.85f + face * 0.2f, face * -1.0f, 1.0f, 1.0f );
     if ( standW < 0.5f ) setHand( m, P, false, dir * 0.85f - face * 0.2f, face, 1.0f, 1.0f );
@@ -1011,7 +1021,7 @@ void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) 
     const char   *names[8] = { "cSkin", "cTop", "cTop2", "cLegs", "cShoes", "cSocks", "cGlove", "cHair" };
     const HeadShapeS &h = m_dims[m_which];
     const Vector4 outfit = { static_cast<float>( fig.m_top ), static_cast<float>( fig.m_pattern ), static_cast<float>( fig.m_legwear ), h.m_eye.y };
-    const Vector4 face = { h.m_mouth + ( m_moodNow > 0.0f ? 0.0f : 0.004f * -m_moodNow ), h.m_eye.z, fig.m_freckles ? 1.0f : 0.0f, h.m_eye.x };
+    const Vector4 face = { h.m_mouth + ( m_moodNow > 0.0f ? 0.0f : 0.004f * -m_moodNow ), h.m_flat, fig.m_freckles ? 1.0f : 0.0f, h.m_eye.x };
     for ( const Shader *s : { &m_skinShader, &m_rigidShader } )
     {
         for ( int i = 0; i < 8; ++i ) SetShaderValue( *s, GetShaderLocation( *s, names[i] ), &cols[i], SHADER_UNIFORM_VEC3 );

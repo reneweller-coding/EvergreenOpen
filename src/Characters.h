@@ -64,7 +64,7 @@ struct FigureS
     float     m_hands = 1.3f;     ///< the hands' size
     float     m_feet = 1.2f;      ///< the feet's (shoes') size
     float     m_legs = 0.80f;     ///< the legs' length
-    float     m_arms = 1.08f;     ///< the arms' length
+    float     m_arms = 1.15f;     ///< the arms' length
     float     m_torso = 0.92f;    ///< the spine's length
     float     m_build = 1.12f;    ///< the torso's and limbs' girth (sturdy > 1)
     float     m_belly = 0.0f;     ///< 0..1: a round tummy

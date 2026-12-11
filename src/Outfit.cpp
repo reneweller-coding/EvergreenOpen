@@ -124,7 +124,7 @@ void eyeFrame( Vector3 eye, Vector3 &n, Vector3 &side, Vector3 &up )
 Mesh buildEyes( const HeadShapeS &h, Color iris )
 {
     MeshBuilder mb;
-    const float rw = 0.0150f, rh = 0.0185f, depth = 0.0065f;
+    const float rw = 0.0175f, rh = 0.0215f, depth = 0.0072f;
     for ( int s = 0; s < 2; ++s )
     {
         const Vector3 e = { s == 0 ? h.m_eye.x : -h.m_eye.x, h.m_eye.y, h.m_eye.z };
