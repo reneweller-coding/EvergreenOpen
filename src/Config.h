@@ -94,6 +94,7 @@ struct SettingsS
     int   m_players = 1;                 ///< hot-seat players 1..4
     int   m_playerChar[4] = { 0, 1, 2, 3 };   ///< each player's character (index into the registry)
     int   m_teeMood = -1;                ///< tee time: -1 the course's own, else MoodE 0 morning .. 3 evening
+    int   m_weather = -1;                ///< weather: -1 as the course likes (per round), else WeatherE (Weather.h)
     bool  m_practice = false;            ///< a practice round: no records, a hole may be restarted
     bool  m_tutorialSeen = false;        ///< the short how-to was shown once
     AssistsS m_assists = assistsFor( 1 );   ///< the assists (preset by the difficulty, then changed by the player)
@@ -162,6 +163,7 @@ struct LaunchS
     int         m_players = -1;         ///< --players N (1..4): hot-seat players, this run only
     std::string m_show;                 ///< --show slowmo,replay,banners,fx,photo: force presentation moments (Showcase.h)
     std::string m_cam;                  ///< --cam follow|landing|side|green: every long shot with that camera
+    int         m_weather = -1;         ///< --weather N: the round's weather (WeatherE), this run only
 
     /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
     bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f; }

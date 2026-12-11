@@ -5,6 +5,7 @@
  */
 #include "ShaderCheck.h"
 
+#include "CritterShaders.h"
 #include "FigureShaders.h"
 #include "Shaders.h"
 
@@ -72,7 +73,10 @@ int runShaderCheck( const LaunchS &launch )
         { "lit", LitVs, LitFs },           { "lit instanced", InstVs, LitFs },      { "lit skinned", SkinVs, LitFs },
         { "sky", SkyVs, SkyFs },           { "depth", LitVs, DepthFs },             { "depth instanced", InstVs, DepthFs },
         { "depth skinned", SkinVs, DepthFs }, { "figure skinned", FigureSkinVs, FigureFs }, { "figure rigid", FigureRigidVs, FigureFs },
-        { "bright pass", DefaultVs, BrightFs }, { "blur", DefaultVs, BlurFs },      { "composite", DefaultVs, CompositeFs } };
+        { "bright pass", DefaultVs, BrightFs }, { "blur", DefaultVs, BlurFs },
+        // The composite holds the depth of field; the lit programs the water's mirror (clip plane, mirrored winding)
+        // and the weather (wet sheen, rain rings, drifting mist); the sky the rainbow.
+        { "composite+dof", DefaultVs, CompositeFs }, { "critter toon", CritterVs, CritterFs } };
     int failed = 0;
     for ( const ProgramS &p : programs )
     {

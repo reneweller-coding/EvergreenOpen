@@ -50,7 +50,21 @@ float dist2( Vector3 a, Vector3 b )
     return Vector2Distance( { a.x, a.z }, { b.x, b.z } );
 }
 
+bool   g_quiet = false;     ///< hudQuiet()
+double g_quietAt = -1.0;    ///< when it was last set (a stale value, e.g. in the menus, does not count)
+
 }   // namespace
+
+bool hudQuiet()
+{
+    return g_quiet && GetTime() - g_quietAt < 0.25;
+}
+
+bool Showcase::quiet() const
+{
+    const bool banner = m_bannerKind != BannerE::NONE && !m_banner.empty() && m_bannerAge < ( m_bannerKind == BannerE::SCORE ? 3.6f : 2.8f );
+    return m_replay || ( m_replayPending >= 0.0f && m_resultShown ) || m_photo || slowMotion() || banner;
+}
 
 void Showcase::init( const std::string &show, const std::string &cam )
 {
@@ -545,6 +559,10 @@ void Showcase::update( float dt, bool aiming, bool result, const Camera3D &camer
             m_replayEnded = true;
         }
     }
+
+    m_resultShown = result;
+    g_quiet = quiet();
+    g_quietAt = GetTime();
 
     // Confetti: falls, flutters, turns.
     for ( ConfettiS &c : m_confetti )

@@ -47,6 +47,10 @@ struct LightS
     float   m_mist = 0.0f;                              ///< low mist in the hollows (morning), 0..1
     float   m_bloom = 1.0f;                             ///< bloom strength
     float   m_cloudSpeed = 1.0f;                        ///< how fast the clouds drift (windy coasts: faster)
+    float   m_rain = 0.0f;                              ///< rain falling (rings on the water), 0..1 (Weather.h)
+    float   m_wet = 0.0f;                               ///< wet grass: darker, with a sheen, 0..1
+    float   m_rainbow = 0.0f;                           ///< a rainbow opposite the sun, 0..1
+    float   m_mistHeight = 1.5f;                        ///< how high the mist lies over the hole's lowest ground (m)
 };
 
 /** @brief The look of the ground and the water for a landscape (Renderer::setGroundLook()). */
@@ -263,6 +267,29 @@ public:
     /** @return the painted detail textures are loaded (assets/textures) */
     bool hasDetail() const { return m_detail[0].id > 0; }
 
+    /**
+     * @brief Many soft streaks in one go (rain; blended, inside begin()/end()): each a camera-facing band from a to b.
+     * @param[in] a      one end of each
+     * @param[in] b      the other end
+     * @param[in] count  how many
+     * @param[in] width  metres
+     * @param[in] color  colour and alpha (alpha fades towards a)
+     */
+    void drawStreaks( const Vector3 *a, const Vector3 *b, int count, float width, Color color );
+
+    /** @return the view's frustum test for this frame: a sphere is at least partly in view (begin() sets it) */
+    bool inView( Vector3 centre, float radius ) const;
+
+    /**
+     * @brief Whether a sphere is in a camera's view (the frustum without the far plane).
+     * @param[in] camera  the view
+     * @param[in] aspect  width / height
+     * @param[in] centre  the sphere's middle
+     * @param[in] radius  its radius
+     * @return at least partly inside
+     */
+    static bool sphereInView( const Camera3D &camera, float aspect, Vector3 centre, float radius );
+
 private:
     Shader   m_lit = {}, m_inst = {}, m_skin = {}, m_sky = {};
     Shader   m_depth = {}, m_depthInst = {}, m_depthSkin = {};
@@ -314,6 +341,12 @@ private:
     bool            m_inReflection = false;
     float           m_reflectLevel = 0.0f;
     Texture2D       m_detail[2] = {};                     ///< ground_detail.png, nature_detail.png
+    Camera3D        m_view = {};                          ///< this frame's camera (inView)
+    Vector3         m_shadowFocus{};                      ///< where the shadow map was drawn last
+    Vector3         m_shadowSun{};                        ///< ... for which sun
+    float           m_shadowRadius = 0.0f;                ///< ... and size
+    int             m_shadowAge = 99;                     ///< frames since it was drawn
+    bool            m_shadowKept = false;                 ///< the last map still holds (begin() uses it)
 };
 
 }   // namespace evergreen
