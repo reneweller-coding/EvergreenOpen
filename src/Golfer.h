@@ -56,6 +56,7 @@ struct SwingPoseS
     ReactionE m_reaction = ReactionE::NONE;   ///< which reaction (NONE: by the sign of m_react)
     float     m_groundL = 0.0f;      ///< the ground under the left (target side) foot, relative to the origin
     float     m_groundR = 0.0f;      ///< ... under the right foot
+    bool      m_tee = false;         ///< a tee shot: the ball sits on a tee peg
 };
 
 /** @brief The skinned golfer. */
@@ -120,6 +121,9 @@ public:
     /** @return loaded */
     bool ready() const { return m_ready; }
 
+    /// How high a teed ball sits over the ground (m; the game draws the ball that much higher on the tee).
+    static constexpr float TeeLift = 0.016f;
+
     /** @brief The pieces the swing is made of for one moment (public for the pose functions in Golfer.cpp). */
     struct KeyS
     {
@@ -160,6 +164,8 @@ private:
         std::vector<Transform> m_rest;     ///< the figure's rest pose: the bind pose in these proportions
         FigureBodyS            m_body;     ///< the mesh and its measures
         std::map<int, std::pair<Vector3, float>> m_address;   ///< per club (lie, putt): the ball and the drawn length
+        Mesh                   m_bag = {};  ///< the golf bag (rigid)
+        Mesh                   m_tee = {};  ///< the tee peg (rigid)
     };
 
     /** @brief The extras on top of the swing this frame. */
@@ -173,6 +179,8 @@ private:
         ReactionE m_reaction = ReactionE::NONE;   ///< which
         float     m_reactTime = 0.0f; ///< seconds into it
         float     m_time = 0.0f;      ///< the clock (breathing)
+        float     m_habitW = 0.0f;    ///< 0..1 the character's habit at address
+        float     m_habitTime = 0.0f; ///< seconds into it
     };
 
     /**
@@ -211,6 +219,23 @@ private:
     float                  m_blinkAt = 2.0f;     ///< when the next blink starts (m_time)
     unsigned               m_blinkSeed = 12345u; ///< for the blinks' intervals
     float                  m_squash = 0.0f;      ///< squash (+) and stretch (-) of the whole figure this frame
+    float                  m_spin = 0.0f;        ///< the whole figure turned about its feet this frame (deg)
+    float                  m_habitClock = 0.0f;  ///< the habits' clock at address
+    bool                   m_putt = false;       ///< this frame's stroke is a putt (no bag beside it)
+    bool                   m_tee = false;        ///< a tee shot: the tee peg under the ball
+    float                  m_phase = 0.0f;       ///< this frame's swing phase (the tee knocked over after impact)
+    Vector3                m_ballAt{};           ///< the ball at address (model space)
+    /** @brief A swaying thing (the ponytail, a bobble): its tip's offset from where the head would carry it. */
+    struct SwayS
+    {
+        Vector3 m_off{};       ///< the tip's offset (model space)
+        Vector3 m_vel{};       ///< ... its speed
+        Vector3 m_root{};      ///< the root last frame (posed, model space)
+        Vector3 m_rootVel{};   ///< ... its speed
+        bool    m_valid = false;   ///< has a last frame
+    };
+    SwayS                  m_sway[2];            ///< the ponytail's and the bobble's
+    std::string            m_swayOwner;          ///< whose figure the sway belongs to
 };
 
 }   // namespace evergreen

@@ -40,9 +40,9 @@ void zone( SkinMeshBuilder &sb, const HeadBallS &h, int bone, const std::functio
     sb.surface( g, rows + 1, cols, true, true );
 }
 
-/** @brief A peak out in front from the edge: its length, its droop, how far round it reaches. */
+/** @brief A peak out from the edge: its length, its droop, how far round it reaches, round which direction (at). */
 void peakOn( SkinMeshBuilder &sb, const HeadBallS &h, int bone, const std::function<float( float )> &edge, float scale, float length, float drop, float span,
-             Color col )
+             Color col, float at = 0.0f )
 {
     const int         rows = 3, cols = 13;
     std::vector<VtxS> g;
@@ -50,8 +50,8 @@ void peakOn( SkinMeshBuilder &sb, const HeadBallS &h, int bone, const std::funct
     for ( int i = 0; i < rows; ++i )
         for ( int j = 0; j < cols; ++j )
         {
-            const float   ph = -span + 2.0f * span * j / ( cols - 1 );
-            const float   k = std::pow( std::max( std::cos( ph * 0.5f * Pi / span ), 0.0f ), 0.6f );
+            const float   rel = -span + 2.0f * span * j / ( cols - 1 ), ph = at + rel;
+            const float   k = std::pow( std::max( std::cos( rel * 0.5f * Pi / span ), 0.0f ), 0.6f );
             const float   t = static_cast<float>( i ) / ( rows - 1 );
             const Vector3 base = fromCrown( h, edge( ph ), ph, scale );
             const Vector3 out = Vector3Normalize( { std::sin( ph ), 0.0f, std::cos( ph ) } );
@@ -63,21 +63,58 @@ void peakOn( SkinMeshBuilder &sb, const HeadBallS &h, int bone, const std::funct
     sb.surface( g, rows, cols, false, true );
 }
 
+/** @brief A brim all round from the edge (a bucket hat): its length at the front and elsewhere, its droop. */
+void brimRound( SkinMeshBuilder &sb, const HeadBallS &h, int bone, const std::function<float( float )> &edge, float scale, float front, float rest, float drop,
+                Color col )
+{
+    const int         rows = 3, cols = 32;
+    std::vector<VtxS> g;
+    const float       R = h.m_radii.z;
+    for ( int i = 0; i < rows; ++i )
+        for ( int j = 0; j < cols; ++j )
+        {
+            const float   ph = 2.0f * Pi * j / cols, t = static_cast<float>( i ) / ( rows - 1 );
+            const float   len = lerpf( rest, front, std::pow( std::max( std::cos( ph ), 0.0f ), 2.0f ) );
+            const Vector3 base = fromCrown( h, edge( ph ), ph, scale );
+            const Vector3 out = Vector3Normalize( { std::sin( ph ), 0.0f, std::cos( ph ) } );
+            VtxS          v;
+            v.m_p = base + out * ( len * R * t ) + Vector3{ 0.0f, -drop * R * t * ( 0.6f + 0.4f * t ), 0.0f };
+            v.m_w = w1( bone ), v.m_c = i == 0 ? scaleColor( col, 0.8f ) : col, v.m_kind = PLAIN, v.m_line = 0.8f;
+            g.push_back( v );
+        }
+    sb.surface( g, rows, cols, true, true );
+}
+
 }   // namespace
 
-void addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE kind, Color main, Color second )
+bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE kind, Color main, Color second, int sway, Vector3 *swayRoot )
 {
     const float hs = h.m_hair, R = h.m_radii.y;
+    bool        swayed = false;
     switch ( kind )
     {
     case HeadwearE::CAP:
     {
-        auto        edge = []( float ph ) { return edgeAt( ph, 1.02f, 1.32f, 1.52f ); };
+        // Sits a little back on the head, the peak short and level: the face shows under it from above.
+        auto        edge = []( float ph ) { return edgeAt( ph, 0.98f, 1.32f, 1.52f ); };
         const float sc = hs + 0.02f;
         shell( sb, h, edge, [&]( float th, float ) { return sc + 0.015f * std::cos( th ); }, w1( bone ), main, PLAIN );
         ellipsoid( sb, fromCrown( h, 0.0f, 0.0f, sc + 0.02f ), { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.07f * R, 0.035f * R, 0.07f * R, w1( bone ), second,
                    PLAIN, 0.6f, 4, 10 );
-        peakOn( sb, h, bone, edge, sc + 0.01f, 0.52f, 0.10f, 1.1f, second );
+        peakOn( sb, h, bone, edge, sc + 0.01f, 0.48f, -0.02f, 1.1f, second );
+        break;
+    }
+    case HeadwearE::CAPBACK:
+    {
+        // Backwards: the peak over the neck, tipped up; the front strap's arc shows the fringe.
+        auto        edge = []( float ph ) { return edgeAt( ph, 0.86f, 1.30f, 1.50f ); };
+        const float sc = hs + 0.02f;
+        shell( sb, h, edge, [&]( float th, float ) { return sc + 0.015f * std::cos( th ); }, w1( bone ), main, PLAIN );
+        ellipsoid( sb, fromCrown( h, 0.0f, 0.0f, sc + 0.02f ), { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.07f * R, 0.035f * R, 0.07f * R, w1( bone ), second,
+                   PLAIN, 0.6f, 4, 10 );
+        peakOn( sb, h, bone, edge, sc + 0.01f, 0.46f, -0.16f, 1.0f, second, Pi );
+        // The adjuster's little arch over the forehead.
+        zone( sb, h, bone, []( float ph ) { return edgeAt( ph, 0.80f, 1.26f, 1.42f ); }, edge, sc + 0.006f, scaleColor( second, 0.92f ) );
         break;
     }
     case HeadwearE::VISOR:
@@ -85,24 +122,27 @@ void addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
         auto e1 = []( float ph ) { return edgeAt( ph, 1.05f, 1.30f, 1.40f ); };
         auto e0 = []( float ph ) { return edgeAt( ph, 0.78f, 1.02f, 1.12f ); };
         zone( sb, h, bone, e0, e1, hs + 0.03f, main );
-        peakOn( sb, h, bone, e1, hs + 0.03f, 0.62f, 0.08f, 1.15f, second );
+        peakOn( sb, h, bone, e1, hs + 0.03f, 0.58f, 0.0f, 1.15f, second );
         break;
     }
     case HeadwearE::BOBBLE:
     {
-        auto        edge = []( float ph ) { return edgeAt( ph, 1.12f, 1.42f, 1.55f ); };
+        auto        edge = []( float ph ) { return edgeAt( ph, 1.08f, 1.42f, 1.55f ); };
         const float sc = hs + 0.05f;
         shell( sb, h, edge, [&]( float th, float ph ) { return sc + 0.06f * std::cos( th ) + 0.012f * std::cos( ph * 18.0f ) * std::sin( th ); }, w1( bone ),
                main, PLAIN );
-        // The turned-up cuff and the bobble.
+        // The turned-up cuff and the bobble (on its own bone: it sways with the swing).
         zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.30f; }, [&]( float ph ) { return edge( ph ) + 0.04f; }, sc + 0.075f, second );
-        ellipsoid( sb, fromCrown( h, 0.0f, 0.0f, sc + 0.06f + 0.24f ), { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.30f * R, 0.27f * R, 0.30f * R, w1( bone ),
-                   second, HAIR, 1.0f, 6, 10 );
+        const Vector3 root = fromCrown( h, 0.0f, 0.0f, sc + 0.06f );
+        ellipsoid( sb, fromCrown( h, 0.0f, 0.0f, sc + 0.06f + 0.24f ), { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.30f * R, 0.27f * R, 0.30f * R,
+                   w1( sway >= 0 ? sway : bone ), second, HAIR, 1.0f, 6, 10 );
+        if ( swayRoot ) *swayRoot = root;
+        swayed = sway >= 0;
         break;
     }
     case HeadwearE::FLATCAP:
     {
-        auto        edge = []( float ph ) { return edgeAt( ph, 1.0f, 1.28f, 1.45f ); };
+        auto        edge = []( float ph ) { return edgeAt( ph, 0.97f, 1.28f, 1.45f ); };
         const float sc = hs + 0.03f;
         // Flat on top and pulled forward over the brow.
         shell(
@@ -113,11 +153,49 @@ void addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
                 return sc + 0.10f * std::sin( th ) * fwd * std::cos( th ) - 0.08f * std::cos( th ) * std::cos( th ) + 0.05f;
             },
             w1( bone ), main, PLAIN );
-        peakOn( sb, h, bone, edge, sc + 0.02f, 0.32f, 0.12f, 1.0f, scaleColor( main, 0.9f ) );
+        peakOn( sb, h, bone, edge, sc + 0.02f, 0.30f, 0.06f, 1.0f, scaleColor( main, 0.9f ) );
+        break;
+    }
+    case HeadwearE::BUCKET:
+    {
+        // A soft crown, a band, a brim all round that is short and turned up a little at the front.
+        auto        edge = []( float ph ) { return edgeAt( ph, 1.0f, 1.36f, 1.50f ); };
+        const float sc = hs + 0.04f;
+        shell( sb, h, edge, [&]( float th, float ) { return sc + 0.04f * std::cos( th ) - 0.05f * std::pow( std::cos( th ), 6.0f ); }, w1( bone ), main, PLAIN );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.16f; }, [&]( float ph ) { return edge( ph ) - 0.02f; }, sc + 0.012f, second );
+        brimRound( sb, h, bone, edge, sc + 0.005f, 0.30f, 0.42f, 0.20f, scaleColor( main, 0.96f ) );
         break;
     }
     default: break;
     }
+    return swayed;
+}
+
+void addSunglasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color frame, HeadwearE kind )
+{
+    // Pushed up: two dark lenses resting on the hair above the forehead (on a cap, above the peak), the bridge between.
+    const bool  capped = kind == HeadwearE::CAP || kind == HeadwearE::BUCKET || kind == HeadwearE::BOBBLE || kind == HeadwearE::FLATCAP;
+    const float R = h.m_radii.y, v = capped ? 0.62f : 0.50f, sc = h.m_hair + ( capped ? 0.075f : 0.03f );
+    const Color lens = { 34, 40, 52, 255 };
+    Vector3     inner[2];
+    for ( int s = 0; s < 2; ++s )
+    {
+        const float   sx = s == 0 ? 1.0f : -1.0f;
+        const Vector3 c = onFace( h, sx * 0.30f, v, sc );
+        const Vector3 n = Vector3Normalize( c - h.m_centre );
+        Vector3       side = Vector3Normalize( Vector3CrossProduct( { 0, 1, 0 }, n ) );
+        if ( side.x * sx < 0.0f ) side = side * -1.0f;
+        const Vector3 up = Vector3Normalize( Vector3CrossProduct( n, side ) * sx );
+        ellipsoid( sb, c, side, n, up, 0.25f * R, 0.04f * R, 0.19f * R, w1( bone ), lens, PLAIN, 0.6f, 4, 12 );
+        // The lens's glint.
+        ellipsoid( sb, c + n * ( 0.035f * R ) + up * ( 0.06f * R ) + side * ( 0.05f * R ), side, n, up, 0.07f * R, 0.01f * R, 0.04f * R, w1( bone ),
+                   { 190, 210, 230, 255 }, PLAIN, 0.0f, 2, 6 );
+        inner[s] = c - side * ( 0.24f * R );
+        const PathS temple( { c + side * ( 0.24f * R ), onFace( h, sx * 1.1f, v - 0.12f, sc - 0.01f ), onFace( h, sx * 1.5f, v - 0.25f, sc - 0.03f ) } );
+        tube( sb, temple, 0.0f, temple.length(), [&]( float ) { return 0.025f * R; }, [&]( float ) { return w1( bone ); }, frame, PLAIN, EndE::CAP, EndE::CAP, 5, 0.4f );
+    }
+    const PathS bridge( { inner[0], ( inner[0] + inner[1] ) * 0.5f + Vector3{ 0.0f, 0.03f * R, 0.02f * R }, inner[1] } );
+    tube( sb, bridge, 0.0f, bridge.length(), [&]( float ) { return 0.03f * R; }, [&]( float ) { return w1( bone ); }, frame, PLAIN, EndE::CAP, EndE::CAP, 5, 0.4f );
 }
 
 void addGlasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone )
@@ -157,6 +235,111 @@ void addGlasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone )
     const Vector3 mid = ( inner[0] + inner[1] ) * 0.5f + Vector3{ 0.0f, 0.03f * R, 0.0f };
     const PathS   bridge( { inner[0], mid, inner[1] } );
     tube( sb, bridge, 0.0f, bridge.length(), [&]( float ) { return tr * 0.9f; }, [&]( float ) { return w1( bone ); }, frame, PLAIN, EndE::CAP, EndE::CAP, 6, 0.4f );
+}
+
+Mesh buildGolfBag( Color bag, Color trim, Color towel )
+{
+    SkinMeshBuilder sb;
+    const WeightS   w = w1( 0 );
+    const float     H = 0.74f, r = 0.105f;
+    // The bag: a soft round tube, wider at the top, on a darker foot; a band at the top and one round the middle.
+    {
+        std::vector<RingS> rs;
+        auto ring = [&]( float y, float rr, Color c )
+        {
+            RingS g;
+            g.m_c = { 0.0f, y, 0.0f }, g.m_x = { 1, 0, 0 }, g.m_y = { 0, 0, 1 }, g.m_rx = rr, g.m_ry = rr * 0.92f, g.m_w = w, g.m_col = c;
+            rs.push_back( g );
+        };
+        const Color foot = scaleColor( bag, 0.55f );
+        ring( 0.0f, 0.0f, foot );
+        ring( 0.0f, r * 0.85f, foot );
+        ring( 0.025f, r * 0.98f, foot );
+        ring( 0.06f, r * 1.0f, foot );
+        ring( 0.062f, r * 1.0f, bag );
+        ring( 0.36f, r * 1.0f, bag );
+        ring( 0.362f, r * 1.04f, trim );
+        ring( 0.42f, r * 1.04f, trim );
+        ring( 0.422f, r * 1.0f, bag );
+        ring( H - 0.07f, r * 1.07f, bag );
+        ring( H - 0.068f, r * 1.13f, trim );
+        ring( H, r * 1.13f, trim );
+        ring( H + 0.004f, r * 1.0f, scaleColor( trim, 0.6f ) );
+        ring( H - 0.03f, r * 0.9f, { 40, 34, 32, 255 } );
+        loft( sb, rs, 20 );
+    }
+    // The pocket on the front (+z), the strap round the back.
+    ellipsoid( sb, { 0.0f, 0.22f, r * 0.86f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, r * 0.62f, 0.11f, r * 0.32f, w, trim, PLAIN, 0.8f, 6, 12 );
+    ellipsoid( sb, { 0.0f, 0.30f, r * 1.14f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, r * 0.5f, 0.008f, r * 0.04f, w, scaleColor( trim, 0.7f ), PLAIN, 0.3f, 2, 8 );
+    {
+        const PathS strap( { Vector3{ r * 0.95f, 0.30f, -r * 0.3f }, Vector3{ r * 1.35f, 0.52f, -r * 0.9f }, Vector3{ r * 0.9f, H - 0.12f, -r * 0.55f } } );
+        tube( sb, strap, 0.0f, strap.length(), []( float ) { return 0.016f; }, [&]( float ) { return w; }, trim, PLAIN, EndE::CAP, EndE::CAP, 6, 0.6f );
+    }
+    // The clubs: three woods in knitted covers with bobbles, two irons' heads.
+    const Vector3 at[3] = { { -0.04f, 0.0f, 0.03f }, { 0.035f, 0.0f, 0.045f }, { 0.0f, 0.0f, -0.045f } };
+    const Color   cover[3] = { towel, trim, mixColor( bag, towel, 0.5f ) };
+    for ( int i = 0; i < 3; ++i )
+    {
+        const Vector3 base = at[i] + Vector3{ 0.0f, H - 0.02f, 0.0f };
+        const Vector3 lean = Vector3Normalize( { at[i].x * 2.0f, 1.0f, at[i].z * 2.0f } );
+        const float   up = 0.14f + 0.03f * i;
+        const PathS   sock( { base, base + lean * up } );
+        tube( sb, sock, 0.0f, sock.length(), [&]( float d ) { return 0.034f + 0.012f * sstep( up * 0.5f, up, d ); }, [&]( float ) { return w; }, cover[i], HAIR,
+              EndE::OPEN, EndE::OPEN, 10 );
+        const Vector3 head = base + lean * ( up + 0.03f );
+        ellipsoid( sb, head, { 1, 0, 0 }, lean, { 0, 0, 1 }, 0.05f, 0.04f, 0.05f, w, cover[i], HAIR, 1.0f, 5, 10 );
+        // The bobble on top, in the other colour.
+        ellipsoid( sb, head + lean * 0.05f, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.022f, 0.02f, 0.022f, w, i == 0 ? trim : towel, HAIR, 0.8f, 4, 8 );
+    }
+    for ( int i = 0; i < 2; ++i )
+    {
+        const Vector3 base = { i == 0 ? 0.06f : -0.065f, H - 0.02f, i == 0 ? -0.02f : -0.01f };
+        const PathS   shaft( { base, base + Vector3{ base.x * 0.4f, 0.12f, 0.0f } } );
+        tube( sb, shaft, 0.0f, shaft.length(), []( float ) { return 0.0065f; }, [&]( float ) { return w; }, { 200, 205, 212, 255 }, PLAIN, EndE::OPEN, EndE::CAP, 6, 0.5f );
+        const Vector3 top = base + Vector3{ base.x * 0.4f, 0.13f, 0.0f };
+        ellipsoid( sb, top + Vector3{ ( i == 0 ? 1.0f : -1.0f ) * 0.02f, 0.0f, 0.0f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.035f, 0.022f, 0.008f, w,
+                   { 196, 202, 210, 255 }, PLAIN, 0.6f, 3, 8 );
+    }
+    // The towel from a ring at the top band: a soft cloth hanging down the side, its fringe darker.
+    {
+        const Vector3 ring = { -r * 1.12f, H - 0.04f, r * 0.2f };
+        ellipsoid( sb, ring, { 0, 0, 1 }, { 0, 1, 0 }, { 1, 0, 0 }, 0.02f, 0.02f, 0.006f, w, { 214, 190, 110, 255 }, PLAIN, 0.4f, 3, 8 );
+        std::vector<VtxS> g;
+        const int         rows = 6, cols = 5;
+        for ( int i = 0; i < rows; ++i )
+            for ( int j = 0; j < cols; ++j )
+            {
+                const float t = static_cast<float>( i ) / ( rows - 1 ), u = static_cast<float>( j ) / ( cols - 1 ) - 0.5f;
+                VtxS        v;
+                v.m_p = ring + Vector3{ -0.012f - 0.02f * t - 0.008f * std::sin( u * Pi ), -0.02f - 0.2f * t, u * ( 0.07f + 0.03f * t ) };
+                v.m_w = w, v.m_c = i == rows - 1 ? scaleColor( towel, 0.82f ) : towel, v.m_kind = PLAIN, v.m_line = 0.6f;
+                g.push_back( v );
+            }
+        sb.surface( g, rows, cols, false, true );
+    }
+    return sb.build();
+}
+
+Mesh buildTeePeg( Color c )
+{
+    SkinMeshBuilder sb;
+    const WeightS   w = w1( 0 );
+    std::vector<RingS> rs;
+    auto ring = [&]( float y, float rr )
+    {
+        RingS g;
+        g.m_c = { 0.0f, y, 0.0f }, g.m_x = { 1, 0, 0 }, g.m_y = { 0, 0, 1 }, g.m_rx = g.m_ry = rr, g.m_w = w, g.m_col = c, g.m_line = 0.5f;
+        rs.push_back( g );
+    };
+    ring( -0.054f, 0.0f );
+    ring( -0.05f, 0.0018f );
+    ring( -0.012f, 0.0028f );
+    ring( -0.004f, 0.0055f );
+    ring( 0.0f, 0.0085f );
+    ring( 0.0012f, 0.0075f );
+    ring( -0.002f, 0.005f );
+    loft( sb, rs, 10 );
+    return sb.build();
 }
 
 }   // namespace evergreen

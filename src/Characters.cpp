@@ -6,6 +6,7 @@
 #include "Characters.h"
 
 #include <algorithm>
+#include <initializer_list>
 #include <vector>
 
 namespace evergreen
@@ -35,6 +36,51 @@ const std::vector<CharacterS> &characters()
     return c;
 }
 
+/** @return the selected outfit per character (by registry index) */
+std::vector<int> &selected()
+{
+    static std::vector<int> s;
+    return s;
+}
+
+/** @return the characters as they are dressed now (built on first use, kept in step with selected()) */
+std::vector<CharacterS> &dressedAll()
+{
+    static std::vector<CharacterS> d;
+    const std::vector<CharacterS> &c = characters();
+    if ( d.size() != c.size() )
+    {
+        selected().resize( c.size(), 0 );
+        d.clear();
+        for ( size_t i = 0; i < c.size(); ++i ) d.push_back( dressed( c[i], selected()[i] ) );
+    }
+    return d;
+}
+
+/**
+ * @brief The current clothes as the first outfit, then the others.
+ * @param[in,out] c       the character
+ * @param[in]     de, en  the first outfit's names
+ * @param[in]     more    its other outfits
+ */
+void wardrobe( CharacterS &c, const char *de, const char *en, std::initializer_list<OutfitS> more )
+{
+    OutfitS first = outfitOf( c );
+    first.m_nameDe = de, first.m_nameEn = en;
+    c.m_outfits.clear();
+    c.m_outfits.push_back( first );
+    for ( const OutfitS &o : more ) c.m_outfits.push_back( o );
+}
+
+/** @return an outfit started from a character's first one, renamed */
+OutfitS variant( const CharacterS &c, const char *de, const char *en )
+{
+    OutfitS o = outfitOf( c );
+    o.m_nameDe = de, o.m_nameEn = en;
+    o.m_accessories = ACC_NONE;
+    return o;
+}
+
 /** @return a gentle giant who hits it a long way */
 CharacterS ole()
 {
@@ -60,6 +106,23 @@ CharacterS ole()
     f.m_top = TopE::SWEATER, f.m_pattern = 1, f.m_top2 = { 248, 214, 150, 255 };
     f.m_iris = { 70, 110, 150, 255 };
     f.m_eyes = 0.95f;
+    // Kind, sleepy eyes under bushy ginger brows that droop at the ends, a big round nose, a wide smile in the beard.
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::OVAL, fc.m_lids = 0.38f, fc.m_browThick = 1.7f, fc.m_browTilt = -0.35f, fc.m_browLen = 1.15f, fc.m_browY = 0.015f;
+    fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.1f, fc.m_smile = 0.55f, fc.m_nose = 1.3f, fc.m_noseLong = 1.1f, fc.m_ears = 1.12f, fc.m_blush = 1.25f;
+    fc.m_wrinkles = 0.2f;
+    f.m_bag = { 62, 112, 82, 255 }, f.m_bag2 = { 246, 232, 200, 255 }, f.m_towel = { 246, 160, 90, 255 };
+    c.m_style = { 0.82f, 1.05f, 1.0f, HabitE::TUG_HAT, CelebrateE::WOBBLE, OhWellE::SIGH };
+    OutfitS rain = variant( c, "Regentag", "Rainy day" );
+    rain.m_top = TopE::JACKET, rain.m_pattern = 0, rain.m_shirt = { 250, 204, 64, 255 }, rain.m_top2 = { 52, 62, 92, 255 };
+    rain.m_headwear = HeadwearE::BUCKET, rain.m_cap = { 250, 204, 64, 255 }, rain.m_headwear2 = { 226, 172, 46, 255 };
+    rain.m_trousers = { 58, 70, 102, 255 }, rain.m_shoes = { 64, 96, 70, 255 };
+    OutfitS summer = variant( c, "Sommerfrische", "Summer breeze" );
+    summer.m_top = TopE::POLO, summer.m_pattern = 3, summer.m_shirt = { 214, 84, 70, 255 }, summer.m_top2 = { 250, 246, 236, 255 };
+    summer.m_legwear = LegwearE::SHORTS, summer.m_trousers = { 196, 172, 122, 255 }, summer.m_socks = { 250, 250, 248, 255 };
+    summer.m_headwear = HeadwearE::NONE, summer.m_accessories = ACC_SUNGLASSES, summer.m_accessory = { 44, 44, 52, 255 };
+    summer.m_shoes = { 120, 78, 50, 255 };
+    wardrobe( c, "Ringelpulli", "Striped jumper", { rain, summer } );
     return c;
 }
 
@@ -89,6 +152,21 @@ CharacterS tilda()
     f.m_top2 = { 252, 252, 248, 255 }, f.m_legwear = LegwearE::SKIRT;
     f.m_freckles = true, f.m_iris = { 84, 120, 70, 255 };
     f.m_eyes = 1.05f;
+    // Bright eyes with lashes, fine arched brows, a small rosebud mouth, a dainty nose.
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_eyeGap = -0.01f, fc.m_browThick = 0.75f, fc.m_browArch = 0.6f, fc.m_browTilt = 0.1f, fc.m_browY = 0.02f;
+    fc.m_mouth = MouthE::BUD, fc.m_smile = 0.5f, fc.m_nose = 0.78f, fc.m_noseLong = 0.9f, fc.m_ears = 0.9f, fc.m_blush = 1.2f;
+    f.m_bag = { 238, 128, 142, 255 }, f.m_bag2 = { 252, 252, 248, 255 }, f.m_towel = { 252, 252, 248, 255 };
+    c.m_style = { 1.0f, 0.95f, 1.06f, HabitE::TUCK_HAIR, CelebrateE::TWIRL, OhWellE::CHEEK };
+    OutfitS club = variant( c, "Clubhaus", "Clubhouse" );
+    club.m_top = TopE::VEST, club.m_pattern = 2, club.m_shirt = { 116, 188, 168, 255 }, club.m_top2 = { 252, 252, 248, 255 };
+    club.m_trousers = { 246, 244, 238, 255 }, club.m_headwear = HeadwearE::VISOR, club.m_cap = { 252, 252, 248, 255 }, club.m_headwear2 = { 116, 188, 168, 255 };
+    club.m_shoes = { 250, 250, 248, 255 };
+    OutfitS knit = variant( c, "Strickzeit", "Knitwear" );
+    knit.m_top = TopE::SWEATER, knit.m_pattern = 4, knit.m_shirt = { 242, 230, 208, 255 }, knit.m_top2 = { 214, 194, 162, 255 };
+    knit.m_legwear = LegwearE::TROUSERS, knit.m_trousers = { 112, 72, 112, 255 }, knit.m_headwear = HeadwearE::BOBBLE, knit.m_cap = { 238, 128, 142, 255 };
+    knit.m_headwear2 = { 250, 240, 226, 255 }, knit.m_accessories = ACC_SCARF, knit.m_accessory = { 238, 128, 142, 255 }, knit.m_accessory2 = { 250, 240, 226, 255 };
+    wardrobe( c, "Sonnenschein", "Sunshine", { club, knit } );
     return c;
 }
 
@@ -118,6 +196,24 @@ CharacterS hinnerk()
     f.m_legwear = LegwearE::PLUSFOURS, f.m_socks = { 196, 60, 52, 255 };
     f.m_glasses = true, f.m_iris = { 90, 110, 130, 255 };
     f.m_eyes = 0.88f;
+    // Small bright beads behind the glasses, big white brows tilted up like a professor's, a long nose, big ears,
+    // laugh lines and crow's feet.
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::BEADY, fc.m_browThick = 1.8f, fc.m_browTilt = 0.4f, fc.m_browLen = 1.1f, fc.m_browY = 0.035f, fc.m_brow = { 236, 234, 228, 255 };
+    fc.m_mouth = MouthE::SOFT, fc.m_mouthW = 0.85f, fc.m_smile = 0.35f, fc.m_nose = 1.2f, fc.m_noseLong = 1.45f, fc.m_ears = 1.35f, fc.m_blush = 0.9f;
+    fc.m_wrinkles = 1.0f;
+    f.m_bag = { 136, 88, 56, 255 }, f.m_bag2 = { 236, 220, 186, 255 }, f.m_towel = { 196, 60, 52, 255 };
+    c.m_style = { 0.9f, 0.88f, 0.84f, HabitE::BEARD, CelebrateE::BOW, OhWellE::GLASSES };
+    OutfitS wax = variant( c, "Wachsjacke", "Waxed jacket" );
+    wax.m_top = TopE::JACKET, wax.m_pattern = 0, wax.m_shirt = { 108, 116, 70, 255 }, wax.m_top2 = { 122, 84, 52, 255 };
+    wax.m_legwear = LegwearE::TROUSERS, wax.m_trousers = { 118, 96, 72, 255 }, wax.m_cap = { 128, 104, 80, 255 };
+    wax.m_accessories = ACC_SCARF, wax.m_accessory = { 182, 52, 48, 255 }, wax.m_accessory2 = { 232, 204, 120, 255 };
+    OutfitS summer = variant( c, "Sommerfrische", "Summer best" );
+    summer.m_top = TopE::POLO, summer.m_pattern = 0, summer.m_shirt = { 172, 204, 230, 255 }, summer.m_top2 = { 252, 252, 248, 255 };
+    summer.m_legwear = LegwearE::SHORTS, summer.m_trousers = { 204, 184, 140, 255 }, summer.m_socks = { 60, 70, 110, 255 };
+    summer.m_headwear = HeadwearE::BUCKET, summer.m_cap = { 242, 234, 212, 255 }, summer.m_headwear2 = { 52, 62, 104, 255 };
+    summer.m_accessories = ACC_BOWTIE, summer.m_accessory = { 52, 62, 104, 255 }, summer.m_accessory2 = { 250, 246, 236, 255 };
+    wardrobe( c, "Karo-Klassiker", "Argyle classic", { wax, summer } );
     return c;
 }
 
@@ -146,6 +242,22 @@ CharacterS mats()
     f.m_pattern = 1, f.m_top2 = { 250, 248, 236, 255 }, f.m_legwear = LegwearE::SHORTS;
     f.m_freckles = true, f.m_iris = { 70, 120, 170, 255 };
     f.m_eyes = 1.12f;
+    // Big round button eyes, short brows, a gap-toothed grin, ears that stick out a little.
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::ROUND, fc.m_eyeGap = 0.015f, fc.m_browThick = 1.15f, fc.m_browLen = 0.75f, fc.m_browArch = 0.3f, fc.m_browY = 0.02f;
+    fc.m_brow = { 196, 150, 70, 255 };
+    fc.m_mouth = MouthE::GAP, fc.m_smile = 0.75f, fc.m_grin = 0.32f, fc.m_nose = 0.85f, fc.m_noseLong = 0.85f, fc.m_ears = 1.3f, fc.m_blush = 1.3f;
+    f.m_bag = { 222, 70, 64, 255 }, f.m_bag2 = { 250, 250, 248, 255 }, f.m_towel = { 96, 178, 112, 255 };
+    c.m_style = { 1.35f, 1.05f, 1.1f, HabitE::BOUNCE, CelebrateE::HEEL_CLICK, OhWellE::KICK };
+    OutfitS rain = variant( c, "Pfützenspringer", "Puddle jumper" );
+    rain.m_top = TopE::JACKET, rain.m_pattern = 0, rain.m_shirt = { 168, 206, 72, 255 }, rain.m_top2 = { 60, 96, 62, 255 };
+    rain.m_legwear = LegwearE::TROUSERS, rain.m_trousers = { 70, 96, 150, 255 }, rain.m_headwear = HeadwearE::BUCKET, rain.m_cap = { 168, 206, 72, 255 };
+    rain.m_headwear2 = { 140, 176, 56, 255 }, rain.m_shoes = { 250, 206, 72, 255 };
+    OutfitS hol = variant( c, "Ferien", "Holidays" );
+    hol.m_top = TopE::POLO, hol.m_pattern = 0, hol.m_shirt = { 246, 152, 62, 255 }, hol.m_top2 = { 252, 250, 244, 255 };
+    hol.m_legwear = LegwearE::SHORTS, hol.m_trousers = { 60, 150, 162, 255 }, hol.m_headwear = HeadwearE::CAPBACK, hol.m_cap = { 62, 112, 194, 255 };
+    hol.m_headwear2 = { 252, 252, 248, 255 }, hol.m_accessories = ACC_BANDANA, hol.m_accessory = { 212, 60, 56, 255 }, hol.m_accessory2 = { 252, 248, 240, 255 };
+    wardrobe( c, "Lieblingsshirt", "Favourite shirt", { rain, hol } );
     return c;
 }
 
@@ -175,6 +287,22 @@ CharacterS frieda()
     f.m_top = TopE::SWEATER, f.m_pattern = 2, f.m_top2 = { 250, 246, 236, 255 };
     f.m_glasses = true, f.m_iris = { 110, 84, 60, 255 };
     f.m_eyes = 0.9f;
+    // Gentle eyes with lashes and a touch of lid, thin arched grey brows, a rosebud smile, rosy cheeks, laugh lines.
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_lids = 0.2f, fc.m_browThick = 0.7f, fc.m_browArch = 0.7f, fc.m_browY = 0.03f;
+    fc.m_brow = { 168, 166, 172, 255 };
+    fc.m_mouth = MouthE::BUD, fc.m_smile = 0.6f, fc.m_nose = 0.95f, fc.m_ears = 1.0f, fc.m_blush = 1.5f, fc.m_wrinkles = 0.85f;
+    f.m_bag = { 124, 156, 122, 255 }, f.m_bag2 = { 246, 238, 222, 255 }, f.m_towel = { 176, 150, 210, 255 };
+    c.m_style = { 0.78f, 0.85f, 0.9f, HabitE::GLASSES, CelebrateE::STEP_DANCE, OhWellE::HEAD_SHAKE };
+    OutfitS rain = variant( c, "Regenspaziergang", "Rainy stroll" );
+    rain.m_top = TopE::JACKET, rain.m_pattern = 0, rain.m_shirt = { 178, 142, 208, 255 }, rain.m_top2 = { 250, 246, 240, 255 };
+    rain.m_trousers = { 110, 130, 112, 255 }, rain.m_headwear = HeadwearE::BUCKET, rain.m_cap = { 178, 142, 208, 255 }, rain.m_headwear2 = { 250, 246, 240, 255 };
+    OutfitS garden = variant( c, "Gartenfest", "Garden party" );
+    garden.m_top = TopE::POLO, garden.m_pattern = 0, garden.m_shirt = { 250, 248, 242, 255 }, garden.m_top2 = { 156, 128, 196, 255 };
+    garden.m_legwear = LegwearE::SKIRT, garden.m_trousers = { 142, 172, 142, 255 }, garden.m_socks = { 250, 250, 248, 255 };
+    garden.m_headwear = HeadwearE::VISOR, garden.m_cap = { 252, 252, 248, 255 }, garden.m_headwear2 = { 156, 128, 196, 255 };
+    garden.m_accessories = ACC_BANDANA, garden.m_accessory = { 156, 128, 196, 255 }, garden.m_accessory2 = { 252, 250, 246, 255 };
+    wardrobe( c, "Sonntagspulli", "Sunday jumper", { rain, garden } );
     return c;
 }
 
@@ -204,6 +332,22 @@ CharacterS juna()
     f.m_top2 = { 40, 52, 80, 255 }, f.m_legwear = LegwearE::SHORTS, f.m_socks = { 250, 250, 250, 255 };
     f.m_iris = { 70, 44, 30, 255 };
     f.m_eyes = 1.06f;
+    // Determined straight dark brows, lashes, a wide smile with dimples, a small nose.
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_browThick = 1.35f, fc.m_browTilt = 0.22f, fc.m_browLen = 1.05f;
+    fc.m_mouth = MouthE::WIDE, fc.m_smile = 0.5f, fc.m_dimples = true, fc.m_nose = 0.8f, fc.m_noseLong = 0.9f, fc.m_ears = 0.95f, fc.m_blush = 0.85f;
+    f.m_bag = { 40, 52, 80, 255 }, f.m_bag2 = { 64, 170, 176, 255 }, f.m_towel = { 250, 210, 80, 255 };
+    c.m_style = { 1.2f, 1.08f, 1.1f, HabitE::NECK_ROLL, CelebrateE::LEAP, OhWellE::PUFF };
+    OutfitS knit = variant( c, "Kuschelstrick", "Cosy knit" );
+    knit.m_top = TopE::SWEATER, knit.m_pattern = 1, knit.m_shirt = { 40, 52, 80, 255 }, knit.m_top2 = { 242, 232, 212, 255 };
+    knit.m_legwear = LegwearE::TROUSERS, knit.m_trousers = { 214, 162, 62, 255 }, knit.m_headwear = HeadwearE::BOBBLE, knit.m_cap = { 232, 182, 62, 255 };
+    knit.m_headwear2 = { 40, 52, 80, 255 }, knit.m_accessories = ACC_SCARF, knit.m_accessory = { 232, 182, 62, 255 }, knit.m_accessory2 = { 40, 52, 80, 255 };
+    knit.m_shoes = { 120, 78, 50, 255 };
+    OutfitS tour = variant( c, "Turnier", "Tournament" );
+    tour.m_top = TopE::POLO, tour.m_pattern = 0, tour.m_shirt = { 250, 250, 248, 255 }, tour.m_top2 = { 64, 170, 176, 255 };
+    tour.m_legwear = LegwearE::TROUSERS, tour.m_trousers = { 40, 52, 80, 255 }, tour.m_headwear = HeadwearE::CAP, tour.m_cap = { 252, 252, 248, 255 };
+    tour.m_headwear2 = { 64, 170, 176, 255 }, tour.m_accessories = ACC_SUNGLASSES, tour.m_accessory = { 40, 52, 80, 255 }, tour.m_shoes = { 252, 252, 248, 255 };
+    wardrobe( c, "Sportlich", "Sporty", { knit, tour } );
     return c;
 }
 
@@ -232,6 +376,22 @@ CharacterS bruno()
     f.m_top = TopE::VEST, f.m_top2 = { 246, 236, 214, 255 }, f.m_pattern = 0;
     f.m_iris = { 60, 40, 30, 255 };
     f.m_eyes = 0.94f;
+    // Warm eyes, thick arched brows, a big wide smile with dimples and laugh lines, a round nose.
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::OVAL, fc.m_lids = 0.12f, fc.m_browThick = 1.55f, fc.m_browArch = 0.35f, fc.m_browLen = 1.1f;
+    fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.2f, fc.m_smile = 0.7f, fc.m_dimples = true, fc.m_nose = 1.35f, fc.m_noseLong = 0.95f, fc.m_ears = 1.05f;
+    fc.m_blush = 0.75f, fc.m_wrinkles = 0.3f;
+    f.m_bag = { 214, 162, 62, 255 }, f.m_bag2 = { 52, 70, 112, 255 }, f.m_towel = { 252, 252, 248, 255 };
+    c.m_style = { 0.95f, 0.92f, 0.86f, HabitE::PAT_TUMMY, CelebrateE::LAUGH, OhWellE::NECK_RUB };
+    OutfitS rain = variant( c, "Regenzeug", "Rain gear" );
+    rain.m_top = TopE::JACKET, rain.m_pattern = 0, rain.m_shirt = { 54, 102, 82, 255 }, rain.m_top2 = { 232, 202, 82, 255 };
+    rain.m_headwear = HeadwearE::BUCKET, rain.m_cap = { 54, 102, 82, 255 }, rain.m_headwear2 = { 40, 76, 60, 255 };
+    OutfitS bake = variant( c, "Backstubenpause", "Baker's break" );
+    bake.m_top = TopE::POLO, bake.m_pattern = 3, bake.m_shirt = { 70, 112, 172, 255 }, bake.m_top2 = { 250, 248, 242, 255 };
+    bake.m_legwear = LegwearE::SHORTS, bake.m_trousers = { 182, 172, 152, 255 }, bake.m_socks = { 250, 250, 248, 255 };
+    bake.m_headwear = HeadwearE::CAP, bake.m_cap = { 252, 252, 248, 255 }, bake.m_headwear2 = { 70, 112, 172, 255 };
+    bake.m_accessories = ACC_BOWTIE, bake.m_accessory = { 200, 56, 52, 255 }, bake.m_accessory2 = { 252, 248, 240, 255 };
+    wardrobe( c, "Pullunder", "Sweater vest", { rain, bake } );
     return c;
 }
 
@@ -261,6 +421,22 @@ CharacterS selma()
     f.m_top = TopE::SWEATER, f.m_pattern = 1, f.m_top2 = { 236, 240, 226, 255 };
     f.m_iris = { 70, 120, 90, 255 };
     f.m_eyes = 1.0f;
+    // Calm eyes a little apart, auburn brows, freckles, a sly ":3" smile.
+    f.m_freckles = true;
+    FaceS &fc = f.m_face;
+    fc.m_eye = EyeE::OVAL, fc.m_eyeGap = 0.012f, fc.m_lids = 0.1f, fc.m_browThick = 1.1f, fc.m_browTilt = 0.12f, fc.m_browArch = 0.15f;
+    fc.m_mouth = MouthE::CAT, fc.m_smile = 0.45f, fc.m_nose = 0.95f, fc.m_ears = 0.95f, fc.m_blush = 1.05f;
+    f.m_bag = { 72, 112, 82, 255 }, f.m_bag2 = { 206, 176, 120, 255 }, f.m_towel = { 236, 240, 226, 255 };
+    c.m_style = { 1.0f, 1.0f, 1.0f, HabitE::WIND_FINGER, CelebrateE::CHAMPION, OhWellE::HANDS_HIPS };
+    OutfitS ranger = variant( c, "Försterin", "Ranger" );
+    ranger.m_top = TopE::POLO, ranger.m_pattern = 0, ranger.m_shirt = { 122, 132, 82, 255 }, ranger.m_top2 = { 92, 98, 62, 255 };
+    ranger.m_trousers = { 112, 88, 62, 255 }, ranger.m_headwear = HeadwearE::CAP, ranger.m_cap = { 178, 152, 102, 255 }, ranger.m_headwear2 = { 122, 132, 82, 255 };
+    ranger.m_accessories = ACC_BANDANA, ranger.m_accessory = { 202, 72, 58, 255 }, ranger.m_accessory2 = { 250, 240, 222, 255 };
+    OutfitS knit = variant( c, "Zopfmuster", "Cable knit" );
+    knit.m_top = TopE::SWEATER, knit.m_pattern = 4, knit.m_shirt = { 238, 230, 210, 255 }, knit.m_top2 = { 204, 192, 166, 255 };
+    knit.m_trousers = { 72, 102, 74, 255 }, knit.m_headwear = HeadwearE::BOBBLE, knit.m_cap = { 82, 132, 92, 255 }, knit.m_headwear2 = { 242, 236, 220, 255 };
+    knit.m_accessories = ACC_SCARF, knit.m_accessory = { 82, 132, 92, 255 }, knit.m_accessory2 = { 242, 236, 220, 255 };
+    wardrobe( c, "Wald und Wiese", "Woods and meadows", { ranger, knit } );
     return c;
 }
 
@@ -288,7 +464,7 @@ int characterCount()
 const CharacterS &character( int i )
 {
     static const CharacterS none = averageCharacter();
-    const std::vector<CharacterS> &c = characters();
+    const std::vector<CharacterS> &c = dressedAll();
     if ( c.empty() ) return none;
     return c[std::clamp( i, 0, static_cast<int>( c.size() ) - 1 )];
 }
@@ -298,7 +474,72 @@ CharacterS averageCharacter()
     CharacterS c;
     c.m_id = "average";
     c.m_name = "Average";
+    c.m_outfits.push_back( outfitOf( c ) );
     return c;
+}
+
+int outfitCount( int c )
+{
+    const std::vector<CharacterS> &all = characters();
+    if ( all.empty() ) return 1;
+    return std::max( 1, static_cast<int>( all[std::clamp( c, 0, static_cast<int>( all.size() ) - 1 )].m_outfits.size() ) );
+}
+
+const std::string &outfitName( int c, int outfit, bool german )
+{
+    static const std::string none;
+    const std::vector<CharacterS> &all = characters();
+    if ( all.empty() ) return none;
+    const CharacterS &ch = all[std::clamp( c, 0, static_cast<int>( all.size() ) - 1 )];
+    if ( ch.m_outfits.empty() ) return none;
+    const OutfitS &o = ch.m_outfits[std::clamp( outfit, 0, static_cast<int>( ch.m_outfits.size() ) - 1 )];
+    return german ? o.m_nameDe : o.m_nameEn;
+}
+
+void setCharacterOutfit( int c, int outfit )
+{
+    std::vector<CharacterS> &d = dressedAll();
+    if ( d.empty() ) return;
+    c = std::clamp( c, 0, static_cast<int>( d.size() ) - 1 );
+    outfit = std::clamp( outfit, 0, outfitCount( c ) - 1 );
+    if ( selected()[c] == outfit ) return;
+    selected()[c] = outfit;
+    d[c] = dressed( characters()[c], outfit );
+}
+
+int characterOutfit( int c )
+{
+    dressedAll();
+    if ( selected().empty() ) return 0;
+    return selected()[std::clamp( c, 0, static_cast<int>( selected().size() ) - 1 )];
+}
+
+CharacterS dressed( const CharacterS &base, int outfit )
+{
+    CharacterS c = base;
+    if ( c.m_outfits.empty() ) return c;
+    outfit = std::clamp( outfit, 0, static_cast<int>( c.m_outfits.size() ) - 1 );
+    const OutfitS &o = c.m_outfits[outfit];
+    FigureS       &f = c.m_figure;
+    c.m_outfit = outfit;
+    c.m_shirt = o.m_shirt, c.m_trousers = o.m_trousers, c.m_cap = o.m_cap, c.m_shoes = o.m_shoes;
+    f.m_headwear = o.m_headwear, f.m_headwear2 = o.m_headwear2, f.m_top = o.m_top, f.m_pattern = o.m_pattern, f.m_top2 = o.m_top2;
+    f.m_legwear = o.m_legwear, f.m_socks = o.m_socks, f.m_glove = o.m_glove;
+    f.m_accessories = o.m_accessories, f.m_accessory = o.m_accessory, f.m_accessory2 = o.m_accessory2;
+    return c;
+}
+
+OutfitS outfitOf( const CharacterS &c )
+{
+    const FigureS &f = c.m_figure;
+    OutfitS        o;
+    if ( !c.m_outfits.empty() ) o.m_nameDe = c.m_outfits[0].m_nameDe, o.m_nameEn = c.m_outfits[0].m_nameEn;
+    else o.m_nameDe = "Klassisch", o.m_nameEn = "Classic";
+    o.m_shirt = c.m_shirt, o.m_trousers = c.m_trousers, o.m_cap = c.m_cap, o.m_shoes = c.m_shoes;
+    o.m_headwear = f.m_headwear, o.m_headwear2 = f.m_headwear2, o.m_top = f.m_top, o.m_pattern = f.m_pattern, o.m_top2 = f.m_top2;
+    o.m_legwear = f.m_legwear, o.m_socks = f.m_socks, o.m_glove = f.m_glove;
+    o.m_accessories = f.m_accessories, o.m_accessory = f.m_accessory, o.m_accessory2 = f.m_accessory2;
+    return o;
 }
 
 }   // namespace evergreen

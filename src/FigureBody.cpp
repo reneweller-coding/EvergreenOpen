@@ -56,7 +56,8 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
     const float     bw = f.m_build;
     const Color     skin = g.m_skin, top = g.m_shirt, top2 = f.m_top2, legs = g.m_trousers, shoes = g.m_shoes;
     const Color     socks = f.m_socks, glove = f.m_glove, hairC = f.m_hairColor;
-    const bool      polo = f.m_top == TopE::POLO, sweater = f.m_top == TopE::SWEATER, vest = f.m_top == TopE::VEST;
+    const bool      polo = f.m_top == TopE::POLO, jacket = f.m_top == TopE::JACKET, sweater = f.m_top == TopE::SWEATER || jacket, vest = f.m_top == TopE::VEST;
+    const FaceS    &fc = f.m_face;
     const LegwearE  lw = f.m_legwear;
 
     // ---- The torso: a soft bean from the seat to the neck, its rings weighted along the spine. ----
@@ -192,17 +193,25 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         else
         {
             std::vector<RingS> rs;
+            const float        th = jacket ? 0.022f : 0.012f;   // a jacket's collar stands up higher
             for ( int i = 0; i <= 6; ++i )
             {
                 const float a = 2.0f * Pi * i / 6;
                 RingS       r;
-                r.m_c = nc + Vector3{ 0, 0.012f + 0.012f * std::sin( a ), 0 };
+                r.m_c = nc + Vector3{ 0, th + th * std::sin( a ), 0 };
                 r.m_y = { 0, 0, 1 };
                 r.m_rx = rn * 1.02f + 0.012f * std::cos( a ), r.m_ry = beanZ( 1.0f ) * 1.06f + 0.012f * std::cos( a );
                 r.m_w = spineW( r.m_c.y ), r.m_col = scaleColor( top, 0.86f ), r.m_kind = PLAIN;
                 rs.push_back( r );
             }
             loft( sb, rs, 24 );
+            if ( jacket )
+            {
+                // The hood rolled up in the collar at the back.
+                const Vector3 hc = nc + Vector3{ 0.0f, 0.02f, -beanZ( 1.0f ) * 0.95f };
+                ellipsoid( sb, hc, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, rn * 1.05f, 0.045f, 0.05f, spineW( hc.y - 0.02f ), scaleColor( top, 0.95f ), PLAIN, 1.0f,
+                           6, 16 );
+            }
         }
     }
 
@@ -224,12 +233,14 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
             const float   sx = s == 0 ? 1.0f : -1.0f;
             const Vector3 c = onFace( hb, sx * 1.52f, -0.08f, 0.97f );
             const Vector3 nrm = Vector3Normalize( { sx, 0.0f, -0.12f } );
-            ellipsoid( sb, c, Vector3Normalize( Vector3CrossProduct( nrm, { 0, 1, 0 } ) ), { 0, 1, 0 }, nrm, 0.11f * R, 0.17f * R, 0.11f * R, w1( hd ),
+            const float   ek = fc.m_ears;
+            ellipsoid( sb, c, Vector3Normalize( Vector3CrossProduct( nrm, { 0, 1, 0 } ) ), { 0, 1, 0 }, nrm, 0.11f * R * ek, 0.17f * R * ek, 0.11f * R * std::sqrt( ek ), w1( hd ),
                        tint( skin, 0.97f ), PLAIN, 0.7f, 5, 8 );
         }
-        const Vector3 nose = onFace( hb, 0.0f, FaceNoseV, 0.975f );
+        const float   nsz = fc.m_nose, nl = fc.m_noseLong;
+        const Vector3 nose = onFace( hb, 0.0f, FaceNoseV, 0.975f + 0.03f * ( nl - 1.0f ) * nsz );
         const Vector3 nn = Vector3Normalize( nose - hb.m_centre );
-        ellipsoid( sb, nose, { 1, 0, 0 }, Vector3Normalize( Vector3CrossProduct( nn, { 1, 0, 0 } ) ), nn, 0.085f * R, 0.068f * R, 0.075f * R, w1( hd ),
+        ellipsoid( sb, nose, { 1, 0, 0 }, Vector3Normalize( Vector3CrossProduct( nn, { 1, 0, 0 } ) ), nn, 0.085f * R * nsz, 0.068f * R * nsz, 0.075f * R * nsz * nl, w1( hd ),
                    Color{ static_cast<unsigned char>( std::min( 255, skin.r + 8 ) ), static_cast<unsigned char>( skin.g * 0.93f ),
                           static_cast<unsigned char>( skin.b * 0.9f ), 255 },
                    PLAIN, 0.3f, 5, 10 );
@@ -311,7 +322,10 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                 []( float, float ) { return 1.06f; }, w1( hd ), hairC, HAIR );
             const Vector3 root = fromCrown( hb, 1.35f, Pi, 1.04f );
             const Vector3 d = Vector3Normalize( { 0, -0.72f, -0.70f } ), o = Vector3Normalize( { 0, 0.70f, -0.72f } );
-            ellipsoid( sb, root + d * ( 0.42f * R ) + o * ( 0.02f * R ), { 1, 0, 0 }, d, o, 0.24f * R, 0.46f * R, 0.20f * R, w1( hd ), hairC, HAIR, 1.0f,
+            // The tail hangs on a free bone of its own: it sways with the swing (Golfer).
+            const int tail = m.bone( "index_04_leaf_l" );
+            out.m_sway[0] = tail, out.m_swayRoot[0] = root;
+            ellipsoid( sb, root + d * ( 0.42f * R ) + o * ( 0.02f * R ), { 1, 0, 0 }, d, o, 0.24f * R, 0.46f * R, 0.20f * R, w1( tail >= 0 ? tail : hd ), hairC, HAIR, 1.0f,
                        10, 14 );
             ellipsoid( sb, root + d * ( 0.02f * R ), { 1, 0, 0 }, d, o, 0.12f * R, 0.06f * R, 0.12f * R, w1( hd ), top2, PLAIN, 0.6f, 4, 8 );
             break;
@@ -343,8 +357,102 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         }
     }
 
-    addHeadwear( sb, hb, B.m_head, f.m_headwear, g.m_cap, f.m_headwear2 );
+    {
+        const int bob = m.bone( "middle_04_leaf_l" );
+        if ( addHeadwear( sb, hb, B.m_head, f.m_headwear, g.m_cap, f.m_headwear2, bob, &out.m_swayRoot[1] ) ) out.m_sway[1] = bob;
+    }
     if ( f.m_glasses ) addGlasses( sb, hb, B.m_head );
+    if ( f.m_accessories & ACC_SUNGLASSES ) addSunglasses( sb, hb, B.m_head, f.m_accessory, f.m_headwear );
+
+    // ---- Things at the neck: a scarf, a bow tie, a neckerchief. ----
+    {
+        const Vector3 nc = { 0.0f, y1, beanC( 1.0f ) + 0.004f };
+        const float   rnx = beanX( 1.0f ) * 1.02f, rnz = beanZ( 1.0f ) * 1.05f;
+        const Color   a1 = f.m_accessory, a2 = f.m_accessory2;
+        if ( f.m_accessories & ACC_SCARF )
+        {
+            // A fat knitted roll round the neck in stripes, two ends hanging down the front, one longer.
+            std::vector<RingS> rs;
+            const int          n = 28;
+            for ( int i = 0; i <= n; ++i )
+            {
+                const float   a = 2.0f * Pi * i / n;
+                const Vector3 c = nc + Vector3{ std::sin( a ) * ( rnx + 0.012f ), 0.022f - 0.012f * std::cos( a ), std::cos( a ) * ( rnz + 0.012f ) };
+                RingS         r;
+                r.m_c = c;
+                r.m_x = Vector3Normalize( { std::sin( a ), 0.0f, std::cos( a ) } ), r.m_y = { 0, 1, 0 };
+                r.m_rx = 0.030f, r.m_ry = 0.026f;
+                r.m_w = spineW( c.y - 0.03f ), r.m_col = ( i / 2 ) % 2 ? a2 : a1, r.m_kind = HAIR, r.m_line = 0.9f;
+                rs.push_back( r );
+            }
+            loft( sb, rs, 10 );
+            for ( int e = 0; e < 2; ++e )
+            {
+                const float   sx = e == 0 ? 1.0f : -1.0f;
+                const float   len = e == 0 ? 0.20f : 0.14f;
+                const Vector3 p0 = nc + Vector3{ sx * rnx * 0.45f, 0.0f, rnz + 0.02f };
+                std::vector<RingS> es;
+                for ( int i = 0; i <= 6; ++i )
+                {
+                    const float t = i / 6.0f;
+                    const float z = beanC( clampf( 1.0f - t * len / H, 0.0f, 1.0f ) ) + beanZ( clampf( 1.0f - t * len / H, 0.0f, 1.0f ) ) + 0.02f;
+                    RingS       r;
+                    r.m_c = { p0.x + sx * 0.01f * t, p0.y - len * t, std::max( z, p0.z * ( 1.0f - t ) + z * t ) };
+                    r.m_x = { 1, 0, 0 }, r.m_y = { 0, 0, 1 };
+                    r.m_rx = 0.034f, r.m_ry = 0.010f;
+                    r.m_w = spineW( r.m_c.y ), r.m_col = i % 2 ? a2 : a1, r.m_kind = HAIR;
+                    if ( i == 6 ) r.m_rx = 0.032f, r.m_ry = 0.004f;
+                    es.push_back( r );
+                }
+                loft( sb, es, 10 );
+            }
+        }
+        if ( f.m_accessories & ACC_BOWTIE )
+        {
+            const Vector3 c = nc + Vector3{ 0.0f, -0.012f, rnz + 0.012f };
+            const WeightS w = spineW( c.y );
+            for ( int s = 0; s < 2; ++s )
+            {
+                const float sx = s == 0 ? 1.0f : -1.0f;
+                ellipsoid( sb, c + Vector3{ sx * 0.030f, 0.0f, -0.002f }, Vector3Normalize( { sx, 0.0f, -0.25f * sx } ), { 0, 1, 0 }, { 0, 0, 1 }, 0.030f, 0.022f, 0.010f,
+                           w, a1, PLAIN, 0.7f, 5, 10 );
+            }
+            ellipsoid( sb, c + Vector3{ 0.0f, 0.0f, 0.006f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.011f, 0.013f, 0.008f, w, scaleColor( a1, 0.8f ), PLAIN, 0.6f,
+                       4, 8 );
+        }
+        if ( f.m_accessories & ACC_BANDANA )
+        {
+            // Knotted at the throat, a triangle hanging on the chest.
+            const Vector3 k = nc + Vector3{ 0.0f, -0.01f, rnz + 0.008f };
+            const WeightS w = spineW( k.y - 0.02f );
+            std::vector<RingS> rs;
+            for ( int i = 0; i <= 10; ++i )
+            {
+                const float   a = 2.0f * Pi * i / 10;
+                RingS         r;
+                r.m_c = nc + Vector3{ std::sin( a ) * ( rnx + 0.004f ), 0.004f - 0.006f * std::cos( a ), std::cos( a ) * ( rnz + 0.004f ) };
+                r.m_x = Vector3Normalize( { std::sin( a ), 0.0f, std::cos( a ) } ), r.m_y = { 0, 1, 0 };
+                r.m_rx = 0.012f, r.m_ry = 0.014f, r.m_w = spineW( r.m_c.y - 0.03f ), r.m_col = a1;
+                rs.push_back( r );
+            }
+            loft( sb, rs, 8 );
+            std::vector<VtxS> gv;
+            const int         rows = 5, cols = 7;
+            for ( int i = 0; i < rows; ++i )
+                for ( int j = 0; j < cols; ++j )
+                {
+                    const float t = static_cast<float>( i ) / ( rows - 1 ), u = static_cast<float>( j ) / ( cols - 1 ) - 0.5f;
+                    const float y = k.y - 0.11f * t;
+                    const float tt = clampf( ( y - y0 ) / H, 0.0f, 1.0f );
+                    VtxS        v;
+                    v.m_p = { u * 0.11f * ( 1.0f - t ), y, beanC( tt ) + beanZ( tt ) * std::sqrt( std::max( 1.0f - 4.0f * u * u * ( 1.0f - t ) * 0.5f, 0.2f ) ) + 0.008f };
+                    v.m_w = spineW( y ), v.m_c = ( ( i + j ) % 3 == 0 && i > 0 && i < rows - 1 ) ? a2 : a1, v.m_kind = PLAIN, v.m_line = 0.7f;
+                    gv.push_back( v );
+                }
+            sb.surface( gv, rows, cols, false, true );
+            ellipsoid( sb, k, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.017f, 0.014f, 0.012f, w, scaleColor( a1, 0.85f ), PLAIN, 0.6f, 4, 8 );
+        }
+    }
 
     // ---- Arms: soft tubes, sleeves over them, mitten hands (the lead one in its glove). ----
     float armR = 0.05f * bw;
@@ -362,7 +470,7 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         tube( sb, arm, sweater ? L - 0.07f : 0.0f, L, r, w, skin, PLAIN, sweater ? EndE::OPEN : EndE::CAP, EndE::CAP, 8 );
         // The sleeve.
         const Color sc = vest ? top2 : top;
-        const float kind = vest ? PLAIN : ( f.m_pattern == 1 ? SLEEVE : PLAIN );
+        const float kind = vest ? PLAIN : ( f.m_pattern == 1 || f.m_pattern >= 3 || jacket ? SLEEVE : PLAIN );
         if ( polo || vest )
         {
             const float e = 0.56f * L1;
@@ -399,6 +507,12 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
             // The glove's cuff.
             tube( sb, arm, L - 0.03f, L + 0.012f, [&]( float ) { return 0.040f * bw; }, [&]( float ) { return w1( hand ); }, scaleColor( glove, 0.92f ), PLAIN,
                   EndE::HEM, EndE::CAP, 12, 0.8f );
+            // On the back of the glove: the strap's tab and a ball marker clipped to it.
+            const Vector3 back = nd * -1.0f;
+            const Vector3 tab = hp + fd * ( 0.022f * hs ) + back * ( 0.036f * hs );
+            ellipsoid( sb, tab, zd, fd, back, 0.030f * hs, 0.020f * hs, 0.008f * hs, w1( hand ), scaleColor( glove, 0.86f ), PLAIN, 0.5f, 3, 10 );
+            ellipsoid( sb, tab + back * ( 0.007f * hs ) + zd * ( 0.004f * hs ), zd, fd, back, 0.0125f * hs, 0.0125f * hs, 0.003f * hs, w1( hand ), Color{ 232, 194, 92, 255 }, PLAIN,
+                       0.4f, 2, 12 );
         }
     }
     out.m_arm = armR;

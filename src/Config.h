@@ -101,6 +101,7 @@ struct SettingsS
     std::map<std::string, float> m_stats;   ///< counters, by name
     std::set<std::string>        m_achieved;    ///< ids of the achievements unlocked (Achievements.h)
     std::set<std::string>        m_discovered;  ///< ids of the album entries found (Album.h)
+    std::map<std::string, int>   m_outfits;     ///< the outfit each character wears, by its id ("outfit:<id>")
 
     /**
      * @brief Counts for the statistics.
@@ -156,6 +157,7 @@ struct LaunchS
     bool        m_putt = false;         ///< --putt: with --pose, the putting stroke
     bool        m_chip = false;         ///< --chip: with --pose, a chip
     int         m_react = -1;           ///< --react N: with --pose, the golfer reacts (ReactionE, Golfer.h)
+    int         m_outfit = -1;          ///< --outfit N: every character in its outfit N (0..2) this run
     std::string m_page;                 ///< --page NAME: shows one menu page with sample data (screenshots; see Menu.h)
     int         m_players = -1;         ///< --players N (1..4): hot-seat players, this run only
     std::string m_show;                 ///< --show slowmo,replay,banners,fx,photo: force presentation moments (Showcase.h)
