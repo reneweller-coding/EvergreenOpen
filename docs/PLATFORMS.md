@@ -181,3 +181,11 @@ sits at the very edge under a cut-out.
     adb -s emulator-5580 exec-out screencap -p > shot.png
     adb -s emulator-5580 logcat -d -s raylib          # raylib's log (INFO on Android)
     adb -s emulator-5580 emu kill                     # when done
+
+## After the merge with master (2026-12-11)
+
+The new figure shaders carry the ES changes too (`bone( i )` / packed bones in `FigureSkinVs`, outline pass included); `--shader-check`
+is 12/12 in both dialects, the round-headed golfers render on the emulator. The new menus hit-test the mouse themselves, and a
+touch on Android arrives as a mouse click, so tapping a menu row works; the d-pad of the touch layer overlaps the wide setup page
+(it is only the fallback). On a software-GPU emulator a tap shorter than a frame is lost: use `adb shell input swipe x y x y 1500`
+for a long press. Audio (raylib device, miniaudio through AAudio) opens on Android without errors.
