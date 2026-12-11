@@ -340,6 +340,12 @@ void Audio::play( SoundE s, float strength )
             tone( 2, 1568.0f, 1568.0f, 1.0f, 0.05f, 0.3f );
         break;
     case SoundE::AWW: tone( 1, 520.0f, 430.0f, 0.7f, 0.06f ), vs.back().m_attack = 0.15f; break;
+    case SoundE::CHIRP:
+        tone( 3, 3400.0f, 4300.0f, 0.07f, 0.07f * k ), tone( 3, 3900.0f, 3100.0f, 0.09f, 0.06f * k, 0.1f );
+        break;
+    case SoundE::QUACK: tone( 1, 420.0f, 300.0f, 0.16f, 0.10f * k ), noise( 1100.0f, 3.0f, 0.12f, 0.10f * k ); break;
+    case SoundE::PLOP: tone( 3, 650.0f, 180.0f, 0.09f, 0.16f * k ), noise( 1500.0f, 1.0f, 0.12f, 0.12f * k ); break;
+    case SoundE::SQUEAK: tone( 3, 1700.0f, 2400.0f, 0.06f, 0.05f * k ), tone( 3, 2300.0f, 1800.0f, 0.07f, 0.04f * k, 0.08f ); break;
     default: break;
     }
     std::lock_guard<std::mutex> lock( g_shared.m_lock );

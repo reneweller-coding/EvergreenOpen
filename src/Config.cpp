@@ -120,6 +120,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_noIntro = true;
         else if ( a == "--closeup" )
             o.m_closeup = true;
+        else if ( a == "--critter-closeup" )
+            o.m_critterCloseup = next();
         else if ( a == "--angle" )
             o.m_closeAngle = nextF();
         else if ( a == "--character" )

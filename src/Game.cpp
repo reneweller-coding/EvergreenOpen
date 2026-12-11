@@ -4,6 +4,7 @@
  * @author Rene Weller
  */
 #include "Game.h"
+#include "Critters.h"
 
 #include "Clubs.h"
 #include "Lang.h"
@@ -68,6 +69,7 @@ void Game::init()
     m_ui.init();
     if ( !m_launch.m_mute && m_audio.init() ) m_audio.setVolume( m_settings.m_volume );
     m_golfer.load( assetsDir() );
+    critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
     m_decor = makeDecorLayers();
     m_ballMesh = GenMeshSphere( BallRadius, 10, 14 );
     {
@@ -561,7 +563,12 @@ void Game::frame( float realDt )
         ctx.m_ball = &m_play.ball();
         ctx.m_golfer = m_golferAt;
         ctx.m_camera = m_camera.camera().position;
+        ctx.m_cameraTarget = m_camera.camera().target;
         ctx.m_time = m_time;
+        ctx.m_settings = &m_settings;
+        ctx.m_audio = &m_audio;
+        ctx.m_graphics = m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics;
+        ctx.m_evening = course( m_round.m_course ).m_mood == MoodE::EVENING;
         for ( auto &d : m_decor ) d->update( dt, ctx );
         updateCamera( dt );
     }
@@ -882,6 +889,9 @@ void Game::updateCamera( float dt )
     }
     if ( m_launch.m_closeup && m_screen != ScreenE::TITLE && m_screen != ScreenE::INTRO && m_screen != ScreenE::SCORECARD )
         mode = CamModeE::CLOSEUP;
+    if ( !m_launch.m_critterCloseup.empty() && m_screen != ScreenE::TITLE && m_screen != ScreenE::INTRO && m_screen != ScreenE::SCORECARD )
+        for ( auto &d : m_decor )
+            if ( d->cameraShot( in.m_freePos, in.m_freeTarget ) ) mode = CamModeE::FREE;
     if ( mode == CamModeE::PUTT && ( m_screen == ScreenE::FLIGHT || m_screen == ScreenE::RESULT ) ) in.m_ball = m_play.shotOrigin();
     m_camera.update( mode, in, m_terrain, dt );
 }

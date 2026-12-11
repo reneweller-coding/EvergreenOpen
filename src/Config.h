@@ -113,6 +113,7 @@ struct LaunchS
     bool        m_noIntro = false;      ///< --no-intro: no flyover at the hole's start
     bool        m_closeup = false;      ///< --closeup: the camera close beside the golfer (to look at the swing)
     float       m_closeAngle = 180.0f;  ///< --angle A: from where the closeup looks (0 behind the golfer, 90 from the target side, 180 face-on, 270 down the line)
+    std::string m_critterCloseup;       ///< --critter-closeup KIND: the camera 2 m from one animal (squirrel, sparrow ...)
     int         m_character = -1;       ///< --character N
     int         m_difficulty = -1;      ///< --difficulty N (0 easy .. 2 hard)
     int         m_width = 0;            ///< --size WxH
