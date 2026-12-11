@@ -52,6 +52,20 @@ public:
     /** @return the backdrop's height at a point outside the hole's grid (for cameras) */
     float backdropHeight( float x, float z ) const;
 
+    /**
+     * @brief The course's mood for the next build(): the sun the tree shade is baked for, and the accent trees
+     *        (morning: blossom, midday: golden robinias, afternoon: copper beeches, evening: autumn colours).
+     * @param[in] mood  the mood
+     */
+    void setMood( MoodE mood ) { m_mood = mood; }
+
+    /** @brief The tree and plant prototypes (index into the instance lists). */
+    enum ProtoE : int
+    {
+        BROAD_A = 0, BROAD_B, BROAD_C, CONIFER_A, CONIFER_B, BIRCH, ACCENT, BUSH, TUFT, REED, BROAD_FAR, CONIFER_FAR,
+        PROTO_COUNT
+    };
+
 private:
     /** @brief A piece of ground. */
     struct ChunkS
@@ -64,8 +78,20 @@ private:
     std::vector<ChunkS> m_chunks;
     Mesh                m_water = {};
     Mesh                m_backdrop = {};
-    Mesh                m_trees[5] = {};                ///< broadleaf 0..2, conifer 3..4
-    std::vector<Matrix> m_instances[5];                 ///< per prototype
+    Mesh                m_trees[PROTO_COUNT] = {};      ///< see ProtoE
+    std::vector<Matrix> m_instances[PROTO_COUNT];       ///< per prototype
+    /** @brief Grass tufts of a patch of ground (drawn only near the camera). */
+    struct TuftCellS
+    {
+        Vector2             m_centre{};
+        std::vector<Matrix> m_at;
+    };
+    std::vector<TuftCellS> m_tufts;
+    Mesh                m_village = {};                 ///< houses and a church on the backdrop
+    Mesh                m_lilies = {};                  ///< water lilies
+    Texture2D           m_mask = {};                    ///< the ground's masks (Renderer::setGround)
+    MoodE               m_mood = MoodE::AFTERNOON;
+    int                 m_quality = 2;
     Mesh                m_pole = {}, m_flag = {}, m_cup = {}, m_marker = {};
     Matrix              m_flagAt{}, m_cupAt{};
     Matrix              m_markers[2]{};
@@ -80,6 +106,8 @@ private:
     void buildBackdrop( int quality );
     /** @brief Builds the tree prototypes. */
     void buildTrees();
+    /** @brief Places bushes, grass tufts, reeds and water lilies. */
+    void buildPlants();
 };
 
 }   // namespace evergreen

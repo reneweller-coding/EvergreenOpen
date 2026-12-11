@@ -149,6 +149,7 @@ void Game::loadHole()
     {
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( c.m_holes[idx] );
+        m_scenery.setMood( c.m_mood );
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
         m_minimap = makeMinimap( m_terrain );

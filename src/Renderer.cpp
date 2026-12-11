@@ -76,11 +76,15 @@ LightS lightFor( MoodE mood )
     switch ( mood )
     {
     case MoodE::MORNING:
-        l.m_sunDir = { 0.6f, 0.32f, 0.6f };
-        l.m_sunColor = { 1.05f, 0.95f, 0.85f };
-        l.m_fogColor = { 0.80f, 0.84f, 0.88f };
+        l.m_sunDir = { 0.6f, 0.30f, 0.6f };
+        l.m_sunColor = { 1.08f, 0.96f, 0.84f };
+        l.m_skyAmbient = { 0.44f, 0.52f, 0.66f };
+        l.m_fogColor = { 0.82f, 0.86f, 0.90f };
         l.m_fogDensity = 0.0018f;
-        l.m_horizon = { 0.88f, 0.88f, 0.86f };
+        l.m_horizon = { 0.90f, 0.88f, 0.84f };
+        l.m_zenith = { 0.36f, 0.56f, 0.86f };
+        l.m_mist = 0.55f;
+        l.m_grade = { 1.0f, 1.0f, 1.0f };
         break;
     case MoodE::MIDDAY:
         l.m_sunDir = { -0.25f, 0.85f, 0.45f };
@@ -95,15 +99,20 @@ LightS lightFor( MoodE mood )
         l.m_horizon = { 1.0f, 0.70f, 0.52f };
         l.m_zenith = { 0.26f, 0.36f, 0.66f };
         l.m_grade = { 1.06f, 0.98f, 0.9f };
+        l.m_clouds = 0.4f;
+        l.m_mist = 0.2f;
+        l.m_bloom = 1.3f;
         break;
     default:   // the golden afternoon
         l.m_sunDir = { -0.50f, 0.42f, 0.75f };
-        l.m_sunColor = { 1.22f, 1.02f, 0.78f };
-        l.m_skyAmbient = { 0.46f, 0.52f, 0.62f };
-        l.m_groundAmbient = { 0.32f, 0.30f, 0.20f };
-        l.m_fogColor = { 0.86f, 0.84f, 0.78f };
-        l.m_horizon = { 0.95f, 0.88f, 0.76f };
-        l.m_zenith = { 0.32f, 0.54f, 0.86f };
+        l.m_sunColor = { 1.20f, 1.0f, 0.76f };
+        l.m_skyAmbient = { 0.44f, 0.52f, 0.66f };
+        l.m_groundAmbient = { 0.30f, 0.29f, 0.19f };
+        l.m_fogColor = { 0.84f, 0.84f, 0.80f };
+        l.m_horizon = { 0.94f, 0.88f, 0.78f };
+        l.m_zenith = { 0.30f, 0.52f, 0.86f };
+        l.m_clouds = 0.35f;
+        l.m_mist = 0.12f;
         break;
     }
     return l;
@@ -152,6 +161,29 @@ void Renderer::init()
     uniform( "shadowOn", &off, SHADER_UNIFORM_FLOAT );
     setOutfit( { 70, 130, 200, 255 }, { 230, 225, 210, 255 }, { 245, 245, 245, 255 }, { 224, 178, 140, 255 } );
 
+    {
+        // Soft profiles for ribbons and dots.
+        Image line = GenImageColor( 64, 4, WHITE ), dot = GenImageColor( 64, 64, WHITE );
+        for ( int x = 0; x < 64; ++x )
+        {
+            const float d = std::fabs( ( x + 0.5f ) / 32.0f - 1.0f );
+            const unsigned char a = static_cast<unsigned char>( 255.0f * clampf( 1.0f - smooth01( ( d - 0.35f ) / 0.65f ), 0.0f, 1.0f ) );
+            for ( int y = 0; y < 4; ++y ) ImageDrawPixel( &line, x, y, { 255, 255, 255, a } );
+            for ( int y = 0; y < 64; ++y )
+            {
+                const float r = std::sqrt( d * d + std::pow( ( y + 0.5f ) / 32.0f - 1.0f, 2.0f ) );
+                ImageDrawPixel( &dot, x, y, { 255, 255, 255, static_cast<unsigned char>( 255.0f * clampf( 1.0f - smooth01( ( r - 0.45f ) / 0.55f ), 0.0f, 1.0f ) ) } );
+            }
+        }
+        m_softLine = LoadTextureFromImage( line );
+        m_softDot = LoadTextureFromImage( dot );
+        SetTextureFilter( m_softLine, TEXTURE_FILTER_BILINEAR );
+        SetTextureFilter( m_softDot, TEXTURE_FILTER_BILINEAR );
+        UnloadImage( line );
+        UnloadImage( dot );
+        const int gslot = 11;
+        uniform( "groundMask", &gslot, SHADER_UNIFORM_INT );
+    }
     m_bright = load( nullptr, BrightFs );
     m_blur = load( nullptr, BlurFs );
     m_composite = load( nullptr, CompositeFs );
@@ -192,6 +224,27 @@ void Renderer::setQuality( int level )
     if ( level > 0 && size != m_shadowRes ) makeShadowMap( size );
     m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
     m_postOn = level > 0;
+    m_quality = std::clamp( level, 0, 2 );
+    const float detail = static_cast<float>( m_quality );
+    uniform( "detail", &detail, SHADER_UNIFORM_FLOAT );
+}
+
+void Renderer::setGround( const Texture2D &mask, Vector2 origin, float cell, Vector2 greenCentre, Vector2 stripeDir, float lowest )
+{
+    m_groundMask = mask;
+    const float   w = static_cast<float>( std::max( mask.width, 1 ) ), h = static_cast<float>( std::max( mask.height, 1 ) );
+    // uv = ( p - origin + cell / 2 ) / ( cell * size ): written as ( p - rect.xy ) * rect.zw.
+    const Vector4 rect = { origin.x - cell * 0.5f, origin.y - cell * 0.5f, 1.0f / ( cell * w ), 1.0f / ( cell * h ) };
+    const Vector4 green = { greenCentre.x, greenCentre.y, stripeDir.x, stripeDir.y };
+    uniform( "groundRect", &rect, SHADER_UNIFORM_VEC4 );
+    uniform( "greenFrame", &green, SHADER_UNIFORM_VEC4 );
+    m_mistBase = lowest;
+    if ( mask.id > 0 )
+    {
+        rlActiveTextureSlot( 11 );
+        rlEnableTexture( mask.id );
+        rlActiveTextureSlot( 0 );
+    }
 }
 
 void Renderer::ensureTargets()
@@ -272,7 +325,7 @@ void Renderer::composite()
         EndTextureMode();
     }
     const Vector2 texel = { 1.0f / w, 1.0f / h };
-    const float   strength = m_hdr ? 1.0f : 0.0f, tone = m_hdr ? 1.0f : 0.0f;
+    const float   strength = m_hdr ? m_bloom : 0.0f, tone = m_hdr ? 1.0f : 0.0f;
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "toneMap" ), &tone, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
@@ -297,6 +350,8 @@ void Renderer::shutdown()
     }
     for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_sky, &m_depth, &m_depthInst, &m_depthSkin, &m_bright, &m_blur, &m_composite } )
         UnloadShader( *s );
+    UnloadTexture( m_softLine );
+    UnloadTexture( m_softDot );
     UnloadMesh( m_dome );
     m_ready = false;
 }
@@ -319,6 +374,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time, V
 {
     m_fog = light.m_fogColor;
     m_grade = light.m_grade;
+    m_bloom = light.m_bloom;
     m_toTarget = m_postOn;
     const Color clear = { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
                           static_cast<unsigned char>( m_fog.z * 255 ), 255 };
@@ -337,6 +393,14 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time, V
         rlEnableTexture( m_shadowMap.depth.id );
         rlActiveTextureSlot( 0 );
     }
+    if ( m_groundMask.id > 0 )
+    {
+        rlActiveTextureSlot( 11 );
+        rlEnableTexture( m_groundMask.id );
+        rlActiveTextureSlot( 0 );
+    }
+    const Vector2 mist = { light.m_mist, m_mistBase + 1.5f };
+    uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
     rlSetClipPlanes( 0.05, 6000.0 );
     BeginMode3D( camera );
     m_camPos = camera.position;
@@ -385,6 +449,12 @@ void Renderer::end()
         rlDisableTexture();
         rlActiveTextureSlot( 0 );
     }
+    if ( m_groundMask.id > 0 )
+    {
+        rlActiveTextureSlot( 11 );
+        rlDisableTexture();
+        rlActiveTextureSlot( 0 );
+    }
     if ( m_toTarget )
     {
         EndTextureMode();
@@ -399,7 +469,9 @@ void Renderer::draw( const Mesh &mesh, LitModeE mode, const Matrix &transform, C
     if ( mesh.vertexCount == 0 ) return;
     if ( m_inShadowPass )
     {
-        if ( mode == LitModeE::TERRAIN || mode == LitModeE::WATER || mode == LitModeE::UNLIT || mode == LitModeE::DECAL ) return;
+        if ( mode == LitModeE::TERRAIN || mode == LitModeE::GROUND || mode == LitModeE::WATER || mode == LitModeE::UNLIT ||
+             mode == LitModeE::DECAL )
+            return;
         DrawMesh( mesh, m_depthMat, transform );
         return;
     }
@@ -443,6 +515,107 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
     m.boneCount = count;
     mat.shader = m_inShadowPass ? m_depthSkin : m_skin;
     DrawMesh( m, mat, transform );
+}
+
+void Renderer::drawRibbon( const Vector3 *points, int count, float width, Color color, float grow )
+{
+    if ( count < 2 || m_inShadowPass ) return;
+    rlDrawRenderBatchActive();
+    rlDisableDepthMask();
+    rlDisableBackfaceCulling();
+    BeginBlendMode( BLEND_ALPHA );
+    rlSetTexture( m_softLine.id );
+    rlBegin( RL_QUADS );
+    rlColor4ub( color.r, color.g, color.b, color.a );
+    auto side = [&]( int i )
+    {
+        const Vector3 a = points[std::max( i - 1, 0 )], b = points[std::min( i + 1, count - 1 )];
+        const Vector3 t = Vector3Normalize( b - a ), toCam = Vector3Normalize( m_camPos - points[i] );
+        Vector3       s = Vector3CrossProduct( t, toCam );
+        if ( Vector3Length( s ) < 1e-4f ) s = { 1, 0, 0 };
+        const float w = width + grow * Vector3Distance( m_camPos, points[i] );
+        return Vector3Normalize( s ) * ( w * 0.5f );
+    };
+    for ( int i = 0; i + 1 < count; ++i )
+    {
+        const Vector3 s0 = side( i ), s1 = side( i + 1 );
+        const Vector3 p0 = points[i] - s0, p1 = points[i] + s0, p2 = points[i + 1] + s1, p3 = points[i + 1] - s1;
+        rlTexCoord2f( 0, 0 ), rlVertex3f( p0.x, p0.y, p0.z );
+        rlTexCoord2f( 0, 1 ), rlVertex3f( p3.x, p3.y, p3.z );
+        rlTexCoord2f( 1, 1 ), rlVertex3f( p2.x, p2.y, p2.z );
+        rlTexCoord2f( 1, 0 ), rlVertex3f( p1.x, p1.y, p1.z );
+    }
+    rlEnd();
+    rlSetTexture( 0 );
+    rlDrawRenderBatchActive();
+    EndBlendMode();
+    rlEnableBackfaceCulling();
+    rlEnableDepthMask();
+}
+
+void Renderer::drawGroundRing( Vector3 centre, float radius, float width, Color color,
+                               const std::function<float( float, float )> &height )
+{
+    if ( m_inShadowPass ) return;
+    const int n = 48;
+    rlDrawRenderBatchActive();
+    rlDisableDepthMask();
+    rlDisableBackfaceCulling();
+    BeginBlendMode( BLEND_ALPHA );
+    rlSetTexture( m_softLine.id );
+    rlBegin( RL_QUADS );
+    rlColor4ub( color.r, color.g, color.b, color.a );
+    auto at = [&]( int k, float r, float &u )
+    {
+        const float a = 2.0f * Pi * k / n;
+        const float x = centre.x + std::cos( a ) * r, z = centre.z + std::sin( a ) * r;
+        u = r < radius ? 0.0f : 1.0f;
+        return Vector3{ x, height( x, z ) + 0.06f, z };
+    };
+    for ( int k = 0; k < n; ++k )
+    {
+        float         u = 0;
+        const Vector3 a = at( k, radius - width * 0.5f, u ), b = at( k, radius + width * 0.5f, u );
+        const Vector3 c = at( k + 1, radius + width * 0.5f, u ), d = at( k + 1, radius - width * 0.5f, u );
+        rlTexCoord2f( 0, 0 ), rlVertex3f( a.x, a.y, a.z );
+        rlTexCoord2f( 0, 1 ), rlVertex3f( d.x, d.y, d.z );
+        rlTexCoord2f( 1, 1 ), rlVertex3f( c.x, c.y, c.z );
+        rlTexCoord2f( 1, 0 ), rlVertex3f( b.x, b.y, b.z );
+    }
+    rlEnd();
+    rlSetTexture( 0 );
+    rlDrawRenderBatchActive();
+    EndBlendMode();
+    rlEnableBackfaceCulling();
+    rlEnableDepthMask();
+}
+
+void Renderer::drawSoftDot( Vector3 p, float radius, Color color )
+{
+    if ( m_inShadowPass ) return;
+    const Vector3 toCam = Vector3Normalize( m_camPos - p );
+    Vector3       right = Vector3CrossProduct( { 0, 1, 0 }, toCam );
+    if ( Vector3Length( right ) < 1e-4f ) right = { 1, 0, 0 };
+    right = Vector3Normalize( right ) * radius;
+    const Vector3 up = Vector3Normalize( Vector3CrossProduct( toCam, right ) ) * radius;
+    rlDrawRenderBatchActive();
+    rlDisableDepthMask();
+    rlDisableBackfaceCulling();
+    BeginBlendMode( BLEND_ALPHA );
+    rlSetTexture( m_softDot.id );
+    rlBegin( RL_QUADS );
+    rlColor4ub( color.r, color.g, color.b, color.a );
+    const Vector3 a = p - right - up, b = p + right - up, c = p + right + up, d = p - right + up;
+    rlTexCoord2f( 0, 1 ), rlVertex3f( a.x, a.y, a.z );
+    rlTexCoord2f( 1, 1 ), rlVertex3f( b.x, b.y, b.z );
+    rlTexCoord2f( 1, 0 ), rlVertex3f( c.x, c.y, c.z );
+    rlTexCoord2f( 0, 0 ), rlVertex3f( d.x, d.y, d.z );
+    rlEnd();
+    rlSetTexture( 0 );
+    rlDrawRenderBatchActive();
+    EndBlendMode();
+    rlEnableBackfaceCulling();
+    rlEnableDepthMask();
 }
 
 }   // namespace evergreen

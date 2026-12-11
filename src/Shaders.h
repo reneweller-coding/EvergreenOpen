@@ -103,9 +103,10 @@ void main()
     float phase = base.x * 0.13 + base.z * 0.07;
     float gust = 0.6 + 0.4 * sin( time * 0.35 - ( base.x * windSway.x + base.z * windSway.y ) * 0.02 );
     float swing = sin( time * 1.3 + phase ) * 0.7 + sin( time * 2.3 + phase * 1.7 ) * 0.3;
-    float bend = h * h * ( 0.25 + 0.75 * windSway.z ) * 0.35;
+    float tall = clamp( length( instanceTransform[1].xyz ) / 12.0, 0.12, 1.5 );
+    float bend = h * h * ( 0.25 + 0.75 * windSway.z ) * 0.35 * tall;
     wp.xz += windSway.xy * bend * gust * ( 0.6 + 0.4 * swing );
-    wp.x += sin( time * 2.7 + phase * 3.0 + vertexPosition.x * 4.0 ) * 0.04 * h;
+    wp.x += sin( time * 2.7 + phase * 3.0 + vertexPosition.x * 4.0 ) * 0.04 * h * tall;
     fragPos = wp.xyz;
     objPos = vertexPosition;
     fragNormal = normalize( mat3( instanceTransform ) * vertexNormal );
@@ -153,7 +154,8 @@ void main()
 /**
  * @brief Fragment stage of everything lit. Modes (LitModeE): 0 plain, 1 terrain (grass, stripes, sand), 2 the golfer's
  *        body (clothes by the rest pose's position, the face from the texture), 3 foliage and bark, 4 water, 5 unlit
- *        (markers), 6 the flag's cloth, 7 a soft dark decal (the ball's shadow).
+ *        (markers), 6 the flag's cloth, 7 a soft dark decal (the ball's shadow), 8 the hole's ground (masks from a
+ *        texture, baked tree shade).
  */
 inline const char *LitFs = R"(
 in vec3 fragPos;
@@ -185,6 +187,11 @@ uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
 uniform vec3 cloudShadow;
+uniform sampler2D groundMask;
+uniform vec4 groundRect;
+uniform vec4 greenFrame;
+uniform float detail;
+uniform vec2 mist;
 out vec4 finalColor;
 
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -205,30 +212,57 @@ float shadowTap( vec2 uv, float z )
     float s11 = z > texture( shadowMap, b + vec2( shadowTexel ) ).r ? 0.0 : 1.0;
     return mix( mix( s00, s10, f.x ), mix( s01, s11, f.x ), f.y );
 }
+// The shadow map: x lit 0..1, y how much the map covers this point (it fades out at its border).
+vec2 mapShadow( vec3 n )
+{
+    if ( shadowOn < 0.5 ) return vec2( 1.0, 0.0 );
+    vec4 lp = lightVP * vec4( fragPos, 1.0 );
+    vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
+    if ( q.x <= 0.0 || q.x >= 1.0 || q.y <= 0.0 || q.y >= 1.0 || q.z >= 1.0 ) return vec2( 1.0, 0.0 );
+    float bias = 0.00025 + 0.0012 * ( 1.0 - max( dot( n, sunDir ), 0.0 ) );
+    float z = q.z - bias;
+    float lit = 0.0;
+    if ( detail > 1.5 )
+    {
+        // Eight bilinear taps on a turned disc: soft edges, no blocks.
+        const vec2 pd[8] = vec2[]( vec2( -0.613, 0.617 ), vec2( 0.170, -0.040 ), vec2( -0.299, -0.792 ), vec2( 0.645, 0.493 ),
+                                   vec2( -0.651, 0.098 ), vec2( 0.421, -0.584 ), vec2( 0.035, 0.937 ), vec2( 0.932, -0.075 ) );
+        float a = hash( fragPos.xz * 7.0 ) * 6.2832;
+        mat2 rot = mat2( cos( a ), sin( a ), -sin( a ), cos( a ) );
+        for ( int i = 0; i < 8; ++i ) lit += shadowTap( q.xy + rot * pd[i] * 2.2 * shadowTexel, z );
+        lit *= 0.125;
+    }
+    else
+    {
+        float o = 0.9 * shadowTexel;
+        lit = 0.25 * ( shadowTap( q.xy + vec2( -o, -o ), z ) + shadowTap( q.xy + vec2( o, -o ), z ) +
+                       shadowTap( q.xy + vec2( -o, o ), z ) + shadowTap( q.xy + vec2( o, o ), z ) );
+    }
+    vec2 e = min( q.xy, 1.0 - q.xy );
+    return vec2( lit, smoothstep( 0.0, 0.12, min( e.x, e.y ) ) );
+}
+float cloudShade()
+{
+    if ( cloudShadow.z <= 0.0 ) return 1.0;
+    vec2 cp = fragPos.xz * 0.005 + cloudShadow.xy;
+    float c = noise( cp ) * 0.65 + noise( cp * 2.7 + 3.0 ) * 0.35;
+    return 1.0 - cloudShadow.z * smoothstep( 0.45, 0.7, c );
+}
 float sunShadow( vec3 n )
 {
-    float sh = 1.0;
-    if ( shadowOn > 0.5 )
-    {
-        vec4 lp = lightVP * vec4( fragPos, 1.0 );
-        vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
-        if ( q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0 )
-        {
-            float bias = 0.00025 + 0.0012 * ( 1.0 - max( dot( n, sunDir ), 0.0 ) );
-            float z = q.z - bias, o = 0.9 * shadowTexel;
-            float lit = shadowTap( q.xy + vec2( -o, -o ), z ) + shadowTap( q.xy + vec2( o, -o ), z ) +
-                        shadowTap( q.xy + vec2( -o, o ), z ) + shadowTap( q.xy + vec2( o, o ), z );
-            vec2 e = min( q.xy, 1.0 - q.xy );
-            sh = mix( 1.0, lit * 0.25, smoothstep( 0.0, 0.15, min( e.x, e.y ) ) );
-        }
-    }
-    if ( cloudShadow.z > 0.0 )
-    {
-        vec2 cp = fragPos.xz * 0.005 + cloudShadow.xy;
-        float c = noise( cp ) * 0.65 + noise( cp * 2.7 + 3.0 ) * 0.35;
-        sh *= 1.0 - cloudShadow.z * smoothstep( 0.45, 0.7, c );
-    }
-    return sh;
+    vec2 m = mapShadow( n );
+    return mix( 1.0, m.x, m.y ) * cloudShade();
+}
+// A soft round dot in a grid of cells (flowers, clover): coverage 0..1, fades out when smaller than a pixel.
+float dots( vec2 p, float cellSize, float radius, float chance, float fw, out float pick )
+{
+    vec2 c = floor( p / cellSize );
+    pick = hash( c + 0.37 );
+    if ( hash( c ) > chance ) return 0.0;
+    vec2 centre = ( c + 0.2 + 0.6 * vec2( hash( c + 3.1 ), hash( c + 7.7 ) ) ) * cellSize;
+    float d = length( p - centre );
+    float r = radius * ( 0.7 + 0.6 * hash( c + 1.9 ) );
+    return ( 1.0 - smoothstep( r - fw, r + fw, d ) ) * clamp( r / max( fw, 1e-5 ) - 0.5, 0.0, 1.0 );
 }
 
 void main()
@@ -252,6 +286,91 @@ void main()
     float spec = 0.0;
     float specPow = 16.0;
     float wrap = 0.0;
+    float ao = 1.0;
+    float baked = 1.0;
+    float shadowDim = 0.75;
+
+    if ( mode == 8 )
+    {
+        // The hole's ground. The masks (fairway/tee, green/fringe, sand, path) come from a texture at the terrain's
+        // 0.5 m grid, read with a little warp so the edges are soft and organic; the vertex colour is the rough
+        // family (semirough, rough, forest floor), alpha the trees' baked sun shadow, uv2.x their ambient occlusion.
+        vec2 p = fragPos.xz;
+        float fw = max( length( fwidth( p ) ), 1e-4 );
+        float near = 1.0 - smoothstep( 0.02, 0.09, fw );
+        vec2 warp = vec2( noise( p * 1.1 ), noise( p * 1.1 + 17.0 ) ) - 0.5;
+        vec4 m = texture( groundMask, ( p + warp * 0.45 - groundRect.xy ) * groundRect.zw );
+        float mown = smoothstep( 0.38, 0.62, m.r );
+        float green = smoothstep( 0.74, 0.9, m.g );
+        float collar = smoothstep( 0.22, 0.42, m.g );
+        float sand = smoothstep( 0.42, 0.58, m.b );
+        float path = smoothstep( 0.4, 0.6, m.a );
+        float wild = fragUv.y;
+        float g = noise( p * 0.55 ) * 0.5 + noise( p * 2.1 ) * 0.3 + noise( p * 7.3 ) * 0.2;
+        // The rough: big soft patches, clover, blades, a scatter of flowers.
+        base = fragColor.rgb * ( 0.84 + 0.30 * g );
+        base *= 0.9 + 0.2 * noise( p * 0.045 + 11.0 );
+        if ( detail > 0.5 )
+        {
+            float streak = noise( vec2( p.x * 3.0 + p.y * 1.3, p.y * 34.0 - p.x * 8.0 ) );
+            base *= 1.0 + ( streak - 0.5 ) * 0.22 * near * wild;
+            float clover = smoothstep( 0.58, 0.72, noise( p * 0.11 + 5.3 ) ) * wild;
+            float pk = 0.0;
+            float leaf = dots( p, 0.14, 0.05, 0.75, fw, pk );
+            base = mix( base, vec3( 0.20, 0.44, 0.22 ) * ( 0.9 + 0.25 * leaf ), clover * 0.55 );
+            float patch = smoothstep( 0.5, 0.7, noise( p * 0.07 + 2.0 ) ) * smoothstep( 0.45, 0.85, wild );
+            float fl = dots( p, 0.45, 0.04, 0.55 * patch, fw, pk );
+            vec3 flower = pk < 0.45 ? vec3( 0.98, 0.97, 0.92 ) : pk < 0.8 ? vec3( 1.0, 0.86, 0.25 ) : vec3( 0.86, 0.55, 0.78 );
+            base = mix( base, flower, fl );
+            base = mix( base, base * vec3( 1.08, 1.06, 1.0 ), patch * ( 1.0 - near ) * 0.6 );
+            float wf = dots( p, 0.3, 0.035, 0.35 * clover, fw, pk );
+            base = mix( base, vec3( 0.95, 0.9, 0.95 ), wf );
+        }
+        // Mown grass: the fairway's and tee's stripes; seen from the side lighter and darker (the blades lean).
+        float lean = 0.5 + 0.5 * abs( dot( normalize( vec2( v.x, v.z ) + vec2( 1e-4 ) ), vec2( 0.0, 1.0 ) ) );
+        float s = fragUv.x;
+        float sw = max( fwidth( s ), 1e-4 );
+        float band = smoothstep( -sw, sw, sin( s * 3.14159 ) );
+        vec3 fair = vec3( 0.35, 0.60, 0.20 ) * ( 0.93 + 0.14 * g ) * ( 1.0 + ( band - 0.5 ) * 0.17 * lean );
+        base = mix( base, fair, mown );
+        // The collar and the green: a fine even surface, mown in a checker.
+        vec2 gp = p - greenFrame.xy;
+        float a1 = dot( gp, greenFrame.zw ) / 2.2, a2 = dot( gp, vec2( -greenFrame.w, greenFrame.z ) ) / 2.2;
+        float w1 = max( fwidth( a1 ), 1e-4 ), w2 = max( fwidth( a2 ), 1e-4 );
+        float b1 = smoothstep( -w1, w1, sin( a1 * 3.14159 ) ), b2 = smoothstep( -w2, w2, sin( a2 * 3.14159 ) );
+        float chk = b1 + b2 - 2.0 * b1 * b2;
+        float gfine = noise( p * 1.7 ) * 0.6 + noise( p * 6.0 ) * 0.4;
+        vec3 fringe = vec3( 0.33, 0.60, 0.20 ) * ( 0.95 + 0.1 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * 0.1 * lean );
+        vec3 gcol = vec3( 0.34, 0.62, 0.23 ) * ( 0.96 + 0.08 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * 0.09 * lean + ( chk - 0.5 ) * 0.04 );
+        base = mix( base, fringe, collar * ( 1.0 - green ) );
+        base = mix( base, gcol, green );
+        // The gravel path.
+        if ( path > 0.0 )
+        {
+            float pk = 0.0;
+            float pebble = dots( p, 0.09, 0.03, 0.6, fw, pk );
+            vec3 grav = vec3( 0.82, 0.74, 0.60 ) * ( 0.9 + 0.15 * noise( p * 3.0 ) ) * ( 1.0 + ( pk - 0.5 ) * 0.35 * pebble );
+            float worn = smoothstep( 0.4, 0.9, m.a + ( noise( p * 0.9 ) - 0.5 ) * 0.4 );
+            base = mix( base, mix( base * vec3( 1.1, 1.0, 0.85 ), grav, worn ), path );
+        }
+        // Sand: rake lines, grain, a darker lip in the shade of the bank.
+        if ( sand > 0.0 )
+        {
+            float rk = dot( p, vec2( 0.6, 0.8 ) ) * 14.0 + noise( p * 0.6 ) * 7.0;
+            float rw = max( fwidth( rk ), 1e-4 );
+            float rake = sin( rk ) * ( 1.0 - smoothstep( 0.5, 2.0, rw ) );
+            float grain = noise( p * 18.0 ) * near;
+            vec3 sandCol = vec3( 0.93, 0.85, 0.67 ) * ( 0.95 + 0.05 * rake * near + 0.06 * grain );
+            float lip = 1.0 - smoothstep( 0.45, 0.95, m.b );
+            sandCol *= 1.0 - 0.22 * lip;
+            base = mix( base, sandCol, sand );
+            spec = 0.05 * sand;
+        }
+        ao = fragUv2.x;
+        baked = fragColor.a;
+        wrap = 0.15;
+        shadowDim = 0.7;
+    }
 
     if ( mode == 1 )
     {
@@ -308,16 +427,22 @@ void main()
         // Foliage: each tree its own shade, sunlit tops warmer; light shines through the leaves' edges.
         base *= 0.85 + 0.3 * fragTint;
         base = mix( base, base * vec3( 1.08, 1.04, 0.82 ), fragTint * 0.5 );
-        base *= 0.9 + 0.2 * noise( fragPos.xz * 1.3 + fragPos.y );
+        // Leaf clumps: a dapple in the mesh's own space (so it scales with the tree) that also tilts the normal.
+        vec3 op = objPos * 11.0 + fragTint * 13.0;
+        float c1 = noise( op.xz + op.y * 0.7 ), c2 = noise( op.zy * 1.3 + 4.0 );
+        base *= 0.8 + 0.34 * c1 * ( 0.7 + 0.6 * c2 );
+        n = normalize( n + ( vec3( c1, c2, c1 * c2 ) - 0.45 ) * 0.7 );
+        ao = 0.75 + 0.25 * fragColor.a;
         wrap = 0.45;
     }
     if ( mode == 6 )
         wrap = 0.6;
 
     float ndl = max( ( dot( n, sunDir ) + wrap ) / ( 1.0 + wrap ), 0.0 );
-    float sh = sunShadow( n );
-    vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 );
-    vec3 col = base * ( amb * mix( 0.75, 1.0, sh ) + sunColor * ndl * sh );
+    vec2 ms = mapShadow( n );
+    float sh = mix( baked, ms.x, ms.y ) * cloudShade();
+    vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 ) * ao;
+    vec3 col = base * ( amb * mix( shadowDim, 1.0, sh ) + sunColor * ndl * sh );
     if ( mode == 3 )
     {
         float through = pow( max( dot( -v, sunDir ), 0.0 ), 4.0 ) * 0.35;
@@ -340,14 +465,24 @@ void main()
         float fres = 0.04 + 0.96 * pow( 1.0 - max( dot( wn, v ), 0.0 ), 5.0 );
         vec3 r = reflect( -v, wn );
         vec3 sky = mix( mix( skyZenith, skyHorizon, 0.45 ), skyZenith, clamp( r.y * 2.0, 0.0, 1.0 ) ) * 0.9;
-        vec3 deep = vec3( 0.04, 0.17, 0.22 ), shallow = vec3( 0.16, 0.36, 0.32 );
+        // The far bank mirrored: a band of dark woods along the horizon, with crowns, lit by the sun.
+        float az = atan( r.z, r.x );
+        float tree = 0.07 + 0.05 * noise( vec2( az * 9.0, 0.0 ) ) + 0.03 * noise( vec2( az * 31.0, 3.0 ) );
+        float wood = 1.0 - smoothstep( tree - 0.02, tree + 0.01, r.y + ( wn.x + wn.z ) * 0.04 );
+        sky = mix( sky, vec3( 0.10, 0.17, 0.09 ) * ( skyAmbient + sunColor * 0.45 ), wood * 0.9 );
+        vec3 deep = vec3( 0.03, 0.14, 0.17 ), shallow = vec3( 0.18, 0.34, 0.26 );
         vec3 body = mix( shallow, deep, smoothstep( 0.0, 1.4, depth ) ) * ( amb + sunColor * 0.5 * sh );
-        col = mix( body, sky, fres * 0.75 );
+        col = mix( body, sky, fres * 0.85 );
         float glint = pow( max( dot( r, sunDir ), 0.0 ), 220.0 );
-        col += sunColor * glint * 5.0 * sh;
-        float alpha = clamp( smoothstep( 0.0, 0.5, depth ) * 0.85 + fres * 0.3, 0.0, 1.0 );
+        float sparkle = smoothstep( 0.78, 0.95, noise( p * 7.0 + vec2( time * 1.3, -time * 0.9 ) ) ) * pow( max( dot( r, sunDir ), 0.0 ), 12.0 );
+        col += sunColor * ( glint * 5.0 + sparkle * 3.0 ) * sh;
+        // Foam and a pale rim where the water meets the bank.
+        float foam = ( 1.0 - smoothstep( 0.02, 0.16, depth ) ) * ( 0.55 + 0.45 * noise( p * 3.0 + vec2( time * 0.3, 0.0 ) ) );
+        col = mix( col, vec3( 0.92, 0.94, 0.90 ) * ( amb + sunColor * 0.6 * sh ), foam * 0.55 );
+        float alpha = clamp( smoothstep( 0.0, 0.35, depth ) * 0.88 + fres * 0.3 + foam * 0.3, 0.0, 1.0 );
         float dist = length( fragPos - camPos );
-        col = mix( col, fogColor, clamp( 1.0 - exp( -dist * fogDensity ), 0.0, 1.0 ) );
+        float wf = max( 1.0 - exp( -dist * fogDensity ), mist.x * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
+        col = mix( col, fogColor, clamp( wf, 0.0, 1.0 ) );
         finalColor = vec4( col, alpha );
         return;
     }
@@ -355,8 +490,9 @@ void main()
     float f = 1.0 - exp( -dist * fogDensity );
     // The haze is lighter towards the sun.
     vec3 haze = fogColor + sunColor * 0.12 * pow( max( dot( -v, sunDir ), 0.0 ), 6.0 );
+    f = max( f, mist.x * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
     col = mix( col, haze, clamp( f, 0.0, 1.0 ) );
-    finalColor = vec4( col, fragColor.a * colDiffuse.a );
+    finalColor = vec4( col, mode == 8 || mode == 3 ? 1.0 : fragColor.a * colDiffuse.a );
 }
 )";
 
@@ -399,16 +535,26 @@ void main()
 {
     vec3 d = normalize( dir );
     float h = max( d.y, 0.0 );
-    vec3 col = mix( horizon, zenith, pow( h, 0.5 ) );
+    vec3 col = mix( horizon, zenith, pow( h, 0.55 ) );
     float s = max( dot( d, sunDir ), 0.0 );
+    // A warm glow low in the sun's direction, the sun and its halo.
+    float az = max( dot( normalize( d.xz + vec2( 1e-4 ) ), normalize( sunDir.xz + vec2( 1e-4 ) ) ), 0.0 );
+    col += vec3( 1.0, 0.78, 0.55 ) * pow( az, 3.0 ) * ( 1.0 - smoothstep( 0.0, 0.35, h ) ) * 0.12;
     col += vec3( 1.0, 0.85, 0.6 ) * ( pow( s, 1200.0 ) * 8.0 + pow( s, 60.0 ) * 0.35 + pow( s, 5.0 ) * 0.18 );
     if ( d.y > 0.0 )
     {
-        vec2 uv = d.xz / ( d.y + 0.12 ) * 0.8 + drift;
-        float c = smoothstep( 0.52 - 0.3 * clouds, 0.82 - 0.2 * clouds, fbm( uv ) );
-        vec3 cloud = mix( vec3( 0.97, 0.93, 0.90 ), vec3( 1.0, 0.92, 0.78 ), pow( s, 3.0 ) );
-        cloud *= 0.85 + 0.15 * fbm( uv * 2.0 + 3.0 );
-        col = mix( col, cloud, c * 0.8 * smoothstep( 0.03, 0.25, d.y ) );
+        // Painted cumulus: soft heaps, lit from the sun's side, grey-violet underneath; thin veils higher up.
+        vec2 uv = d.xz / ( d.y + 0.12 ) * 0.7 + drift;
+        float base = fbm( uv );
+        float c = smoothstep( 0.50 - 0.3 * clouds, 0.74 - 0.2 * clouds, base );
+        float lit = clamp( ( base - fbm( uv + normalize( sunDir.xz + vec2( 1e-4 ) ) * 0.12 ) ) * 4.0 + 0.55, 0.0, 1.0 );
+        vec3 shade = mix( horizon * vec3( 0.78, 0.78, 0.86 ), zenith * 0.4 + vec3( 0.5, 0.5, 0.55 ), 0.35 );
+        vec3 bright = mix( vec3( 1.0, 0.98, 0.95 ), vec3( 1.0, 0.9, 0.74 ), pow( s, 3.0 ) * 0.8 + ( 1.0 - sunDir.y ) * 0.25 );
+        vec3 cloud = mix( shade, bright, lit );
+        cloud += vec3( 1.0, 0.85, 0.65 ) * pow( s, 8.0 ) * ( 1.0 - c ) * 0.6;
+        col = mix( col, cloud, c * 0.92 * smoothstep( 0.02, 0.2, d.y ) );
+        float veil = smoothstep( 0.55, 0.8, fbm( vec2( uv.x * 0.35, uv.y * 1.4 ) * 1.3 + 9.0 + drift * 0.5 ) );
+        col = mix( col, bright, veil * 0.25 * ( 1.0 - c ) * smoothstep( 0.05, 0.4, d.y ) );
     }
     col = mix( col, fogColor, 1.0 - smoothstep( -0.03, 0.08, d.y ) );
     finalColor = vec4( col, 1.0 );
