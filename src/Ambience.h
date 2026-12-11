@@ -61,6 +61,12 @@ public:
     void process( float *interleaved, unsigned frames );
 
     /**
+     * @brief Renders the events (a bird's phrase ...) process() has asked for. Call it now and then from a thread other
+     *        than the audio thread (every 10 ms or so): rendering a phrase takes longer than a block of sound is worth.
+     */
+    void service();
+
+    /**
      * @brief Renders seconds of the ambience offline.
      * @param[in] scene    the scene
      * @param[in] seconds  length

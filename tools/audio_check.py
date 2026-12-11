@@ -53,6 +53,18 @@ def in_key_share(x, rate, root, scale):
     return inside / max(tot.sum(), 1e-12), tot
 
 
+def tuning(x, rate, midi):
+    """The cents the loudest partial near the expected pitch is off, and how loud the fundamental is."""
+    m = x.mean(axis=1)[int(0.05 * rate):int(0.9 * rate)]
+    n = 1 << 17
+    spec = np.abs(np.fft.rfft(m * np.hanning(len(m)), n))
+    f = np.fft.rfftfreq(n, 1.0 / rate)
+    want = 440.0 * 2 ** ((midi - 69) / 12.0)
+    sel = (f > want * 0.94) & (f < want * 1.06)
+    k = np.argmax(np.where(sel, spec, 0))
+    return 1200.0 * np.log2(f[k] / want)
+
+
 def db(v):
     return 20.0 * np.log10(max(v, 1e-9))
 
@@ -104,13 +116,19 @@ def main(d):
                 share, tot = in_key_share(x, rate, *KEYS[name])
                 notes.append('in key %.0f %%' % (share * 100))
                 if share < 0.85:
-                    notes.append('OUT OF KEY')
+                    notes.append('OUT OF KEY', 'OUT OF TUNE')
         if name.startswith('amb_'):
             w = int(2 * rate)
             levels = [np.sqrt((m[i:i + w] ** 2).mean()) for i in range(0, len(m) - w + 1, w)]
             notes.append('2s levels %.1f..%.1f dB' % (db(min(levels)), db(max(levels))))
             if d1.max() > 0.25:
                 notes.append('CLICK')
+        if name.startswith('tune_'):
+            midi = int(name.split('_')[-1])
+            cents = tuning(x, rate, midi)
+            notes.append('%+.1f cents' % cents)
+            if abs(cents) > 12:
+                notes.append('OUT OF TUNE')
         if peak > 0.98:
             notes.append('PEAK>0.98')
         if any(n in ('NaN', 'CLIPS', 'DC', 'SILENT', 'SEAM CLICK', 'CLICK', 'PEAK>0.98', 'OUT OF KEY') for n in notes):

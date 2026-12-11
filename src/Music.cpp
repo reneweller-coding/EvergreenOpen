@@ -401,7 +401,7 @@ std::string checkScores()
     return err;
 }
 
-Stereo renderPiece( PieceE which, uint32_t seed )
+Stereo renderPiece( PieceE which, uint32_t seed, int parts )
 {
     const PieceS &p = pieces()[static_cast<size_t>( which )];
     const StyleS &st = p.m_style;
@@ -436,7 +436,7 @@ Stereo renderPiece( PieceE which, uint32_t seed )
                     const int     i7 = midiOf( p, rootIdx + 6 ) - rootMidi, i9 = midiOf( p, rootIdx + 8 ) - rootMidi;
                     const int     bass = foldInto( rootMidi, p.m_root - 26 );
                     // The guitar.
-                    if ( st.m_guitar > 0 )
+                    if ( st.m_guitar > 0 && ( parts & 1 ) )
                     {
                         const int v[6] = { bass, bass + i5, bass + 12, bass + 12 + i3, bass + 12 + i5, bass + 24 };
                         const int *pat = GuitarPatterns[st.m_guitar];
@@ -457,11 +457,11 @@ Stereo renderPiece( PieceE which, uint32_t seed )
                             mix.add( pluckGuitar( rng, midiHz( static_cast<float>( v[idx] ) ), idx == 0 ? 2.2f : 1.7f, vel, st.m_bright ), at, 0.9f, 0.38f );
                         }
                     }
-                    if ( st.m_bass )
+                    if ( st.m_bass && ( parts & 4 ) )
                         for ( int k = 0; k < perChord; k += p.m_beats == 3 ? 6 : 4 )
                             mix.add( softBass( midiHz( static_cast<float>( bass ) ), static_cast<float>( eighth ) * 3.5f, 0.55f ), t0 + k * eighth, 0.7f, 0.5f );
                     // The chords' instruments.
-                    if ( st.m_chords > 0 )
+                    if ( st.m_chords > 0 && ( parts & 2 ) )
                     {
                         std::vector<int> notes = { foldInto( rootMidi, p.m_root - 8 ), foldInto( rootMidi + i3, p.m_root - 8 ), foldInto( rootMidi + i5, p.m_root - 8 ) };
                         if ( ch.m_seventh ) notes.push_back( foldInto( rootMidi + i7, p.m_root - 8 ) );
@@ -482,7 +482,7 @@ Stereo renderPiece( PieceE which, uint32_t seed )
                         }
                     }
                     // Bells at a phrase end (the last two beats of every fourth bar).
-                    if ( st.m_sparkle && ci == 0 && ( static_cast<int>( b ) % 4 == 3 || b + 1 == chordBars.size() ) )
+                    if ( ( parts & 16 ) && st.m_sparkle && ci == 0 && ( static_cast<int>( b ) % 4 == 3 || b + 1 == chordBars.size() ) )
                     {
                         const int tops[3] = { rootMidi + 24, rootMidi + i3 + 24, rootMidi + i5 + 24 };
                         for ( int n = 0; n < 3; ++n )
@@ -496,7 +496,7 @@ Stereo renderPiece( PieceE which, uint32_t seed )
             const double secT = static_cast<double>( barIndex ) * barE * eighth;
             for ( const NoteS &n : melody )
             {
-                if ( n.m_deg == 0 ) continue;
+                if ( n.m_deg == 0 || !( parts & 8 ) ) continue;
                 const int    idx = n.m_deg - 1 + 7 * n.m_oct;
                 const int    midi = midiOf( p, idx ) + st.m_leadOct;
                 const double at = secT + n.m_start * eighth + human( 6.0f );
@@ -534,7 +534,7 @@ Stereo renderPiece( PieceE which, uint32_t seed )
     }
     // Mastering: a level for the piece's loudness, never above a gentle peak.
     const float rms = mix.rms(), peak = mix.peak();
-    if ( rms > 1e-6f ) mix.scale( std::min( p.m_level / rms, 0.8f / std::max( peak, 1e-6f ) ) );
+    if ( parts == 31 && rms > 1e-6f ) mix.scale( std::min( p.m_level / rms, 0.8f / std::max( peak, 1e-6f ) ) );
     return mix;
 }
 

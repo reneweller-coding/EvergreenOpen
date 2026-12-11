@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <mutex>
 
 namespace evergreen
 {
@@ -339,6 +340,17 @@ struct Ambience::Impl
     std::array<CrackleS, 8>  m_crackles;
     std::array<BubbleS, 14>  m_bubbles;
     float            m_time = 0.0f;
+    /** @brief An event the audio thread wants rendered (by service(), not in the audio thread). */
+    struct RequestS
+    {
+        int   m_kind;   ///< a SpeciesE, or Owl, or Plip
+        float m_gain;   ///< level
+    };
+    static constexpr int Owl = 100, Plip = 101;
+    std::mutex             m_lock;           ///< guards the two lists
+    std::vector<RequestS>  m_requests;       ///< asked for
+    std::vector<EventS>    m_incoming;       ///< rendered, waiting for the audio thread
+    Rng                    m_srng{ 99u };    ///< the renderer's random source (service() only)
     float            m_birdTimer = 1.0f, m_owlTimer = 8.0f, m_plipTimer = 3.0f, m_cowTimer = 20.0f;
     float            m_cricketPhase[3] = {}, m_cricketT[3] = { 0.0f, 0.4f, 0.8f }, m_cricketPeriod[3] = { 0.9f, 1.1f, 0.7f };
     float            m_cricketHz[3] = { 4600.0f, 5000.0f, 4300.0f };
@@ -416,7 +428,14 @@ struct Ambience::Impl
                 break;
             }
         }
-        start( makeEvent( static_cast<SpeciesE>( pick ), m_rng ), speciesGain( static_cast<SpeciesE>( pick ) ) * ( 0.6f + 0.6f * m_rng.rnd() ) );
+        request( pick, speciesGain( static_cast<SpeciesE>( pick ) ) * ( 0.6f + 0.6f * m_rng.rnd() ) );
+    }
+
+    /** @brief Asks for an event (never blocks: the audio thread only tries the lock). */
+    void request( int kind, float gain )
+    {
+        std::unique_lock<std::mutex> lock( m_lock, std::try_to_lock );
+        if ( lock.owns_lock() && m_requests.size() < 8 ) m_requests.push_back( { kind, gain } );
     }
 };
 
@@ -445,6 +464,15 @@ void Ambience::setRoll( float speed, int hard )
 void Ambience::process( float *out, unsigned frames )
 {
     Impl &s = *m_p;
+    {
+        // Events the service has finished.
+        std::unique_lock<std::mutex> lock( s.m_lock, std::try_to_lock );
+        if ( lock.owns_lock() )
+        {
+            for ( EventS &e : s.m_incoming ) s.start( std::move( e.m_data ), e.m_gain );
+            s.m_incoming.clear();
+        }
+    }
     const AmbienceSceneS &sc = s.m_scene;
     const ThemeSoundS    &th = Themes[std::clamp( sc.m_theme, 0, 5 )];
     const float           dt = 1.0f / Rate, smooth = 1.0f / ( 1.5f * Rate );
@@ -660,19 +688,13 @@ void Ambience::process( float *out, unsigned frames )
         if ( s.m_owlTimer <= 0.0f )
         {
             s.m_owlTimer = s.m_rng.range( 20.0f, 50.0f );
-            if ( sc.m_mood == 3 && !links ) s.start( owl( s.m_rng ), 0.1f );
+            if ( sc.m_mood == 3 && !links ) s.request( Impl::Owl, 0.1f );
         }
         s.m_plipTimer -= dt;
         if ( s.m_plipTimer <= 0.0f )
         {
             s.m_plipTimer = s.m_rng.range( 1.5f, 5.0f );
-            if ( s.m_pond > 0.05f && !links )
-            {
-                const float f = s.m_rng.range( 500.0f, 1400.0f );
-                Mono        p;
-                addTone( p, 0.0f, 0.08f, f, f * 1.8f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f );
-                s.start( placed( p, s.m_rng.range( 0.2f, 0.8f ), 5000.0f, 0.0f, 0.0f, 0.0f ), 0.05f * s.m_pond );
-            }
+            if ( s.m_pond > 0.05f && !links ) s.request( Impl::Plip, 0.05f * s.m_pond );
         }
         for ( EventS &e : s.m_events )
         {
@@ -683,6 +705,34 @@ void Ambience::process( float *out, unsigned frames )
         }
         out[2 * i] += l;
         out[2 * i + 1] += r;
+    }
+}
+
+void Ambience::service()
+{
+    Impl &s = *m_p;
+    std::vector<Impl::RequestS> todo;
+    {
+        std::lock_guard<std::mutex> lock( s.m_lock );
+        todo.swap( s.m_requests );
+    }
+    for ( const Impl::RequestS &q : todo )
+    {
+        EventS e;
+        e.m_gain = q.m_gain;
+        if ( q.m_kind == Impl::Owl )
+            e.m_data = owl( s.m_srng );
+        else if ( q.m_kind == Impl::Plip )
+        {
+            const float f = s.m_srng.range( 500.0f, 1400.0f );
+            Mono        p;
+            addTone( p, 0.0f, 0.08f, f, f * 1.8f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.3f );
+            e.m_data = placed( p, s.m_srng.range( 0.2f, 0.8f ), 5000.0f, 0.0f, 0.0f, 0.0f );
+        }
+        else
+            e.m_data = makeEvent( static_cast<SpeciesE>( q.m_kind ), s.m_srng );
+        std::lock_guard<std::mutex> lock( s.m_lock );
+        s.m_incoming.push_back( std::move( e ) );
     }
 }
 
@@ -723,6 +773,7 @@ Stereo Ambience::render( const AmbienceSceneS &scene, float seconds, uint32_t se
         const unsigned frames = static_cast<unsigned>( std::min<size_t>( 1024, n - done ) );
         std::fill( buf.begin(), buf.end(), 0.0f );
         a.process( buf.data(), frames );
+        a.service();
         for ( unsigned i = 0; i < frames; ++i ) out.m_l[done + i] = buf[2 * i], out.m_r[done + i] = buf[2 * i + 1];
     }
     return out;

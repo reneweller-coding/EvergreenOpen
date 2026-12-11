@@ -10,6 +10,7 @@
 #include "Music.h"
 #include "Sfx.h"
 
+#include <algorithm>
 #include <chrono>
 #include <thread>
 #include <cstdio>
@@ -65,6 +66,8 @@ int runAudioTest( const std::string &what, const std::string &outDir )
     std::error_code ec;
     fs::create_directories( dir, ec );
     int         failed = 0, count = 0;
+    double      slowSfxMs = 0.0, slowBlockMs = 0.0;   // the slowest sound to build, the slowest block of the engine
+    std::string slowSfx;
     const std::string mistakes = checkScores();
     if ( !mistakes.empty() )
     {
@@ -78,7 +81,12 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         const SoundE      s = static_cast<SoundE>( i );
         const std::string name = std::string( "sfx_" ) + soundName( s );
         if ( !wanted( what, name, "sfx" ) ) continue;
-        failed += emit( dir, name, renderSfx( s, 1.0f, 1u ) ) ? 0 : 1;
+        const auto   r0 = std::chrono::steady_clock::now();
+        const Stereo rendered = renderSfx( s, 1.0f, 1u );
+        const double ms = std::chrono::duration<double, std::milli>( std::chrono::steady_clock::now() - r0 ).count();
+        if ( ms > slowSfxMs ) slowSfxMs = ms, slowSfx = name;
+        if ( ms > 4.0 ) std::printf( "  (building %s took %.1f ms)\n", name.c_str(), ms );
+        failed += emit( dir, name, rendered ) ? 0 : 1;
         failed += emit( dir, name + "_soft", renderSfx( s, 0.2f, 2u ) ) ? 0 : 1;
         count += 2;
     }
@@ -100,6 +108,41 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         failed += emit( dir, name, Ambience::renderSpecies( i, 3, 5u + static_cast<uint32_t>( i ) ) ) ? 0 : 1;
         ++count;
     }
+    // The instruments, single notes, to check their tuning (tools/audio_check.py).
+    if ( what == "all" || what.rfind( "tune", 0 ) == 0 )
+    {
+        Rng rng( 5u );
+        for ( int midi : { 45, 57, 69, 81 } )
+        {
+            const float hz = midiHz( static_cast<float>( midi ) );
+            const std::pair<const char *, Mono> notes[] = { { "guitar", pluckGuitar( rng, hz, 1.6f, 0.8f, 0.4f ) }, { "marimba", marimba( rng, hz, 1.2f, 0.8f ) },
+                                                            { "bell", bell( hz, 1.4f, 0.8f ) }, { "flute", flute( rng, hz, 1.4f, 0.8f, 0.0f ) },
+                                                            { "epiano", epiano( hz, 1.4f, 0.8f ) }, { "bass", softBass( hz, 1.4f, 0.8f ) },
+                                                            { "pad", pad( hz, 1.4f, 0.8f ) } };
+            for ( const auto &n : notes )
+            {
+                Stereo s;
+                s.add( n.second, 0.0, 1.0f );
+                failed += emit( dir, std::string( "tune_" ) + n.first + "_" + std::to_string( midi ), s ) ? 0 : 1;
+                ++count;
+            }
+        }
+    }
+    // Stems of two pieces (the balance of the players), at the level they have in the mix.
+    if ( what == "all" || what.rfind( "stem", 0 ) == 0 )
+        for ( PieceE piece : { PieceE::TITLE, PieceE::LINKS } )
+        {
+            // Parts 31 is the mastered piece; 63 (a bit more) is the same band unmastered. A stem gets the master's factor.
+            const float  factor = renderPiece( piece, 1u, 31 ).rms() / std::max( renderPiece( piece, 1u, 63 ).rms(), 1e-9f );
+            const char *partNames[5] = { "guitar", "chords", "bass", "melody", "bells" };
+            for ( int part = 0; part < 5; ++part )
+            {
+                Stereo st = renderPiece( piece, 1u, 1 << part );
+                st.scale( factor );
+                failed += emit( dir, std::string( "stem_" ) + pieceName( piece ) + "_" + partNames[part], st ) ? 0 : 1;
+                ++count;
+            }
+        }
     // The music: full loops.
     for ( int p = 0; p < static_cast<int>( PieceE::COUNT ); ++p )
     {
@@ -124,7 +167,9 @@ int runAudioTest( const std::string &what, const std::string &outDir )
             const size_t frames = static_cast<size_t>( seconds * Rate ) / 1024 * 1024;
             for ( size_t done = 0; done < frames; done += 1024 )
             {
+                const auto b0 = std::chrono::steady_clock::now();
                 audio.pull( block.data(), 1024 );
+                slowBlockMs = std::max( slowBlockMs, std::chrono::duration<double, std::milli>( std::chrono::steady_clock::now() - b0 ).count() );
                 const size_t at = mix.size();
                 mix.resize( at + 1024 );
                 for ( size_t i = 0; i < 1024; ++i ) mix.m_l[at + i] = block[2 * i], mix.m_r[at + i] = block[2 * i + 1];
@@ -152,6 +197,8 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         failed += emit( dir, "engine_mix", mix ) ? 0 : 1;
         ++count;
     }
+    if ( slowSfxMs > 0.0 ) std::printf( "slowest sound to build: %s %.1f ms\n", slowSfx.c_str(), slowSfxMs );
+    if ( slowBlockMs > 0.0 ) std::printf( "slowest engine block (1024 frames = 23 ms of sound): %.2f ms\n", slowBlockMs );
     const double secs = std::chrono::duration<double>( std::chrono::steady_clock::now() - t0 ).count();
     std::printf( "%d files in %s (%.1f s)%s\n", count, dir.string().c_str(), secs, failed ? "  -- PROBLEMS" : "" );
     if ( count == 0 ) std::printf( "nothing matched \"%s\"\n", what.c_str() );

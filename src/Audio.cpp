@@ -16,7 +16,9 @@
 #include <algorithm>
 #include <atomic>
 #include <condition_variable>
+#include <chrono>
 #include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -89,6 +91,61 @@ struct MusicWorkerS
 };
 
 MusicWorkerS g_worker;   ///< the music renderer
+
+/** @brief A sound to build in the background. */
+struct SfxRequestS
+{
+    SoundE m_sound;   ///< which
+    bool   m_play;    ///< play it when built (else only keep it for later)
+};
+
+/** @brief Builds the slow sounds (jingles, applause ...) off the game thread and keeps the ambience's events coming. */
+struct SfxWorkerS
+{
+    std::thread                                   m_thread;
+    std::mutex                                    m_lock;
+    std::condition_variable                       m_cv;
+    bool                                          m_quit = false;
+    std::deque<SfxRequestS>                       m_queue;
+    std::map<int, std::shared_ptr<const Stereo>>  m_cache;   ///< the ones that are the same every time
+};
+
+SfxWorkerS g_sfxWorker;   ///< the sound builder
+
+/** @return the sound takes long to build (more than a few ms): it is built in the background */
+bool heavy( SoundE s )
+{
+    switch ( s )
+    {
+    case SoundE::PERFECT:
+    case SoundE::MENU_SELECT:
+    case SoundE::CHEER:
+    case SoundE::AWW:
+    case SoundE::TOAST:
+    case SoundE::APPLAUSE_S:
+    case SoundE::APPLAUSE_M:
+    case SoundE::APPLAUSE_L:
+    case SoundE::OOH:
+    case SoundE::JINGLE_PAR:
+    case SoundE::JINGLE_BIRDIE:
+    case SoundE::JINGLE_EAGLE:
+    case SoundE::JINGLE_ACE:
+    case SoundE::MOTIF_BOGEY:
+    case SoundE::STING_HOLE:
+    case SoundE::STING_UNLOCK:
+    case SoundE::FANFARE_ROUND: return true;
+    default: return false;
+    }
+}
+
+/** @return the sound is built once and kept (a jingle is the same every time) */
+bool kept( SoundE s )
+{
+    return s >= SoundE::JINGLE_PAR || s == SoundE::AWW;
+}
+
+/** @brief The sound builder's loop. */
+void sfxLoop();
 
 /** @brief The thread's loop. */
 void workerLoop()
@@ -215,6 +272,75 @@ void callback( void *buffer, unsigned int frames )
     s.m_shots.erase( std::remove_if( s.m_shots.begin(), s.m_shots.end(), []( const ShotS &v ) { return v.m_pos >= v.m_data->size(); } ), s.m_shots.end() );
 }
 
+void sfxLoop()
+{
+    static uint32_t seed = 100u;
+    for ( ;; )
+    {
+        SfxRequestS req{ SoundE::COUNT, false };
+        {
+            std::unique_lock<std::mutex> lock( g_sfxWorker.m_lock );
+            g_sfxWorker.m_cv.wait_for( lock, std::chrono::milliseconds( 12 ), [] { return g_sfxWorker.m_quit || !g_sfxWorker.m_queue.empty(); } );
+            if ( g_sfxWorker.m_quit ) return;
+            if ( !g_sfxWorker.m_queue.empty() )
+            {
+                // A sound somebody waits for goes before one built in advance.
+                auto it = std::find_if( g_sfxWorker.m_queue.begin(), g_sfxWorker.m_queue.end(), []( const SfxRequestS &r ) { return r.m_play; } );
+                if ( it == g_sfxWorker.m_queue.end() ) it = g_sfxWorker.m_queue.begin();
+                req = *it;
+                g_sfxWorker.m_queue.erase( it );
+            }
+        }
+        if ( g_synth ) g_synth->m_amb.service();
+        if ( req.m_sound == SoundE::COUNT ) continue;
+        std::shared_ptr<const Stereo> data;
+        if ( kept( req.m_sound ) )
+        {
+            std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
+            const auto                  it = g_sfxWorker.m_cache.find( static_cast<int>( req.m_sound ) );
+            if ( it != g_sfxWorker.m_cache.end() ) data = it->second;
+        }
+        if ( !data )
+        {
+            data = std::make_shared<const Stereo>( renderSfx( req.m_sound, 1.0f, seed++ ) );
+            if ( kept( req.m_sound ) )
+            {
+                std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
+                g_sfxWorker.m_cache[static_cast<int>( req.m_sound )] = data;
+            }
+        }
+        if ( req.m_play )
+        {
+            ShotS v;
+            v.m_data = data;
+            std::lock_guard<std::mutex> lock( g_shared.m_lock );
+            g_shared.m_new.push_back( std::move( v ) );
+        }
+    }
+}
+
+/** @brief Starts the builder thread and has the jingles built in advance. */
+void startSfxWorker()
+{
+    g_sfxWorker.m_quit = false;
+    g_sfxWorker.m_thread = std::thread( sfxLoop );
+    std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
+    for ( int i = 0; i < static_cast<int>( SoundE::COUNT ); ++i )
+        if ( kept( static_cast<SoundE>( i ) ) ) g_sfxWorker.m_queue.push_back( { static_cast<SoundE>( i ), false } );
+}
+
+/** @brief Stops the builder thread. */
+void stopSfxWorker()
+{
+    {
+        std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
+        g_sfxWorker.m_quit = true;
+        g_sfxWorker.m_queue.clear();
+    }
+    g_sfxWorker.m_cv.notify_all();
+    if ( g_sfxWorker.m_thread.joinable() ) g_sfxWorker.m_thread.join();
+}
+
 AudioStream g_stream = {};   ///< the stream
 
 /** @brief Tells the worker which piece the music wants and sets its level. */
@@ -258,6 +384,7 @@ bool Audio::init()
     SetAudioStreamCallback( g_stream, callback );
     g_worker.m_quit = false;
     g_worker.m_thread = std::thread( workerLoop );
+    startSfxWorker();
     PlayAudioStream( g_stream );
     m_ready = true;
     return true;
@@ -269,6 +396,7 @@ bool Audio::initOffline()
     g_synth->m_shots.reserve( MaxShots );
     g_worker.m_quit = false;
     g_worker.m_thread = std::thread( workerLoop );
+    startSfxWorker();
     m_ready = m_offline = true;
     return true;
 }
@@ -292,6 +420,7 @@ void Audio::shutdown()
     }
     g_worker.m_cv.notify_all();
     if ( g_worker.m_thread.joinable() ) g_worker.m_thread.join();
+    stopSfxWorker();
     if ( !m_offline ) CloseAudioDevice();
     delete g_synth;
     g_synth = nullptr;
@@ -302,7 +431,16 @@ void Audio::play( SoundE s, float strength )
 {
     if ( !m_ready || s >= SoundE::COUNT ) return;
     static uint32_t counter = 1u;
-    ShotS           v;
+    if ( heavy( s ) )
+    {
+        {
+            std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
+            g_sfxWorker.m_queue.push_back( { s, true } );
+        }
+        g_sfxWorker.m_cv.notify_one();
+        return;
+    }
+    ShotS v;
     v.m_data = std::make_shared<const Stereo>( renderSfx( s, strength, counter++ ) );
     std::lock_guard<std::mutex> lock( g_shared.m_lock );
     g_shared.m_new.push_back( std::move( v ) );

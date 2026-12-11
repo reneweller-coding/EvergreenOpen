@@ -57,9 +57,11 @@ const char *pieceName( PieceE p );
  * @brief Plays the piece's score on the band.
  * @param[in] p     the piece
  * @param[in] seed  the little human timing and velocity differences
+ * @param[in] parts  which players take part (bits: 1 guitar, 2 chord instruments, 4 bass, 8 melody, 16 bells); all by default,
+ *                   fewer for looking at the balance (stems)
  * @return the finished stereo sound (a loop of exact length for the themes)
  */
-synth::Stereo renderPiece( PieceE p, uint32_t seed = 1 );
+synth::Stereo renderPiece( PieceE p, uint32_t seed = 1, int parts = 31 );
 
 /** @return the length of the score's notes in seconds (without the ring-out) */
 float pieceSeconds( PieceE p );
