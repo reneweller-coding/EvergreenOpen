@@ -310,10 +310,19 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const Vector3 line = flat( in.m_pin - in.m_origin, in.m_aimDir );
         const float   toCup = Vector2Distance( { in.m_ball.x, in.m_ball.z }, { in.m_pin.x, in.m_pin.z } );
         const float   near = 1.0f - clampf( ( toCup - 0.8f ) / 2.6f, 0.0f, 1.0f );
-        const float   along = std::min( Vector3DotProduct( in.m_ball - in.m_origin, line ), Vector3DotProduct( in.m_pin - in.m_origin, line ) - 1.4f );
-        const Vector3 q = in.m_origin + line * along;
-        pos = q - line * ( 1.9f + 0.6f * near ) + up * ( 0.5f + 0.9f * near );
+        // It starts where the aiming camera stood and only moves once the ball is well ahead (away from the putter).
+        const float   d0 = Vector3Distance( in.m_pin, in.m_origin );
+        const float   back = 2.2f + d0 * 0.22f;
+        const float   pinAlong = Vector3DotProduct( in.m_pin - in.m_origin, line );
+        const float   along = std::min( std::max( -back, Vector3DotProduct( in.m_ball - in.m_origin, line ) - back - 1.2f ), pinAlong - 3.2f );
+        pos = in.m_origin + line * std::max( along, -back ) + up * lerpf( 0.7f + d0 * 0.09f, 1.35f, near );
+        // Off to the side away from the golfer, and over the golfer's head when passing close.
+        const Vector3 side = Vector3CrossProduct( line, up );
+        const float   away = Vector3DotProduct( in.m_golfer - in.m_origin, side ) > 0.0f ? -1.0f : 1.0f;
+        pos = pos + side * ( away * 1.0f * clampf( ( along + back ) / 1.5f, 0.0f, 1.0f ) );
+        const float nearGolfer = Vector2Distance( { pos.x, pos.z }, { in.m_golfer.x, in.m_golfer.z } );
         pos.y += terrain.heightAt( pos.x, pos.z ) - in.m_origin.y;
+        if ( nearGolfer < 2.4f ) pos.y = std::max( pos.y, in.m_golfer.y + 2.5f - nearGolfer * 0.4f );
         target = Vector3Lerp( in.m_ball, in.m_pin, 0.35f + 0.4f * near );
         fov = 44.0f;
         rate = 3.5f;
@@ -324,8 +333,14 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         Vector3 h = flat( in.m_ballVel, in.m_aimDir );
         if ( Vector3Length( Vector3{ in.m_ballVel.x, 0.0f, in.m_ballVel.z } ) < 0.5f ) h = in.m_aimDir;
         pos = in.m_ball - h * 12.0f + up * 3.2f;
+        // The ball and, beyond it, the ground it will come down on: never only sky.
         target = in.m_ball + h * 6.0f;
-        fov = 52.0f;
+        if ( Vector3Length( in.m_landing - in.m_origin ) > 1.0f )
+        {
+            const float high = clampf( ( in.m_ball.y - terrain.heightAt( in.m_ball.x, in.m_ball.z ) ) / 25.0f, 0.0f, 1.0f );
+            target = Vector3Lerp( target, in.m_landing, 0.12f + 0.25f * high );
+        }
+        fov = 54.0f;
         rate = 3.5f;
         break;
     }
@@ -334,11 +349,23 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     {
         // A fixed camera: turns to keep the ball in the middle and zooms so it never gets lost far away.
         pos = m_fixed;
-        const bool  green = mode == CamModeE::GREENSIDE;
+        const bool    green = mode == CamModeE::GREENSIDE;
         const Vector3 aim = green ? Vector3Lerp( in.m_ball, in.m_pin, clampf( 1.0f - Vector3Distance( in.m_ball, in.m_pin ) / 30.0f, 0.0f, 0.35f ) ) : in.m_ball;
-        target = aim;
-        const float dist = Vector3Distance( pos, aim );
+        const float   dist = Vector3Distance( pos, aim );
         fov = green ? framing( 9.0f, dist, 14.0f, 48.0f ) : framing( 16.0f, dist, 16.0f, 50.0f );
+        target = aim;
+        // A ball high in the air far away: the view stays on the ground it comes down to, wide enough to hold the
+        // ball too (never only sky).
+        const Vector3 ground = ( green ? in.m_pin : in.m_landing ) + up * 1.0f;
+        const Vector3 toBall = Vector3Normalize( in.m_ball - pos ), toGround = Vector3Normalize( ground - pos );
+        const float   apart = std::acos( clampf( Vector3DotProduct( toBall, toGround ), -1.0f, 1.0f ) ) * RadToDeg;
+        const float   hgt = in.m_ball.y - terrain.heightAt( in.m_ball.x, in.m_ball.z );
+        if ( hgt > 4.0f && toBall.y > 0.08f )
+        {
+            const float k = clampf( ( hgt - 4.0f ) / 10.0f, 0.0f, 1.0f ) * 0.6f;
+            target = Vector3Lerp( aim, pos + toGround * dist, k );
+            fov = std::max( fov, std::min( 62.0f, apart * std::max( k, 1.0f - k ) * 2.3f + 8.0f ) );
+        }
         rate = 5.0f;
         break;
     }
@@ -349,11 +376,12 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const Vector3 side = Vector3CrossProduct( dir, up ) * ( in.m_side ? -1.0f : 1.0f );
         const float   along = Vector3DotProduct( in.m_ball - in.m_origin, dir );
         const float   total = std::max( 30.0f, Vector3DotProduct( in.m_landing - in.m_origin, dir ) );
-        const float   off = clampf( total * 0.16f, 20.0f, 42.0f );
+        const float   off = clampf( total * 0.13f, 18.0f, 32.0f );
         pos = in.m_origin + dir * ( along - off * 0.35f ) + side * off;
-        pos.y = std::max( terrain.heightAt( pos.x, pos.z ) + 2.0f, in.m_origin.y + ( in.m_ball.y - in.m_origin.y ) * 0.6f + 2.5f );
+        pos.y = std::max( terrain.heightAt( pos.x, pos.z ) + 4.0f, in.m_origin.y + ( in.m_ball.y - in.m_origin.y ) * 0.6f + 3.0f );
         target = in.m_ball + dir * 3.0f;
-        fov = framing( clampf( total * 0.12f, 12.0f, 30.0f ), Vector3Distance( pos, in.m_ball ), 30.0f, 55.0f );
+        target.y = lerpf( target.y, terrain.heightAt( target.x, target.z ), 0.25f );
+        fov = framing( clampf( total * 0.09f, 10.0f, 22.0f ), Vector3Distance( pos, in.m_ball ), 26.0f, 50.0f );
         rate = 5.0f;
         break;
     }

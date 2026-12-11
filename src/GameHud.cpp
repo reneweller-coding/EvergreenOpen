@@ -713,7 +713,7 @@ void badges( const HudContextS &h )
     {
         const float a = smooth01( age / 0.3f );
         const float tw = ui.width( text, S( 24 ) );
-        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = S( 24 );
+        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = S( 56 );
         ui.panel( { x, y, tw + S( 58 ), S( 40 ) }, fade( { 30, 36, 34, 210 }, a ) );
         const float blink = 0.6f + 0.4f * std::sin( static_cast<float>( GetTime() ) * 5.0f );
         DrawCircleV( { x + S( 22 ), y + S( 20 ) }, S( 7 ), fade( dot, a * blink ) );
@@ -725,7 +725,7 @@ void badges( const HudContextS &h )
         // Letterbox bars: the replay reads as a film.
         const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
         const float k = smooth01( h.m_show->replayAge() / 0.4f ) * S( 44 );
-        DrawRectangleRec( { 0, 0, W, k * 0.0f }, BLACK );
+        DrawRectangleRec( { 0, 0, W, k }, { 0, 0, 0, 200 } );
         DrawRectangleRec( { 0, H - k, W, k }, { 0, 0, 0, 200 } );
         ui.text( h.m_gamepad ? L( "A: weiter", "A: continue" ) : L( "Leertaste: weiter", "Space: continue" ), W - S( 24 ), H - k + S( 10 ), S( 20 ),
                  { 255, 255, 255, 200 }, AlignE::RIGHT, false );

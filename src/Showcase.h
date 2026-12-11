@@ -297,7 +297,8 @@ private:
     float   m_replayPending = -1.0f;         ///< seconds until the replay starts (< 0: none)
     float   m_replayT = 0.0f, m_replayFrom = 0.0f, m_replayTo = 0.0f;
     Vector3 m_replayBall{};
-    Vector3 m_replayCam{}, m_replayLook{};
+    Vector3 m_replayCam{}, m_replayLook{}, m_replayChase{};
+    bool    m_replayNear = false;                ///< the replay's second camera (by the end) is on
     float   m_replayFov = 30.0f;
     int     m_replayStyle = 0;               ///< 0 the cup camera, 1 a side camera
     bool    m_replayGreat = false;           ///< this shot earned a replay

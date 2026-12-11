@@ -192,7 +192,7 @@ void Showcase::shotStruck( const HolePlay &play, const ShotFactsS &facts )
             // The side with a free view of the arc; none: the landing camera.
             const Vector3 dir = Vector3Normalize( Vector3{ m_predLanding.x - facts.m_origin.x, 0.0f, m_predLanding.z - facts.m_origin.z } );
             const Vector3 side = Vector3CrossProduct( dir, { 0, 1, 0 } );
-            const float   off = clampf( carry * 0.16f, 20.0f, 42.0f );
+            const float   off = clampf( carry * 0.13f, 18.0f, 32.0f );
             m_side = -1;
             for ( int s = 0; s < 2 && m_side < 0; ++s )
             {
@@ -245,7 +245,7 @@ void Showcase::flight( const HolePlay &play, const std::vector<BallEventS> &even
     if ( !putt && m_cam == CamModeE::FLIGHT && m_plan != CamModeE::FLIGHT )
     {
         if ( m_plan == CamModeE::SIDE && m_shotTime > 0.55f ) cutTo( CamModeE::SIDE );
-        if ( m_plan == CamModeE::LANDING && ( ( remaining < 2.4f && b.m_vel.y < 0.0f ) || b.m_landed ) ) cutTo( CamModeE::LANDING );
+        if ( m_plan == CamModeE::LANDING && ( ( remaining < 3.0f && b.m_vel.y < 0.0f ) || b.m_landed ) ) cutTo( CamModeE::LANDING );
         if ( m_plan == CamModeE::GREENSIDE && ( remaining < 2.2f || b.m_landed || ( m_predLandTime < 2.6f && m_shotTime > 0.5f ) ) )
             cutTo( CamModeE::GREENSIDE );
     }
@@ -512,15 +512,33 @@ void Showcase::update( float dt, bool aiming, bool result, const Camera3D &camer
             const FrameS &a = *( it - 1 ), &b = *it;
             m_replayBall = Vector3Lerp( a.m_pos, b.m_pos, ( m_replayT - a.m_t ) / std::max( b.m_t - a.m_t, 1e-4f ) );
         }
-        if ( m_replayStyle == 1 )
+        const Vector3 end = m_frames.back().m_pos;
+        if ( !m_replayNear && dist2( m_replayBall, end ) > 26.0f )
         {
-            // Beside the ball, moving along.
-            m_replayLook = m_replayBall;
+            // Far out: a camera chasing the ball from behind and a little to the side, looking on to where it ends.
+            Vector3 ahead = m_replayBall;
+            for ( const FrameS &f : m_frames )
+                if ( f.m_t > m_replayT + 0.25f )
+                {
+                    ahead = f.m_pos;
+                    break;
+                }
+            Vector3 dir = { ahead.x - m_replayBall.x, 0.0f, ahead.z - m_replayBall.z };
+            dir = Vector3Length( dir ) > 0.05f ? Vector3Normalize( dir ) : Vector3Normalize( Vector3{ end.x - m_replayBall.x, 0.0f, end.z - m_replayBall.z } );
+            const Vector3 side = { -dir.z, 0.0f, dir.x };
+            Vector3       cam = m_replayBall - dir * 9.0f + side * 3.5f + Vector3{ 0, 2.2f, 0 };
+            cam.y = std::max( cam.y, m_terrain->heightAt( cam.x, cam.z ) + 1.5f );
+            m_replayChase = cam;
+            m_replayLook = Vector3Lerp( m_replayBall, end, 0.25f );
+            m_replayFov = 46.0f;
         }
         else
+        {
+            m_replayNear = true;
             m_replayLook = m_replayBall;
-        m_replayFov = clampf( 2.0f * std::atan2( 2.2f + Vector3Distance( m_replayCam, m_replayBall ) * 0.12f, Vector3Distance( m_replayCam, m_replayBall ) ) * RadToDeg,
-                              8.0f, 50.0f );
+            const float d = Vector3Distance( m_replayCam, m_replayBall );
+            m_replayFov = clampf( 2.0f * std::atan2( 2.2f + d * 0.12f, d ) * RadToDeg, 12.0f, 50.0f );
+        }
         if ( m_replayT > m_replayTo + 1.0f )
         {
             m_replay = false;
@@ -606,6 +624,8 @@ bool Showcase::startReplay()
     m_replayTo = m_frames.back().m_t;
     m_replayFrom = std::max( m_frames.front().m_t, m_replayTo - 5.5f );
     m_replayT = m_replayFrom;
+    m_replayNear = false;
+    ++m_cut;
     m_replayBall = m_frames.front().m_pos;
     const Vector3 pin = m_terrain->pin();
     const Vector3 end = m_frames.back().m_pos;
@@ -640,7 +660,7 @@ bool Showcase::startReplay()
 
 void Showcase::replayCamera( CamInputS &in ) const
 {
-    in.m_freePos = m_replayCam;
+    in.m_freePos = m_replayNear ? m_replayCam : m_replayChase;
     in.m_freeTarget = m_replayLook;
     in.m_freeFov = m_replayFov;
     in.m_freeRate = 0.0f;
@@ -783,7 +803,7 @@ void Showcase::lens( Renderer &r, const Camera3D &camera ) const
 {
     if ( m_replay )
     {
-        r.setLens( Vector3Distance( camera.position, m_replayBall ), 0.55f );
+        r.setLens( Vector3Distance( camera.position, m_replayBall ), m_replayNear ? 0.55f : 0.3f );
         return;
     }
     if ( m_photo && m_photoDof > 0.0f && m_terrain )
