@@ -36,6 +36,15 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
 - **Tiere im Album:** Funde vor dieser Version zählen (aus dem Zähler `critter:<id>`), das Album zeigt sie; die Toast-
   Meldung "Neu im Album" kommt für Tiere nicht zusätzlich (sie haben ihre eigene "Entdeckt: …").
 
+## Was automatisch geprüft ist (2026-12-11)
+
+- `--soak --demo-speed 8` (versteckt, ohne Ton): je eine 18-Loch-Runde auf allen sechs Plätzen, Hot Seat 2 und 4
+  Spieler über 9 Loch, Turnier und Lochspiel über 9 Loch bis zur Siegerehrung, alle sechs Übungen – alle mit Exit-Code
+  0, kein Hänger, keine Fehler im Log. Eine 9-Loch-Runde lief zusätzlich im MSVC-Debug-Build (Iterator-Prüfungen).
+- `ctest` (physics holes settings critters rules touch career balance), `--shader-check` GLSL ES und Desktop.
+- Linux (WSL): Build, `physics settings touch rules career`.
+- Menüseiten DE/EN bei 1280x800 (Stichproben bei 1280x720) und Runden-Screenshots je Platz angesehen.
+
 ## Zu entscheiden
 
 - Soll "Freischalten durch Spielen" für neue Spieler doch an sein (jetzt: aus, alles offen)? Die Tour meldet ihre
