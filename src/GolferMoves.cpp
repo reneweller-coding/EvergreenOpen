@@ -86,7 +86,7 @@ HabitS habitPose( HabitE h, float t )
         // Two little tugs at the front of the hat, the head ducking into them.
         const float tug = bump( t, 0.45f, 0.85f ) + bump( t, 0.85f, 1.25f );
         s.m_hand = 1.0f, s.m_trailAt = AnchorE::HEAD;
-        s.m_trail = { -0.30f, 0.30f - 0.14f * tug, 1.02f };
+        s.m_trail = { -0.34f, 0.52f - 0.16f * tug, 0.98f };
         s.m_trailF = { 0.25f, 1.0f, 0.35f }, s.m_trailPalm = { 0.2f, 0.1f, -1.0f }, s.m_curl = 0.55f;
         s.m_pitch = 6.0f - 5.0f * tug, s.m_yaw = -6.0f;
         e.m_shape = 0.5f * tug, e.m_smile = 0.6f, e.m_lookY = 0.3f, e.m_blush = 0.4f;
@@ -116,7 +116,7 @@ HabitS habitPose( HabitE h, float t )
         // The hand strokes the beard down, twice, the eyes on the target, thinking it over.
         const float k = std::fmod( std::max( t - 0.35f, 0.0f ), 0.6f ) / 0.6f;
         s.m_hand = 1.0f, s.m_trailAt = AnchorE::HEAD;
-        s.m_trail = { -0.10f, -1.05f - 0.22f * smooth01( k ), 0.86f };
+        s.m_trail = { -0.10f, -0.80f - 0.24f * smooth01( k ), 1.02f };
         s.m_trailF = { 0.3f, 0.8f, 0.5f }, s.m_trailPalm = { 0.3f, 0.5f, -0.8f }, s.m_curl = 0.45f;
         s.m_pitch = 9.0f, s.m_yaw = 12.0f;
         e.m_lookX = 0.65f, e.m_lookY = 0.35f, e.m_browAsym = 0.55f, e.m_smile = 0.3f, e.m_mouthSide = 0.3f;
@@ -157,7 +157,7 @@ HabitS habitPose( HabitE h, float t )
     {
         // A finger up into the wind, the eyes up the line.
         s.m_hand = 1.0f, s.m_trailAt = AnchorE::SHOULDER;
-        s.m_trail = { 0.02f, 0.30f, 0.30f };
+        s.m_trail = { 0.0f, 0.48f, 0.22f };
         s.m_trailF = { 0.05f, 1.0f, 0.1f }, s.m_trailPalm = { 0.7f, 0.0f, 0.7f }, s.m_curl = 0.75f;
         s.m_pitch = 14.0f, s.m_yaw = 28.0f;
         e.m_lookX = 0.6f, e.m_lookY = 0.8f, e.m_browUp = 0.35f, e.m_smile = 0.2f, e.m_round = 0.6f, e.m_mouthOpen = 0.12f;
@@ -269,8 +269,8 @@ StandS celebratePose( CelebrateE c, float t, const StandS &base )
         b.m_hips = 0.0f, b.m_shoulders = 0.0f, b.m_weight = 0.0f, b.m_heel = 0.0f, b.m_headPitch = 18.0f * k, b.m_lean = -2.0f;
         b.m_bounce = 0.6f * pump, b.m_pelvisY += 0.02f * pump;
         s.m_squash = -0.03f * pump;
-        s.m_lead = { 0.10f, 0.46f + 0.05f * pump, 0.10f }, s.m_leadDir = { -1.0f, 0.06f, 0.05f };
-        s.m_trailAt = AnchorE::CLUB, s.m_trail = { 0.36f, 0.0f, 0.0f }, s.m_trailF = { -0.1f, 1.0f, 0.2f }, s.m_trailPalm = { 0, 0, 1 }, s.m_curl = 0.9f;
+        s.m_lead = { 0.22f, 0.44f + 0.05f * pump, 0.08f }, s.m_leadDir = { -0.55f, 0.83f, 0.05f };
+        s.m_trailAt = AnchorE::CLUB, s.m_trail = { 0.30f, 0.0f, 0.0f }, s.m_trailF = { -0.1f, 1.0f, 0.2f }, s.m_trailPalm = { 0, 0, 1 }, s.m_curl = 0.9f;
         break;
     }
     default: break;

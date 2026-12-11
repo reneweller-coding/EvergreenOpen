@@ -241,8 +241,8 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         const Vector3 nose = onFace( hb, 0.0f, FaceNoseV, 0.975f + 0.03f * ( nl - 1.0f ) * nsz );
         const Vector3 nn = Vector3Normalize( nose - hb.m_centre );
         ellipsoid( sb, nose, { 1, 0, 0 }, Vector3Normalize( Vector3CrossProduct( nn, { 1, 0, 0 } ) ), nn, 0.085f * R * nsz, 0.068f * R * nsz, 0.075f * R * nsz * nl, w1( hd ),
-                   Color{ static_cast<unsigned char>( std::min( 255, skin.r + 8 ) ), static_cast<unsigned char>( skin.g * 0.93f ),
-                          static_cast<unsigned char>( skin.b * 0.9f ), 255 },
+                   Color{ static_cast<unsigned char>( std::min( 255.0f, skin.r * 1.02f ) ), static_cast<unsigned char>( skin.g * 0.94f ),
+                          static_cast<unsigned char>( skin.b * 0.92f ), 255 },
                    PLAIN, 0.3f, 5, 10 );
     }
 

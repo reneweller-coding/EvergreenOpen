@@ -16,6 +16,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 
 namespace evergreen
 {
@@ -1032,6 +1033,13 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     }
     e = mixExpr( e, hopefulFace(), ex.m_watch );
     e = mixExpr( e, reactionFace( r, m_reactTime, golfer.m_style ), ex.m_react );
+    // EVERGREEN_FACE=1 (close-ups of the faces): the character's own face at rest, looking ahead.
+    static const bool restFace = std::getenv( "EVERGREEN_FACE" ) != nullptr;
+    if ( restFace )
+    {
+        e = ExprS{};
+        e.m_smile = golfer.m_figure.m_face.m_smile, e.m_mouthOpen = golfer.m_figure.m_face.m_grin;
+    }
     // A blink now and then (not while the eyes are arcs or squeezed).
     if ( m_time > m_blinkAt + 0.16f )
     {

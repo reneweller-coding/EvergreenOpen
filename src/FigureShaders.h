@@ -271,7 +271,7 @@ vec3 paintFace( vec3 c, out float ink )
     {
         // Lines of a life of smiling: laugh lines beside the nose, crow's feet at the eyes' outer corners.
         vec2 a = vec2( abs( q.x ), q.y );
-        float lw = 0.0055;
+        float lw = 0.0065;
         float laugh = sdArc( vec2( a.y + 0.30, a.x - 0.135 - 0.02 * expr1.x ) * vec2( 1.0, -1.0 ), 0.06, 0.018 ) - lw;
         float crow = 1e3;
         vec2 o = vec2( eyeX + 0.135 * face.y + 0.02, -0.11 );
@@ -281,15 +281,15 @@ vec3 paintFace( vec3 c, out float ink )
             crow = min( crow, sdSeg( a, o + vec2( cos( an ), sin( an ) ) * 0.012, o + vec2( cos( an ), sin( an ) ) * 0.05 ) - lw * 0.9 );
         }
         float wr = ( 1.0 - smoothstep( -aa, aa, min( laugh, crow ) ) ) * face4.x;
-        c = mix( c, c * vec3( 0.72, 0.56, 0.50 ), wr * 0.55 );
+        c = mix( c, c * vec3( 0.70, 0.54, 0.48 ), wr * 0.75 );
     }
 
     // The mouth: a line that smiles or frowns, open into a D (the upper teeth showing), or a round "o"; by style wide,
     // a ":3", a gap-toothed grin, a rosebud.
     float style = floor( face3.y + 0.5 );
     vec2 mq = q - vec2( expr2.w * 0.04, -0.375 );
-    float mw = 0.088 * face3.x * ( style == 1.0 ? 1.25 : style == 4.0 ? 0.72 : 1.0 );
-    float lineW = style == 1.0 ? 0.0145 : style == 4.0 ? 0.0165 : 0.0125;
+    float mw = 0.088 * face3.x * ( style == 1.0 ? 1.35 : style == 4.0 ? 0.8 : 1.0 );
+    float lineW = style == 1.0 ? 0.0155 : style == 4.0 ? 0.0145 : 0.0125;
     float smile = expr1.x, open = expr1.y, rnd = expr1.z;
     float closedM = 1.0 - smoothstep( 0.04, 0.12, open );
     float dLine = sdArc( mq, mw, -smile * 0.04 ) - lineW;
@@ -389,7 +389,7 @@ vec3 paintFace( vec3 c, out float ink )
     float slope = ( yOut - yIn ) / ( 2.0 * L );
     float xc = clamp( xo, -L, L );
     float yl = ( yIn + yOut ) * 0.5 + slope * xc + 0.022 * face2.y * ( 1.0 - ( xc / L ) * ( xc / L ) );
-    float thick = 0.0165 * face2.x * ( 1.08 - 0.28 * ( xc / L + 1.0 ) * 0.5 );
+    float thick = 0.0165 * face2.x * ( 0.72 + 0.36 * ( 1.0 - ( xc / L ) * ( xc / L ) ) );
     float dB = length( vec2( xo - xc, ( bp.y - yl ) / sqrt( 1.0 + slope * slope ) ) ) - thick;
     float brow = 1.0 - smoothstep( -aa, aa, dB );
     c = mix( c, cBrow, brow );
