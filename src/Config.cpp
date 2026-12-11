@@ -189,6 +189,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_show = next();
         else if ( a == "--cam" )
             o.m_cam = next();
+        else if ( a == "--weather" )
+            o.m_weather = nextI();
         else if ( a == "--scorecard" )
             o.m_scorecard = true;
         else if ( a == "--size" )
@@ -251,6 +253,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
         if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 3 );
+        if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
         if ( key == "practice" ) s.m_practice = v != 0.0f;
         if ( key == "tutorial_seen" ) s.m_tutorialSeen = v != 0.0f;
         if ( key.compare( 0, 11, "player_char" ) == 0 && key.size() == 12 && key[11] >= '0' && key[11] <= '3' )
@@ -309,6 +312,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "players=" << s.m_players << "\n";
     for ( int i = 0; i < 4; ++i ) out << "player_char" << i << "=" << s.m_playerChar[i] << "\n";
     out << "tee_mood=" << s.m_teeMood << "\n";
+    out << "weather=" << s.m_weather << "\n";
     out << "practice=" << ( s.m_practice ? 1 : 0 ) << "\n";
     out << "tutorial_seen=" << ( s.m_tutorialSeen ? 1 : 0 ) << "\n";
     out << "assist_gimmies=" << ( s.m_assists.m_gimmies ? 1 : 0 ) << "\n";

@@ -6,15 +6,18 @@
 #include "Wind.h"
 
 #include "Rng.h"
+#include "Weather.h"
 
 namespace evergreen
 {
 
 void Wind::reset( const HoleWindS &spec, unsigned seed )
 {
-    const float a = spec.m_direction * DegToRad;
-    m_mean = Vector3{ std::sin( a ), 0.0f, std::cos( a ) } * spec.m_speed;
-    m_gusts = clampf( spec.m_gusts, 0.0f, 1.0f );
+    // The weather (Weather.h): a breezy round blows a little harder and in stronger gusts (1 and 1 otherwise).
+    const ConditionsS &c = activeConditions();
+    const float        a = spec.m_direction * DegToRad;
+    m_mean = Vector3{ std::sin( a ), 0.0f, std::cos( a ) } * ( spec.m_speed * c.m_wind );
+    m_gusts = clampf( spec.m_gusts * c.m_gusts + ( c.m_gusts > 1.0f ? 0.15f : 0.0f ), 0.0f, 1.0f );
     Rng rng( seed * 2654435761u + 5u );
     for ( float &p : m_phase ) p = rng.range( 0.0f, 2.0f * Pi );
 }

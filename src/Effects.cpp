@@ -8,6 +8,7 @@
 #include "Rng.h"
 #include "Scenery.h"
 #include "Terrain.h"
+#include "Weather.h"
 
 #include <algorithm>
 #include <cmath>
@@ -150,7 +151,11 @@ public:
         // How often follows the landscape's leaf fall (autumn leaves, orchard petals); the colours follow it too.
         const CourseLookS &look = activeLook();
         const bool         petals = look.m_theme == ThemeE::ORCHARD;
-        const float        every = 0.35f / ( 0.5f + 4.0f * look.m_leafFall );
+        // A breeze shakes more leaves loose and carries them further (the weather's wind, Weather.h).
+        const WeatherNowS &wx = weatherNow();
+        const float        breeze = clampf( Vector3Length( wx.m_wind ) / 8.0f + wx.m_breeze, 0.0f, 1.5f );
+        const Vector3      carry = wx.m_wind * ( 0.25f + 0.35f * wx.m_breeze );
+        const float        every = 0.35f / ( ( 0.5f + 4.0f * look.m_leafFall ) * ( 1.0f + 1.2f * wx.m_breeze ) );
         m_leafClock += dt;
         while ( m_leafClock > every )
         {
@@ -190,9 +195,11 @@ public:
             b.m_age += dt;
             if ( b.m_fall == 0.0f )
             {
-                // A leaf: sinks slowly, swinging to and fro.
+                // A leaf: sinks slowly, swinging to and fro, carried downwind.
                 const float sw = std::sin( b.m_age * 2.2f + b.m_phase );
-                b.m_pos = b.m_pos + Vector3{ b.m_vel.x + sw * 0.5f, b.m_vel.y + std::fabs( sw ) * 0.25f, b.m_vel.z + std::cos( b.m_age * 1.7f + b.m_phase ) * 0.3f } * dt;
+                const bool  aloft = b.m_life > b.m_age + 2.0f;
+                b.m_pos = b.m_pos + Vector3{ b.m_vel.x + sw * 0.5f * ( 1.0f + breeze ), b.m_vel.y + std::fabs( sw ) * 0.25f, b.m_vel.z + std::cos( b.m_age * 1.7f + b.m_phase ) * 0.3f } * dt;
+                if ( aloft ) b.m_pos = b.m_pos + carry * dt;
                 const float g = m_terrain->heightAt( b.m_pos.x, b.m_pos.z ) + 0.03f;
                 if ( b.m_pos.y < g ) b.m_pos.y = g, b.m_vel = {}, b.m_life = std::min( b.m_life, b.m_age + 2.0f );
                 continue;
@@ -256,6 +263,178 @@ private:
 };
 
 const DecorRegistrarS g_effects( []() -> std::unique_ptr<DecorLayer> { return std::make_unique<EffectsLayer>(); } );
+
+/** @return a stable random 0..1 for an index and a salt */
+float hashUnit( int i, int salt )
+{
+    unsigned h = static_cast<unsigned>( i ) * 2654435761u ^ static_cast<unsigned>( salt ) * 2246822519u;
+    h ^= h >> 15;
+    h *= 2246822519u;
+    h ^= h >> 13;
+    return static_cast<float>( h & 0xFFFFFF ) / 16777216.0f;
+}
+
+/** @return v wrapped into [0, size) */
+float wrapf( float v, float size )
+{
+    return v - size * std::floor( v / size );
+}
+
+/**
+ * @brief The weather made visible: soft rain streaks round the camera and little splashes where they land; dandelion
+ *        seeds and fluff drifting on the wind (more in a breeze). Moves the weather's clock (weatherUpdate()).
+ */
+class WeatherLayer : public DecorLayer
+{
+public:
+    void loadHole( const Terrain &terrain ) override
+    {
+        m_terrain = &terrain;
+        m_bits.clear();
+    }
+
+    void unloadHole() override
+    {
+        m_terrain = nullptr;
+        m_bits.clear();
+    }
+
+    void update( float dt, const DecorContextS &ctx ) override
+    {
+        weatherUpdate( dt );
+        m_time = ctx.m_time;
+        m_camera = ctx.m_camera;
+        m_graphics = ctx.m_graphics;
+        if ( !m_terrain ) return;
+        const WeatherNowS &w = weatherNow();
+        const Vector3      f = Vector3Normalize( Vector3{ ctx.m_cameraTarget.x - ctx.m_camera.x, 0.0f, ctx.m_cameraTarget.z - ctx.m_camera.z } );
+        // Splashes: tiny drops jumping up where the rain lands in front of the camera (ground and water alike).
+        m_splashClock += dt * w.m_rain * ( m_graphics >= 2 ? 90.0f : m_graphics == 1 ? 55.0f : 25.0f );
+        while ( m_splashClock > 1.0f && m_bits.size() < 900 )
+        {
+            m_splashClock -= 1.0f;
+            const float   d = m_rng.range( 2.5f, 16.0f ), a = m_rng.range( -0.9f, 0.9f );
+            const Vector3 dir = { f.x * std::cos( a ) - f.z * std::sin( a ), 0.0f, f.x * std::sin( a ) + f.z * std::cos( a ) };
+            Vector3       p = ctx.m_camera + dir * d;
+            p.y = std::max( m_terrain->heightAt( p.x, p.z ), m_terrain->waterLevelAt( p.x, p.z ) ) + 0.01f;
+            for ( int k = 0; k < 3; ++k )
+            {
+                BitS b;
+                b.m_pos = p;
+                const float s = m_rng.range( 0.0f, 6.28f );
+                b.m_vel = { std::cos( s ) * 0.35f, m_rng.range( 0.5f, 0.9f ), std::sin( s ) * 0.35f };
+                b.m_life = m_rng.range( 0.18f, 0.3f );
+                b.m_size = 0.012f + 0.0012f * d;
+                b.m_color = { 236, 242, 250, 170 };
+                b.m_fall = 6.0f;
+                m_bits.push_back( b );
+            }
+        }
+        if ( m_splashClock > 1.0f ) m_splashClock = 0.0f;
+        // Seeds and fluff on the breeze (meadow landscapes), drifting in from upwind of the camera.
+        const ThemeE theme = activeLook().m_theme;
+        const bool   meadow = theme == ThemeE::PARKLAND || theme == ThemeE::ALPINE || theme == ThemeE::ORCHARD || theme == ThemeE::LAKES;
+        const float  wind = Vector3Length( w.m_wind );
+        if ( meadow && w.m_rain < 0.1f && m_graphics > 0 )
+        {
+            m_seedClock += dt * ( 0.6f + 1.2f * wind / 6.0f + 3.0f * w.m_breeze );
+            while ( m_seedClock > 1.0f && m_bits.size() < 900 )
+            {
+                m_seedClock -= 1.0f;
+                const Vector3 down = wind > 0.3f ? w.m_wind / wind : Vector3{ 1, 0, 0 };
+                const Vector3 side = { -down.z, 0.0f, down.x };
+                Vector3       p = ctx.m_camera + f * m_rng.range( 4.0f, 22.0f ) - down * m_rng.range( 2.0f, 12.0f ) + side * m_rng.range( -10.0f, 10.0f );
+                p.y = m_terrain->heightAt( p.x, p.z ) + m_rng.range( 0.6f, 3.2f );
+                BitS b;
+                b.m_pos = p;
+                b.m_vel = { 0.0f, m_rng.range( -0.05f, 0.12f ), 0.0f };
+                b.m_life = m_rng.range( 9.0f, 15.0f );
+                b.m_size = 0.022f;
+                b.m_color = theme == ThemeE::ORCHARD && m_rng.uniform() < 0.5f ? Color{ 255, 236, 242, 220 } : Color{ 252, 252, 246, 215 };
+                b.m_fall = 0.0f;   // drifts (not a splash)
+                b.m_phase = m_rng.range( 0.0f, 6.28f );
+                m_bits.push_back( b );
+            }
+        }
+        const Vector3 air = w.m_wind * ( 0.55f + 0.45f * w.m_breeze );
+        for ( BitS &b : m_bits )
+        {
+            b.m_age += dt;
+            if ( b.m_fall == 0.0f )
+            {
+                // A seed: rides the air, bobbing up and down, settling slowly.
+                const float bob = std::sin( b.m_age * 1.3f + b.m_phase );
+                b.m_pos = b.m_pos + ( air + Vector3{ std::cos( b.m_age * 0.9f + b.m_phase ) * 0.25f, b.m_vel.y + bob * 0.2f, std::sin( b.m_age * 0.7f + b.m_phase ) * 0.25f } ) * dt;
+                const float g = m_terrain->heightAt( b.m_pos.x, b.m_pos.z ) + 0.15f;
+                if ( b.m_pos.y < g ) b.m_pos.y = g;
+                continue;
+            }
+            b.m_vel.y -= b.m_fall * dt;
+            b.m_pos = b.m_pos + b.m_vel * dt;
+        }
+        std::erase_if( m_bits, []( const BitS &b ) { return b.m_age > b.m_life; } );
+    }
+
+    void draw( Renderer &r ) const override
+    {
+        if ( r.inShadowPass() || r.inReflection() ) return;
+        const WeatherNowS &w = weatherNow();
+        if ( w.m_rain > 0.01f )
+        {
+            // The rain: drops in a box that wraps round the camera, fixed in the world, slanted by the wind.
+            const int     n = static_cast<int>( ( m_graphics >= 2 ? 900.0f : m_graphics == 1 ? 520.0f : 260.0f ) * std::min( 1.0f, w.m_rain * 1.3f ) );
+            const float   sx = 34.0f, sy = 14.0f;
+            const float   fall = w.m_weather == WeatherE::DRIZZLE ? 4.5f : 7.5f;
+            const Vector3 slant = { w.m_wind.x * 0.45f, -fall, w.m_wind.z * 0.45f };
+            const Vector3 step = Vector3Normalize( slant ) * ( w.m_weather == WeatherE::DRIZZLE ? 0.3f : 0.55f );
+            const Vector3 c = r.cameraPosition();
+            m_a.clear();
+            m_b.clear();
+            for ( int i = 0; i < n; ++i )
+            {
+                const float x = c.x - sx * 0.5f + wrapf( hashUnit( i, 1 ) * sx + slant.x * m_time - ( c.x - sx * 0.5f ), sx );
+                const float z = c.z - sx * 0.5f + wrapf( hashUnit( i, 2 ) * sx + slant.z * m_time - ( c.z - sx * 0.5f ), sx );
+                const float y = c.y - 5.0f + wrapf( hashUnit( i, 3 ) * sy + slant.y * m_time - ( c.y - 5.0f ), sy );
+                const Vector3 p = { x, y, z };
+                if ( Vector3Distance( p, c ) < 1.6f ) continue;
+                m_a.push_back( p - step );
+                m_b.push_back( p );
+            }
+            const unsigned char alpha = static_cast<unsigned char>( clampf( 40.0f + 80.0f * w.m_rain, 0.0f, 140.0f ) );
+            r.drawStreaks( m_a.data(), m_b.data(), static_cast<int>( m_a.size() ), w.m_weather == WeatherE::DRIZZLE ? 0.008f : 0.012f, { 214, 224, 238, alpha } );
+        }
+        if ( m_bits.empty() ) return;
+        m_pts.clear();
+        m_cols.clear();
+        m_rads.clear();
+        for ( const BitS &b : m_bits )
+        {
+            const float f = b.m_age / b.m_life;
+            Color       col = b.m_color;
+            col.a = static_cast<unsigned char>( col.a * clampf( ( 1.0f - f ) * 3.0f, 0.0f, 1.0f ) * clampf( b.m_age * ( b.m_fall == 0.0f ? 1.5f : 20.0f ), 0.0f, 1.0f ) );
+            m_pts.push_back( b.m_pos );
+            m_cols.push_back( col );
+            const float d = Vector3Distance( r.cameraPosition(), b.m_pos );
+            m_rads.push_back( b.m_size * ( 1.0f + d * 0.01f ) );
+        }
+        r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ) );
+    }
+
+private:
+    const Terrain               *m_terrain = nullptr;
+    std::vector<BitS>            m_bits;
+    mutable std::vector<Vector3> m_a, m_b, m_pts;
+    mutable std::vector<Color>   m_cols;
+    mutable std::vector<float>   m_rads;
+    Rng                          m_rng{ 4711 };
+    float                        m_time = 0.0f;
+    Vector3                      m_camera{};
+    int                          m_graphics = 2;
+    float                        m_splashClock = 0.0f;
+    float                        m_seedClock = 0.0f;
+};
+
+const DecorRegistrarS g_weather( []() -> std::unique_ptr<DecorLayer> { return std::make_unique<WeatherLayer>(); } );
 
 }   // namespace
 

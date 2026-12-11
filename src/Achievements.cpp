@@ -7,6 +7,7 @@
 
 #include "Album.h"
 #include "Lang.h"
+#include "Showcase.h"
 
 #include <algorithm>
 #include <deque>
@@ -132,7 +133,7 @@ void toastShow( const std::string &title, const std::string &sub, Color color )
 
 void toastsUpdate( float dt )
 {
-    if ( g_toasts.empty() ) return;
+    if ( g_toasts.empty() || hudQuiet() ) return;   // a replay, a banner, slow motion: the toast waits (Showcase.h)
     g_toasts.front().m_age += dt;
     if ( g_toasts.front().m_age > ToastTime ) g_toasts.pop_front();
 }
@@ -144,7 +145,7 @@ int toastsPending()
 
 void toastsDraw( const Ui &ui, bool bottom )
 {
-    if ( g_toasts.empty() ) return;
+    if ( g_toasts.empty() || hudQuiet() ) return;
     const ToastS &t = g_toasts.front();
     const float   W = static_cast<float>( GetScreenWidth() ), s = Ui::scale();
     const float   in = std::min( 1.0f, t.m_age / 0.3f ), out = std::min( 1.0f, ( ToastTime - t.m_age ) / 0.4f );

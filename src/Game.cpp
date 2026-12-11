@@ -13,6 +13,7 @@
 #include "MeshBuilder.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "Weather.h"
 
 #include <rlgl.h>
 
@@ -131,7 +132,9 @@ void Game::shutdown()
     if ( m_launch.m_bench && !m_frameTimes.empty() )
     {
         std::sort( m_frameTimes.begin(), m_frameTimes.end() );
-        std::printf( "frames %d, median %.2f ms, 95%% %.2f ms\n", static_cast<int>( m_frameTimes.size() ),
+        static const char *const quality[3] = { "low", "medium", "high" };
+        std::printf( "bench %s: frames %d, median %.2f ms, 95%% %.2f ms\n",
+                     quality[std::clamp( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics, 0, 2 )], static_cast<int>( m_frameTimes.size() ),
                      m_frameTimes[m_frameTimes.size() / 2] * 1000.0f, m_frameTimes[m_frameTimes.size() * 95 / 100] * 1000.0f );
     }
     for ( auto &d : m_decor ) d->unloadHole();
@@ -249,6 +252,9 @@ void Game::loadHole()
         m_loadedHole = idx;
         m_loadedCourse = m_round.m_course;
     }
+    // The round's weather and the hour of this hole (Weather.h): before the light and the wind are made.
+    m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : m_settings.m_weather, m_scenery.look().m_theme, mood, idx,
+                                        m_launch.background() ? m_launch.m_seed : 0u );
     m_light = lightFor( mood, m_scenery.look() );
     m_play.start( m_terrain, m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u, difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );

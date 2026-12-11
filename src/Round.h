@@ -238,6 +238,7 @@ struct RoundS
     int                     m_mulligans[4] = {};   ///< take-backs left per player
     int                     m_honour[4] = { 0, 1, 2, 3 };      ///< the tee order of the next hole (first = honour)
     bool                    m_practice = false; ///< a practice round: no records
+    int                     m_weather = -1;     ///< the round's weather (WeatherE, Weather.h; -1: chosen when the first hole loads)
 
     /** @return the round is over */
     bool over() const { return m_current >= static_cast<int>( m_holes.size() ); }

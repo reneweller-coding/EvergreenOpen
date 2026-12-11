@@ -9,6 +9,7 @@
 
 #include "Renderer.h"
 #include "Terrain.h"
+#include "Weather.h"
 
 #include <cmath>
 #include <vector>
@@ -58,7 +59,11 @@ public:
      * @brief The wind the flag blows in.
      * @param[in] wind  the air's velocity (m/s)
      */
-    void setWind( Vector3 wind ) { m_flagYaw = std::atan2( -wind.z, wind.x ); }
+    void setWind( Vector3 wind )
+    {
+        m_flagYaw = std::atan2( -wind.z, wind.x );
+        weatherSetWind( wind );   // the weather's drifting things (Effects.cpp) blow with it
+    }
 
     /** @return the backdrop's height at a point outside the hole's grid (for cameras) */
     float backdropHeight( float x, float z ) const;
