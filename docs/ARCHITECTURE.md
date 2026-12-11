@@ -33,7 +33,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Sim`, `Sim_*.cpp` | the checks without a window, suite registry | no |
 | `Renderer`, `Shaders.h` | lit/instanced/skinned programs, shadow map, sky, HDR + bloom + tone curve + warm grade | yes |
 | `Scenery` | meshes of a hole: ground chunks (fine around the green), water, instanced trees, flag, cup, tee markers, backdrop | yes |
-| `Golfer`, `Skin` | the skinned Quaternius golfer with the procedural swing and putting stroke | yes |
+| `Golfer`, `Skin` | the golfer on the Quaternius skeleton with the procedural swing and putting stroke, reactions, faces | yes |
+| `FigureBody`, `FigureMesh`, `Outfit`, `FigureShaders.h` | the round toy bodies built as one skinned mesh per character (clothes, hair, headwear), the painted face, cel shading | yes |
 | `CameraRig` | aim, flight, landing, putt, flyover, closeup, title cameras | yes |
 | `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
 | `Audio` | event sounds (`SoundE`), ambience, title music, all synthesized | audio device |
