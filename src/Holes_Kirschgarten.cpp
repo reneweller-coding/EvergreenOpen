@@ -503,6 +503,14 @@ CourseSpecS kirschgarten()
     c.m_holes = { bluetenauftakt(), spiegelteich(), bienensumm(),  kirschallee(),    brueckenbach(), rosaWolke(),
                   heckenwinkel(),   pfirsichhang(), schwanenschleife(), apfelbluete(), gaertnerpfad(), stegtuempel(),
                   honigweg(),       windspiel(),    taubenschlag(), lilienteich(),   mostmuehle(),   bluetenregen() };
+    // Ponds and brooks in shallow hollows with low banks: the water shows from the tee and the approach, not only from above.
+    for ( HoleSpecS &h : c.m_holes )
+        if ( !h.m_ponds.empty() || !h.m_streams.empty() )
+        {
+            h.m_banks = 0.02f;
+            if ( h.m_par == 3 ) h.m_tees[0].m_raise = 1.2f;   // a little height over the water
+            for ( PondS &p : h.m_ponds ) p.m_depth = std::min( p.m_depth, 1.4f );
+        }
     return c;
 }
 

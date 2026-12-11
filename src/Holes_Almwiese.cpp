@@ -344,6 +344,8 @@ HoleSpecS bergseeauge()
     addDecor( h, -34, 60, "bench", 90 );
     addDecor( h, -32, 100, "pond_bank", 90 );
     h.m_wind = { 80, 2.0f, 0.3f };
+    h.m_banks = 0.03f;
+    h.m_ponds[0].m_depth = 1.0f;
     addDecor( h, 44, 100, "hut", 250 );
     addDecor( h, 36, 120, "sheep", 0 );
     single( h, 34, 140, 16.0f, 0.1f );
