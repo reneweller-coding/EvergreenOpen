@@ -21,7 +21,8 @@ enum class CamModeE
     PUTT,      ///< low behind the ball on the green
     FLYOVER,   ///< over the hole from the tee to the green
     CLOSEUP,   ///< close beside the golfer
-    TITLE      ///< a slow turn over the green
+    TITLE,     ///< a slow turn over the green
+    FREE       ///< where m_freePos / m_freeTarget say (the critter close-up)
 };
 
 /** @brief What the cameras look at this frame. */
@@ -35,8 +36,12 @@ struct CamInputS
     Vector3 m_golfer{};          ///< the golfer's feet
     float   m_golferYaw = 0.0f;  ///< the golfer's facing (rad about y; model +z)
     float   m_closeAngle = 180.0f;///< CLOSEUP: from where (deg: 0 behind the golfer, 180 face-on)
+    float   m_closeDist = 3.4f;   ///< CLOSEUP: how far away (m)
+    float   m_closeHeight = 0.95f;///< CLOSEUP: the height looked at (m)
     float   m_flyover = 0.0f;    ///< FLYOVER: 0 .. 1 along the hole
     float   m_time = 0.0f;       ///< seconds (TITLE)
+    Vector3 m_freePos{};         ///< FREE: the camera
+    Vector3 m_freeTarget{};      ///< FREE: what it looks at
 };
 
 /** @brief Moves the camera. */

@@ -415,6 +415,22 @@ void SkinModel::posed( const SkinState &s, std::vector<Transform> &out ) const
     }
 }
 
+void SkinModel::skin( const std::vector<Transform> &a, const std::vector<Matrix> &scales, std::vector<Matrix> &bones ) const
+{
+    // Rest pose -> the bone's rest frame -> scaled there -> posed (raylib order: the left matrix applies first).
+    int n = this->bones();
+    bones.resize( n );
+    for ( int i = 0; i < n; ++i )
+    {
+        const Transform &in = m_bind[i];
+        Matrix m = MatrixMultiply( MatrixTranslate( -in.translation.x, -in.translation.y, -in.translation.z ),
+                                   QuaternionToMatrix( QuaternionInvert( in.rotation ) ) );
+        if ( i < (int)scales.size() ) m = MatrixMultiply( m, scales[i] );
+        m = MatrixMultiply( m, QuaternionToMatrix( a[i].rotation ) );
+        bones[i] = MatrixMultiply( m, MatrixTranslate( a[i].translation.x, a[i].translation.y, a[i].translation.z ) );
+    }
+}
+
 void SkinModel::skin( const std::vector<Transform> &a, std::vector<Matrix> &bones ) const
 {
     // As raylib's UpdateModelAnimationBones: from the rest pose to the pose, in the model's space.

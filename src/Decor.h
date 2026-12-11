@@ -13,7 +13,9 @@
  */
 #pragma once
 
+#include "Audio.h"
 #include "Ball.h"
+#include "Config.h"
 #include "Renderer.h"
 #include "Terrain.h"
 
@@ -51,7 +53,12 @@ struct DecorContextS
     const BallS   *m_ball = nullptr;      ///< the ball
     Vector3        m_golfer{};            ///< the golfer's feet
     Vector3        m_camera{};            ///< the camera
+    Vector3        m_cameraTarget{};      ///< what the camera looks at
     float          m_time = 0.0f;         ///< seconds
+    SettingsS     *m_settings = nullptr;  ///< the settings (the critter album writes its discoveries here)
+    Audio         *m_audio = nullptr;     ///< the sound (may be null)
+    int            m_graphics = 2;        ///< 0 low, 1 medium, 2 high (fewer critters on low)
+    bool           m_evening = false;     ///< the course's mood is evening (fireflies)
 };
 
 /** @brief A layer of decoration or critters. */
@@ -87,6 +94,14 @@ public:
      * @param[in,out] r  the renderer
      */
     virtual void draw( Renderer &r ) const { (void)r; }
+
+    /**
+     * @brief A layer may take the camera (--critter-closeup).
+     * @param[out] pos     where the camera stands
+     * @param[out] target  what it looks at
+     * @return the layer wants the camera
+     */
+    virtual bool cameraShot( Vector3 &pos, Vector3 &target ) const { (void)pos, (void)target; return false; }
 };
 
 /** @brief Registers a layer kind from a static object. */

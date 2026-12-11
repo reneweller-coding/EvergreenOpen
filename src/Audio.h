@@ -36,6 +36,10 @@ enum class SoundE : int
     MENU_SELECT,   ///< a menu choice
     CHEER,         ///< friendly applause
     AWW,           ///< a soft, sympathetic sigh (never mocking)
+    CHIRP,         ///< a small bird's chirp
+    QUACK,         ///< a duck's quack
+    PLOP,          ///< a frog or fish into the water
+    SQUEAK,        ///< a squirrel's or mole's squeak
     COUNT          ///< how many
 };
 

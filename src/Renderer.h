@@ -10,6 +10,7 @@
 #include "MathUtil.h"
 
 #include <functional>
+#include <vector>
 
 namespace evergreen
 {
@@ -212,6 +213,13 @@ public:
      */
     void drawSoftDots( const Vector3 *points, const Color *colors, int count, float radius );
 
+    /**
+     * @brief Another lit program (e.g. the figures' cel shaders, Golfer) that gets the frame's uniforms (sun, sky, fog,
+     *        shadow map, time) like the built-in ones. The caller keeps owning it and unloads it.
+     * @param[in] shader  the program (its fragment stage declares LitFs's uniforms it uses)
+     */
+    void addLitShader( Shader shader );
+
     /** @return the camera of this frame */
     Vector3 cameraPosition() const { return m_camPos; }
 
@@ -221,6 +229,7 @@ private:
     Shader   m_bright = {}, m_blur = {}, m_composite = {};
     Material m_litMat = {}, m_instMat = {}, m_skyMat = {}, m_depthMat = {}, m_depthInstMat = {};
     Mesh     m_dome = {};
+    std::vector<Shader> m_extra;   ///< the programs of addLitShader()
     int      m_litMode = -1, m_instMode = -1;
     Vector3  m_camPos = {};
     bool     m_ready = false;
