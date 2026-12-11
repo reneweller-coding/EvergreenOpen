@@ -78,25 +78,25 @@ float framing( float half, float dist, float lo, float hi )
 }
 
 /**
- * @brief How much water lies near a line of play: samples along it and up to 45 m to either side.
+ * @brief How much water lies near a line of play: samples along it and up to 70 m to either side.
  * @param[in] terrain  the hole
  * @param[in] from     the start
  * @param[in] dir      the direction (horizontal unit)
  * @param[in] reach    how far (m)
- * @return 0 none .. 1 a lot (a quarter of the samples wet counts as a lot)
+ * @return 0 none .. 1 a lot (a sixth of the samples wet counts as a lot)
  */
 float waterAhead( const Terrain &terrain, Vector3 from, Vector3 dir, float reach )
 {
     const Vector3 side = { dir.z, 0.0f, -dir.x };
     int           wet = 0, all = 0;
     for ( float d = 20.0f; d <= reach; d += std::max( 12.0f, reach / 10.0f ) )
-        for ( float lat = -45.0f; lat <= 45.0f; lat += 15.0f )
+        for ( float lat = -70.0f; lat <= 70.0f; lat += 17.5f )
         {
             const Vector3 p = from + dir * d + side * lat;
             ++all;
             if ( terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ) ++wet;
         }
-    return all > 0 ? clampf( 4.0f * static_cast<float>( wet ) / static_cast<float>( all ), 0.0f, 1.0f ) : 0.0f;
+    return all > 0 ? clampf( 6.0f * static_cast<float>( wet ) / static_cast<float>( all ), 0.0f, 1.0f ) : 0.0f;
 }
 
 /** @return an angle wrapped into -pi .. pi */
@@ -464,8 +464,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         // Water near the line of play: a low camera would see it as a thin sliver at a grazing angle, so the camera
         // stands higher and a little further back and looks down more (by how much of the way ahead is water).
         const float wet = waterAhead( terrain, in.m_ball, in.m_aimDir, ahead * 1.2f );
-        pos = in.m_ball - in.m_aimDir * ( 6.5f + 2.5f * wet ) + up * ( 2.4f + 3.6f * wet );
-        target = in.m_ball + in.m_aimDir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 2.0f * wet );
+        pos = in.m_ball - in.m_aimDir * ( 6.5f + 4.5f * wet ) + up * ( 2.4f + 6.6f * wet );
+        target = in.m_ball + in.m_aimDir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet );
         fov = 48.0f;
         rate = 6.0f;
         break;
@@ -593,8 +593,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
             const float   e = smooth01( ( t - 0.8f ) / 0.2f );
             const float   ahead = Vector3Length( in.m_focus ) > 0.01f ? clampf( Vector3Distance( in.m_focus, in.m_ball ), 30.0f, 140.0f ) : 120.0f;
             const float   wet = waterAhead( terrain, in.m_ball, dir, ahead * 1.2f );
-            const Vector3 aimPos = in.m_ball - dir * ( 6.5f + 2.5f * wet ) + up * ( 2.4f + 3.6f * wet );
-            const Vector3 aimTarget = in.m_ball + dir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 2.0f * wet );
+            const Vector3 aimPos = in.m_ball - dir * ( 6.5f + 4.5f * wet ) + up * ( 2.4f + 6.6f * wet );
+            const Vector3 aimTarget = in.m_ball + dir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet );
             pos = Vector3Lerp( pos, aimPos, e );
             target = Vector3Lerp( target, aimTarget, e );
         }
