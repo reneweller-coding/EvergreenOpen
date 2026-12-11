@@ -531,6 +531,129 @@ void Renderer::setOutfit( Color shirt, Color trousers, Color shoes, Color skin )
     SetShaderValue( m_skin, GetShaderLocation( m_skin, "skinColor" ), &d, SHADER_UNIFORM_VEC3 );
 }
 
+void Renderer::bindTextures( bool on )
+{
+    auto bind = [&]( int slot, unsigned id )
+    {
+        rlActiveTextureSlot( slot );
+        if ( on ) rlEnableTexture( id );
+        else rlDisableTexture();
+    };
+    if ( m_shadowValid ) bind( 10, m_shadowMap.depth.id );
+    if ( m_groundMask.id > 0 ) bind( 11, m_groundMask.id );
+    if ( m_reflectValid && !m_inReflection ) bind( 12, m_reflect.texture.id );
+    if ( m_detail[0].id > 0 ) bind( 13, m_detail[0].id );
+    if ( m_detail[1].id > 0 ) bind( 14, m_detail[1].id );
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vector3 wind )
+{
+    const float on = m_shadowValid ? 1.0f : 0.0f;
+    uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
+    if ( m_shadowValid )
+    {
+        for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
+        for ( Shader &s : m_extra ) SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
+    }
+    const Vector2 mist = { light.m_mist, m_mistBase + 1.5f };
+    uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
+    const Vector3 sun = Vector3Normalize( light.m_sunDir );
+    uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
+    uniform( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
+    uniform( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
+    uniform( "groundAmbient", &light.m_groundAmbient, SHADER_UNIFORM_VEC3 );
+    {
+        // The figures (their own programs, addLitShader): never muddy in the shade. A floor under the sky light
+        // they get, a little more light from below, so faces and clothes keep their colours under trees and in
+        // the low evening sun.
+        const float   l = 0.2126f * light.m_skyAmbient.x + 0.7152f * light.m_skyAmbient.y + 0.0722f * light.m_skyAmbient.z;
+        const float   k = std::max( 1.0f, 0.6f / std::max( l, 0.05f ) );
+        const Vector3 sky = light.m_skyAmbient * k, ground = light.m_groundAmbient * std::max( k, 1.25f );
+        for ( Shader &s : m_extra )
+        {
+            SetShaderValue( s, GetShaderLocation( s, "skyAmbient" ), &sky, SHADER_UNIFORM_VEC3 );
+            SetShaderValue( s, GetShaderLocation( s, "groundAmbient" ), &ground, SHADER_UNIFORM_VEC3 );
+        }
+    }
+    uniform( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
+    uniform( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
+    uniform( "camPos", &eye, SHADER_UNIFORM_VEC3 );
+    uniform( "time", &time, SHADER_UNIFORM_FLOAT );
+    uniform( "skyZenith", &light.m_zenith, SHADER_UNIFORM_VEC3 );
+    uniform( "skyHorizon", &light.m_horizon, SHADER_UNIFORM_VEC3 );
+    const Vector3 sway = { wind.x, wind.y, std::max( light.m_wind, wind.z ) };
+    uniform( "windSway", &sway, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
+    const float   drift = time * 0.01f * light.m_cloudSpeed;
+    const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };
+    uniform( "cloudShadow", &cloud, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "sunDir" ), &sun, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "zenith" ), &light.m_zenith, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "horizon" ), &light.m_horizon, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "fogColor" ), &light.m_fogColor, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "clouds" ), &light.m_clouds, SHADER_UNIFORM_FLOAT );
+    const Vector2 skyDrift = { time * 0.004f * light.m_cloudSpeed, time * 0.003f * light.m_cloudSpeed };
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
+}
+
+void Renderer::reflectionPass( const Camera3D &camera, const LightS &light, float time, Vector3 wind, float level,
+                               const std::function<void( const Camera3D & )> &draw )
+{
+    m_reflectValid = false;
+    if ( !m_ready || m_quality < 2 || !m_postOn ) return;
+    ensureTargets();
+    if ( m_reflect.id == 0 )
+    {
+        m_reflect = loadTarget( std::max( 16, m_rtW / 2 ), std::max( 16, m_rtH / 2 ), true, m_hdr );
+        if ( m_reflect.id == 0 ) return;
+        SetTextureFilter( m_reflect.texture, TEXTURE_FILTER_BILINEAR );
+    }
+    // The eye mirrored under the water: what it sees of the world above the level is the reflection.
+    Camera3D mc = camera;
+    mc.position.y = 2.0f * level - camera.position.y;
+    mc.target.y = 2.0f * level - camera.target.y;
+    m_inReflection = true;
+    m_fog = light.m_fogColor;
+    rlDrawRenderBatchActive();
+    BeginTextureMode( m_reflect );
+    ClearBackground( { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
+                       static_cast<unsigned char>( m_fog.z * 255 ), 255 } );
+    frameUniforms( mc.position, light, time, wind );
+    bindTextures( true );
+    const Vector2 clip = { 1.0f, level - 0.05f };
+    uniform( "clipPlane", &clip, SHADER_UNIFORM_VEC2 );
+    const float mirrored = 1.0f;
+    uniform( "mirrored", &mirrored, SHADER_UNIFORM_FLOAT );
+    rlSetClipPlanes( 0.05, 6000.0 );
+    // The real view with the world turned over about the level first (an exact mirror, same projection).
+    BeginMode3D( camera );
+    const Matrix flip = { 1, 0, 0, 0, 0, -1, 0, 2.0f * level, 0, 0, 1, 0, 0, 0, 0, 1 };
+    rlMultMatrixf( MatrixToFloat( flip ) );
+    m_camPos = mc.position;
+    rlSetCullFace( RL_CULL_FACE_FRONT );
+    rlDisableDepthMask();
+    rlDisableBackfaceCulling();
+    const Matrix dome = MatrixMultiply( MatrixScale( 5000.0f, 5000.0f, 5000.0f ), MatrixTranslate( mc.position.x, mc.position.y, mc.position.z ) );
+    DrawMesh( m_dome, m_skyMat, dome );
+    rlDrawRenderBatchActive();
+    rlEnableDepthMask();
+    rlEnableBackfaceCulling();
+    draw( mc );
+    rlDrawRenderBatchActive();
+    rlSetCullFace( RL_CULL_FACE_BACK );
+    EndMode3D();
+    bindTextures( false );
+    EndTextureMode();
+    const Vector2 noClip = { 0.0f, 0.0f };
+    uniform( "clipPlane", &noClip, SHADER_UNIFORM_VEC2 );
+    const float plain = 0.0f;
+    uniform( "mirrored", &plain, SHADER_UNIFORM_FLOAT );
+    m_inReflection = false;
+    m_reflectValid = true;
+    m_reflectLevel = level;
+}
+
 void Renderer::begin( const Camera3D &camera, const LightS &light, float time, Vector3 wind )
 {
     m_fog = light.m_fogColor;
@@ -545,52 +668,13 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time, V
         BeginTextureMode( m_scene );
     }
     ClearBackground( clear );
-    const float on = m_shadowValid ? 1.0f : 0.0f;
-    uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
-    if ( m_shadowValid )
-    {
-        for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
-        for ( Shader &s : m_extra ) SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
-        rlActiveTextureSlot( 10 );
-        rlEnableTexture( m_shadowMap.depth.id );
-        rlActiveTextureSlot( 0 );
-    }
-    if ( m_groundMask.id > 0 )
-    {
-        rlActiveTextureSlot( 11 );
-        rlEnableTexture( m_groundMask.id );
-        rlActiveTextureSlot( 0 );
-    }
-    const Vector2 mist = { light.m_mist, m_mistBase + 1.5f };
-    uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
+    frameUniforms( camera.position, light, time, wind );
+    bindTextures( true );
+    const Vector4 refl = { m_reflectValid ? 1.0f : 0.0f, m_reflectLevel, 1.0f / std::max( 1, GetRenderWidth() ), 1.0f / std::max( 1, GetRenderHeight() ) };
+    uniform( "reflectInfo", &refl, SHADER_UNIFORM_VEC4 );
     rlSetClipPlanes( 0.05, 6000.0 );
     BeginMode3D( camera );
     m_camPos = camera.position;
-    const Vector3 sun = Vector3Normalize( light.m_sunDir );
-    uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
-    uniform( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
-    uniform( "skyAmbient", &light.m_skyAmbient, SHADER_UNIFORM_VEC3 );
-    uniform( "groundAmbient", &light.m_groundAmbient, SHADER_UNIFORM_VEC3 );
-    uniform( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
-    uniform( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
-    uniform( "camPos", &camera.position, SHADER_UNIFORM_VEC3 );
-    uniform( "time", &time, SHADER_UNIFORM_FLOAT );
-    uniform( "skyZenith", &light.m_zenith, SHADER_UNIFORM_VEC3 );
-    uniform( "skyHorizon", &light.m_horizon, SHADER_UNIFORM_VEC3 );
-    const Vector3 sway = { wind.x, wind.y, std::max( light.m_wind, wind.z ) };
-    uniform( "windSway", &sway, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
-    const float   drift = time * 0.01f * light.m_cloudSpeed;
-    const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };
-    uniform( "cloudShadow", &cloud, SHADER_UNIFORM_VEC3 );
-
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "sunDir" ), &sun, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "zenith" ), &light.m_zenith, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "horizon" ), &light.m_horizon, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "fogColor" ), &light.m_fogColor, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "clouds" ), &light.m_clouds, SHADER_UNIFORM_FLOAT );
-    const Vector2 skyDrift = { time * 0.004f * light.m_cloudSpeed, time * 0.003f * light.m_cloudSpeed };
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
     const Matrix dome = MatrixMultiply( MatrixScale( 5000.0f, 5000.0f, 5000.0f ),
@@ -605,18 +689,7 @@ void Renderer::end()
 {
     rlDrawRenderBatchActive();
     EndMode3D();
-    if ( m_shadowValid )
-    {
-        rlActiveTextureSlot( 10 );
-        rlDisableTexture();
-        rlActiveTextureSlot( 0 );
-    }
-    if ( m_groundMask.id > 0 )
-    {
-        rlActiveTextureSlot( 11 );
-        rlDisableTexture();
-        rlActiveTextureSlot( 0 );
-    }
+    bindTextures( false );
     if ( m_toTarget )
     {
         EndTextureMode();
@@ -624,6 +697,8 @@ void Renderer::end()
     }
     m_toTarget = false;
     m_shadowValid = false;
+    m_reflectValid = false;
+    m_aperture = 0.0f;
 }
 
 void Renderer::draw( const Mesh &mesh, LitModeE mode, const Matrix &transform, Color tint )
@@ -761,6 +836,13 @@ void Renderer::drawSoftDot( Vector3 p, float radius, Color color )
 
 void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, int count, float radius )
 {
+    static std::vector<float> radii;
+    radii.assign( static_cast<size_t>( std::max( count, 0 ) ), radius );
+    drawSoftDots( points, colors, radii.data(), count );
+}
+
+void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count )
+{
     if ( m_inShadowPass || count <= 0 ) return;
     rlDrawRenderBatchActive();
     rlDisableDepthMask();
@@ -775,8 +857,8 @@ void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, int cou
         const Vector3 toCam = Vector3Normalize( m_camPos - p );
         Vector3       right = Vector3CrossProduct( { 0, 1, 0 }, toCam );
         if ( Vector3Length( right ) < 1e-4f ) right = { 1, 0, 0 };
-        right = Vector3Normalize( right ) * radius;
-        const Vector3 up = Vector3Normalize( Vector3CrossProduct( toCam, right ) ) * radius;
+        right = Vector3Normalize( right ) * radii[i];
+        const Vector3 up = Vector3Normalize( Vector3CrossProduct( toCam, right ) ) * radii[i];
         rlColor4ub( color.r, color.g, color.b, color.a );
         const Vector3 a = p - right - up, b = p + right - up, c = p + right + up, d = p - right + up;
         rlTexCoord2f( 0, 1 ), rlVertex3f( a.x, a.y, a.z );

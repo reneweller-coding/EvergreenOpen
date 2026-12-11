@@ -44,6 +44,17 @@ public:
     void drawWater( Renderer &r ) const;
 
     /**
+     * @brief The water's mirror for this frame (high quality): picks the pond nearest to what the camera looks at
+     *        and has the renderer draw the hole turned over about its level. Call between the shadow pass and begin().
+     * @param[in,out] r       the renderer
+     * @param[in]     camera  the view
+     * @param[in]     light   the light
+     * @param[in]     time    seconds
+     * @param[in]     wind    as Renderer::begin()
+     */
+    void reflect( Renderer &r, const Camera3D &camera, const LightS &light, float time, Vector3 wind ) const;
+
+    /**
      * @brief The wind the flag blows in.
      * @param[in] wind  the air's velocity (m/s)
      */
@@ -99,6 +110,14 @@ private:
         std::vector<Matrix> m_heather;   ///< heather cushions
     };
     std::vector<TuftCellS> m_tufts;
+    /** @brief A sheet of water at one level (the mirror's choice). */
+    struct PoolS
+    {
+        float   m_level = 0.0f;   ///< its level
+        Vector2 m_centre{};       ///< its middle (x, z)
+        float   m_area = 0.0f;    ///< m^2
+    };
+    std::vector<PoolS>  m_pools;
     Mesh                m_village = {};                 ///< houses and a church on the backdrop
     Mesh                m_lilies = {};                  ///< water lilies
     Mesh                m_props = {};                   ///< huts, fences, the lighthouse, sailboats, hedges' posts

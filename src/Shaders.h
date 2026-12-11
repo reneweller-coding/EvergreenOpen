@@ -196,6 +196,14 @@ uniform vec3 fairCol;
 uniform vec3 greenCol;
 uniform vec4 groundTheme;
 uniform vec4 waterLook;
+uniform vec2 clipPlane;      // x > 0.5: drop what lies under y (the water's mirror)
+uniform float mirrored;      // the mirror pass: the faces' winding is turned round
+uniform sampler2D reflectTex;
+uniform vec4 reflectInfo;    // x the mirror is there, y its water level, zw 1 / the frame's size
+uniform sampler2D detailTex; // painted brush detail: r turf, g meadow, b sand, a rock (tools/make_textures.py)
+uniform sampler2D natureTex; // r bark, g leaves, b water ripples, a blossom
+uniform float texDetail;     // the painted detail is loaded
+uniform float backFog;       // the backdrop's haze factor
 out vec4 finalColor;
 
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -271,6 +279,7 @@ float dots( vec2 p, float cellSize, float radius, float chance, float fw, out fl
 
 void main()
 {
+    if ( clipPlane.x > 0.5 && fragPos.y < clipPlane.y ) discard;
     if ( mode == 5 )
     {
         finalColor = vec4( fragColor.rgb * colDiffuse.rgb, fragColor.a * colDiffuse.a );
@@ -284,7 +293,9 @@ void main()
         return;
     }
     vec3 n = normalize( fragNormal );
-    if ( !gl_FrontFacing ) n = -n;
+    bool front = gl_FrontFacing;
+    if ( mirrored > 0.5 ) front = !front;
+    if ( !front ) n = -n;
     vec3 v = normalize( camPos - fragPos );
     vec3 base = fragColor.rgb * colDiffuse.rgb;
     float spec = 0.0;
@@ -314,6 +325,9 @@ void main()
         // The rough: big soft patches, clover, blades, a scatter of flowers.
         base = fragColor.rgb * ( 0.84 + 0.30 * g );
         base *= 0.9 + 0.2 * noise( p * 0.045 + 11.0 );
+        // The painted brush detail of the meadow (its brightness only: the colours stay the course's).
+        float paint = texDetail * ( 1.0 - smoothstep( 0.06, 0.35, fw ) );
+        if ( paint > 0.0 ) base *= 1.0 + ( texture( detailTex, p * 0.29 ).g - 0.5 ) * 0.6 * paint * ( 0.4 + 0.6 * wild );
         if ( detail > 0.5 )
         {
             float streak = noise( vec2( p.x * 3.0 + p.y * 1.3, p.y * 34.0 - p.x * 8.0 ) );
@@ -363,6 +377,7 @@ void main()
         float sw = max( fwidth( s ), 1e-4 );
         float band = smoothstep( -sw, sw, sin( s * 3.14159 ) );
         vec3 fair = fairCol * ( 0.93 + 0.14 * g ) * ( 1.0 + ( band - 0.5 ) * 0.15 * lean );
+        if ( paint > 0.0 ) fair *= 1.0 + ( texture( detailTex, p * 0.37 ).r - 0.5 ) * 0.42 * paint;
         base = mix( base, fair, mown );
         // The collar and the green: a fine even surface, mown in a checker.
         vec2 gp = p - greenFrame.xy;
@@ -374,6 +389,7 @@ void main()
         vec3 fringe = mix( fairCol, greenCol, 0.4 ) * vec3( 0.98, 1.0, 0.9 ) * ( 0.95 + 0.1 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * 0.1 * lean );
         // The green's stripes read from every side (a lighter and a darker band), the checker more faintly.
         vec3 gcol = greenCol * ( 0.96 + 0.08 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * ( 0.10 + 0.12 * lean ) + ( chk - 0.5 ) * 0.07 );
+        if ( paint > 0.0 ) gcol *= 1.0 + ( texture( detailTex, p * 0.8 ).r - 0.5 ) * 0.16 * paint;
         base = mix( base, fringe, collar * ( 1.0 - green ) );
         base = mix( base, gcol, green );
         // The gravel path.
@@ -393,6 +409,7 @@ void main()
             float rake = sin( rk ) * ( 1.0 - smoothstep( 0.5, 2.0, rw ) );
             float grain = noise( p * 18.0 ) * near;
             vec3 sandCol = vec3( 0.93, 0.85, 0.67 ) * ( 0.95 + 0.05 * rake * near + 0.06 * grain );
+            if ( paint > 0.0 ) sandCol *= 1.0 + ( texture( detailTex, p * 0.33 ).b - 0.5 ) * 0.4 * paint;
             float lip = 1.0 - smoothstep( 0.45, 0.95, m.b );
             sandCol *= 1.0 - 0.22 * lip;
             base = mix( base, sandCol, sand );
@@ -429,6 +446,13 @@ void main()
             base = mix( base, sandCol, sand );
             spec = 0.05 * sand;
         }
+        // The backdrop's mountains: painted rock facets on the grey of the slopes and the snow.
+        if ( texDetail > 0.5 && int( groundTheme.x + 0.5 ) == 4 )
+        {
+            float grey = 1.0 - clamp( ( max( base.r, max( base.g, base.b ) ) - min( base.r, min( base.g, base.b ) ) ) * 4.0, 0.0, 1.0 );
+            float rk = texture( detailTex, fragPos.xz * 0.0045 ).a * 0.6 + texture( detailTex, fragPos.xz * 0.017 + 0.3 ).a * 0.4;
+            base *= 1.0 + ( rk - 0.5 ) * 0.9 * grey;
+        }
         wrap = 0.15;
     }
     if ( mode == 2 )
@@ -464,6 +488,17 @@ void main()
         float c1 = noise( op.xz + op.y * 0.7 ), c2 = noise( op.zy * 1.3 + 4.0 );
         base *= 0.8 + 0.34 * c1 * ( 0.7 + 0.6 * c2 );
         n = normalize( n + ( vec3( c1, c2, c1 * c2 ) - 0.45 ) * 0.7 );
+        if ( texDetail > 0.5 )
+        {
+            // Painted leaf clumps (blossom on the orchard's pale crowns), seen from above and from the sides.
+            vec3 aw = abs( n );
+            aw /= aw.x + aw.y + aw.z;
+            vec2 ch = int( groundTheme.x + 0.5 ) == 5 ? vec2( 0.0, 1.0 ) : vec2( 1.0, 0.0 );
+            vec4 tx = texture( natureTex, fragPos.zy * 0.42 ), ty = texture( natureTex, fragPos.xz * 0.42 ), tz = texture( natureTex, fragPos.xy * 0.42 );
+            float lv = dot( vec2( tx.g, tx.a ), ch ) * aw.x + dot( vec2( ty.g, ty.a ), ch ) * aw.y + dot( vec2( tz.g, tz.a ), ch ) * aw.z;
+            float fade = 1.0 - smoothstep( 25.0, 70.0, length( camPos - fragPos ) );
+            base *= 1.0 + ( lv - 0.5 ) * 0.55 * fade;
+        }
         ao = 0.75 + 0.25 * fragColor.a;
         wrap = 0.45;
     }
@@ -503,6 +538,14 @@ void main()
         float calm = ( 1.0 - smoothstep( 20.0, 120.0, length( fragPos - camPos ) ) * 0.6 ) * ( 1.0 - 0.75 * waterLook.w );
         if ( sea ) calm = 1.6 - smoothstep( 50.0, 1500.0, length( fragPos - camPos ) ) * 1.2;
         vec3 wn = normalize( vec3( ( n0 - nx ) * 0.22 * calm, 1.0, ( n0 - nz ) * 0.22 * calm ) );
+        if ( texDetail > 0.5 && !sea )
+        {
+            // Painted wavelets near the camera, drifting slowly.
+            vec2 q = p * 0.16 + vec2( time * 0.006, time * 0.004 );
+            float h0 = texture( natureTex, q ).b, hx = texture( natureTex, q + vec2( 0.006, 0.0 ) ).b, hz = texture( natureTex, q + vec2( 0.0, 0.006 ) ).b;
+            float k = 0.9 * ( 1.0 - smoothstep( 15.0, 60.0, length( fragPos - camPos ) ) ) * ( 1.0 - 0.6 * waterLook.w );
+            wn = normalize( wn + vec3( h0 - hx, 0.0, h0 - hz ) * k );
+        }
         float depth = fragUv.x;
         float fres = 0.04 + 0.96 * pow( 1.0 - max( dot( wn, v ), 0.0 ), 5.0 );
         vec3 r = reflect( -v, wn );
@@ -512,6 +555,12 @@ void main()
         float tree = 0.035 + 0.035 * noise( vec2( az * 9.0, 0.0 ) ) + 0.02 * noise( vec2( az * 31.0, 3.0 ) );
         float wood = 1.0 - smoothstep( tree - 0.02, tree + 0.01, r.y + ( wn.x + wn.z ) * 0.04 );
         if ( !sea ) sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * 0.85 );
+        if ( reflectInfo.x > 0.5 && abs( fragPos.y - reflectInfo.y ) < 0.08 )
+        {
+            // The real mirror (high quality): the trees, the banks and the sky turned over, rippled a little.
+            vec2 ruv = gl_FragCoord.xy * reflectInfo.zw + wn.xz * ( 0.03 + 0.02 * calm );
+            sky = texture( reflectTex, clamp( ruv, vec2( 0.001 ), vec2( 0.999 ) ) ).rgb;
+        }
         vec3 deep = vec3( 0.05, 0.19, 0.21 ), shallow = vec3( 0.20, 0.38, 0.28 );
         if ( sea ) deep = vec3( 0.06, 0.22, 0.34 ), shallow = vec3( 0.22, 0.50, 0.50 );
         vec3 body = mix( shallow, deep, smoothstep( 0.0, sea ? 6.0 : 1.4, depth ) ) * ( amb + sunColor * 0.5 * sh ) * waterLook.rgb;
@@ -541,7 +590,7 @@ void main()
         return;
     }
     float dist = length( fragPos - camPos );
-    float f = 1.0 - exp( -dist * fogDensity );
+    float f = 1.0 - exp( -dist * fogDensity * ( mode == 1 ? backFog : 1.0 ) );
     // The haze is lighter towards the sun.
     vec3 haze = fogColor + sunColor * 0.12 * pow( max( dot( -v, sunDir ), 0.0 ), 6.0 );
     f = max( f, mist.x * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
@@ -672,6 +721,38 @@ uniform vec2 texel;
 uniform float bloomStrength;
 uniform float toneMap;
 uniform vec3 grade;
+uniform sampler2D depthTex;
+uniform float focusDist;
+uniform float aperture;
+// The distance of what a pixel shows (the view's clip planes 0.05 .. 6000 m).
+float linearDepth( vec2 uv )
+{
+    float z = texture( depthTex, uv ).r * 2.0 - 1.0;
+    const float n = 0.05, f = 6000.0;
+    return 2.0 * n * f / ( f + n - z * ( f - n ) );
+}
+// How blurred a distance is, 0 .. 1 of the largest blur.
+float coc( float d ) { return clamp( aperture * abs( d - focusDist ) / max( d, 0.01 ), 0.0, 1.0 ); }
+// The depth of field as a lens does it (from Cold Gold): a sample counts where its own blur reaches this pixel;
+// behind this pixel only as far as this pixel's blur reaches (a sharp subject keeps its edge).
+vec3 dof( vec2 uv, vec3 sharp )
+{
+    float d0 = linearDepth( uv ), c0 = coc( d0 );
+    float maxPx = 10.0 / ( 720.0 * texel.y );
+    vec3  acc = sharp;
+    float wsum = 1.0;
+    for ( int i = 0; i < 24; ++i )
+    {
+        float r = sqrt( ( float( i ) + 0.5 ) / 24.0 );
+        float a = float( i ) * 2.39996;
+        vec2  suv = uv + vec2( cos( a ), sin( a ) ) * r * maxPx * texel;
+        float ds = linearDepth( suv ), cs = coc( ds );
+        float w = smoothstep( r - 0.15, r, cs ) * ( ds < d0 ? 1.0 : smoothstep( r - 0.15, r, c0 ) );
+        acc += texture( texture0, suv ).rgb * w;
+        wsum += w;
+    }
+    return acc / wsum;
+}
 vec3 tone( vec3 c )
 {
     c *= 1.05;
@@ -707,6 +788,7 @@ void main()
 {
     vec2 uv = fragTexCoord;
     vec3 col = fxaa( uv );
+    if ( aperture > 0.001 ) col = dof( uv, col );
     col += texture( bloom, uv ).rgb * bloomStrength;
     if ( toneMap > 0.5 ) col = tone( col );
     col *= grade;

@@ -754,12 +754,24 @@ void Scenery::buildWater()
     MeshBuilder mb;
     const Vector2 lo = t.gridMin();
     const float   c = t.cell() * step;
+    m_pools.clear();
     for ( int j = 0; j + 1 < nz; ++j )
         for ( int i = 0; i + 1 < nx; ++i )
         {
             const float l[4] = { level[static_cast<size_t>( j ) * nx + i], level[static_cast<size_t>( j ) * nx + i + 1],
                                  level[static_cast<size_t>( j + 1 ) * nx + i], level[static_cast<size_t>( j + 1 ) * nx + i + 1] };
             if ( l[0] <= Terrain::NoWater || l[1] <= Terrain::NoWater || l[2] <= Terrain::NoWater || l[3] <= Terrain::NoWater ) continue;
+            {
+                // The sheets of water by their level (the mirror picks one).
+                const Vector2 at = { lo.x + ( i + 0.5f ) * c, lo.y + ( j + 0.5f ) * c };
+                PoolS *pool = nullptr;
+                for ( PoolS &q : m_pools )
+                    if ( std::fabs( q.m_level - l[0] ) < 0.05f && Vector2Distance( q.m_centre, at ) < 160.0f ) pool = &q;
+                if ( !pool ) m_pools.push_back( { l[0], at, 0.0f } ), pool = &m_pools.back();
+                const float a = c * c;
+                pool->m_centre = ( pool->m_centre * pool->m_area + at * a ) / ( pool->m_area + a );
+                pool->m_area += a;
+            }
             auto v = [&]( int di, int dj, float lv )
             {
                 const float x = lo.x + ( i + di ) * c, z = lo.y + ( j + dj ) * c;
@@ -1568,6 +1580,7 @@ void Scenery::unload()
     m_mask = {};
     m_water = m_backdrop = m_pole = m_flag = m_cup = m_marker = m_village = m_lilies = m_props = m_sea = {};
     m_seaLevel = -1e9f;
+    m_pools.clear();
     m_ready = false;
 }
 
@@ -1602,7 +1615,7 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
             continue;
         r.drawInstanced( m_trees[k], LitModeE::FOLIAGE, m_instances[k].data(), static_cast<int>( m_instances[k].size() ) );
     }
-    if ( !r.inShadowPass() )
+    if ( !r.inShadowPass() && !r.inReflection() )
     {
         const float   reach = m_quality >= 2 ? 75.0f : 45.0f;
         const Vector2 eye = { camera.position.x, camera.position.z };
@@ -1619,6 +1632,30 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
     r.draw( m_pole, LitModeE::PLAIN, m_flagAt );
     r.draw( m_flag, LitModeE::CLOTH,
             MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.012f, FlagHeight - 0.02f, 0 ), MatrixRotateY( m_flagYaw ) ), m_flagAt ) );
+}
+
+void Scenery::reflect( Renderer &r, const Camera3D &camera, const LightS &light, float time, Vector3 wind ) const
+{
+    if ( !m_ready || r.quality() < 2 ) return;
+    // The pond the camera looks at most: big, near the middle of the view, in front.
+    const Vector3 fwd = Vector3Normalize( camera.target - camera.position );
+    const Vector2 eye = { camera.position.x, camera.position.z };
+    const Vector2 look = eye + Vector2Normalize( { fwd.x, fwd.z } ) * 60.0f;
+    float best = 0.0f, level = 0.0f;
+    auto  consider = [&]( float lv, Vector2 centre, float area, float reach )
+    {
+        if ( camera.position.y < lv + 0.2f ) return;
+        const Vector2 to = centre - eye;
+        const float   d = Vector2Length( to );
+        if ( d > reach ) return;
+        if ( d > 30.0f && Vector2DotProduct( to / d, Vector2Normalize( { fwd.x, fwd.z } ) ) < 0.2f ) return;
+        const float score = std::sqrt( area ) / ( 30.0f + Vector2Distance( centre, look ) );
+        if ( score > best ) best = score, level = lv;
+    };
+    for ( const PoolS &p : m_pools ) consider( p.m_level, p.m_centre, p.m_area, 420.0f );
+    if ( m_seaLevel > -1e8f ) consider( m_seaLevel, look, 900.0f, 1e9f );
+    if ( best <= 0.0f ) return;
+    r.reflectionPass( camera, light, time, wind, level, [&]( const Camera3D &mirrored ) { draw( r, mirrored ); } );
 }
 
 void Scenery::drawWater( Renderer &r ) const

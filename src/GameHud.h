@@ -66,6 +66,12 @@ struct HudContextS
         bool    m_finished = false;
     };
     OtherS            m_others[3];             ///< the waiting players' balls (minimap)
+    const class Showcase *m_show = nullptr;    ///< the presentation (banners, tags, read-outs, confetti, markers)
+    float             m_intro = -1.0f;         ///< the flyover's progress 0..1 (< 0: none)
+    bool              m_result = false;        ///< the result screen shows (the ball is still)
+    bool              m_canReplay = false;     ///< a replay can be started now
+    float             m_toastY = 0.0f;         ///< where toasts in the round go (pixels from the top; drawHud sets it)
+    bool              m_photo = false;         ///< the photo mode is on (no HUD)
 };
 
 /** @brief A HUD element. */

@@ -34,7 +34,7 @@ void drawToast( const HudContextS &h )
     if ( age < 0.0f || age > 3.6f || !h.m_ui ) return;
     const float a = std::min( std::min( age / 0.3f, ( 3.6f - age ) / 0.5f ), 1.0f );
     const float w = static_cast<float>( GetScreenWidth() ), s = Ui::scale();
-    const float width = h.m_ui->width( g_toast, 26.0f * s ) + 60.0f * s, y = 86.0f * s - ( 1.0f - a ) * 14.0f * s;
+    const float width = h.m_ui->width( g_toast, 26.0f * s ) + 60.0f * s, y = ( h.m_toastY > 0.0f ? h.m_toastY : 86.0f * s ) - ( 1.0f - a ) * 14.0f * s;
     h.m_ui->panel( { w * 0.5f - width * 0.5f, y, width, 46.0f * s }, { 40, 60, 48, static_cast<unsigned char>( 190.0f * a ) } );
     h.m_ui->text( g_toast, w * 0.5f, y + 8.0f * s, 26.0f * s, { 255, 244, 214, static_cast<unsigned char>( 255.0f * a ) }, AlignE::CENTER );
 }

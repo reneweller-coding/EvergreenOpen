@@ -175,6 +175,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_page = next();
         else if ( a == "--players" )
             o.m_players = std::clamp( nextI(), 1, 4 );
+        else if ( a == "--show" )
+            o.m_show = next();
+        else if ( a == "--cam" )
+            o.m_cam = next();
         else if ( a == "--scorecard" )
             o.m_scorecard = true;
         else if ( a == "--size" )
@@ -232,6 +236,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "window_height" ) s.m_windowHeight = std::clamp( n, 400, 4320 );
         if ( key == "graphics" ) s.m_graphics = std::clamp( n, 0, 2 );
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
+        if ( key == "flyover" ) s.m_flyover = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
@@ -288,6 +293,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "window_height=" << s.m_windowHeight << "\n";
     out << "graphics=" << s.m_graphics << "\n";
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
+    out << "flyover=" << ( s.m_flyover ? 1 : 0 ) << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
     out << "players=" << s.m_players << "\n";
