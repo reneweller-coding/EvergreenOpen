@@ -8,6 +8,7 @@
 #include "Assets.h"
 #include "Lang.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <vector>
@@ -72,9 +73,51 @@ void Ui::shutdown()
     m_loaded = false;
 }
 
+namespace
+{
+InsetS g_inset;
+float  g_userScale = 1.0f;
+}   // namespace
+
 float Ui::scale()
 {
-    return GetScreenHeight() / 800.0f;
+    return viewH() / 800.0f * g_userScale;
+}
+
+void Ui::setInset( const InsetS &inset )
+{
+    g_inset = inset;
+}
+
+InsetS Ui::inset()
+{
+    return g_inset;
+}
+
+void Ui::setUserScale( float k )
+{
+    g_userScale = k > 0.2f ? k : 1.0f;
+}
+
+float Ui::userScale()
+{
+    return g_userScale;
+}
+
+Vector2 Ui::mouse()
+{
+    const Vector2 m = GetMousePosition();
+    return { m.x - g_inset.m_left, m.y - g_inset.m_top };
+}
+
+float Ui::viewW()
+{
+    return std::max( 1.0f, static_cast<float>( GetScreenWidth() ) - g_inset.m_left - g_inset.m_right );
+}
+
+float Ui::viewH()
+{
+    return std::max( 1.0f, static_cast<float>( GetScreenHeight() ) - g_inset.m_top - g_inset.m_bottom );
 }
 
 float Ui::width( const std::string &text, float size ) const

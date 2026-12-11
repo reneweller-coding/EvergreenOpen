@@ -11,6 +11,7 @@
 #include "Clubs.h"
 #include "Events.h"
 #include "Lang.h"
+#include "Platform.h"
 #include "MeshBuilder.h"
 #include "Records.h"
 #include "Scorecard.h"
@@ -1253,6 +1254,13 @@ void Game::draw()
     ClearBackground( BLACK );
     if ( m_holeLoaded ) drawScene();
 
+    // The HUD and the menus lay themselves out inside the safe area (Ui::viewW/viewH) and are drawn shifted into it.
+    const SafeAreaS safe = safeArea();
+    Ui::setInset( { safe.m_left, safe.m_top, safe.m_right, safe.m_bottom } );
+    rlDrawRenderBatchActive();
+    rlPushMatrix();
+    rlTranslatef( safe.m_left, safe.m_top, 0.0f );
+
     HudContextS h;
     h.m_ui = &m_ui;
     h.m_settings = &m_settings;
@@ -1325,8 +1333,10 @@ void Game::draw()
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );
     toastsDraw( m_ui, m_screen == ScreenE::TITLE );
     if ( m_demo && play && !m_launch.m_closeup )
-        m_ui.text( "Demo", static_cast<float>( GetScreenWidth() ) - 20 * Ui::scale(), static_cast<float>( GetScreenHeight() ) - 40 * Ui::scale(),
+        m_ui.text( "Demo", Ui::viewW() - 20 * Ui::scale(), Ui::viewH() - 40 * Ui::scale(),
                    22 * Ui::scale(), { 255, 255, 255, 160 }, AlignE::RIGHT );
+    rlDrawRenderBatchActive();
+    rlPopMatrix();
     m_touch.draw( m_ui );
     if ( m_settings.m_showFps ) DrawFPS( 10, 10 );
     EndDrawing();

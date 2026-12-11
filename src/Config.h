@@ -157,6 +157,8 @@ struct LaunchS
     bool        m_scorecard = false;    ///< --scorecard: the round's card after the demo's first hole (to look at it)
     float       m_posePhase = -1.0f;    ///< --pose P: the golfer held at swing phase P (0 address .. 3 finish), to look at it
     bool        m_touch = false;        ///< --touch: the touch layer on screen, the mouse acting as a finger (Windows test of Android)
+    float       m_inset[4] = { 0, 0, 0, 0 };   ///< --safe-inset L,T,R,B: pretend a safe area (pixels) on the desktop
+    float       m_uiScale = 0.0f;       ///< --ui-scale K: the HUD and menus K times larger (default: 1; Android: from the screen's density)
     bool        m_shaderCheck = false;  ///< --shader-check: compile every shader and report (see ShaderCheck.cpp)
     std::string m_glsl;                 ///< --glsl es|desktop: with --shader-check, the dialect to compile (default: this build's)
     bool        m_putt = false;         ///< --putt: with --pose, the putting stroke

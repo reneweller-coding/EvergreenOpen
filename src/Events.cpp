@@ -383,7 +383,7 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
 {
     (void)time;
     if ( !g_s.m_running ) return false;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const int   done = static_cast<int>( round.m_card[0].size() );
     if ( g_s.m_kind == EventKindE::TOURNAMENT )
     {
@@ -671,7 +671,7 @@ void drawEventHud( const HudContextS &h )
 {
     if ( !g_s.m_running || !h.m_round ) return;
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() );
+    const float W = Ui::viewW();
     std::string line, hint;
     if ( g_s.m_kind == EventKindE::TOURNAMENT )
     {

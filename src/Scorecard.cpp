@@ -108,7 +108,7 @@ std::string verdictFor( int d, int holes )
 
 void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
 {
-    const float        W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float        W = Ui::viewW(), H = Ui::viewH();
     const CourseSpecS &c = course( r.m_course );
     const int          n = static_cast<int>( r.m_holes.size() );
     const int          players = std::clamp( r.m_players, 1, 4 );

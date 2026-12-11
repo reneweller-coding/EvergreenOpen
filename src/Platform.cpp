@@ -105,33 +105,11 @@ float screenDpi()
 
 void enterImmersive()
 {
-    JniScopeS jni;
-    jobject   decor = decorView( jni );
-    if ( !decor ) return;
-    JNIEnv   *env = jni.m_env;
-    jclass    viewCls = env->GetObjectClass( decor );
-    jmethodID setVis = env->GetMethodID( viewCls, "setSystemUiVisibility", "(I)V" );
-    // LAYOUT_STABLE | LAYOUT_HIDE_NAVIGATION | LAYOUT_FULLSCREEN | HIDE_NAVIGATION | FULLSCREEN | IMMERSIVE_STICKY
-    const jint flags = 0x100 | 0x200 | 0x400 | 0x2 | 0x4 | 0x1000;
-    if ( setVis ) env->CallVoidMethod( decor, setVis, flags );
-    if ( jni.failed( "setSystemUiVisibility" ) ) return;
-    // The window's cut-out mode "short edges": the picture runs under a camera notch; safeArea() tells where it is.
-    jobject   activity = GetAndroidApp()->activity->clazz;
-    jmethodID getWindow = env->GetMethodID( env->GetObjectClass( activity ), "getWindow", "()Landroid/view/Window;" );
-    jobject   window = env->CallObjectMethod( activity, getWindow );
-    jclass    winCls = env->GetObjectClass( window );
-    jmethodID getAttrs = env->GetMethodID( winCls, "getAttributes", "()Landroid/view/WindowManager$LayoutParams;" );
-    jmethodID setAttrs = env->GetMethodID( winCls, "setAttributes", "(Landroid/view/WindowManager$LayoutParams;)V" );
-    jobject   attrs = getAttrs ? env->CallObjectMethod( window, getAttrs ) : nullptr;
-    if ( attrs && setAttrs )
-    {
-        jclass   lpCls = env->GetObjectClass( attrs );
-        jfieldID mode = env->GetFieldID( lpCls, "layoutInDisplayCutoutMode", "I" );
-        if ( mode ) env->SetIntField( attrs, mode, 1 );   // LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-        else env->ExceptionClear();
-        env->CallVoidMethod( window, setAttrs, attrs );
-    }
-    jni.failed( "window attributes" );
+    // Done on the UI thread by MainActivity.java (sticky immersive); the cut-out mode comes from the theme.
+}
+
+void setFakeSafeArea( const SafeAreaS & )
+{
 }
 
 SafeAreaS safeArea()
@@ -208,9 +186,19 @@ void enterImmersive()
 {
 }
 
+namespace
+{
+SafeAreaS g_fakeSafe;   // --safe-inset
+}
+
+void setFakeSafeArea( const SafeAreaS &area )
+{
+    g_fakeSafe = area;
+}
+
 SafeAreaS safeArea()
 {
-    return {};
+    return g_fakeSafe;
 }
 
 #endif

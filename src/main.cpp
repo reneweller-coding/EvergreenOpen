@@ -17,6 +17,7 @@
 #include "ShaderCheck.h"
 #include "Sim.h"
 #include "Skin.h"
+#include "Ui.h"
 
 #include <raylib.h>
 
@@ -84,6 +85,15 @@ int main( int argc, char **argv )
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
     InitWindow( onAndroid() ? 0 : w, onAndroid() ? 0 : h, "Evergreen Open" );   // Android: 0 = the whole display, no letterbox
     if ( onAndroid() ) enterImmersive();   // Android: the window is the whole screen, the system bars hidden
+    setFakeSafeArea( { launch.m_inset[0], launch.m_inset[1], launch.m_inset[2], launch.m_inset[3] } );
+    if ( launch.m_uiScale > 0.0f )
+        Ui::setUserScale( launch.m_uiScale );
+    else if ( onAndroid() || launch.m_touch )
+    {
+        // A phone's screen is small: the HUD and menus grow up to 1.15 times on screens below about 11 cm short side (a tablet keeps 1).
+        const float shortMm = static_cast<float>( std::min( GetScreenWidth(), GetScreenHeight() ) ) / screenDpi() * 25.4f;
+        Ui::setUserScale( std::clamp( 1.0f + ( 110.0f - shortMm ) / 42.0f * 0.15f, 1.0f, 1.15f ) );
+    }
     const int monitor = GetCurrentMonitor();
     const int mw = onAndroid() ? 0 : GetMonitorWidth( monitor ), mh = onAndroid() ? 0 : GetMonitorHeight( monitor );
     if ( !launch.m_width && mw > 0 && ( w > mw * 9 / 10 || h > mh * 9 / 10 ) )
@@ -110,11 +120,19 @@ int main( int argc, char **argv )
     {
         Game game( settings, launch );
         game.init();
+        double lastSave = GetTime();
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
             const float dt = std::min( GetFrameTime(), 0.05f );
             for ( int k = 1; k < launch.m_demoSpeed && !game.wantsQuit(); ++k ) game.frame( dt, false );   // test runs: fast-forward
             if ( !game.wantsQuit() ) game.frame( dt );
+            // Android: the system may kill a paused app without a word, and raylib blocks inside EndDrawing while the app is in
+            // the background, so the settings are written every few seconds (a few hundred bytes) instead of only at the end.
+            if ( onAndroid() && GetTime() - lastSave > 4.0 )
+            {
+                lastSave = GetTime();
+                saveSettings( settings );
+            }
         }
         if ( !launch.m_width && !onAndroid() && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
         {

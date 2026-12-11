@@ -175,6 +175,15 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_posePhase = nextF();
         else if ( a == "--touch" )
             o.m_touch = true;
+        else if ( a == "--safe-inset" )
+        {
+            std::string t = next();
+            std::replace( t.begin(), t.end(), ',', ' ' );
+            std::istringstream is( t );
+            is >> o.m_inset[0] >> o.m_inset[1] >> o.m_inset[2] >> o.m_inset[3];
+        }
+        else if ( a == "--ui-scale" )
+            o.m_uiScale = nextF();
         else if ( a == "--shader-check" )
             o.m_shaderCheck = true;
         else if ( a == "--glsl" )

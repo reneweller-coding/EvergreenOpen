@@ -126,7 +126,7 @@ void introPlate( const HudContextS &h )
 {
     if ( h.m_intro < 0.0f || !h.m_hole ) return;
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const float t = h.m_intro;
     const float in = smooth01( ( t - 0.04f ) / 0.12f ), out = 1.0f - smooth01( ( t - 0.78f ) / 0.12f );
     const float a = in * out;
@@ -157,7 +157,7 @@ void noteBar( const HudContextS &h )
 {
     if ( h.m_note.empty() || ( !h.m_aiming && !h.m_swinging ) ) return;
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() );
+    const float W = Ui::viewW();
     const float w = std::min( W - S( 60 ), ui.width( h.m_note, S( 24 ) ) + S( 60 ) );
     ui.panel( { W * 0.5f - w * 0.5f, S( 126 ), w, S( 46 ) }, { 255, 244, 214, 235 } );
     ui.text( h.m_note, W * 0.5f, S( 135 ), S( 24 ), Ink, AlignE::CENTER, false );
@@ -170,7 +170,7 @@ void windGauge( const HudContextS &h )
 {
     if ( quiet( h ) ) return;
     const Ui     &ui = *h.m_ui;
-    const float   w = static_cast<float>( GetScreenWidth() );
+    const float   w = Ui::viewW();
     const Vector2 c = { w * 0.5f, S( 62 ) };
     ui.panel( { c.x - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, Paper );
     const float speed = std::sqrt( h.m_wind.x * h.m_wind.x + h.m_wind.z * h.m_wind.z );
@@ -305,7 +305,7 @@ void shotPanel( const HudContextS &h )
 {
     if ( !h.m_setup || ( !h.m_aiming && !h.m_swinging ) ) return;
     const Ui   &ui = *h.m_ui;
-    const float H = static_cast<float>( GetScreenHeight() );
+    const float H = Ui::viewH();
     const float x = S( 20 ), y = H - S( 186 );
     ui.panel( { x, y, S( 300 ), S( 166 ) }, Paper );
     const ClubKindE kind = club( h.m_setup->m_club ).m_kind;
@@ -346,7 +346,7 @@ void shotPanel( const HudContextS &h )
 void impactBall( const HudContextS &h )
 {
     if ( !h.m_setup || !h.m_aiming || h.m_setup->m_type == ShotTypeE::PUTT ) return;
-    const float   H = static_cast<float>( GetScreenHeight() );
+    const float   H = Ui::viewH();
     const Vector2 c = { S( 370 ), H - S( 104 ) };
     DrawCircleV( c, S( 40 ), { 60, 50, 40, 60 } );
     DrawCircleV( c, S( 36 ), { 250, 250, 246, 255 } );
@@ -370,7 +370,7 @@ void swingMeter( const HudContextS &h )
     const float after = h.m_flying && h.m_show && !h.m_result ? h.m_show->tagAge() : 99.0f;
     if ( !h.m_aiming && !h.m_swinging && after > 0.9f ) return;
     const float       slide = after < 99.0f ? smooth01( ( after - 0.6f ) / 0.3f ) : 0.0f;
-    const float       W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float       W = Ui::viewW(), H = Ui::viewH();
     const float       bw = S( 560 ), bh = S( 34 ), x0 = W * 0.5f - bw * 0.5f, y = H - S( 108 ) + slide * S( 140 );
     const float       lo = -0.3f, hi = 1.0f;
     auto              X = [&]( float v ) { return x0 + ( v - lo ) / ( hi - lo ) * bw; };
@@ -428,7 +428,7 @@ void swingMeter( const HudContextS &h )
 void minimap( const HudContextS &h )
 {
     if ( !h.m_minimap || h.m_minimap->id == 0 || !h.m_terrain || quiet( h ) ) return;
-    const float   W = static_cast<float>( GetScreenWidth() );
+    const float   W = Ui::viewW();
     const float   mh = S( 300 ), mw = mh * h.m_minimap->width / std::max( 1, h.m_minimap->height );
     const Vector2 o = { W - S( 20 ) - mw, S( 18 ) };
     h.m_ui->panel( { o.x - S( 6 ), o.y - S( 6 ), mw + S( 12 ), mh + S( 12 ) }, Paper );
@@ -468,7 +468,7 @@ void shotTag( const HudContextS &h )
     const float     age = s.tagAge();
     if ( age > 2.4f ) return;
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const float in = pop( age / 0.45f ), a = 1.0f - smooth01( ( age - 1.9f ) / 0.5f );
     const float size = S( s.tagPerfect() ? 40 : 32 ) * ( 0.6f + 0.4f * in );
     const float tw = ui.width( s.tagText(), size );
@@ -508,7 +508,7 @@ void readout( const HudContextS &h )
     const Showcase::ReadoutS &r = h.m_show->readout();
     if ( !r.m_show || ( !h.m_flying && !h.m_result ) || r.m_holed || r.m_age < 0.6f ) return;
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const float a = smooth01( ( r.m_age - 0.6f ) / 0.3f );
     struct ItemS
     {
@@ -551,8 +551,8 @@ void markerLabels( const HudContextS &h )
     {
         if ( !m->m_on || !m->m_visible ) continue;
         const float tw = h.m_ui->width( m->m_label, S( 18 ) );
-        const Vector2 p = m->m_screen;
-        if ( p.x < -tw || p.x > GetScreenWidth() + tw || p.y < 0 || p.y > GetScreenHeight() ) continue;
+        const Vector2 p = { m->m_screen.x - Ui::inset().m_left, m->m_screen.y - Ui::inset().m_top };
+        if ( p.x < -tw || p.x > Ui::viewW() + tw || p.y < 0 || p.y > Ui::viewH() ) continue;
         h.m_ui->panel( { p.x - tw * 0.5f - S( 10 ), p.y - S( 30 ), tw + S( 20 ), S( 26 ) }, fade( m->m_color, 0.9f ) );
         DrawTriangle( { p.x - S( 6 ), p.y - S( 4 ) }, { p.x, p.y + S( 4 ) }, { p.x + S( 6 ), p.y - S( 4 ) }, fade( m->m_color, 0.9f ) );
         h.m_ui->text( m->m_label, p.x, p.y - S( 27 ), S( 18 ), Ink, AlignE::CENTER, false );
@@ -571,7 +571,7 @@ void vignette( const HudContextS &h )
         UnloadImage( img );
         SetTextureFilter( tex, TEXTURE_FILTER_BILINEAR );
     }
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     DrawTexturePro( tex, { 0, 0, 256, 256 }, { -W * 0.1f, -H * 0.1f, W * 1.2f, H * 1.2f }, { 0, 0 }, 0.0f, fade( WHITE, 0.5f * h.m_show->vignette() ) );
 }
 
@@ -602,7 +602,7 @@ void banner( const HudContextS &h )
     if ( text.empty() || age > ( score ? 3.4f : 2.6f ) || h.m_intro >= 0.0f ) return;
     if ( own && h.m_show->replaying() ) return;
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     if ( !score )
     {
         // A message: soft text on a gentle band of shade.
@@ -684,7 +684,7 @@ void banner( const HudContextS &h )
 void confetti( const HudContextS &h )
 {
     if ( !h.m_show || h.m_photo ) return;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     for ( const ConfettiS &c : h.m_show->confetti() )
     {
         if ( c.m_age < 0.0f ) continue;
@@ -727,10 +727,10 @@ void badges( const HudContextS &h )
     {
         badge( L( "Wiederholung", "Replay" ), h.m_show->replayAge(), { 236, 84, 70, 255 } );
         // Letterbox bars: the replay reads as a film.
-        const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+        const float W = Ui::viewW(), H = Ui::viewH();
         const float k = smooth01( h.m_show->replayAge() / 0.4f ) * S( 44 );
-        DrawRectangleRec( { 0, 0, W, k }, { 0, 0, 0, 200 } );
-        DrawRectangleRec( { 0, H - k, W, k }, { 0, 0, 0, 200 } );
+        DrawRectangleRec( { -Ui::inset().m_left, 0, W + Ui::inset().m_left + Ui::inset().m_right, k }, { 0, 0, 0, 200 } );
+        DrawRectangleRec( { -Ui::inset().m_left, H - k, W + Ui::inset().m_left + Ui::inset().m_right, k }, { 0, 0, 0, 200 } );
         ui.text( h.m_gamepad ? L( "A: weiter", "A: continue" ) : L( "Leertaste: weiter", "Space: continue" ), W - S( 24 ), H - k + S( 10 ), S( 20 ),
                  { 255, 255, 255, 200 }, AlignE::RIGHT, false );
     }
@@ -742,7 +742,7 @@ void badges( const HudContextS &h )
 void hints( const HudContextS &h )
 {
     if ( h.m_demo || h.m_touch || quiet( h ) ) return;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     std::string t;
     if ( h.m_canReplay )
         t = h.m_gamepad ? L( "Y: Wiederholung · A: weiter", "Y: replay · A: continue" ) : L( "C: Wiederholung · Leertaste: weiter", "C: replay · Space: continue" );
@@ -766,7 +766,7 @@ void photoHelp( const HudContextS &h )
 {
     if ( !h.m_show || h.m_show->capturing() ) return;
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const std::string t = h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · A Foto · B zurück",
                                            "Photo mode · sticks move/look · triggers zoom · Y depth of field · A photo · B back" )
                                       : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · Leertaste Foto · F12 zurück",
@@ -797,7 +797,7 @@ void weatherLine( const HudContextS &h )
     }
     else if ( wh.m_gustPercent != 0 ) how.push_back( TextFormat( L( "Böen %+d %%", "Gusts %+d %%" ), wh.m_gustPercent ) );
     const Ui   &ui = *h.m_ui;
-    const float W = static_cast<float>( GetScreenWidth() );
+    const float W = Ui::viewW();
     float       w = ui.width( wh.m_name, S( 20 ) );
     for ( const std::string &s : how ) w = std::max( w, ui.width( s, S( 17 ) ) );
     w += S( 28 );

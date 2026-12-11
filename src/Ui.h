@@ -39,6 +39,15 @@ Color warnColor();
 /** @return the colour of bad (red, or vermilion) */
 Color badColor();
 
+/** @brief Pixels at the screen's edges that the HUD and the menus keep free (camera cut-out; zero on the desktop). */
+struct InsetS
+{
+    float m_left = 0.0f;
+    float m_top = 0.0f;
+    float m_right = 0.0f;
+    float m_bottom = 0.0f;
+};
+
 /** @brief Draws text and panels. */
 class Ui
 {
@@ -77,8 +86,29 @@ public:
      */
     void panel( Rectangle r, Color fill ) const;
 
-    /** @return pixels per design pixel (the design is 1280 x 800, the Steam Deck's screen) */
+    /** @return pixels per design pixel (the design is 1280 x 800, the Steam Deck's screen; the inner height times the user scale) */
     static float scale();
+
+    /** @brief Sets the margin the layout keeps free (Game::draw does it every frame from the platform's safe area). */
+    static void setInset( const InsetS &inset );
+
+    /** @return that margin */
+    static InsetS inset();
+
+    /** @brief Sets the user scale (1 = the design; phones use more, see --ui-scale). */
+    static void setUserScale( float k );
+
+    /** @return the user scale */
+    static float userScale();
+
+    /** @return the mouse position in layout coordinates (the screen position minus the margin) */
+    static Vector2 mouse();
+
+    /** @return the width inside the margin: layouts use this instead of GetScreenWidth(); (0,0) of the layout is at inset().m_left, m_top */
+    static float viewW();
+
+    /** @return the height inside the margin */
+    static float viewH();
 
 private:
     Font m_font = {};        ///< Barlow

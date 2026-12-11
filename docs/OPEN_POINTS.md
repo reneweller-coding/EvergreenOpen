@@ -28,9 +28,7 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
 - **Kein Regengeräusch** (Regen ist zu sehen, aber nicht zu hören).
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit in
   `G:/Tools/Games/Golf-art/work/art/flux/round2.json` (nicht gerechnet, die GPU war mit dem Ton beschäftigt).
-- **Android:** die Navigationsleiste wird nicht ausgeblendet (Immersive-Modus braucht ein paar Zeilen Java auf dem
-  UI-Thread, die App hat keinen Java-Code). Die HUD-Felder und Menüs halten den sicheren Bereich (Kamera-Ausschnitt)
-  nicht ein; nur die Touch-Knöpfe tun das.
+- **Android:** Immersive-Modus und sicherer Bereich sind umgesetzt (Emulator gepr�ft). Offen: echtes Ger�t (Leistung, Ton), Aus-/Einschalten des Bildschirms, der Zur�ck-Kreis der Touch-Ebene �berdeckt auf breiten Men�seiten den linken Panelrand, die Wetter-Anzeige unter der Minikarte ber�hrt den Rand des Schlag-Knopfs.
 - **Modell-Texturen:** raylib meldet beim Laden der Quaternius-Körper fehlende Haar-Texturen (`T_Hair_*_BaseColor.png`)
   und "No more than 2 texture coordinates"; harmlos (die Figuren sind eigene Körper), aber unschön im Log.
 - **Tiere im Album:** Funde vor dieser Version zählen (aus dem Zähler `critter:<id>`), das Album zeigt sie; die Toast-

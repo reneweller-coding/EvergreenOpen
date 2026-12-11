@@ -295,7 +295,7 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
 
 Rectangle Menu::eventListArea() const
 {
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float W = Ui::viewW(), H = Ui::viewH();
     const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
     switch ( page() )
     {
@@ -315,7 +315,7 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
 {
     const Ui         &ui = *env.m_ui;
     const SettingsS  &st = *env.m_settings;
-    const float       W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
+    const float       W = Ui::viewW(), H = Ui::viewH();
     const float       cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
     const Rectangle   area = eventListArea();
     const PageE       pg = page();
