@@ -7,6 +7,7 @@
 #pragma once
 
 #include <string>
+#include <vector>
 
 namespace evergreen
 {
@@ -20,6 +21,7 @@ struct MatchS
     int m_wonA = 0;      ///< holes A won
     int m_wonB = 0;      ///< holes B won
     int m_lastResult = 0;   ///< the last hole: +1 A won it, -1 B won it, 0 halved
+    std::vector<int> m_results;   ///< every hole's result (+1, -1, 0)
 };
 
 /**

@@ -495,7 +495,6 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
             res.m_lines.push_back( TextFormat( L( "%s gewinnt %s – Revanche beim nächsten Mal?", "%s wins %s – a rematch next time?" ), rn.c_str(), matchResultText( m ).c_str() ) );
         else
             res.m_lines.push_back( L( "Geteilt – ein faires Ende für beide.", "Halved – a fair end for both." ) );
-        res.m_lines.push_back( TextFormat( L( "Gewonnene Löcher: du %d, %s %d", "Holes won: you %d, %s %d" ), m.m_wonA, rn.c_str(), m.m_wonB ) );
         res.m_lines.push_back( TextFormat( L( "%s gibt dir die Hand: „Das war eine schöne Runde.“", "%s shakes your hand: \"That was a lovely round.\"" ), rn.c_str() ) );
         res.m_points = matchPoints( won, factor );
         places.push_back( { "you", res.m_points } );
@@ -620,7 +619,6 @@ void eventSampleResults( EventKindE kind )
         res.m_lines.push_back( TextFormat( L( "Du gewinnst %s gegen %s – stark gespielt!", "You beat %s %s – well played!" ),
                                            language() == LangE::DE ? matchResultText( res.m_match ).c_str() : rn.c_str(),
                                            language() == LangE::DE ? rn.c_str() : matchResultText( res.m_match ).c_str() ) );
-        res.m_lines.push_back( TextFormat( L( "Gewonnene Löcher: du %d, %s %d", "Holes won: you %d, %s %d" ), res.m_match.m_wonA, rn.c_str(), res.m_match.m_wonB ) );
         res.m_lines.push_back( TextFormat( L( "%s gibt dir die Hand: „Das war eine schöne Runde.“", "%s shakes your hand: \"That was a lovely round.\"" ), rn.c_str() ) );
         res.m_career = 3;
         res.m_points = 20;

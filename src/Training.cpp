@@ -124,7 +124,11 @@ int todayDate()
     return ( t.tm_year + 1900 ) * 10000 + ( t.tm_mon + 1 ) * 100 + t.tm_mday;
 }
 
-void dailyChallenge( int date, int &courseIdx, int &hole, unsigned &wind, Vector2 &pin )
+namespace
+{
+
+/** @brief The daily challenge worked out (dailyChallenge() remembers the last one). */
+void dailyWorkedOut( int date, int &courseIdx, int &hole, unsigned &wind, Vector2 &pin )
 {
     Rng rng( static_cast<uint64_t>( date ) * 2654435761ull + 97ull );
     courseIdx = rng.below( std::max( 1, courseCount() ) );
@@ -156,6 +160,22 @@ void dailyChallenge( int date, int &courseIdx, int &hole, unsigned &wind, Vector
             return;
         }
     }
+}
+
+}   // namespace
+
+void dailyChallenge( int date, int &courseIdx, int &hole, unsigned &wind, Vector2 &pin )
+{
+    // The pin's check builds the hole: the last answer is kept (the training page asks every frame).
+    static int      cDate = 0, cCourse = 0, cHole = 0;
+    static unsigned cWind = 0;
+    static Vector2  cPin{};
+    if ( date != cDate )
+    {
+        dailyWorkedOut( date, cCourse, cHole, cWind, cPin );
+        cDate = date;
+    }
+    courseIdx = cCourse, hole = cHole, wind = cWind, pin = cPin;
 }
 
 DrillSessionS drillSetup( DrillE drill, int courseIdx, unsigned seed, int date )

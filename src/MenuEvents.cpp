@@ -492,9 +492,17 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
                 const Rectangle b = { cx + s.m_dx - bw * 0.5f + S( 4 ), base - s.m_h, bw - S( 8 ), s.m_h };
                 DrawRectangleRounded( b, 0.12f, 6, s.m_c );
                 ui.text( TextFormat( "%d", s.m_place ), b.x + b.width * 0.5f, b.y + S( 8 ), S( 30 ), White, AlignE::CENTER, false );
+                // A shared second place pushes the next one down: the third step shows whoever comes next.
+                int place = s.m_place;
+                if ( s.m_place == 3 )
+                {
+                    place = 999;
+                    for ( const LeaderRowS &row : res.m_board )
+                        if ( row.m_pos >= 3 ) place = std::min( place, row.m_pos );
+                }
                 std::string names;
                 for ( const LeaderRowS &row : res.m_board )
-                    if ( row.m_pos == s.m_place ) names += ( names.empty() ? "" : " · " ) + row.m_name;
+                    if ( row.m_pos == place ) names += ( names.empty() ? "" : " · " ) + row.m_name;
                 if ( names.empty() ) continue;
                 const float nw = ui.width( names, S( 20 ) );
                 ui.text( names, b.x + b.width * 0.5f, b.y - S( 30 ), nw > bw + S( 20 ) ? S( 16 ) : S( 20 ), Ink, AlignE::CENTER, false );
@@ -511,12 +519,31 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             const float rx = p.x + p.width * 0.52f;
             float       ry = p.y + S( 30 );
             ui.text( L( "Loch für Loch", "Hole by hole" ), rx, ry, S( 20 ), Soft, AlignE::LEFT, false );
+            ry += S( 40 );
+            const Color rc = rival( std::max( 0, res.m_rival ) ).m_shirt;
+            const float cell = std::min( S( 34 ), ( p.x + p.width - S( 30 ) - rx ) / std::max( 1, res.m_match.m_total ) );
+            for ( int i = 0; i < res.m_match.m_total; ++i )
+            {
+                const Vector2 c = { rx + cell * ( i + 0.5f ), ry + S( 30 ) };
+                ui.text( TextFormat( "%d", i + 1 ), c.x, ry, S( 15 ), Soft, AlignE::CENTER, false );
+                if ( i >= static_cast<int>( res.m_match.m_results.size() ) )
+                    DrawCircleLinesV( c, cell * 0.3f, { 190, 178, 160, 255 } );
+                else
+                {
+                    const int v = res.m_match.m_results[i];
+                    DrawCircleV( c, cell * 0.33f, v > 0 ? Leaf : v < 0 ? rc : Color{ 226, 212, 180, 255 } );
+                }
+            }
+            ry += S( 70 );
+            auto holes = []( int n ) { return n == 1 ? std::string( L( "1 Loch", "1 hole" ) ) : std::string( TextFormat( L( "%d Löcher", "%d holes" ), n ) ); };
+            ui.text( TextFormat( L( "Du hast %s gewonnen", "You won %s" ), holes( res.m_match.m_wonA ).c_str() ), rx, ry, S( 24 ), Ink, AlignE::LEFT, false );
             ry += S( 36 );
-            ui.text( TextFormat( L( "Du: %d Löcher gewonnen", "You: %d holes won" ), res.m_match.m_wonA ), rx, ry, S( 24 ), Ink, AlignE::LEFT, false );
-            ry += S( 36 );
-            ui.text( TextFormat( L( "%s: %d Löcher gewonnen", "%s: %d holes won" ), rn.c_str(), res.m_match.m_wonB ), rx, ry, S( 24 ), Ink, AlignE::LEFT, false );
+            ui.text( TextFormat( L( "%s hat %s gewonnen", "%s won %s" ), rn.c_str(), holes( res.m_match.m_wonB ).c_str() ), rx, ry, S( 24 ), Ink, AlignE::LEFT, false );
             ry += S( 36 );
             ui.text( TextFormat( L( "Geteilt: %d", "Halved: %d" ), res.m_match.m_played - res.m_match.m_wonA - res.m_match.m_wonB ), rx, ry, S( 24 ), Ink, AlignE::LEFT, false );
+            ry += S( 36 );
+            if ( res.m_match.m_played < res.m_match.m_total )
+                ui.text( TextFormat( L( "Entschieden nach Loch %d", "Decided after hole %d" ), res.m_match.m_played ), rx, ry, S( 21 ), Soft, AlignE::LEFT, false );
         }
         for ( const std::string &l : res.m_lines )
         {
@@ -596,11 +623,20 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             y += S( 42 );
         }
         for ( size_t i = d.m_drill == DrillE::DAILY ? 1 : 0; i < res.m_lines.size(); ++i ) y = lines( res.m_lines[i], x, y, S( 440 ), S( 21 ), Soft ) + S( 4 );
-        if ( d.m_drill != DrillE::DAILY ) y = lines( drillRecordText( st, d.m_drill, d.m_course ), x, y + S( 8 ), S( 440 ), S( 21 ), Soft );
+        if ( d.m_drill != DrillE::DAILY )
+        {
+            y = lines( drillRecordText( st, d.m_drill, d.m_course ), x, y + S( 8 ), S( 440 ), S( 21 ), Soft ) + S( 18 );
+            y = lines( drillLine( d.m_drill ), x, y, S( 420 ), S( 20 ), Soft ) + S( 8 );
+            if ( d.m_drill == DrillE::RANGE || d.m_drill == DrillE::APPROACH || d.m_drill == DrillE::NEAREST )
+                lines( d.m_drill == DrillE::RANGE ? L( "Im inneren Ring 10 Punkte, im Ring 6, knapp daneben 3.", "Inner ring 10 points, ring 6, just outside 3." )
+                                                  : L( "Eingelocht 25, bis 1 m 10, bis 3 m 6, bis 6 m 4, bis 10 m 2, auf dem Grün 1.",
+                                                       "Holed 25, within 1 m 10, 3 m 6, 6 m 4, 10 m 2, on the green 1." ),
+                       x, y, S( 420 ), S( 20 ), Soft );
+        }
         // The balls as a row of little bars (their points or metres).
         if ( !d.m_shots.empty() && d.m_drill != DrillE::DAILY )
         {
-            const float bx = p.x + p.width - S( 330 ), by = p.y + p.height - S( 40 ), bw = S( 290 );
+            const float bx = p.x + p.width - S( 330 ), by = p.y + S( 300 ), bw = S( 290 );
             const float cell = bw / std::max<size_t>( 1, d.m_shots.size() );
             float       top = 1.0f;
             for ( const DrillShotS &s : d.m_shots ) top = std::max( top, static_cast<float>( d.m_drill == DrillE::PUTTING ? 1 : s.m_points ) );
@@ -608,7 +644,7 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             for ( size_t i = 0; i < d.m_shots.size(); ++i )
             {
                 const float v = d.m_drill == DrillE::PUTTING ? ( d.m_shots[i].m_holed ? 1.0f : 0.08f ) : std::max( 0.05f, d.m_shots[i].m_points / top );
-                const float h = v * ( p.height - S( 110 ) );
+                const float h = v * S( 240 );
                 DrawRectangleRounded( { bx + cell * i + S( 3 ), by - h, cell - S( 6 ), h }, 0.3f, 4, v > 0.5f ? Leaf : Color{ 190, 210, 170, 255 } );
             }
         }

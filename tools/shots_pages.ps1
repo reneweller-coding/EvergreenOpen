@@ -4,7 +4,8 @@ param(
     [string[]]$Sizes = @( "1280x800", "1280x720" ),
     [string[]]$Langs = @( "de", "en" ),
     [string[]]$Pages = @( "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "achievements", "records",
-                          "options", "assists", "display", "sound", "controls", "pause", "tutorial", "card", "card9", "interim", "hud", "note", "toast" )
+                          "options", "assists", "display", "sound", "controls", "pause", "tutorial", "card", "card9", "interim", "hud", "note", "toast",
+                          "career", "tourney", "match", "standings", "prizes", "prizesmatch", "trainingdone" )
 )
 $root = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $root "bin\msvc\Evergreen.exe"

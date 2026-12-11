@@ -207,11 +207,16 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     {
         const int courses = std::max( 1, courseCount() ), chars = std::max( 1, characterCount() );
         st.m_course = std::clamp( st.m_course, 0, courses - 1 );
+        if ( !courseUnlocked( st, st.m_course ) ) st.m_course = 0;   // locked courses wait for the tour (or the option below)
         st.m_mode = std::clamp( st.m_mode, 0, std::max( 0, gameModeCount() - 1 ) );
         add( L( "Platz", "Course" ), courseName( course( st.m_course ) ),
              [&]( int d )
              {
-                 st.m_course = cyc( st.m_course, d, courses );
+                 for ( int k = 0; k < courses; ++k )
+                 {
+                     st.m_course = cyc( st.m_course, d, courses );
+                     if ( courseUnlocked( st, st.m_course ) ) break;
+                 }
                  out.m_changed |= CH_COURSE;
              },
              true, L( "Jeder Platz hat seine eigene Stimmung.", "Every course has a mood of its own." ) );
@@ -227,9 +232,18 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              L( "Bis zu vier Spieler an einem Gerät, reihum.", "Up to four players on one device, taking turns." ) );
         for ( int p = 0; p < st.m_players; ++p )
         {
+            if ( !characterUnlocked( st, st.m_playerChar[p] ) ) st.m_playerChar[p] = p;
             const int c = std::clamp( st.m_playerChar[p], 0, chars - 1 );
             const int i = add( TextFormat( L( "Spieler %d", "Player %d" ), p + 1 ), character( c ).m_name,
-                               [&st, p, chars]( int d ) { st.m_playerChar[p] = cyc( st.m_playerChar[p], d, chars ); }, true,
+                               [&st, p, chars]( int d )
+                               {
+                                   for ( int k = 0; k < chars; ++k )
+                                   {
+                                       st.m_playerChar[p] = cyc( st.m_playerChar[p], d, chars );
+                                       if ( characterUnlocked( st, st.m_playerChar[p] ) ) break;
+                                   }
+                               },
+                               true,
                                L( character( c ).m_blurbDe.c_str(), character( c ).m_blurbEn.c_str() ) );
             r[i].m_chip = character( c ).m_shirt;
         }
@@ -251,6 +265,9 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              true, L( "Das Licht auf dem Platz.", "The light on the course." ) );
         add( L( "Übungsrunde", "Practice round" ), onOff( st.m_practice ), [&]( int ) { st.m_practice = !st.m_practice; }, true,
              L( "Zählt nicht für Rekorde; ein Loch darf neu begonnen werden.", "Does not count for records; a hole may be restarted." ) );
+        add( L( "Alles freigeschaltet", "Everything unlocked" ), onOff( unlockAll( st ) ), [&]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
+             L( "Alle Plätze und Figuren sofort – sonst schaltet die Evergreen Tour sie frei.",
+                "Every course and character right away – otherwise the Evergreen Tour unlocks them." ) );
         const int s = add( L( "Los geht's!", "Let's go!" ), "", [&]( int ) { out.m_event = MenuEventE::START_ROUND; } );
         r[s].m_center = true;
         r[s].m_primary = true;
@@ -262,9 +279,11 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         for ( int i = 0; i < characterCount(); ++i )
         {
             const CharacterS &c = character( i );
-            const int         k = add( c.m_name, st.m_playerChar[0] == i ? L( "gewählt", "chosen" ) : "",
-                                       [&st, i]( int )
+            const bool        open = characterUnlocked( st, i );
+            const int         k = add( c.m_name, !open ? L( "gesperrt", "locked" ) : st.m_playerChar[0] == i ? L( "gewählt", "chosen" ) : "",
+                                       [&st, i, open]( int )
                                        {
+                                           if ( !open ) return;
                                            st.m_playerChar[0] = i;
                                            st.m_character = i;
                                        } );

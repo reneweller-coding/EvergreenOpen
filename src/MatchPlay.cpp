@@ -23,6 +23,7 @@ void matchAddHole( MatchS &m, int a, int b )
     if ( matchDecided( m ) ) return;
     const int r = matchHoleResult( a, b );
     m.m_lastResult = r;
+    m.m_results.push_back( r );
     m.m_up += r;
     m.m_wonA += r > 0;
     m.m_wonB += r < 0;
