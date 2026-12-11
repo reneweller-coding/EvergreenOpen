@@ -113,32 +113,33 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     const int          n = static_cast<int>( r.m_holes.size() );
     const int          players = std::clamp( r.m_players, 1, 4 );
     const int          chunks = ( n + 8 ) / 9;
+    const int          cols = std::max( 1, std::min( 9, n ) );
     const float        labelW = S( 150 ), cellW = S( 72 ), subW = S( 84 );
-    const float        tableW = labelW + 9 * cellW + subW + ( chunks > 1 ? subW : 0.0f );
-    const float        pw = tableW + S( 60 );
-    const float        px = W * 0.5f - pw * 0.5f, py = H * 0.03f, ph = H * 0.94f;
+    const float        tableW = labelW + cols * cellW + subW + ( chunks > 1 ? subW : 0.0f );
+    const float        pw = std::max( tableW + S( 60 ), S( 700 ) );
+    const int          rowsPerChunk = 2 + players;
+    const float        gap = S( 16 );
+    const float        footer = view.m_final ? S( 150 ) : S( 56 );
+    const float        head = S( 96 ), maxH = H * 0.94f;
+    const float        rowH = std::min( S( 46 ), ( maxH - head - footer - gap * ( chunks - 1 ) - S( 10 ) ) / ( rowsPerChunk * chunks ) );
+    const float        ph = std::min( maxH, head + rowsPerChunk * chunks * rowH + gap * ( chunks - 1 ) + footer + S( 10 ) );
+    const float        px = W * 0.5f - pw * 0.5f, py = ( H - ph ) * 0.5f;
     ui.panel( { px, py, pw, ph }, Paper );
     ui.text( view.m_title, W * 0.5f, py + S( 14 ), S( 38 ), Ink, AlignE::CENTER, false );
     ui.text( TextFormat( "%s  ·  %d %s  ·  Par %d", courseName( c ), n, L( "Loch", "holes" ), cardSums( r, 0, 0, n ).m_par ), W * 0.5f,
              py + S( 58 ), S( 22 ), Soft, AlignE::CENTER, false );
-    // Rows: header, par, the players; the footer needs room for the totals.
-    const float top = py + S( 96 );
-    const float footer = view.m_final ? S( 150 ) : S( 56 );
-    const float avail = py + ph - footer - top;
-    const int   rowsPerChunk = 2 + players;
-    const float gap = S( 16 );
-    const float rowH = std::min( S( 46 ), ( avail - gap * ( chunks - 1 ) ) / ( rowsPerChunk * chunks ) );
+    const float top = py + head;
     const float fs = std::min( S( 26 ), rowH * 0.62f );
     float       y = top;
     for ( int ch = 0; ch < chunks; ++ch )
     {
         const int   first = ch * 9, last = std::min( n, first + 9 );
-        const float x0 = px + S( 30 );
+        const float x0 = W * 0.5f - tableW * 0.5f;
         // The header band.
         DrawRectangleRounded( { x0, y, tableW, rowH * 2 }, 0.2f, 6, Head );
         ui.text( L( "Loch", "Hole" ), x0 + S( 12 ), y + ( rowH - fs ) * 0.5f, fs, Soft, AlignE::LEFT, false );
         ui.text( "Par", x0 + S( 12 ), y + rowH + ( rowH - fs ) * 0.5f, fs, Soft, AlignE::LEFT, false );
-        for ( int i = first; i < first + 9; ++i )
+        for ( int i = first; i < first + cols; ++i )
         {
             const float cx = x0 + labelW + ( i - first + 0.5f ) * cellW;
             if ( i < last )
@@ -148,7 +149,7 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
             }
         }
         const char *subName = chunks == 1 ? L( "Gesamt", "Total" ) : ch == 0 ? "Out" : "In";
-        const float sx = x0 + labelW + 9 * cellW + subW * 0.5f;
+        const float sx = x0 + labelW + cols * cellW + subW * 0.5f;
         const CardSumsS pc = cardSums( r, 0, first, last );
         ui.text( subName, sx, y + ( rowH - fs ) * 0.5f, fs * 0.9f, Soft, AlignE::CENTER, false );
         ui.text( TextFormat( "%d", pc.m_par ), sx, y + rowH + ( rowH - fs ) * 0.5f, fs, Ink, AlignE::CENTER, false );

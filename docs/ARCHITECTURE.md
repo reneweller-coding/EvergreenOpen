@@ -27,7 +27,10 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Clubs` | the 14 clubs; ball speed per carry, calibrated by flying the ball once | no |
 | `Wind` | hole wind with gusts and a height profile | no |
 | `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
-| `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up), `RoundS`, game-mode registry | no |
+| `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
+| `Records`, `Achievements`, `Album` | personal records and statistics in `SettingsS`; ~25 achievements, `achievementUnlock()`, toasts; the album registry | no |
+| `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
+| `Menu`, `MenuPages`, `MenuUtil.h` | the menu pages (title, main, setup, characters, album/achievements/records, options, pause, how-to) | yes |
 | `Autopilot` | computer golfer: plans by simulating candidate shots, swings with skill-dependent errors | no |
 | `Characters` | `CharacterS` (stats, colours) and the character registry | no |
 | `Sim`, `Sim_*.cpp` | the checks without a window, suite registry | no |
@@ -38,8 +41,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
 | `Audio` | event sounds (`SoundE`), ambience, title music, all synthesized | audio device |
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
-| `Ui`, `GameHud` | text and panels; the HUD element registry, scorecard, minimap | yes |
-| `Game` | the flow: title, options, intro flyover, aim, swing, flight, result, hole done, scorecard, pause | yes |
+| `Ui`, `GameHud` | text and panels; the HUD element registry, minimap | yes |
+| `Game`, `GamePage.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat; `--page` sample screens | yes |
 
 Coordinates: metres, y up. A hole's own frame is the world frame: +z runs from the tee towards the green, +x is the
 player's LEFT (looking down the hole). Aim yaw is the angle from +z towards +x. The golfer's model space has x towards
@@ -115,6 +118,28 @@ banner 80, hints 90.
 `m_kind` tags such as "bench", "ducks", "heron", "squirrels", "birdhouse", "picnic", "bridge"). The foundation's
 `FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball.
 
+### The album, achievements, toasts
+
+`src/Album.h`: a source of "discoverable things" registers a count and an entry function; the album page lists all
+sources (found ones by name, the others as "???"):
+
+```cpp
+AlbumEntryS critterEntry( int i ) { /* build from critterAlbumEntry( i ) */ }
+const AlbumRegistrarS g_critters( "critters", &critterAlbumCount, &critterEntry );
+...
+albumDiscover( "critter:squirrel" );   // marks it found, toast "New in the album!"
+```
+
+When every entry of the source "critters" is found, the achievement `all_animals` unlocks. `src/Achievements.h`:
+`achievementUnlock( "id" )` from anywhere (kept in `SettingsS::m_achieved`, announced by `toastShow()`); the list is
+`g_list` in `Achievements.cpp`. Records: `recordHole()` / `recordRound()` (`Records.h`).
+
+### The menu pages
+
+`Menu` keeps a stack of `PageE` pages; each list page is a function building `RowS` rows (label, value, an action
+taking -1/0/+1), shared by the keyboard/gamepad/mouse handling and the drawing. Add an option: one `add( ... )` line in
+`Menu::rows()`. Tournament and Training are stubs (`PageE::TOURNAMENT`, `PageE::TRAINING`, drawn by `drawStub()`).
+
 ### A sim suite
 
 ```cpp
@@ -130,8 +155,8 @@ Run it with `Evergreen --sim --check --suite greens`; add its name to the `forea
 `AssistsS` in `src/Config.h` is the one struct the shot code, the HUD and the autopilot read: auto club, auto shot
 type, preview (full / landing circle / off), wind in the preview, putt line, slope grid, power mark, auto aim, mulligans,
 two-click swing. `assistsFor( difficulty )` presets them; the options page changes each. `difficultyFor()` gives the
-window width, meter speed, wind and rough factors and the rivals' skill. Not wired yet (marked `TODO(assists)`):
-mulligans, and auto aim using the autopilot's full plan (it aims at the pin or the fairway at the club's carry now).
+window width, meter speed, wind and rough factors and the rivals' skill. Mulligans are wired
+(`HolePlay::takeBack()`, M / left stick press / pause menu); not wired yet (marked `TODO(assists)`): auto aim using the autopilot's full plan (it aims at the pin or the fairway at the club's carry now).
 
 ## Command line
 
@@ -150,6 +175,9 @@ mulligans, and auto aim using the autopilot's full plan (it aims at the pin or t
 | `--screenshot F.png --shot-at S [--shot-every S]` | one picture at S seconds, or a series `F_000.png ...` |
 | `--quit-after S` | end after S seconds |
 | `--title`, `--scorecard` | stay on the title; jump to the scorecard after the first hole |
+| `--page NAME` | one menu page / card / HUD state with sample data (see `GamePage.cpp`), for screenshots; `tools/shots_pages.ps1` takes them all |
+| `--players N` | hot-seat players 1-4 (with `--demo` the computer plays them all) |
+| `--holes 3\|9\|9b\|18` | the round's length |
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
 
