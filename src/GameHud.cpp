@@ -11,6 +11,7 @@
 #include "Clubs.h"
 #include "Lang.h"
 #include "Showcase.h"
+#include "Weather.h"
 
 #include <algorithm>
 #include <cmath>
@@ -782,7 +783,27 @@ void photoHelp( const HudContextS &h )
     }
 }
 
+/** @brief The weather under the minimap: its name, and how it plays when it matters (wet greens, gusts). */
+void weatherLine( const HudContextS &h )
+{
+    if ( !h.m_hole || !h.m_minimap || h.m_minimap->id == 0 || quiet( h ) || h.m_intro >= 0.0f ) return;
+    const WeatherHudS wh = weatherHud();
+    if ( wh.m_name.empty() ) return;
+    std::string how;
+    if ( wh.m_wet ) how = wh.m_rollPercent != 0 ? TextFormat( L( "Grüns langsamer · Rollen %+d %%", "Greens slower · roll %+d %%" ), wh.m_rollPercent )
+                                                : L( "Grüns langsamer", "Greens slower" );
+    else if ( wh.m_gustPercent != 0 ) how = TextFormat( L( "Böen %+d %%", "Gusts %+d %%" ), wh.m_gustPercent );
+    const Ui   &ui = *h.m_ui;
+    const float W = static_cast<float>( GetScreenWidth() );
+    const float w = std::max( ui.width( wh.m_name, S( 20 ) ), how.empty() ? 0.0f : ui.width( how, S( 17 ) ) ) + S( 28 );
+    const Rectangle r = { W - S( 14 ) - w, S( 332 ), w, how.empty() ? S( 32 ) : S( 54 ) };
+    ui.panel( r, Paper );
+    ui.text( wh.m_name, r.x + r.width - S( 14 ), r.y + S( 4 ), S( 20 ), Ink, AlignE::RIGHT, false );
+    if ( !how.empty() ) ui.text( how, r.x + r.width - S( 14 ), r.y + S( 28 ), S( 17 ), Soft, AlignE::RIGHT, false );
+}
+
 const HudRegistrarS g_hole( "hole", 10, &holePanel );        ///< built-in
+const HudRegistrarS g_weather( "weather", 22, &weatherLine ); ///< built-in
 const HudRegistrarS g_intro( "intro", 12, &introPlate );     ///< built-in
 const HudRegistrarS g_wind( "wind", 20, &windGauge );        ///< built-in
 const HudRegistrarS g_note( "note", 25, &noteBar );          ///< built-in
