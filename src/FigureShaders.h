@@ -28,17 +28,26 @@ in vec4 vertexBoneWeights;
 uniform mat4 matModel;
 uniform mat4 matView;
 uniform mat4 matProjection;
+#ifdef EVERGREEN_PACKED_BONES
+// ES: the bones as 3 rows each (216 vec4s; 72 mat4s would be 288 and GLES 3 only promises 256). raylib's ES upload packs them.
+uniform vec4 boneMatrices[216];
+mat4 bone( int i )
+{
+    vec4 a = boneMatrices[i * 3], b = boneMatrices[i * 3 + 1], c = boneMatrices[i * 3 + 2];
+    return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 );
+}
+#else
 uniform mat4 boneMatrices[72];
+mat4 bone( int i ) { return boneMatrices[i]; }
+#endif
 uniform float outline;
 uniform vec3 camPos;
 uniform vec4 face;
 )" EVERGREEN_FIGURE_VARYINGS R"(
 void main()
 {
-    mat4 skin = boneMatrices[int( vertexBoneIds.x )] * vertexBoneWeights.x +
-                boneMatrices[int( vertexBoneIds.y )] * vertexBoneWeights.y +
-                boneMatrices[int( vertexBoneIds.z )] * vertexBoneWeights.z +
-                boneMatrices[int( vertexBoneIds.w )] * vertexBoneWeights.w;
+    mat4 skin = bone( int( vertexBoneIds.x ) ) * vertexBoneWeights.x + bone( int( vertexBoneIds.y ) ) * vertexBoneWeights.y +
+                bone( int( vertexBoneIds.z ) ) * vertexBoneWeights.z + bone( int( vertexBoneIds.w ) ) * vertexBoneWeights.w;
     // Cloth hangs smoother than the muscles under it: the normals of the torso, the arms and the legs are drawn
     // towards a round tube's about each limb (the rest pose's axes), keeping their own slope along it.
     vec3 p = vertexPosition, n0 = vertexNormal;

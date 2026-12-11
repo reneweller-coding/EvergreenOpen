@@ -4364,16 +4364,17 @@ void rlSetUniformMatrices(int locIndex, const Matrix *matrices, int count)
 #elif defined(GRAPHICS_API_OPENGL_ES2)
     // WARNING: WebGL does not support Matrix transpose ("true" parameter)
     // REF: https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/uniformMatrix
-    // Evergreen: transpose on the CPU so that ES draws exactly what the desktop path draws (its "true" above)
-    float *transposed = (float *)RL_MALLOC((size_t)count*16*sizeof(float));
-    if (transposed != NULL)
+    // Evergreen: GLES 3 only promises 256 vertex uniform vectors, 72 mat4 bones are 288. The ES shaders (Shaders.h,
+    // EVERGREEN_PACKED_BONES) take the bones as an array of vec4, three rows per bone (the first 12 floats of each
+    // matrix, in memory order): this is that upload.
+    float *rows = (float *)RL_MALLOC((size_t)count*12*sizeof(float));
+    if (rows != NULL)
     {
         const float *src = (const float *)matrices;
         for (int m = 0; m < count; m++)
-            for (int r = 0; r < 4; r++)
-                for (int c = 0; c < 4; c++) transposed[m*16 + c*4 + r] = src[m*16 + r*4 + c];
-        glUniformMatrix4fv(locIndex, count, false, transposed);
-        RL_FREE(transposed);
+            for (int k = 0; k < 12; k++) rows[m*12 + k] = src[m*16 + k];
+        glUniform4fv(locIndex, count*3, rows);
+        RL_FREE(rows);
     }
 #endif
 }

@@ -78,7 +78,7 @@ if( ANDROID )
     # NativeActivity loads libmain.so; raylib's android_main (in its static library, kept by -u) calls main().
     add_library( Evergreen SHARED src/main.cpp )
     set_target_properties( Evergreen PROPERTIES OUTPUT_NAME main )
-    target_link_options( Evergreen PRIVATE "-Wl,-u,ANativeActivity_onCreate" "-Wl,-u,android_main" "-Wl,-z,max-page-size=16384" )
+    target_link_options( Evergreen PRIVATE "-Wl,-u,ANativeActivity_onCreate" "-Wl,-u,android_main" "-Wl,-z,max-page-size=16384" "-Wl,-s" )
 else()
     add_executable( Evergreen WIN32 src/main.cpp )
 endif()

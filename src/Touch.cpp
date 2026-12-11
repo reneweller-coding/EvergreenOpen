@@ -24,14 +24,6 @@ constexpr float AimRatePutt = 0.22f;
 constexpr float ImpactRate = 1.6f;         ///< the game's impact speed at full input (1/s), Game::updateAim()
 constexpr float Forgiving = 1.12f;         ///< a finger counts this much outside a control's rim
 
-/** @return the control with this id in the list, or nullptr */
-const TouchControlS *find( const std::vector<TouchControlS> &list, ControlE id )
-{
-    for ( const TouchControlS &c : list )
-        if ( c.m_id == id ) return &c;
-    return nullptr;
-}
-
 /** @return the action a control presses (SWING for the spin pad is never asked) */
 ActionE actionOf( ControlE c )
 {
@@ -79,11 +71,11 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     }
     if ( mode == TouchModeE::MENU )
     {
-        const float cx = L + 24.0f * mm, cy = B - 22.0f * mm;
-        add( ControlE::UP, cx, cy - 14.0f * mm, 7.5f );
-        add( ControlE::DOWN, cx, cy + 14.0f * mm, 7.5f );
-        add( ControlE::LEFT, cx - 14.0f * mm, cy, 7.5f );
-        add( ControlE::RIGHT, cx + 14.0f * mm, cy, 7.5f );
+        const float cx = L + 18.0f * mm, cy = B - 20.0f * mm;
+        add( ControlE::UP, cx, cy - 12.5f * mm, 7.0f );
+        add( ControlE::DOWN, cx, cy + 12.5f * mm, 7.0f );
+        add( ControlE::LEFT, cx - 12.5f * mm, cy, 7.0f );
+        add( ControlE::RIGHT, cx + 12.5f * mm, cy, 7.0f );
         add( ControlE::OK, R - 11.0f * mm, B - 11.0f * mm, 11.0f );
         add( ControlE::BACK, R - 36.0f * mm, B - 8.0f * mm, 8.0f );
         return out;

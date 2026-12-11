@@ -450,6 +450,8 @@ void InitAssetManager(AAssetManager *manager, const char *dataPath)
 // Ref: https://developer.android.com/ndk/reference/group/asset
 FILE *android_fopen(const char *fileName, const char *mode)
 {
+    // Evergreen: raylib prefixes relative paths with "./" (GetDirectoryPath), the asset manager does not know that form
+    while (fileName[0] == '.' && fileName[1] == '/') fileName += 2;
     if (mode[0] == 'w')
     {
         // fopen() is mapped to android_fopen() that only grants read access to

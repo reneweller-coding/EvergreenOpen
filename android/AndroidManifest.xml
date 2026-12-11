@@ -14,7 +14,7 @@
                  android:debuggable="true"
                  android:allowBackup="true"
                  android:extractNativeLibs="true"
-                 android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
+                 android:theme="@style/EvergreenTheme">
         <!-- Landscape (either way round). configChanges: a resize or a keyboard keeps the activity; raylib sees the new size. -->
         <activity android:name="android.app.NativeActivity"
                   android:label="Evergreen Open"

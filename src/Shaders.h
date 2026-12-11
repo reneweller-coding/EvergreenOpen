@@ -34,7 +34,7 @@ inline std::string shaderSource( GlslE dialect, const char *body )
 {
     // ES: sampler2D defaults to lowp in a fragment stage, which would crush the shadow map's depth and the masks.
     std::string s = dialect == GlslE::ES_300
-                        ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n"
+                        ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n#define EVERGREEN_PACKED_BONES\n"
                         : "#version 330\n";
     return s + body;
 }
@@ -130,8 +130,7 @@ void main()
 }
 )";
 
-/** @brief Vertex stage of the golfer: skinned by the bones (ES: 128 mat4 uniforms fit GLES 3's minimum of 256 vec4s
- *         only with fewer bones; the Quaternius rig has 65, so the array could shrink to 72 there). */
+/** @brief Vertex stage of the golfer: skinned by the bones (ES: packed as 3 rows per bone, see the prelude's define). */
 inline const char *SkinVs = R"(
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
@@ -142,14 +141,23 @@ in vec4 vertexBoneWeights;
 uniform mat4 mvp;
 uniform mat4 matModel;
 uniform mat4 matNormal;
+#ifdef EVERGREEN_PACKED_BONES
+// ES: the bones as 3 rows each (216 vec4s; 72 mat4s would be 288 and GLES 3 only promises 256). raylib's ES upload packs them.
+uniform vec4 boneMatrices[216];
+mat4 bone( int i )
+{
+    vec4 a = boneMatrices[i * 3], b = boneMatrices[i * 3 + 1], c = boneMatrices[i * 3 + 2];
+    return mat4( a.x, b.x, c.x, 0.0, a.y, b.y, c.y, 0.0, a.z, b.z, c.z, 0.0, a.w, b.w, c.w, 1.0 );
+}
+#else
 uniform mat4 boneMatrices[72];
+mat4 bone( int i ) { return boneMatrices[i]; }
+#endif
 )" EVERGREEN_LIT_VARYINGS R"(
 void main()
 {
-    mat4 skin = boneMatrices[int( vertexBoneIds.x )] * vertexBoneWeights.x +
-                boneMatrices[int( vertexBoneIds.y )] * vertexBoneWeights.y +
-                boneMatrices[int( vertexBoneIds.z )] * vertexBoneWeights.z +
-                boneMatrices[int( vertexBoneIds.w )] * vertexBoneWeights.w;
+    mat4 skin = bone( int( vertexBoneIds.x ) ) * vertexBoneWeights.x + bone( int( vertexBoneIds.y ) ) * vertexBoneWeights.y +
+                bone( int( vertexBoneIds.z ) ) * vertexBoneWeights.z + bone( int( vertexBoneIds.w ) ) * vertexBoneWeights.w;
     vec4 pos = skin * vec4( vertexPosition, 1.0 );
     vec3 nrm = normalize( mat3( skin ) * vertexNormal );
     objPos = vertexPosition;

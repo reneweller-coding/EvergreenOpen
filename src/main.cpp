@@ -72,14 +72,14 @@ int main( int argc, char **argv )
     if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
     if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
 
-    SetTraceLogLevel( launch.background() ? LOG_INFO : LOG_WARNING );
+    SetTraceLogLevel( launch.background() || onAndroid() ? LOG_INFO : LOG_WARNING );   // Android: the log is the only way to see inside
     // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
     const bool background = launch.background();
-    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | FLAG_MSAA_4X_HINT |
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | ( onAndroid() ? 0 : FLAG_MSAA_4X_HINT ) |
                     ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
-    InitWindow( w, h, "Evergreen Open" );
+    InitWindow( onAndroid() ? 0 : w, onAndroid() ? 0 : h, "Evergreen Open" );   // Android: 0 = the whole display, no letterbox
     if ( onAndroid() ) enterImmersive();   // Android: the window is the whole screen, the system bars hidden
     const int monitor = GetCurrentMonitor();
     const int mw = onAndroid() ? 0 : GetMonitorWidth( monitor ), mh = onAndroid() ? 0 : GetMonitorHeight( monitor );

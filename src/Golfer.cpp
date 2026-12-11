@@ -453,13 +453,13 @@ bool Golfer::load( const std::string &assets )
     const char *const bodies[2] = { "Superhero_Male_FullBody.gltf", "Superhero_Female_FullBody.gltf" };
     for ( int b = 0; b < 2; ++b )
     {
-        if ( !assetExists( ( dir + bodies[b] ).c_str() ) ) return false;
-        if ( !m_body[b].load( dir + bodies[b], dir + "anim_library2.glb" ) ) return false;
+        if ( !assetExists( ( dir + bodies[b] ).c_str() ) ) return TraceLog( LOG_WARNING, "GOLFER: no %s%s", dir.c_str(), bodies[b] ), false;
+        if ( !m_body[b].load( dir + bodies[b], dir + "anim_library2.glb" ) ) return TraceLog( LOG_WARNING, "GOLFER: cannot load %s", bodies[b] ), false;
         m_body[b].addClips( dir + "anim_library.glb", { "Idle_Loop" } );
         m_body[b].addClips( dir + "anim_library2.glb", { "A_TPose" } );
         m_idle[b] = m_body[b].clip( "Idle_Loop" );
         m_tpose[b] = m_body[b].clip( "A_TPose" );
-        if ( m_idle[b] < 0 || m_tpose[b] < 0 ) return false;
+        if ( m_idle[b] < 0 || m_tpose[b] < 0 ) return TraceLog( LOG_WARNING, "GOLFER: clips missing (idle %d, t-pose %d)", m_idle[b], m_tpose[b] ), false;
 
         // Measure the head: the eyes from the eye mesh, the face's surface and the head's size from the body.
         const Model &md = m_body[b].m_body;
