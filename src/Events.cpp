@@ -401,7 +401,7 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
     {
         const MatchS     &m = g_s.m_match;
         const std::string rn = rivalName( g_s.m_rival );
-        const Rectangle   p = { W * 0.5f - S( 360 ), H * 0.5f - S( 170 ), S( 720 ), S( 300 ) };
+        const Rectangle   p = { W * 0.5f - S( 360 ), std::max( S( 330 ), H * 0.5f - S( 70 ) ), S( 720 ), S( 290 ) };   // below the banner
         ui.panel( p, Paper );
         ui.text( TextFormat( L( "Lochspiel gegen %s", "Match against %s" ), rn.c_str() ), p.x + p.width * 0.5f, p.y + S( 16 ), S( 30 ), Ink, AlignE::CENTER, false );
         ui.text( matchDecided( m ) ? std::string( matchResultText( m ) ) : matchStatusText( m, L( "Du", "You" ), rn ), p.x + p.width * 0.5f, p.y + S( 62 ),
@@ -673,11 +673,13 @@ void drawEventHud( const HudContextS &h )
     else
         return;
     if ( line.empty() ) return;
-    const float     w = std::max( ui.width( line, S( 22 ) ), hint.empty() ? 0.0f : ui.width( hint, S( 18 ) ) ) + S( 40 );
-    const Rectangle r = { W * 0.5f - w * 0.5f, S( 12 ), w, hint.empty() ? S( 42 ) : S( 68 ) };
+    // Under the hole's panel (top left; the wind sits at the top in the middle).
+    (void)W;
+    const float     w = std::max( S( 300 ), std::max( ui.width( line, S( 22 ) ), hint.empty() ? 0.0f : ui.width( hint, S( 18 ) ) ) + S( 36 ) );
+    const Rectangle r = { S( 20 ), h.m_playerCount > 1 ? S( 196 ) : S( 142 ), w, hint.empty() ? S( 42 ) : S( 68 ) };
     ui.panel( r, { 252, 247, 236, 215 } );
-    ui.text( line, W * 0.5f, r.y + S( 8 ), S( 22 ), Ink, AlignE::CENTER, false );
-    if ( !hint.empty() ) ui.text( hint, W * 0.5f, r.y + S( 38 ), S( 18 ), Soft, AlignE::CENTER, false );
+    ui.text( line, r.x + S( 16 ), r.y + S( 8 ), S( 22 ), Ink, AlignE::LEFT, false );
+    if ( !hint.empty() ) ui.text( hint, r.x + S( 16 ), r.y + S( 38 ), S( 18 ), Soft, AlignE::LEFT, false );
 }
 
 const HudRegistrarS g_eventHud( "event", 16, &drawEventHud );   ///< registers the line

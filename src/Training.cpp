@@ -433,13 +433,14 @@ void drawDrillHud( const HudContextS &h )
     if ( !s || s->m_drill == DrillE::DAILY ) return;
     const Ui   &ui = *h.m_ui;
     const float k = Ui::scale(), W = static_cast<float>( GetScreenWidth() );
-    const Rectangle r = { W * 0.5f - 230 * k, 14 * k, 460 * k, 92 * k };
+    (void)W;
+    const Rectangle r = { 20 * k, 142 * k, 300 * k, 112 * k };   // under the hole's panel
     ui.panel( r, { 252, 247, 236, 225 } );
     const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
     const int   n = static_cast<int>( s->m_shots.size() );
-    ui.text( drillName( s->m_drill ), r.x + 18 * k, r.y + 10 * k, 26 * k, ink, AlignE::LEFT, false );
-    ui.text( TextFormat( L( "Ball %d / %d", "Ball %d / %d" ), std::min( n + 1, s->m_balls ), s->m_balls ), r.x + r.width - 18 * k, r.y + 14 * k,
-             20 * k, soft, AlignE::RIGHT, false );
+    ui.text( drillName( s->m_drill ), r.x + 16 * k, r.y + 8 * k, 24 * k, ink, AlignE::LEFT, false );
+    ui.text( TextFormat( L( "Ball %d / %d", "Ball %d / %d" ), std::min( n + 1, s->m_balls ), s->m_balls ), r.x + r.width - 16 * k, r.y + 12 * k,
+             19 * k, soft, AlignE::RIGHT, false );
     std::string score, last;
     switch ( s->m_drill )
     {
@@ -463,12 +464,12 @@ void drawDrillHud( const HudContextS &h )
         if ( n > 0 ) last = TextFormat( L( "Letzter: %.0f m · %d Punkte", "Last: %.0f m · %d points" ), s->m_shots.back().m_dist, s->m_shots.back().m_points );
         break;
     }
-    ui.text( score, r.x + 18 * k, r.y + 50 * k, 22 * k, leaf, AlignE::LEFT, false );
-    ui.text( last, r.x + r.width - 18 * k, r.y + 52 * k, 19 * k, soft, AlignE::RIGHT, false );
+    ui.text( score, r.x + 16 * k, r.y + 44 * k, 22 * k, leaf, AlignE::LEFT, false );
+    ui.text( last, r.x + 16 * k, r.y + 78 * k, 18 * k, soft, AlignE::LEFT, false );
     // The dispersion: every ball from above, the line up the middle, the targets as rings.
     if ( s->m_drill != DrillE::RANGE && s->m_drill != DrillE::LONGEST && s->m_drill != DrillE::APPROACH ) return;
     const bool      pinned = s->m_drill == DrillE::APPROACH;
-    const Rectangle p = { 18 * k, static_cast<float>( GetScreenHeight() ) * 0.5f - 130 * k, 170 * k, 240 * k };
+    const Rectangle p = { 20 * k, 268 * k, 170 * k, 240 * k };
     ui.panel( p, { 252, 247, 236, 215 } );
     ui.text( L( "Streuung", "Dispersion" ), p.x + p.width * 0.5f, p.y + 8 * k, 18 * k, soft, AlignE::CENTER, false );
     const float  top = p.y + 34 * k, bottom = p.y + p.height - 14 * k, cx = p.x + p.width * 0.5f;
