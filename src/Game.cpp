@@ -775,7 +775,7 @@ void Game::updateSwing( float dt )
     {
         m_pose.m_top = std::max( m_meter.power(), putt ? 0.15f : 0.3f );
         const float left = std::max( m_meter.marker(), 0.0f ) * difficultyFor( m_settings.m_difficulty ).m_meterTime / SwingMeter::FallSpeedUp;
-        const float down = putt ? 0.45f : 0.30f;
+        const float down = putt ? 0.55f : 0.50f;   // the golfer's downswing eases out of the top (Golfer.cpp)
         m_pose.m_phase = 1.0f + clampf( 1.0f - left / down, 0.0f, 1.0f );
     }
     if ( m_meter.state() == SwingMeter::StateE::DONE ) strike();

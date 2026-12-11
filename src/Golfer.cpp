@@ -923,7 +923,7 @@ Vector3 Golfer::addressBall( float lie, bool putt, const CharacterS &g )
         const SkinModel &m = m_body[m_which];
         auto at = [&]( const char *n ) { return m_posed[m.bone( n )].translation; };
         const Vector3 a = at( "upperarm_l" ), b = at( "lowerarm_l" ), c = at( "hand_l" ), d = at( "upperarm_r" ), e = at( "hand_r" ), hd = at( "Head" ), pv = at( "pelvis" );
-        TraceLog( LOG_INFO, "GOLFER: addr lie %.0f shL %.2f %.2f %.2f elbow %.2f %.2f %.2f handL %.2f %.2f %.2f shR %.2f %.2f %.2f handR %.2f %.2f %.2f head %.2f %.2f %.2f pelvis %.2f %.2f %.2f ball %.2f %.2f club %.2f",
+        TraceLog( LOG_DEBUG, "GOLFER: addr lie %.0f shL %.2f %.2f %.2f elbow %.2f %.2f %.2f handL %.2f %.2f %.2f shR %.2f %.2f %.2f handR %.2f %.2f %.2f head %.2f %.2f %.2f pelvis %.2f %.2f %.2f ball %.2f %.2f club %.2f",
                   lie, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z, e.x, e.y, e.z, hd.x, hd.y, hd.z, pv.x, pv.y, pv.z, ball.x, ball.z, m_clubLen );
     }
     return ball;

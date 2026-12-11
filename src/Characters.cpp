@@ -79,7 +79,7 @@ CharacterS tilda()
     c.m_shirt = { 238, 128, 142, 255 };
     c.m_trousers = { 108, 86, 140, 255 };
     c.m_cap = { 252, 252, 248, 255 };
-    c.m_shoes = { 246, 246, 244, 255 };
+    c.m_shoes = { 150, 92, 120, 255 };
     c.m_skin = { 228, 178, 140, 255 };
     FigureS &f = c.m_figure;
     f.m_head = 1.52f, f.m_build = 1.02f, f.m_legs = 0.80f;
@@ -160,7 +160,7 @@ CharacterS frieda()
     c.m_spin = 0.5f;
     c.m_putting = 0.76f;
     c.m_shirt = { 156, 128, 196, 255 };
-    c.m_trousers = { 214, 200, 174, 255 };
+    c.m_trousers = { 96, 120, 104, 255 };
     c.m_cap = { 240, 240, 240, 255 };
     c.m_shoes = { 120, 84, 62, 255 };
     c.m_skin = { 232, 190, 160, 255 };
