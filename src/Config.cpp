@@ -258,6 +258,9 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "musicvolume" ) s.m_musicVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "effectsvolume" ) s.m_effectsVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "ambiencevolume" ) s.m_ambienceVolume = std::clamp( v, 0.0f, 1.0f );
+        if ( key == "voices" ) s.m_voices = v != 0.0f;
+        if ( key == "voicevolume" ) s.m_voiceVolume = std::clamp( v, 0.0f, 1.0f );
+        if ( key == "musicsynth" ) s.m_musicSynth = v != 0.0f;
         if ( key == "fullscreen" ) s.m_fullscreen = v != 0.0f;
         if ( key == "window_width" ) s.m_windowWidth = std::clamp( n, 640, 7680 );
         if ( key == "window_height" ) s.m_windowHeight = std::clamp( n, 400, 4320 );
@@ -317,6 +320,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "musicvolume=" << s.m_musicVolume << "\n";
     out << "effectsvolume=" << s.m_effectsVolume << "\n";
     out << "ambiencevolume=" << s.m_ambienceVolume << "\n";
+    out << "voices=" << ( s.m_voices ? 1 : 0 ) << "\n";
+    out << "voicevolume=" << s.m_voiceVolume << "\n";
+    out << "musicsynth=" << ( s.m_musicSynth ? 1 : 0 ) << "\n";
     out << "fullscreen=" << ( s.m_fullscreen ? 1 : 0 ) << "\n";
     out << "window_width=" << s.m_windowWidth << "\n";
     out << "window_height=" << s.m_windowHeight << "\n";

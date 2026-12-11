@@ -1,8 +1,8 @@
 /**
  * @file Audio.h
- * @brief The sound: a small event API (play a SoundE), ambience levels (birds, breeze, water) and a music hook. All
- *        synthesized in the audio thread; these are simple placeholders for the sound agent to replace behind the
- *        same calls.
+ * @brief The sound: a small event API (play a SoundE), the ambience, the music (generated pieces streamed from
+ *        assets/music/*.ogg, the synthesized score as the fallback) and the spoken lines (src/Voice.h), mixed in one
+ *        audio callback.
  *
  * Adding a sound: append to SoundE (before COUNT), give it a recipe in Sfx.cpp's renderSfx() and a name in soundName(),
  * call play() where it happens. The sound is built when it is asked for; music pieces in Music.cpp, ambience in
@@ -15,6 +15,9 @@
 #include "Clubs.h"
 #include "Course.h"
 #include "Surface.h"
+
+#include <string>
+#include <vector>
 
 namespace evergreen
 {
@@ -75,8 +78,29 @@ enum class MusicE : int
     NONE = 0,   ///< silence
     TITLE,      ///< the menu's gentle tune
     ROUND,      ///< the light piece of the course's theme (see setScene()), for between the holes and the scorecard
-    ROUND_SOFT  ///< the same, very quiet, for under the play (a gentle bed, never over the swing)
+    ROUND_SOFT, ///< the same, very quiet and a little darker, for under the play (a gentle bed, never over the swing)
+    RESULTS     ///< the round's scorecard (the generated results piece; without it the course's piece)
 };
+
+/**
+ * @param[in] cue  0..musicCueCount()-1
+ * @return the name of a generated piece of music: assets/music/<name>.ogg (title, parkland ... orchard, results, fanfare)
+ */
+const char *musicCueName( int cue );
+
+/** @return how many generated pieces the game knows */
+int musicCueCount();
+
+/**
+ * @brief Reads an OGG Vorbis file of the assets whole (through raylib's LoadFileData, so also from an Android APK).
+ * @param[in]  path      relative to the assets folder, e.g. "music/title.ogg"
+ * @param[out] left      the left channel at the file's rate (a mono file: its only channel)
+ * @param[out] right     the right channel (a mono file: the same)
+ * @param[out] rate      the file's sample rate
+ * @param[out] channels  the file's channels
+ * @return false when the file is missing or no Vorbis
+ */
+bool loadOgg( const std::string &path, std::vector<float> &left, std::vector<float> &right, int &rate, int &channels );
 
 /** @brief The game's sound. */
 class Audio
@@ -186,6 +210,20 @@ public:
      * @param[in] v  0..1
      */
     void setVolume( float v );
+
+    /**
+     * @brief The spoken lines (src/Voice.h): on or off, and their volume. Off forgets the lines waiting.
+     * @param[in] on      voices on
+     * @param[in] volume  0..1
+     */
+    void setVoice( bool on, float volume );
+
+    /**
+     * @brief Where the music comes from: the generated pieces (assets/music/*.ogg, the synthesized score where a file is
+     *        missing) or always the synthesized score (the setting "musicsynth=1").
+     * @param[in] synth  always the synthesized score
+     */
+    void setMusicSynth( bool synth );
 
 private:
     bool m_ready = false;     ///< the stream runs

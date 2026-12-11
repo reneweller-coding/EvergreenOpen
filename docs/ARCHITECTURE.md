@@ -43,7 +43,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
 | `Audio` | the engine: mixes event sounds (`SoundE`), the ambience and the music, three mixer volumes + master | audio device |
 | `Synth`, `Sfx`, `Ambience`, `Music` | the sound itself, all synthesized in code: building blocks and instruments, the event recipes, the soundscapes, the scores and the band | no |
-| `AudioTest` | `--audio-test`: every sound, ambience and piece as a WAV file | no |
+| `Voice` | the spoken lines: which line next (queue, variants), the shot's classification, the game's hooks | no |
+| `AudioTest` | `--audio-test`: every sound, ambience and piece as a WAV file; the generated music and voices listed | no |
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
 | `Ui`, `GameHud` | text and panels; the HUD element registry, minimap, the weather pill under it | yes |
 | `Game`, `GamePage.cpp`, `GameSoak.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat (a player with the same character as an earlier one wears another outfit: `playerOutfit()`); `--page` sample screens; `--soak` | yes |
@@ -197,7 +198,10 @@ same command gives the same picture) and never save settings.
 
 ## Sound
 
-Everything is synthesized in code; there are no samples. Nothing is looked up or downloaded.
+The event sounds, the ambience's layers and events, the stingers and the fallback music are synthesized in code. The
+music, the ambience beds and the voices are generated locally by the sibling tools (ACE-Step, Stable Audio Open,
+Qwen3-TTS) into OGG files under `assets/music`, `assets/sound`, `assets/voice` (see "Generated audio" below); every one
+of them is optional: a missing file falls back to the synthesized sound or to silence. Nothing is downloaded at run time.
 
 | File | Role |
 |---|---|
@@ -205,25 +209,42 @@ Everything is synthesized in code; there are no samples. Nothing is looked up or
 | `Sfx.*` | `renderSfx( SoundE, strength, seed )`: a recipe a sound (swing whoosh by club speed; impact by club family: driver crack, iron click with turf, wedge thump, bunker blast, putter tock; the perfect-strike sparkle; landings per surface; water splash by speed; leaves, trunk, flagstick, the cup's rattle, lip-out; meter ticks stepping up in pitch, the soft confirm; menu move/select/back, toast; applause of an unseen gallery in three sizes, the "ooh"; jingles for par, birdie, eagle, ace, a kind motif for a bogey; stingers) |
 | `Ambience.*` | the soundscape of a course: continuous layers (wind following the hole's wind, leaves, pond lapping, a brook's babble, surf, dry leaves, crickets, the rolling ball) and random events rendered ahead (blackbird, tits, cuckoo, woodpecker, gulls, marmot, cowbells, bees, owl); species and rates per `ThemeE` and `MoodE` (dawn chorus, bees at midday, crickets and an owl in the evening). Nothing loops. |
 | `Music.*` | the scores and the band. A piece is a mode (major or Lydian), a tempo, chord degrees a bar and a melody in scale degrees (`"3/2 5/2 1'/3 7/1 \| ..."`, bars checked by `checkScores()`), a style (guitar pattern, chord instrument, lead instruments for the first and second time through). Pieces: title (D major, 92 bpm), one a theme (Parkland G major, Lakes A Lydian, Links E major, Autumn F major, Alpine C major in three, Orchard B flat Lydian), the round-won fanfare and seven stingers. Themes are 32 bars, rendered with their reverb tail folded onto the start, so the loop has no seam. |
-| `Audio.*` | the engine and the API. The audio callback only mixes: it never builds a sound. One-shots are built when asked for (a few ms), the slow ones (jingles, applause, the sparkle, ~20 to 450 ms) and the ambience's events in a background thread, the jingles once and kept; a music piece is rendered by a worker thread when `setMusic` asks for it (1 to 2 s) and crossfaded in over 1.6 s (kept as 16 bit, two pieces at most) |
+| `Audio.*` | the engine and the API. The audio callback only mixes: it never builds a sound. One-shots are built when asked for (a few ms), the slow ones (jingles, applause, the sparkle, ~20 to 450 ms) and the ambience's events in a background thread, the jingles once and kept; a music piece is either a generated OGG decoded as it plays (raylib's stb_vorbis on bytes read with `LoadFileData`, so also from the APK; the decoder is opened and closed in the worker thread, the callback only decodes) or the synthesized score rendered by the worker (1 to 2 s, kept as 16 bit, two pieces at most); either is crossfaded in over 1.6 s. ROUND_SOFT is the same piece at 0.28 with its highs rolled off above 2.6 kHz (a darker bed). The music ducks by 4 dB while a line is spoken. The landscape's ambience bed (where one exists) loops under the synthesized ambience |
+| `Voice.*` | the spoken lines: `VoiceCatalogue` (assets/voice/voices.txt), `VoiceQueue` (one line at a time, a 0.25 s gap, the more important first: golfer reaction > hole call > result > comment, a line forgotten when it waited too long, routine comments at most every 5 s, variants from a shuffled bag so none repeats back to back), `voiceClassify()` (the shot's outcome as Game::shotEnded()'s banners), and the hooks `voiceWelcome`, `voiceHole`, `voicePerfect`, `voiceLipOut`, `voiceShotEnded`, `voiceRoundEnd`, `voiceCritter` (no-ops until Audio runs, silent for missing files). The language follows `Lang` when a line is asked for |
 
 Game-facing calls: `play( SoundE, strength )`, `playImpact( club, lie, power, perfect )`, `playLanding( surface, strength )`,
 `playScore( strokes, par )`, `playShotReaction( distanceToPin, onGreen, putt )`, `setRoll( speed, lie )` (every frame the ball
-moves), `setScene(...)`, `setMusic( NONE | TITLE | ROUND | ROUND_SOFT )` (ROUND is the course theme's piece for between holes
-and the scorecard, ROUND_SOFT the same at a quarter of the level as a bed under the play), `setVolume` (master) and
-`setMixer( music, effects, ambience )`. The settings file has `musicvolume`, `effectsvolume`, `ambiencevolume` (0..1, default
-0.8, 1, 1; `music=0` mutes the music); Options -> Sound lists them.
+moves), `setScene(...)`, `setMusic( NONE | TITLE | ROUND | ROUND_SOFT | RESULTS )` (ROUND is the course theme's piece for
+between holes, ROUND_SOFT the same quieter and darker as a bed under the play, RESULTS the final scorecard's piece),
+`setVolume` (master), `setMixer( music, effects, ambience )`, `setVoice( on, volume )` and `setMusicSynth( synth )`. The
+settings file has `musicvolume`, `effectsvolume`, `ambiencevolume` (0..1, default 0.8, 1, 1; `music=0` mutes the music),
+`voices` (1), `voicevolume` (1) and `musicsynth` (0; 1 = always the synthesized score). The sound options page lists
+the volume, the music and the voices.
+
+### Generated audio
+
+| What | Tool (run every GPU step through `G:\Tools\Games\gpu_card.py run`) | Files |
+|---|---|---|
+| Music | `tools/music.json` -> `tools/make_music.py` (AudioGenerator's soundtrack mode, ACE-Step 1.5): two takes a cue chained into one seamless loop of whole bars, levelled (-20.5 LUFS, title -20, results -21, fanfare -16.5, like the synthesized pieces), resampled to 44.1 kHz, OGG q3; `--check` decodes every file and reports length, LUFS, mono loss, holes and the wrap | `assets/music/<cue>.ogg`: title, parkland, lakes, links, autumn, alpine, orchard, results (loops), fanfare (once, replaces FANFARE_ROUND) |
+| Ambience beds | `tools/ambience.txt` -> `tools/make_ambience.py generate` (TextureGen, Stable Audio Open) -> `judge` (CLAP on the CPU compares the synthesized ambience alone and with the bed under it) -> `encode` (only the beds judged a clear gain) | `assets/sound/amb_<theme>.ogg`, 28 s loops at -33 LUFS |
+| Voices | `tools/voice_lines.json` (every line in German and English) + `tools/voices.json` (a description, pitch range and sample per speaker) -> `tools/make_voices.py [--lang] [--who] [--only] [--force]` (Qwen3-TTS: a voice designed per speaker and language, kept in `tools/voices/`, every line cloned from it, length-checked, trimmed, levelled to -17 LUFS, golfers -18, OGG mono 24 kHz) -> `tools/check_voices.py` (faster-whisper on the CPU hears every take, writes `work/voice/redo_<lang>.txt` for `--only ... --force`) | `assets/voice/<lang>/<who>/<category>_<n>.ogg`, listed in `assets/voice/voices.txt` |
+
+The sim suite `voices` (in ctest) runs the queue's rules and checks that every line the hooks can ask for has a file in
+both languages (a missing variant is listed, a whole missing category fails).
 
 ### Looking at the sound without a speaker
 
     bin\msvc\Evergreen.exe --audio-test all --out work\audio      # about 40 s, ~170 WAV files
-    bin\msvc\Evergreen.exe --audio-test sfx_hit --out work\audio   # a name prefix; groups: sfx, amb, music, tune, stem, engine
+    bin\msvc\Evergreen.exe --audio-test sfx_hit --out work\audio   # a name prefix; groups: sfx, amb, music, tune, stem, gen, voice, engine
     python tools\audio_check.py work\audio                         # numbers for every file, exit 1 on a problem
 
 `--audio-test` writes every sound at full and low strength (`sfx_*`, `*_soft`), 20 s of every ambience (`amb_<theme>_<mood>`,
 `amb_creature_*`), every piece of music as its full loop (`music_*`), single notes of the instruments (`tune_*`), the
 players of two pieces alone (`stem_*`), and `engine_mix.wav`: the engine itself pulled without a device (`Audio::initOffline()`
-and `pull()`), with a scene, music crossfades, hits, a roll, the reactions and the mixer. It also prints the slowest sound
+and `pull()`), with a scene, music crossfades, hits, a roll, the reactions, the mixer and spoken lines over the ducked
+music. `gen` lists the generated music as the game's decoder reads it (length, rate, level, peak, mono loss, the step at
+the loop's wrap) and writes 20 s around each loop's seam (`gen_<cue>_seam.wav`); `voice` runs the voice queue's rules
+offline and lists every line per language and speaker (files, seconds, size, shortest and longest). It also prints the slowest sound
 to build and the slowest engine block. `tools/audio_check.py` reports per file the peak, RMS, DC offset, clipped samples, NaNs,
 clicks at the ends, and for music the loop seam, the share of the energy on the scale's notes ("in key") and for the
 instruments their tuning in cents.

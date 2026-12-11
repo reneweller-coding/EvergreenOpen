@@ -15,6 +15,7 @@
 #include "MeshBuilder.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "Voice.h"
 #include "Weather.h"
 
 #include <rlgl.h>
@@ -115,6 +116,8 @@ void Game::init()
     {
         m_audio.setVolume( m_settings.m_volume );
         m_audio.setMixer( m_settings.m_music ? m_settings.m_musicVolume : 0.0f, m_settings.m_effectsVolume, m_settings.m_ambienceVolume );
+        m_audio.setVoice( m_settings.m_voices, m_settings.m_voiceVolume );
+        m_audio.setMusicSynth( m_settings.m_musicSynth );
     }
     m_golfer.load( assetsDir() );
     critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
@@ -150,6 +153,7 @@ void Game::init()
         m_screen = ScreenE::TITLE;
         m_menuUi.open( PageE::TITLE );
         m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
+        voiceWelcome();
     }
 }
 
@@ -322,6 +326,7 @@ void Game::loadHole()
     }
     DecorEventS e{ DecorEventE::HOLE_START, m_terrain.tee() };
     for ( auto &d : m_decor ) d->onEvent( e );
+    if ( m_screen != ScreenE::TITLE ) voiceHole( idx + 1, c.m_holes[idx].m_par );
     m_screenTime = 0.0f;
     if ( m_launch.m_noIntro || !m_settings.m_flyover || m_screen == ScreenE::TITLE || ( !m_launch.m_start.empty() && m_launch.m_start != "tee" ) )
     {
@@ -515,6 +520,7 @@ void Game::strike()
     if ( r.m_perfect ) rumble( 0.35f, 0.14f );
     const ClubS &c = club( m_setup.m_club );
     m_audio.playImpact( c.m_kind, lie, r.m_power, r.m_perfect && m_setup.m_type != ShotTypeE::PUTT );
+    if ( r.m_perfect && m_setup.m_type != ShotTypeE::PUTT ) voicePerfect( g.m_id );
     {
         // The presentation: the shot's tag, the divot, the camera plan.
         ShotFactsS f;
@@ -617,6 +623,13 @@ void Game::shotEnded( OutcomeE o )
             say( L( "Im Sand", "In the sand" ), L( "Ein schöner Bunkerschlag wartet.", "A nice sand shot awaits." ), Calm );
         break;
     }
+    {
+        // The announcer and the golfer (src/Voice.cpp classifies as the banners above do).
+        VoiceShotS v;
+        v.m_outcome = o, v.m_lie = lie, v.m_toPin = d, v.m_putt = m_setup.m_type == ShotTypeE::PUTT, v.m_strokes = m_play.strokes(), v.m_par = par;
+        v.m_gimme = m_play.gimmie(), v.m_chipIn = m_play.chipIn(), v.m_holedPutt = m_play.holedPutt(), v.m_golfer = golfer().m_id;
+        voiceShotEnded( v );
+    }
     m_resultTimer += m_show.shotEnded( o, m_play );
     if ( m_demo && m_launch.m_scorecard && m_play.finished() ) m_resultTimer = 0.5f;
     m_screen = ScreenE::RESULT;
@@ -661,8 +674,13 @@ void Game::advanceAfterHole()
     {
         m_screen = ScreenE::SCORECARD;
         m_screenTime = 0.0f;
-        m_audio.setMusic( m_settings.m_music ? MusicE::ROUND : MusicE::NONE );
+        m_audio.setMusic( m_settings.m_music ? MusicE::RESULTS : MusicE::NONE );
         if ( !m_demo ) m_audio.play( SoundE::FANFARE_ROUND );
+        if ( !m_demo )
+        {
+            const int w = std::max( 0, roundWinner( m_round ) );
+            voiceRoundEnd( m_round.total( w ) - m_round.parSoFar( w ), static_cast<int>( m_round.m_holes.size() ) );
+        }
         eventRoundOver( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() );
         if ( eventSkipScorecard() )
         {
@@ -791,6 +809,7 @@ void Game::handleMenu( const MenuOutS &o )
     if ( o.m_changed & CH_VOLUME )
     {
         m_audio.setVolume( m_settings.m_volume );
+        m_audio.setVoice( m_settings.m_voices, m_settings.m_voiceVolume );
         m_audio.setMixer( m_settings.m_music ? m_settings.m_musicVolume : 0.0f, m_settings.m_effectsVolume, m_settings.m_ambienceVolume );
         if ( m_screen == ScreenE::TITLE ) m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
     }
@@ -1146,7 +1165,7 @@ void Game::updateFlight( float dt )
         case BallEventE::TRUNK: m_audio.play( SoundE::TRUNK, e.m_strength ); break;
         case BallEventE::LEAVES: m_audio.play( SoundE::LEAVES, e.m_strength ); break;
         case BallEventE::FLAGSTICK: m_audio.play( SoundE::FLAGSTICK ); break;
-        case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ), m_audio.play( SoundE::OOH ); break;
+        case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ), m_audio.play( SoundE::OOH ), voiceLipOut(); break;
         case BallEventE::HOLED: m_audio.play( SoundE::CUP ); break;
         case BallEventE::SPLASH:
         {

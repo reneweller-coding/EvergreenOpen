@@ -1,0 +1,94 @@
+{
+ "name": "Evergreen Open",
+ "style": "cosy warm acoustic instrumental video game soundtrack, gentle and melodic, storybook, relaxed sunny afternoon, cafe jazz-folk, acoustic guitar, soft piano, light brushed drums, upright bass, never intrusive, no vocals",
+ "key": "G major",
+ "bpm": 96,
+ "timesig": "4",
+ "takes": 2,
+ "format": "flac",
+ "seed": 7310,
+ "cues": [
+  {
+   "id": "title",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 92,
+   "key": "D major",
+   "style": "memorable whistleable main theme of a cosy golf game, ukulele and fingerpicked acoustic guitar, glockenspiel and flute carrying a sweet hopeful melody, soft piano chords, upright bass, light brushes, warm and welcoming like the first page of a picture book",
+   "hint": "instrumental video game background music, gentle steady groove, consistent energy, no intro, no ending, no vocals"
+  },
+  {
+   "id": "parkland",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 96,
+   "key": "G major",
+   "style": "warm folk tune in a sunny park under linden trees, fingerpicked acoustic guitar, ukulele, clarinet melody, upright bass, soft brushed snare, friendly and homely",
+   "hint": "instrumental video game background music, gentle steady groove, consistent energy, no intro, no ending, no vocals"
+  },
+  {
+   "id": "lakes",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 84,
+   "key": "A major",
+   "style": "calm airy morning by a silver lake, soft felt piano arpeggios, gentle flute melody, harp, warm soft strings, light shaker, peaceful mist and still water",
+   "hint": "instrumental video game background music, calm and flowing, consistent mood, no intro, no ending, no vocals"
+  },
+  {
+   "id": "links",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 104,
+   "key": "D major",
+   "style": "breezy light Celtic folk on seaside dunes, tin whistle melody, acoustic guitar strumming, soft fiddle, gentle bodhran, upright bass, fresh sea wind, cheerful and open",
+   "hint": "instrumental video game background music, gentle steady groove, consistent energy, no intro, no ending, no vocals"
+  },
+  {
+   "id": "autumn",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 88,
+   "key": "F major",
+   "style": "mellow woody autumn cafe jazz-folk, nylon string guitar, warm Rhodes electric piano, soft clarinet, walking upright bass, very soft brushed snare, no hip hop beat, golden beech leaves, cosy and a little nostalgic",
+   "hint": "instrumental video game background music, gentle swing groove, consistent energy, no intro, no ending, no vocals"
+  },
+  {
+   "id": "alpine",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 100,
+   "timesig": "3",
+   "key": "C major",
+   "style": "bright gentle alpine waltz with a light Laendler touch on a flowering mountain meadow, acoustic guitar, a little zither and soft accordion, upright bass on the downbeat, clarinet melody, tasteful and charming, sunny",
+   "hint": "instrumental video game background music, gentle waltz in three, consistent energy, no intro, no ending, no vocals"
+  },
+  {
+   "id": "orchard",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 108,
+   "key": "Bb major",
+   "style": "light playful blossomy spring tune in a cherry orchard, pizzicato strings, marimba, ukulele, flute melody, glockenspiel sparkles, soft upright bass, bouncy and sweet",
+   "hint": "instrumental video game background music, light bouncy groove, consistent energy, no intro, no ending, no vocals"
+  },
+  {
+   "id": "results",
+   "type": "loop",
+   "bars": 16,
+   "bpm": 86,
+   "key": "F major",
+   "style": "content reflective scorecard music after a lovely round, soft piano and acoustic guitar, warm gentle strings, upright bass, a cup of tea on the clubhouse terrace, satisfied and calm, no drum beat, no hip hop",
+   "hint": "instrumental video game background music, calm steady groove, consistent mood, no intro, no ending, no vocals"
+  },
+  {
+   "id": "fanfare",
+   "type": "oneshot",
+   "seconds": 10.0,
+   "bpm": 100,
+   "key": "D major",
+   "style": "short heartfelt orchestral celebration fanfare for winning a cosy golf tournament, warm french horns and strings, timpani roll, glockenspiel, acoustic, triumphant but gentle, no synthesizer, no electronic drums, no dance beat",
+   "hint": "short instrumental video game victory fanfare, decisive musical phrase with a clear ending, no vocals"
+  }
+ ]
+}

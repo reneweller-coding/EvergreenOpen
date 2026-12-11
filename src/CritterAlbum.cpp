@@ -10,6 +10,7 @@
 #include "Critters.h"
 #include "GameHud.h"
 #include "Lang.h"
+#include "Voice.h"
 #include "Showcase.h"
 
 #include <algorithm>
@@ -96,6 +97,7 @@ void critterDiscover( CritterKindE k, SettingsS *s )
     const KindOpsS &o = kindOps( k );
     g_toast = std::string( L( "Entdeckt: ", "Discovered: " ) ) + L( o.m_nameDe, o.m_nameEn );
     g_toastAt = GetTime();
+    voiceCritter( o.m_id );   // "Oh, ein Eichhörnchen!" (src/Voice.cpp; silent for kinds without a line)
 }
 
 void drawCritterAlbum( const Ui &ui, float x, float y, float w, float size )

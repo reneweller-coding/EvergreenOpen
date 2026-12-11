@@ -461,6 +461,21 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         level( L( "Musik-Lautstärke", "Music volume" ), st.m_musicVolume, L( "Die Melodien auf dem Platz und im Menü.", "The tunes on the course and in the menu." ) );
         level( L( "Effekte", "Effects" ), st.m_effectsVolume, L( "Schläge, Aufsetzer, Applaus und Menü.", "Shots, bounces, applause and the menu." ) );
         level( L( "Umgebung", "Ambience" ), st.m_ambienceVolume, L( "Vögel, Wind und Wasser.", "Birds, wind and water." ) );
+        add( L( "Stimmen", "Voices" ), onOff( st.m_voices ),
+             [&]( int )
+             {
+                 st.m_voices = !st.m_voices;
+                 out.m_changed |= CH_VOLUME;
+             },
+             true, L( "Die Ansagerin und die Golfer sprechen.", "The announcer and the golfers speak." ) );
+        level( L( "Stimmen-Lautstärke", "Voice volume" ), st.m_voiceVolume, L( "Ansagerin und Golfer.", "The announcer and the golfers." ) );
+        add( L( "Musik-Quelle", "Music source" ), st.m_musicSynth ? L( "Synthese", "Synthesized" ) : L( "Komponiert", "Composed" ),
+             [&]( int )
+             {
+                 st.m_musicSynth = !st.m_musicSynth;
+                 out.m_changed |= CH_VOLUME;
+             },
+             true, L( "Komponierte Stücke oder die Klangsynthese des Spiels.", "Composed pieces or the game's own synthesized score." ) );
         back();
         break;
     }
