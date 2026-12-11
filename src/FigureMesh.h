@@ -430,12 +430,13 @@ inline void shell( SkinMeshBuilder &sb, const HeadBallS &h, const std::function<
 {
     const int         rows = 7, cols = 24;
     std::vector<VtxS> g;
+    Color             shade = col;
     auto              put = [&]( float th, float ph, float s )
     {
         VtxS v;
         Vector3 p = fromCrown( h, th, ph, s );
         if ( bottom ) p.y = 2.0f * h.m_centre.y - p.y;
-        v.m_p = p, v.m_w = w, v.m_c = col, v.m_kind = kind, v.m_line = 1.0f;
+        v.m_p = p, v.m_w = w, v.m_c = shade, v.m_kind = kind, v.m_line = 1.0f;
         g.push_back( v );
     };
     for ( int i = 0; i <= rows; ++i )
@@ -450,7 +451,8 @@ inline void shell( SkinMeshBuilder &sb, const HeadBallS &h, const std::function<
         {
             const float ph = 2.0f * Pi * j / cols, th = edge( ph ), s = scale( th, ph );
             const float dth[4] = { 0.0f, 0.03f, 0.05f, 0.05f }, ds[4] = { 0.0f, 0.65f, 0.15f, 0.0f };
-            put( th + dth[k], ph, k == 3 ? 0.97f : 1.0f + ( s - 1.0f ) * ds[k] + ( k == 2 ? 0.0f : 0.0f ) );
+            shade = k >= 2 ? scaleColor( col, 0.62f ) : col;   // the turned-in edge in its own shade
+            put( th + dth[k], ph, k == 3 ? 0.97f : 1.0f + ( s - 1.0f ) * ds[k] );
         }
     sb.surface( g, rows + 4, cols, true );
 }

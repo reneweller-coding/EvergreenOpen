@@ -326,17 +326,17 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                 [&]( float ph )
                 {
                     const float c = std::cos( ph );
-                    return c >= 0.0f ? lerpf( 1.42f, 1.06f, std::pow( c, 0.9f ) ) : lerpf( 1.42f, 0.7f, std::pow( -c, 1.0f ) );
+                    return c >= 0.0f ? lerpf( 1.28f, 1.06f, std::pow( c, 0.8f ) ) : lerpf( 1.28f, 0.7f, std::pow( -c, 1.0f ) );
                 },
                 [&]( float th, float ph ) { return 1.04f + 0.16f * fwd( ph ) * ( 1.0f - sstep( 0.2f, 1.05f, th ) ) + 0.02f * fwd( ph ); }, w1( hd ), hairC,
                 HAIR, true );
             for ( int s = 0; s < 2; ++s )
             {
                 const float   sx = s == 0 ? 1.0f : -1.0f;
-                const Vector3 c = onFace( hb, sx * 0.085f, -0.315f, 1.0f );
+                const Vector3 c = onFace( hb, sx * 0.105f, -0.318f, 1.005f );
                 const Vector3 nrm = Vector3Normalize( c - hb.m_centre );
-                const Vector3 along = Vector3Normalize( { sx, -0.35f, 0.0f } );
-                ellipsoid( sb, c, along, Vector3Normalize( Vector3CrossProduct( nrm, along ) ), nrm, 0.10f * R, 0.04f * R, 0.045f * R, w1( hd ), hairC, HAIR,
+                const Vector3 along = Vector3Normalize( { sx, -0.30f, 0.0f } );
+                ellipsoid( sb, c, along, Vector3Normalize( Vector3CrossProduct( nrm, along ) ), nrm, 0.13f * R, 0.048f * R, 0.05f * R, w1( hd ), hairC, HAIR,
                            0.6f, 5, 10 );
             }
         }
@@ -490,8 +490,7 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
             const Vector3 c = { fp.x, yG + lerpf( 0.118f, 0.080f, sstep( 0.30f, 0.80f, a ) ) * fs * 0.93f, zHeel + ( zToe - zHeel ) * a };
             const Vector3 tilt = Vector3Normalize( { 0, 1, 0.55f } );
             ellipsoid( sb, c, { 1, 0, 0 }, tilt, Vector3Normalize( Vector3CrossProduct( { 1, 0, 0 }, tilt ) ), 0.040f * fs, 0.010f * fs, 0.034f * fs,
-                       shoeW( c ), lw == LegwearE::TROUSERS ? Color{ 246, 242, 230, 255 } : tint( shoes, 1.0f ).r > 200 ? Color{ 96, 70, 52, 255 } : Color{ 246, 242, 230, 255 },
-                       PLAIN, 0.6f, 4, 8 );
+                       shoeW( c ), shoes.r + shoes.g + shoes.b > 600 ? Color{ 96, 70, 52, 255 } : Color{ 246, 242, 230, 255 }, PLAIN, 0.6f, 4, 8 );
         }
     }
 

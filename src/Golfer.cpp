@@ -32,14 +32,14 @@ constexpr float KeyArm = 0.56f;       ///< the arm (shoulder to wrist) the swing
 const KeyS Swing[] = {
     { 0.00f, { 0.04f, 0.84f, 0.36f }, { 0, 0, 0 }, 0, 0, 0.00f, 0.0f, 1.0f, 1.0f, -0.17f },
     { 0.33f, { -0.27f, 0.93f, 0.31f }, { -0.97f, 0.10f, 0.20f }, -38, -16, -0.015f, 0.0f, 1.0f, 1.0f, -0.12f },
-    { 0.66f, { -0.40f, 1.20f, 0.18f }, { 0.05f, 0.99f, -0.10f }, -70, -32, -0.025f, 0.0f, 1.0f, 0.98f, -0.10f },
-    { 1.00f, { -0.30f, 1.44f, 0.04f }, { 0.80f, 0.05f, -0.60f }, -92, -44, -0.03f, 0.0f, 1.0f, 0.96f, -0.07f },
-    { 1.35f, { -0.38f, 1.14f, 0.18f }, { 0.30f, 0.94f, -0.15f }, -56, -10, 0.035f, 0.0f, 1.0f, 1.0f, -0.13f },
+    { 0.66f, { -0.42f, 1.14f, 0.16f }, { 0.05f, 0.99f, -0.10f }, -70, -32, -0.025f, 0.0f, 1.0f, 0.98f, -0.10f },
+    { 1.00f, { -0.40f, 1.28f, -0.02f }, { 0.80f, 0.12f, -0.58f }, -92, -44, -0.03f, 0.0f, 1.0f, 0.96f, -0.07f },
+    { 1.35f, { -0.40f, 1.08f, 0.16f }, { 0.30f, 0.94f, -0.15f }, -56, -10, 0.035f, 0.0f, 1.0f, 1.0f, -0.13f },
     { 1.70f, { -0.17f, 0.93f, 0.29f }, { -0.95f, 0.20f, 0.24f }, -20, 22, 0.055f, 0.08f, 1.0f, 1.0f, -0.17f },
     { 2.00f, { 0.08f, 0.85f, 0.36f }, { 0, 0, 0 }, 12, 40, 0.065f, 0.2f, 1.0f, 1.0f, -0.22f },
-    { 2.30f, { 0.40f, 0.97f, 0.26f }, { 0.96f, 0.12f, 0.25f }, 55, 62, 0.085f, 0.45f, 0.75f, 0.85f, -0.13f },
-    { 2.60f, { 0.40f, 1.40f, 0.08f }, { 0.06f, 0.99f, -0.12f }, 85, 76, 0.10f, 0.85f, 0.25f, 0.5f, -0.05f },
-    { 3.00f, { 0.10f, 1.66f, -0.02f }, { -0.50f, -0.55f, -0.67f }, 100, 86, 0.11f, 1.00f, 0.0f, 0.2f, 0.04f } };
+    { 2.30f, { 0.42f, 0.93f, 0.24f }, { 0.96f, 0.12f, 0.25f }, 55, 62, 0.085f, 0.45f, 0.75f, 0.85f, -0.13f },
+    { 2.60f, { 0.48f, 1.12f, 0.0f }, { 0.06f, 0.99f, -0.12f }, 85, 76, 0.10f, 0.85f, 0.25f, 0.5f, -0.05f },
+    { 3.00f, { 0.34f, 1.36f, -0.12f }, { -0.55f, -0.50f, -0.67f }, 100, 86, 0.11f, 1.00f, 0.0f, 0.2f, 0.04f } };
 constexpr int SwingKeys = static_cast<int>( sizeof( Swing ) / sizeof( Swing[0] ) );
 
 /// The putting address (the stroke swings it as a pendulum).
@@ -356,9 +356,9 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
         b.m_headYaw = 38.0f;
         b.m_headPitch = 14.0f;
         s.m_trailAt = 1;
-        s.m_trail = { 0.05f, 0.52f, 1.22f };
-        s.m_trailF = { 1.0f, 0.05f, 0.25f };
-        s.m_trailPalm = { 0, -0.6f, -0.8f };
+        s.m_trail = { -0.78f, 0.12f, 0.95f };
+        s.m_trailF = { 0.75f, 0.45f, 0.35f };
+        s.m_trailPalm = { 0.1f, -0.7f, -0.7f };
         s.m_curl = 0.08f;
         return s;
     }
@@ -413,9 +413,10 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
         s.m_squash = -0.02f * k;
         b.m_hips = 25.0f;
         b.m_shoulders = 8.0f;
-        s.m_lead = Vector3Lerp( s.m_lead, { 0.20f, -0.30f, 0.22f }, k );
-        s.m_trail = { -0.22f, -0.30f, 0.22f };
-        s.m_trailF = { -0.5f, 0.0f, 0.85f };
+        s.m_lead = Vector3Lerp( s.m_lead, { 0.24f, -0.20f, 0.20f }, k );
+        s.m_leadDir = Vector3Lerp( s.m_leadDir, { 0.35f, -0.75f, 0.55f }, k );
+        s.m_trail = Vector3Lerp( s.m_trail, { -0.26f, -0.17f, 0.20f }, k );
+        s.m_trailF = { -0.6f, 0.05f, 0.8f };
         s.m_trailPalm = { 0, 1, 0 };
         s.m_curl = 0.1f;
         s.m_mood = -0.3f;
@@ -423,12 +424,13 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
     }
     case ReactionE::FOREHEAD:
         s.m_trailAt = 1;
-        s.m_trail = { -0.05f, 0.48f, 1.12f };
-        s.m_trailF = { 1.0f, 0.15f, 0.0f };
+        s.m_trail = { -0.66f, -0.60f, 0.86f };
+        s.m_trailF = { 0.25f, 1.0f, -0.05f };
         s.m_squash = 0.03f * window( t, 0.0f, 99.0f, 0.4f );
-        s.m_trailPalm = { 0, -0.2f, -1.0f };
+        s.m_trailPalm = { 0.45f, 0.25f, -0.85f };
         s.m_curl = 0.15f;
-        b.m_headPitch = 16.0f;
+        b.m_headPitch = 8.0f;
+        b.m_headRoll = -10.0f;
         b.m_lean = -2.0f;
         b.m_hips = 25.0f;
         b.m_shoulders = 10.0f;
@@ -436,9 +438,9 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
         break;
     case ReactionE::SCRATCH:
         s.m_trailAt = 1;
-        s.m_trail = { -0.80f, 0.72f + 0.05f * std::sin( t * 26.0f ) * window( t, 0.3f, 1.8f, 0.2f ), -0.05f };
-        s.m_trailF = { 0.3f, 1.0f, 0.0f };
-        s.m_trailPalm = { 1.0f, 0.0f, 0.0f };
+        s.m_trail = { -1.22f, -0.42f + 0.10f * std::sin( t * 22.0f ) * window( t, 0.3f, 1.9f, 0.2f ), -0.12f };
+        s.m_trailF = { 0.25f, 1.0f, 0.0f };
+        s.m_trailPalm = { 1.0f, 0.0f, 0.1f };
         s.m_curl = 0.45f;
         b.m_headRoll = -10.0f;
         b.m_headPitch = -4.0f;
@@ -908,8 +910,8 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         if ( Vector3Length( er ) > 0.003f ) bendR = Vector3Normalize( Vector3Normalize( bendR ) + Vector3Normalize( er ) ), moved = true;
         if ( onGrip > 0.5f )
         {
-            const Vector3 g = Vector3Length( hl ) > Vector3Length( hr ) ? hl : hr;
-            if ( Vector3Length( g ) > 0.003f ) gm = gm + g * 1.15f, moved = true;
+            const Vector3 push = Vector3Length( hl ) > Vector3Length( hr ) ? hl : hr;
+            if ( Vector3Length( push ) > 0.003f ) gm = gm + push * 1.15f, moved = true;
         }
         else
         {
@@ -918,6 +920,12 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         }
         if ( !moved ) break;
     }
+    if ( getenv( "EVG_DEBUG" ) )
+        TraceLog( LOG_INFO, "SOLVE p %.2f shL %.2f %.2f %.2f shR %.2f %.2f %.2f handL %.2f %.2f %.2f elbowL %.2f %.2f %.2f head %.2f %.2f %.2f r %.2f armL %.2f target %.2f %.2f %.2f",
+                  pose.m_phase, P[upL].translation.x, P[upL].translation.y, P[upL].translation.z, P[upR].translation.x, P[upR].translation.y,
+                  P[upR].translation.z, P[hL].translation.x, P[hL].translation.y, P[hL].translation.z, P[loL].translation.x, P[loL].translation.y,
+                  P[loL].translation.z, headC.x, headC.y, headC.z, headR, armL, ( mid + ( k.m_hands - mid0 ) * reach ).x, ( mid + ( k.m_hands - mid0 ) * reach ).y,
+                  ( mid + ( k.m_hands - mid0 ) * reach ).z );
     // Hands: the lead round the grip; the trail round it too, or as the standing pose has it.
     setHand( m, P, true, dir * 0.85f + face * 0.2f, face * -1.0f, 1.0f, 1.0f );
     if ( standW < 0.5f ) setHand( m, P, false, dir * 0.85f - face * 0.2f, face, 1.0f, 1.0f );
@@ -989,9 +997,9 @@ Vector3 Golfer::addressBall( float lie, bool putt, const CharacterS &g )
     {
         const SkinModel &m = m_body[m_which];
         auto at = [&]( const char *n ) { return m_posed[m.bone( n )].translation; };
-        const Vector3 a = at( "upperarm_l" ), b = at( "lowerarm_l" ), c = at( "hand_l" ), d = at( "upperarm_r" ), e = at( "hand_r" ), hd = at( "Head" ), pv = at( "pelvis" );
+        const Vector3 sl = at( "upperarm_l" ), el = at( "lowerarm_l" ), hl = at( "hand_l" ), sr = at( "upperarm_r" ), hr = at( "hand_r" ), hd = at( "Head" ), pv = at( "pelvis" );
         TraceLog( LOG_DEBUG, "GOLFER: addr lie %.0f shL %.2f %.2f %.2f elbow %.2f %.2f %.2f handL %.2f %.2f %.2f shR %.2f %.2f %.2f handR %.2f %.2f %.2f head %.2f %.2f %.2f pelvis %.2f %.2f %.2f ball %.2f %.2f club %.2f",
-                  lie, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z, e.x, e.y, e.z, hd.x, hd.y, hd.z, pv.x, pv.y, pv.z, ball.x, ball.z, m_clubLen );
+                  lie, sl.x, sl.y, sl.z, el.x, el.y, el.z, hl.x, hl.y, hl.z, sr.x, sr.y, sr.z, hr.x, hr.y, hr.z, hd.x, hd.y, hd.z, pv.x, pv.y, pv.z, ball.x, ball.z, m_clubLen );
     }
     return ball;
 }
