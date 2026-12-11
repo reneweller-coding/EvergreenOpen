@@ -115,6 +115,21 @@ public:
     void skin( const std::vector<Transform> &pose, std::vector<Matrix> &bones ) const;
 
     /**
+     * @brief The skin matrices of a pose with each bone's geometry scaled in its own frame (comic proportions: the
+     *        joints of the pose must have been moved to match, see Golfer).
+     * @param[in]  pose    each bone's place in the model's space
+     * @param[in]  scales  one 3x3 scale per bone, in the bone's rest frame (about its joint)
+     * @param[out] bones   one per bone (rest pose to posed)
+     */
+    void skin( const std::vector<Transform> &pose, const std::vector<Matrix> &scales, std::vector<Matrix> &bones ) const;
+
+    /**
+     * @param[in] bone  a bone
+     * @return its parent (-1 for the root)
+     */
+    int parent( int bone ) const { return m_parent[bone]; }
+
+    /**
      * @brief Mixes a second pose into a first, bone by bone.
      * @param[in,out] a  the pose
      * @param[in]     b  the other

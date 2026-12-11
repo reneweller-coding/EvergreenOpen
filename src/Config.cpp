@@ -120,6 +120,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_closeup = true;
         else if ( a == "--angle" )
             o.m_closeAngle = nextF();
+        else if ( a == "--dist" )
+            o.m_closeDist = nextF();
+        else if ( a == "--height" )
+            o.m_closeHeight = nextF();
         else if ( a == "--character" )
             o.m_character = nextI();
         else if ( a == "--difficulty" )
@@ -154,6 +158,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_posePhase = nextF();
         else if ( a == "--putt" )
             o.m_putt = true;
+        else if ( a == "--chip" )
+            o.m_chip = true;
+        else if ( a == "--react" )
+            o.m_react = nextI();
         else if ( a == "--scorecard" )
             o.m_scorecard = true;
         else if ( a == "--size" )

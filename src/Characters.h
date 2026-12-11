@@ -16,6 +16,74 @@
 namespace evergreen
 {
 
+/** @brief Hair styles (meshes riding on the head). */
+enum class HairE : int
+{
+    NONE = 0,   ///< bald
+    BUZZED,     ///< cropped short
+    PARTED,     ///< short with a side parting
+    LONG,       ///< long, to the shoulders
+    BUNS,       ///< two buns
+    PONYTAIL    ///< cropped (the female crop) with a ponytail
+};
+
+/** @brief What is on the head. */
+enum class HeadwearE : int
+{
+    NONE = 0,   ///< nothing
+    CAP,        ///< a baseball cap
+    VISOR,      ///< a sun visor (the hair shows on top)
+    BOBBLE,     ///< a knitted hat with a bobble
+    FLATCAP     ///< a flat tweed cap
+};
+
+/** @brief The top. */
+enum class TopE : int
+{
+    POLO = 0,   ///< short sleeves and a collar
+    SWEATER,    ///< long sleeves
+    VEST        ///< a sleeveless pullover over a polo
+};
+
+/** @brief The legs. */
+enum class LegwearE : int
+{
+    TROUSERS = 0,   ///< long trousers
+    SHORTS,         ///< above the knee, with socks
+    SKIRT,          ///< a flared skirt, with socks
+    PLUSFOURS       ///< knee breeches with long socks
+};
+
+/**
+ * @brief How a golfer looks: the comic proportions on the shared skeleton and the outfit. The scales are factors on
+ *        the base body (1: as modelled); "length" scales a bone along itself, "girth" across.
+ */
+struct FigureS
+{
+    float     m_head = 1.5f;      ///< the head's size
+    float     m_hands = 1.3f;     ///< the hands' size
+    float     m_feet = 1.2f;      ///< the feet's (shoes') size
+    float     m_legs = 0.80f;     ///< the legs' length
+    float     m_arms = 1.08f;     ///< the arms' length
+    float     m_torso = 0.92f;    ///< the spine's length
+    float     m_build = 1.12f;    ///< the torso's and limbs' girth (sturdy > 1)
+    float     m_belly = 0.0f;     ///< 0..1: a round tummy
+    HairE     m_hair = HairE::PARTED;            ///< hair style
+    bool      m_beard = false;                   ///< a beard
+    Color     m_hairColor = { 92, 62, 40, 255 };  ///< hair, brows, beard
+    HeadwearE m_headwear = HeadwearE::CAP;       ///< on the head
+    Color     m_headwear2 = { 250, 250, 250, 255 }; ///< second colour of the headwear (bobble, peak, band)
+    TopE      m_top = TopE::POLO;                ///< the top
+    int       m_pattern = 0;                     ///< the top's pattern: 0 plain, 1 stripes, 2 argyle
+    Color     m_top2 = { 250, 250, 250, 255 };    ///< the second colour of the top (collar, stripes, the polo under a vest)
+    LegwearE  m_legwear = LegwearE::TROUSERS;    ///< the legs
+    Color     m_socks = { 250, 250, 250, 255 };   ///< socks (with shorts, a skirt, plus fours)
+    Color     m_glove = { 252, 252, 248, 255 };   ///< the glove on the lead hand
+    Color     m_iris = { 92, 64, 40, 255 };       ///< the eyes
+    bool      m_glasses = false;                 ///< round glasses
+    bool      m_freckles = false;                ///< freckles on the cheeks
+};
+
 /** @brief A golfer. */
 struct CharacterS
 {
@@ -33,7 +101,8 @@ struct CharacterS
     Color       m_trousers = { 230, 225, 210, 255 }; ///< trousers
     Color       m_cap = { 240, 240, 240, 255 };      ///< cap
     Color       m_shoes = { 245, 245, 245, 255 };    ///< shoes
-    Color       m_skin = { 224, 178, 140, 255 };     ///< skin of the arms (the face keeps the body's texture)
+    Color       m_skin = { 224, 178, 140, 255 };     ///< skin
+    FigureS     m_figure;                            ///< proportions, hair, outfit
 };
 
 /** @brief Registers a character from a static object. */
