@@ -304,6 +304,7 @@ public:
         weatherUpdate( dt );
         m_time = ctx.m_time;
         m_camera = ctx.m_camera;
+        m_look = ctx.m_cameraTarget;
         m_graphics = ctx.m_graphics;
         if ( !m_terrain ) return;
         const WeatherNowS &w = weatherNow();
@@ -382,12 +383,16 @@ public:
         if ( w.m_rain > 0.01f )
         {
             // The rain: drops in a box that wraps round the camera, fixed in the world, slanted by the wind.
-            const int     n = static_cast<int>( ( m_graphics >= 2 ? 900.0f : m_graphics == 1 ? 520.0f : 260.0f ) * std::min( 1.0f, w.m_rain * 1.3f ) );
-            const float   sx = 34.0f, sy = 14.0f;
+            const int     n = static_cast<int>( ( m_graphics >= 2 ? 1400.0f : m_graphics == 1 ? 800.0f : 420.0f ) * std::min( 1.0f, w.m_rain * 1.3f ) );
+            const float   sx = 30.0f, sy = 12.0f;
             const float   fall = w.m_weather == WeatherE::DRIZZLE ? 4.5f : 7.5f;
             const Vector3 slant = { w.m_wind.x * 0.45f, -fall, w.m_wind.z * 0.45f };
-            const Vector3 step = Vector3Normalize( slant ) * ( w.m_weather == WeatherE::DRIZZLE ? 0.3f : 0.55f );
-            const Vector3 c = r.cameraPosition();
+            const Vector3 step = Vector3Normalize( slant ) * ( w.m_weather == WeatherE::DRIZZLE ? 0.4f : 0.8f );
+            // The box round a point ahead of the camera: the drops fall where they are seen.
+            const Vector3 eye = r.cameraPosition();
+            const Vector3 flatLook = { m_look.x - eye.x, 0.0f, m_look.z - eye.z };
+            const Vector3 ahead = Vector3Length( flatLook ) > 0.01f ? Vector3Normalize( flatLook ) : Vector3{ 0.0f, 0.0f, 1.0f };
+            const Vector3 c = eye + ahead * 11.0f + Vector3{ 0.0f, 1.5f, 0.0f };
             m_a.clear();
             m_b.clear();
             for ( int i = 0; i < n; ++i )
@@ -396,12 +401,12 @@ public:
                 const float z = c.z - sx * 0.5f + wrapf( hashUnit( i, 2 ) * sx + slant.z * m_time - ( c.z - sx * 0.5f ), sx );
                 const float y = c.y - 5.0f + wrapf( hashUnit( i, 3 ) * sy + slant.y * m_time - ( c.y - 5.0f ), sy );
                 const Vector3 p = { x, y, z };
-                if ( Vector3Distance( p, c ) < 1.6f ) continue;
+                if ( Vector3Distance( p, eye ) < 1.8f ) continue;
                 m_a.push_back( p - step );
                 m_b.push_back( p );
             }
-            const unsigned char alpha = static_cast<unsigned char>( clampf( 40.0f + 80.0f * w.m_rain, 0.0f, 140.0f ) );
-            r.drawStreaks( m_a.data(), m_b.data(), static_cast<int>( m_a.size() ), w.m_weather == WeatherE::DRIZZLE ? 0.008f : 0.012f, { 214, 224, 238, alpha } );
+            const unsigned char alpha = static_cast<unsigned char>( clampf( 70.0f + 110.0f * w.m_rain, 0.0f, 170.0f ) );
+            r.drawStreaks( m_a.data(), m_b.data(), static_cast<int>( m_a.size() ), w.m_weather == WeatherE::DRIZZLE ? 0.011f : 0.016f, { 226, 234, 246, alpha } );
         }
         if ( m_bits.empty() ) return;
         m_pts.clear();
@@ -429,6 +434,7 @@ private:
     Rng                          m_rng{ 4711 };
     float                        m_time = 0.0f;
     Vector3                      m_camera{};
+    Vector3                      m_look{ 0.0f, 0.0f, 1.0f };
     int                          m_graphics = 2;
     float                        m_splashClock = 0.0f;
     float                        m_seedClock = 0.0f;
