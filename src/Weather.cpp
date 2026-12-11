@@ -235,6 +235,16 @@ const WeatherNowS &weatherNow()
     return g_now;
 }
 
+float showerRainAt( float clock )
+{
+    return showerRain( showerPhase( clock ) );
+}
+
+float showerBowAt( float clock )
+{
+    return showerBow( showerPhase( clock ) );
+}
+
 WeatherHudS weatherHud()
 {
     WeatherHudS h;

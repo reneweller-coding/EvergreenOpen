@@ -14,6 +14,7 @@
 
 #include "Synth.h"
 
+#include <functional>
 #include <memory>
 
 namespace evergreen
@@ -27,6 +28,10 @@ struct AmbienceSceneS
     float m_wind = 0.4f;     ///< 0..1
     float m_pond = 0.0f;     ///< 0..1 water nearby (the sea on a links)
     float m_stream = 0.0f;   ///< 0..1 a brook nearby
+    float m_rain = 0.0f;     ///< 0..1 how hard it rains now (patter on leaves and grass; the birds hush)
+    bool  m_drizzle = false; ///< the rain is a fine drizzle (lighter, finer, more hiss than drops)
+    float m_breeze = 0.0f;   ///< 0..1 breezy weather: stronger, livelier gusts
+    float m_bow = 0.0f;      ///< 0..1 a rainbow shows (the birds come back)
 };
 
 /** @brief The generator. */
@@ -77,6 +82,17 @@ public:
 
     /** @return how many kinds of creature events there are */
     static int speciesCount();
+
+    /**
+     * @brief Renders seconds of the ambience while the weather changes (a summer shower's cycle).
+     * @param[in] scene    the place (rain, breeze, rainbow are overwritten by the profile)
+     * @param[in] seconds  length
+     * @param[in] seed     the seed
+     * @param[in] weather  called every 0.1 s with the time; sets scene.m_rain, m_breeze, m_bow
+     * @return the sound
+     */
+    static synth::Stereo renderWeather( const AmbienceSceneS &scene, float seconds, uint32_t seed,
+                                        const std::function<void( float, AmbienceSceneS & )> &weather );
 
     /**
      * @param[in] species  0..speciesCount()-1

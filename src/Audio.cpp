@@ -968,6 +968,16 @@ void Audio::playShotReaction( float distanceToPin, bool onGreen, bool putt )
     else if ( onGreen && distanceToPin < 8.0f ) play( SoundE::APPLAUSE_S );
 }
 
+void Audio::setWeather( float rain, bool drizzle, float breeze, float rainbow )
+{
+    rain = std::clamp( rain, 0.0f, 1.0f ), breeze = std::clamp( breeze, 0.0f, 1.0f ), rainbow = std::clamp( rainbow, 0.0f, 1.0f );
+    std::lock_guard<std::mutex> lock( g_shared.m_lock );
+    AmbienceSceneS             &s = g_shared.m_scene;
+    if ( std::fabs( s.m_rain - rain ) < 0.004f && s.m_drizzle == drizzle && std::fabs( s.m_breeze - breeze ) < 0.01f && std::fabs( s.m_bow - rainbow ) < 0.01f ) return;
+    s.m_rain = rain, s.m_drizzle = drizzle, s.m_breeze = breeze, s.m_bow = rainbow;
+    g_shared.m_sceneDirty = true;
+}
+
 void Audio::setScene( ThemeE theme, MoodE mood, float wind, float pond, float stream )
 {
     {

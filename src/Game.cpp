@@ -1184,6 +1184,11 @@ void Game::updateFlight( float dt )
         default: break;
         }
     }
+    {
+        const WeatherHudS wh = weatherHud();
+        m_audio.setWeather( wh.m_rain, wh.m_weather == static_cast<int>( WeatherE::DRIZZLE ), clampf( static_cast<float>( wh.m_gustPercent ) / 100.0f, 0.0f, 1.0f ),
+                            wh.m_rainbow ? 1.0f : 0.0f );
+    }
     m_audio.setRoll( m_play.ball().m_phase == BallPhaseE::ROLL ? Vector3Length( m_play.ball().m_vel ) / 12.0f : 0.0f, m_play.lie() );
     m_trail.push_back( m_play.ballPos() );
     if ( m_trail.size() > 120 ) m_trail.erase( m_trail.begin() );

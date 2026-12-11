@@ -339,6 +339,10 @@ struct Ambience::Impl
     std::array<EventS, 24>   m_events;
     std::array<CrackleS, 8>  m_crackles;
     std::array<BubbleS, 14>  m_bubbles;
+    std::array<CrackleS, 32> m_drops;       ///< raindrops on leaves and grass
+    std::array<CrackleS, 6>  m_drips;       ///< the last drops falling from the trees after a shower
+    Svf                      m_rainHiss[2], m_rainLo[2];
+    float                    m_rainS = 0.0f, m_breezeS = 0.0f, m_bowS = 0.0f, m_wet = 0.0f;   ///< smoothed rain, breeze, rainbow; how wet the trees still are
     float            m_time = 0.0f;
     /** @brief An event the audio thread wants rendered (by service(), not in the audio thread). */
     struct RequestS
@@ -407,7 +411,9 @@ struct Ambience::Impl
     {
         const ThemeSoundS &th = Themes[std::clamp( m_scene.m_theme, 0, 5 )];
         static const float moodK[4] = { 1.7f, 0.8f, 1.0f, 0.4f };
-        return th.m_birdRate * moodK[std::clamp( m_scene.m_mood, 0, 3 )];
+        // Quiet birds while it rains, still hushed while the trees drip, back with the rainbow.
+        const float hush = ( 1.0f - 0.85f * m_rainS ) * ( 1.0f - 0.45f * m_wet * ( 1.0f - m_bowS ) ) * ( 1.0f + 0.7f * m_bowS );
+        return th.m_birdRate * moodK[std::clamp( m_scene.m_mood, 0, 3 )] * hush;
     }
 
     void chooseBird()
@@ -428,7 +434,7 @@ struct Ambience::Impl
                 break;
             }
         }
-        request( pick, speciesGain( static_cast<SpeciesE>( pick ) ) * ( 0.6f + 0.6f * m_rng.rnd() ) );
+        request( pick, speciesGain( static_cast<SpeciesE>( pick ) ) * ( 0.6f + 0.6f * m_rng.rnd() ) * ( 1.0f - 0.55f * m_rainS ) );
     }
 
     /** @brief Asks for an event (never blocks: the audio thread only tries the lock). */
@@ -452,6 +458,10 @@ void Ambience::setScene( const AmbienceSceneS &scene, bool immediate )
         m_p->m_pond = scene.m_pond;
         m_p->m_stream = scene.m_stream;
         m_p->m_evening = scene.m_mood == 3 ? 1.0f : 0.0f;
+        m_p->m_rainS = scene.m_rain;
+        m_p->m_wet = scene.m_rain;
+        m_p->m_breezeS = scene.m_breeze;
+        m_p->m_bowS = scene.m_bow;
     }
 }
 
@@ -485,20 +495,25 @@ void Ambience::process( float *out, unsigned frames )
         s.m_pond += ( sc.m_pond - s.m_pond ) * smooth;
         s.m_stream += ( sc.m_stream - s.m_stream ) * smooth;
         s.m_evening += ( eveningTarget - s.m_evening ) * smooth;
+        s.m_rainS += ( sc.m_rain - s.m_rainS ) * smooth;
+        s.m_breezeS += ( sc.m_breeze - s.m_breezeS ) * smooth;
+        s.m_bowS += ( sc.m_bow - s.m_bowS ) * smooth;
+        // The trees stay wet for a while after the rain: that is what keeps dripping.
+        s.m_wet = std::max( s.m_rainS, s.m_wet - dt / 28.0f );
         s.m_rollSpeed += ( s.m_rollTarget - s.m_rollSpeed ) * 0.0006f;
         // The gusts: the wind's strength wanders between lulls and puffs.
         s.m_gustTimer -= dt;
         if ( s.m_gustTimer <= 0.0f )
         {
             s.m_gustTimer = s.m_rng.range( 1.0f, 3.5f );
-            s.m_gustTarget = 0.15f + 0.85f * s.m_rng.rnd();
+            s.m_gustTarget = 0.15f * ( 1.0f - 0.6f * s.m_breezeS ) + ( 0.85f + 0.15f * s.m_breezeS ) * s.m_rng.rnd();   // breezy: deeper lulls and stronger puffs
         }
-        s.m_gust += ( s.m_gustTarget - s.m_gust ) * 0.00002f * ( 1.0f + 0.0f );
+        s.m_gust += ( s.m_gustTarget - s.m_gust ) * 0.00002f * ( 1.0f + 1.5f * s.m_breezeS );
         const float gust = s.m_gust;
         float       l = 0.0f, r = 0.0f;
         // ---- Wind in the leaves ----
         {
-            const float amp = ( 0.05f + 0.3f * s.m_wind ) * ( 0.45f + 0.55f * gust ) * th.m_wind;
+            const float amp = ( 0.05f + 0.3f * s.m_wind ) * ( 0.45f + 0.55f * gust ) * th.m_wind * ( 1.0f + 0.35f * s.m_breezeS );
             const float wl = s.m_rng.white(), wr = s.m_rng.white();
             if ( ( i & 31 ) == 0 )
             {
@@ -514,7 +529,7 @@ void Ambience::process( float *out, unsigned frames )
             s.m_rustle[0].run( s.m_rng.white() );
             s.m_rustle[1].run( s.m_rng.white() );
             const float fl = std::fabs( s.m_flutter[0].run( s.m_rng.white() ) ) * 9.0f, fr = std::fabs( s.m_flutter[1].run( s.m_rng.white() ) ) * 9.0f;
-            const float leaves = th.m_leaves * ( 0.02f + 0.18f * s.m_wind * gust );
+            const float leaves = th.m_leaves * ( 0.02f + 0.18f * s.m_wind * gust ) * ( 1.0f + 0.6f * s.m_breezeS );
             l += s.m_windLo[0].m_low * amp + s.m_rustle[0].m_band * leaves * ( 0.3f + fl );
             r += s.m_windLo[1].m_low * amp + s.m_rustle[1].m_band * leaves * ( 0.3f + fr );
             if ( links )
@@ -637,6 +652,73 @@ void Ambience::process( float *out, unsigned frames )
                 c.m_age += dt;
             }
         }
+        // ---- Rain: a soft hiss of many fine drops, single drops on leaves and grass; a drizzle is finer and lighter ----
+        if ( s.m_rainS > 0.01f )
+        {
+            const float rain = s.m_rainS, fine = sc.m_drizzle ? 1.0f : 0.0f;
+            if ( ( i & 31 ) == 0 )
+            {
+                s.m_rainHiss[0].set( 5200.0f + 1800.0f * fine, 0.6f );
+                s.m_rainHiss[1].set( 5600.0f + 1800.0f * fine, 0.6f );
+                s.m_rainLo[0].set( 1100.0f, 0.6f );
+                s.m_rainLo[1].set( 1200.0f, 0.6f );
+            }
+            for ( int c = 0; c < 2; ++c )
+            {
+                const float n = s.m_rng.white();
+                s.m_rainHiss[c].run( n );
+                s.m_rainLo[c].run( n );
+            }
+            const float body = std::pow( rain, 1.3f ) * ( 1.0f - 0.35f * fine );
+            // a slow swell as the shower's cloud passes, so it never sits like a filter
+            const float swell = 0.85f + 0.15f * std::sin( TwoPi * 0.13f * s.m_time ) * std::sin( TwoPi * 0.031f * s.m_time + 1.0f );
+            l += ( s.m_rainHiss[0].m_band * 0.12f + s.m_rainLo[0].m_band * 0.05f * ( 1.0f - fine ) ) * body * swell;
+            r += ( s.m_rainHiss[1].m_band * 0.12f + s.m_rainLo[1].m_band * 0.05f * ( 1.0f - fine ) ) * body * swell;
+            const float dropRate = ( 300.0f * ( 1.0f - 0.55f * fine ) ) * std::pow( rain, 1.4f ) * swell;
+            if ( s.m_rng.rnd() < dropRate * dt )
+                for ( CrackleS &c : s.m_drops )
+                    if ( c.m_age > 8.0f * c.m_tau )
+                    {
+                        const bool leaf = s.m_rng.rnd() < 0.3f * ( 1.0f - fine );
+                        c.m_age = 0.0f;
+                        c.m_tau = leaf ? s.m_rng.range( 0.006f, 0.012f ) : s.m_rng.range( 0.002f, 0.005f );
+                        c.m_f.set( leaf ? s.m_rng.range( 900.0f, 2200.0f ) : s.m_rng.range( 2800.0f, 7500.0f + 1500.0f * fine ), s.m_rng.range( 1.2f, 3.0f ) );
+                        c.m_amp = std::pow( s.m_rng.rnd(), 2.2f ) * ( leaf ? 0.55f : 0.35f ) * ( 1.0f - 0.4f * fine );
+                        c.m_pan = s.m_rng.range( 0.1f, 0.9f );
+                        break;
+                    }
+        }
+        for ( CrackleS &c : s.m_drops )
+        {
+            if ( c.m_age > 8.0f * c.m_tau ) continue;
+            const float v = c.m_f.run( s.m_rng.white() ) * std::exp( -c.m_age / c.m_tau ) * c.m_amp * 0.3f;
+            l += v * ( 1.0f - c.m_pan );
+            r += v * c.m_pan;
+            c.m_age += dt;
+        }
+        // The trees keep dripping a while after the rain: a few soft single drops, rarer as they dry.
+        {
+            const float dripLevel = std::max( 0.0f, s.m_wet - s.m_rainS * 1.2f );
+            if ( dripLevel > 0.01f && s.m_rng.rnd() < ( 0.4f + 4.0f * dripLevel ) * dt )
+                for ( CrackleS &c : s.m_drips )
+                    if ( c.m_age > 8.0f * c.m_tau )
+                    {
+                        c.m_age = 0.0f;
+                        c.m_tau = s.m_rng.range( 0.012f, 0.03f );
+                        c.m_f.set( s.m_rng.range( 1300.0f, 3400.0f ), s.m_rng.range( 5.0f, 9.0f ) );
+                        c.m_amp = s.m_rng.range( 0.25f, 0.7f ) * std::min( 1.0f, dripLevel * 2.0f );
+                        c.m_pan = s.m_rng.range( 0.15f, 0.85f );
+                        break;
+                    }
+        }
+        for ( CrackleS &c : s.m_drips )
+        {
+            if ( c.m_age > 8.0f * c.m_tau ) continue;
+            const float v = c.m_f.run( s.m_rng.white() ) * std::exp( -c.m_age / c.m_tau ) * c.m_amp * 0.25f;
+            l += v * ( 1.0f - c.m_pan );
+            r += v * c.m_pan;
+            c.m_age += dt;
+        }
         // ---- Crickets in the evening ----
         if ( s.m_evening > 0.01f )
         {
@@ -757,6 +839,29 @@ Stereo Ambience::renderSpecies( int species, int count, uint32_t seed )
         Stereo e = makeEvent( static_cast<SpeciesE>( species ), rng );
         out.add( e, at, speciesGain( static_cast<SpeciesE>( species ) ) );
         at += static_cast<double>( e.size() ) / Rate + 1.0;
+    }
+    return out;
+}
+
+Stereo Ambience::renderWeather( const AmbienceSceneS &scene, float seconds, uint32_t seed,
+                                const std::function<void( float, AmbienceSceneS & )> &weather )
+{
+    Ambience       a( seed );
+    AmbienceSceneS sc = scene;
+    weather( 0.0f, sc );
+    a.setScene( sc, true );
+    const size_t       n = static_cast<size_t>( seconds * Rate );
+    Stereo             out( n );
+    std::vector<float> buf( 1024 * 2 );
+    for ( size_t done = 0; done < n; done += 1024 )
+    {
+        const unsigned frames = static_cast<unsigned>( std::min<size_t>( 1024, n - done ) );
+        weather( static_cast<float>( done ) / Rate, sc );
+        a.setScene( sc, false );
+        std::fill( buf.begin(), buf.end(), 0.0f );
+        a.process( buf.data(), frames );
+        a.service();
+        for ( unsigned i = 0; i < frames; ++i ) out.m_l[done + i] = buf[2 * i], out.m_r[done + i] = buf[2 * i + 1];
     }
     return out;
 }
