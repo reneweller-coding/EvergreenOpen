@@ -86,6 +86,7 @@ void Game::init()
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
     m_ui.init();
+    m_show.init( m_launch.m_show, m_launch.m_cam );
     if ( !m_launch.m_mute && m_audio.init() )
     {
         m_audio.setVolume( m_settings.m_volume );
@@ -142,6 +143,7 @@ void Game::shutdown()
     m_golfer.unload();
     m_audio.shutdown();
     m_ui.shutdown();
+    m_show.shutdown();
     m_renderer.shutdown();
 }
 
@@ -151,6 +153,7 @@ void Game::say( const std::string &text, const std::string &sub, Color c )
     m_subBanner = sub;
     m_bannerColor = c;
     m_bannerAge = 0.0f;
+    m_show.say( text, sub, c );
 }
 
 void Game::startRound()
@@ -272,10 +275,14 @@ void Game::loadHole()
     }
     beginHolePlayers();
     m_holeLoaded = true;
+    {
+        const auto rec = m_settings.m_best.find( "drive:" + c.m_id );
+        m_show.holeStart( m_terrain, rec == m_settings.m_best.end() ? 0.0f : rec->second / 10.0f );
+    }
     DecorEventS e{ DecorEventE::HOLE_START, m_terrain.tee() };
     for ( auto &d : m_decor ) d->onEvent( e );
     m_screenTime = 0.0f;
-    if ( m_launch.m_noIntro || m_screen == ScreenE::TITLE || ( !m_launch.m_start.empty() && m_launch.m_start != "tee" ) )
+    if ( m_launch.m_noIntro || !m_settings.m_flyover || m_screen == ScreenE::TITLE || ( !m_launch.m_start.empty() && m_launch.m_start != "tee" ) )
     {
         beginShot();
         m_camera.snap();
@@ -285,8 +292,7 @@ void Game::loadHole()
         m_screen = ScreenE::INTRO;
         m_audio.setMusic( MusicE::ROUND_SOFT );
         m_audio.play( SoundE::STING_HOLE );
-        say( TextFormat( L( "Loch %d · %s", "Hole %d · %s" ), idx + 1, holeName( m_terrain.hole() ) ),
-             TextFormat( "Par %d · %.0f m", m_terrain.hole().m_par, holeLength( m_terrain.hole() ) ), Calm );
+        // The name plate shows during the flyover (GameHud's "intro" element).
     }
 }
 
@@ -457,14 +463,20 @@ void Game::strike()
     if ( r.m_perfect ) rumble( 0.35f, 0.14f );
     const ClubS &c = club( m_setup.m_club );
     m_audio.playImpact( c.m_kind, lie, r.m_power, r.m_perfect && m_setup.m_type != ShotTypeE::PUTT );
-    if ( r.m_perfect && m_setup.m_type != ShotTypeE::PUTT )
     {
-        say( L( "Perfekt!", "Perfect!" ), "", Gold );
+        // The presentation: the shot's tag, the divot, the camera plan.
+        ShotFactsS f;
+        f.m_origin = m_play.shotOrigin();
+        f.m_lie = lie;
+        f.m_club = c.m_kind;
+        f.m_type = m_setup.m_type;
+        f.m_swing = r;
+        f.m_stroke = m_play.strokes();
+        f.m_par = m_terrain.hole().m_par;
+        f.m_toPin = Vector2Distance( { f.m_origin.x, f.m_origin.z }, { m_terrain.pin().x, m_terrain.pin().z } );
+        f.m_aim = m_setup.m_aim;
+        m_show.shotStruck( m_play, f );
     }
-    else if ( r.m_missed )
-        say( L( "Hoppla!", "Oops!" ), L( "Der dritte Klick kam nicht – nicht schlimm.", "No third click – no harm done." ), Calm );
-    else if ( std::fabs( r.m_error ) > 1.0f && m_setup.m_type != ShotTypeE::PUTT )
-        say( r.m_error > 0.0f ? "Hook" : "Slice", "", Calm );
     DecorEventS e{ DecorEventE::SHOT_STRUCK, m_play.ballPos(), r.m_power };
     for ( auto &d : m_decor ) d->onEvent( e );
     // Where it will come down (the landing camera waits there).
@@ -498,6 +510,7 @@ void Game::shotEnded( OutcomeE o )
              s < par ? Gold : s == par ? Friendly : Calm );
         rumble( 0.5f, 0.3f );
         m_audio.playScore( s, par );
+        if ( !m_play.gimmie() ) m_show.score( s, par, s <= par ? L( "Wunderschön!", "Beautiful!" ) : L( "Eingelocht – gut gemacht.", "In the hole – well done." ) );
         m_react = 1.0f;
         m_pose.m_reaction = s < par ? ReactionE::HOP : s == par ? ReactionE::FIST : ReactionE::NOD;
         m_resultTimer = 2.6f;
@@ -552,6 +565,7 @@ void Game::shotEnded( OutcomeE o )
             say( L( "Im Sand", "In the sand" ), L( "Ein schöner Bunkerschlag wartet.", "A nice sand shot awaits." ), Calm );
         break;
     }
+    m_resultTimer += m_show.shotEnded( o, m_play );
     if ( m_demo && m_launch.m_scorecard && m_play.finished() ) m_resultTimer = 0.5f;
     m_screen = ScreenE::RESULT;
     m_screenTime = 0.0f;
@@ -763,21 +777,49 @@ void Game::frame( float realDt )
     }
     if ( m_in.m_fullscreen ) ToggleBorderlessWindowed();
     toastsUpdate( dt );
+    // The photo mode (F12 / Select while aiming or after a shot): the round stands still, the camera roams.
+    if ( m_holeLoaded && ( m_show.photo() || ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE ) && m_show.photoKey() ) ) )
+    {
+        const Camera3D c = m_camera.camera();
+        if ( m_show.photoUpdate( dt, c.position, c.target, m_terrain ) )
+        {
+            updateCamera( dt );
+            m_show.update( 0.0f, false, false, m_camera.camera() );
+            draw();
+            m_show.afterFrame();
+            if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+            return;
+        }
+    }
 
     switch ( m_screen )
     {
     case ScreenE::TITLE: handleMenu( m_menuUi.update( menuEnv() ) ); break;
     case ScreenE::INTRO:
-        if ( m_screenTime > IntroTime || m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) )
+        if ( m_screenTime > CameraRig::flyoverTime( m_terrain ) || m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) )
         {
+            // The flyover ends behind the golfer: no jump unless it was skipped.
+            const bool skipped = m_screenTime < CameraRig::flyoverTime( m_terrain ) * 0.95f;
             beginShot();
-            m_camera.snap();
+            if ( skipped ) m_camera.snap();
         }
         break;
     case ScreenE::AIM: updateAim( dt ); break;
     case ScreenE::SWING: updateSwing( dt ); break;
     case ScreenE::FLIGHT: updateFlight( dt ); break;
     case ScreenE::RESULT:
+        if ( m_show.replaying() )
+        {
+            // The instant replay: the result waits; a click cuts it short.
+            if ( m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) ) m_show.stopReplay();
+            break;
+        }
+        if ( m_in.pressed( ActionE::LOOK ) && m_show.canReplay() && !m_demo )
+        {
+            m_show.startReplay();
+            m_resultTimer = std::max( m_resultTimer, 1.0f );
+            break;
+        }
         if ( m_in.pressed( ActionE::TAKE_BACK ) && canTakeBack() )
         {
             doTakeBack();
@@ -833,6 +875,8 @@ void Game::frame( float realDt )
         ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
         for ( auto &d : m_decor ) d->update( dt, ctx );
         updateCamera( dt );
+        m_show.update( dt, m_screen == ScreenE::AIM || m_screen == ScreenE::SWING, m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE,
+                       m_camera.camera() );
     }
     if ( m_previewDirty && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) ) updatePreview();
     draw();
@@ -971,7 +1015,7 @@ void Game::updateFlight( float dt )
 {
     m_follow += dt;
     m_pose.m_phase = std::min( 3.0f, 2.0f + m_follow / ( m_setup.m_type == ShotTypeE::PUTT ? 0.7f : 0.9f ) );
-    const float speed = m_in.down( ActionE::SKIP ) ? 4.0f : 1.0f;
+    const float speed = ( m_in.down( ActionE::SKIP ) ? 4.0f : 1.0f ) * m_show.timeScale();
     // A touch of spin while it flies (the arcade spin), until it lands.
     const BallS &b = m_play.ball();
     if ( !m_demo && b.m_phase == BallPhaseE::FLIGHT && !b.m_landed && m_spinBudget > 0.0f )
@@ -1029,6 +1073,7 @@ void Game::updateFlight( float dt )
     if ( !m_landingCam && b.m_phase == BallPhaseE::FLIGHT && b.m_vel.y < 0.0f &&
          Vector3Distance( m_play.shotOrigin(), m_landing ) > 70.0f && Vector3Distance( b.m_pos, m_landing ) < 60.0f )
         m_landingCam = true;
+    m_show.flight( m_play, events );
     if ( o != OutcomeE::NONE ) shotEnded( o );
 }
 
@@ -1047,7 +1092,9 @@ void Game::updateCamera( float dt )
     in.m_closeAngle = m_launch.m_closeAngle;
     in.m_closeDist = m_launch.m_closeDist;
     in.m_closeHeight = m_launch.m_closeHeight;
-    in.m_flyover = m_screenTime / IntroTime;
+    in.m_flyover = m_screenTime / CameraRig::flyoverTime( m_terrain );
+    in.m_pin = m_terrain.pin();
+    in.m_origin = m_play.shotOrigin();
     in.m_time = m_time;
     CamModeE mode = CamModeE::AIM;
     const bool putt = m_setup.m_type == ShotTypeE::PUTT;
@@ -1059,9 +1106,9 @@ void Game::updateCamera( float dt )
     case ScreenE::AIM:
     case ScreenE::SWING: mode = putt ? CamModeE::PUTT : CamModeE::AIM; break;
     case ScreenE::FLIGHT:
-    case ScreenE::RESULT: mode = putt ? CamModeE::PUTT : m_landingCam ? CamModeE::LANDING : CamModeE::FLIGHT; break;
+    case ScreenE::RESULT: mode = m_show.shotCamera( in, putt ); break;
     case ScreenE::HOLE_DONE:
-        mode = CamModeE::LANDING;
+        mode = CamModeE::GREENSIDE;
         in.m_landing = m_terrain.pin();
         break;
     case ScreenE::PAUSE: mode = putt ? CamModeE::PUTT : CamModeE::AIM; break;
@@ -1071,7 +1118,16 @@ void Game::updateCamera( float dt )
     if ( !m_launch.m_critterCloseup.empty() && m_screen != ScreenE::TITLE && m_screen != ScreenE::INTRO && m_screen != ScreenE::SCORECARD )
         for ( auto &d : m_decor )
             if ( d->cameraShot( in.m_freePos, in.m_freeTarget ) ) mode = CamModeE::FREE;
-    if ( mode == CamModeE::PUTT && ( m_screen == ScreenE::FLIGHT || m_screen == ScreenE::RESULT ) ) in.m_ball = m_play.shotOrigin();
+    if ( m_screen == ScreenE::RESULT && m_show.replaying() )
+    {
+        m_show.replayCamera( in );
+        mode = CamModeE::FREE;
+    }
+    if ( m_show.photo() )
+    {
+        m_show.photoCamera( in );
+        mode = CamModeE::FREE;
+    }
     m_camera.update( mode, in, m_terrain, dt );
 }
 
@@ -1127,6 +1183,11 @@ void Game::draw()
             h.m_others[k++] = { m_plays[p].ballPos(), character( characterOf( p ) ).m_shirt, m_plays[p].finished() };
         }
     }
+    h.m_show = &m_show;
+    h.m_intro = m_screen == ScreenE::INTRO ? m_screenTime / CameraRig::flyoverTime( m_terrain ) : -1.0f;
+    h.m_result = m_screen == ScreenE::RESULT;
+    h.m_canReplay = m_screen == ScreenE::RESULT && m_show.canReplay() && !m_demo;
+    h.m_photo = m_show.photo();
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
     if ( play && !m_launch.m_closeup ) drawHud( h );
     if ( m_screen == ScreenE::HOLE_DONE && !m_demo && !m_round.over() )
@@ -1217,14 +1278,16 @@ void Game::drawScene()
                                if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() );
                                for ( auto &d : m_decor ) d->draw( m_renderer );
                            } );
+    if ( !charPage ) m_scenery.reflect( m_renderer, cam, m_light, m_time, sway );
     m_renderer.begin( cam, m_light, m_time, sway );
     m_scenery.draw( m_renderer, cam );
     for ( auto &d : m_decor ) d->draw( m_renderer );
     if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() );
     // The ball, drawn larger with distance so it can be followed, and its soft shadow.
-    if ( m_play.ball().m_phase != BallPhaseE::HOLED && m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD && !charPage )
+    const bool replay = m_show.replaying() && m_screen == ScreenE::RESULT;
+    if ( ( m_play.ball().m_phase != BallPhaseE::HOLED || replay ) && m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD && !charPage )
     {
-        const Vector3 b = m_play.ballPos();
+        const Vector3 b = replay ? m_show.replayBall() : m_play.ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
         m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius, b.z ) ),
                          { 252, 252, 250, 255 } );
@@ -1246,7 +1309,9 @@ void Game::drawScene()
             if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
         m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.05f, { 255, 255, 255, 170 }, 0.004f, 0.0f );
     }
+    m_show.draw3D( m_renderer, m_terrain );
     m_scenery.drawWater( m_renderer );
+    m_show.lens( m_renderer, cam );
     m_renderer.end();
 }
 

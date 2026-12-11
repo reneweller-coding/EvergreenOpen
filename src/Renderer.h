@@ -60,6 +60,7 @@ struct GroundLookS
     float   m_heather = 0.0f;                      ///< heather patches in the rough 0..1
     Vector3 m_water = { 1.0f, 1.0f, 1.0f };        ///< multiplies the water's colour
     float   m_calm = 0.0f;                         ///< 0 rippled .. 1 a calm mirror
+    float   m_backFog = 1.0f;                      ///< the backdrop's haze (1 as the light says, less: crisper far hills)
 };
 
 /**
@@ -223,6 +224,45 @@ public:
     /** @return the camera of this frame */
     Vector3 cameraPosition() const { return m_camPos; }
 
+    /**
+     * @brief Many soft dots, each its own size (blended; inside begin()/end()).
+     * @param[in] points  where
+     * @param[in] colors  one colour each
+     * @param[in] radii   one radius each (m)
+     * @param[in] count   how many
+     */
+    void drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count );
+
+    /**
+     * @brief The lens for the next end(): depth of field round a distance (high and medium quality).
+     * @param[in] focus     the sharp distance (m)
+     * @param[in] aperture  0 everything sharp .. 1 strongly blurred away from the focus
+     */
+    void setLens( float focus, float aperture )
+    {
+        m_focus = focus;
+        m_aperture = aperture;
+    }
+
+    /**
+     * @brief The water's mirror for this frame: the scene drawn upside down about a water level into a texture the
+     *        water reads (high quality only; call between shadowPass() and begin()).
+     * @param[in] camera  the view
+     * @param[in] light   the light
+     * @param[in] time    seconds
+     * @param[in] wind    as begin()
+     * @param[in] level   the water's level (m)
+     * @param[in] draw    draws what is mirrored (through draw(), drawInstanced()); the camera it gets is the mirrored one
+     */
+    void reflectionPass( const Camera3D &camera, const LightS &light, float time, Vector3 wind, float level,
+                         const std::function<void( const Camera3D & )> &draw );
+
+    /** @return the reflection pass is running */
+    bool inReflection() const { return m_inReflection; }
+
+    /** @return the painted detail textures are loaded (assets/textures) */
+    bool hasDetail() const { return m_detail[0].id > 0; }
+
 private:
     Shader   m_lit = {}, m_inst = {}, m_skin = {}, m_sky = {};
     Shader   m_depth = {}, m_depthInst = {}, m_depthSkin = {};
@@ -262,6 +302,18 @@ private:
     void composite();
     /** @brief Sets a uniform on the three lit programs. */
     void uniform( const char *name, const void *value, int type );
+    /** @brief The frame's light, fog, sky and wind uniforms for a view from `eye`. */
+    void frameUniforms( Vector3 eye, const LightS &light, float time, Vector3 wind );
+    /** @brief Binds the frame's textures (shadow map, ground masks, details) to their slots, or unbinds them. */
+    void bindTextures( bool on );
+
+    float           m_focus = 50.0f, m_aperture = 0.0f;   ///< the lens (setLens)
+    bool            m_depthTex = false;                   ///< the scene's depth is a texture (depth of field)
+    RenderTexture2D m_reflect = {};                       ///< the water's mirror
+    bool            m_reflectValid = false;               ///< drawn this frame
+    bool            m_inReflection = false;
+    float           m_reflectLevel = 0.0f;
+    Texture2D       m_detail[2] = {};                     ///< ground_detail.png, nature_detail.png
 };
 
 }   // namespace evergreen

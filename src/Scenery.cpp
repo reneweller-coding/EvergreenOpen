@@ -321,7 +321,6 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_birchShare = 0.04f;
         p.m_conLo = { 22, 60, 40, 255 }, p.m_conHi = { 52, 98, 58, 255 };
         p.m_rough = { 84, 132, 54, 255 }, p.m_semi = { 96, 148, 60, 255 }, p.m_forest = { 74, 96, 54, 255 }, p.m_bank = { 84, 110, 60, 255 };
-        p.m_flowerPlants = 0.3f;
         p.m_meadow[0] = { 100, 162, 58, 255 }, p.m_meadow[1] = { 122, 172, 66, 255 }, p.m_meadow[2] = { 140, 170, 74, 255 },
         p.m_meadow[3] = { 112, 156, 60, 255 };
         p.m_wood = { 30, 66, 42, 255 };
@@ -331,6 +330,8 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_ground.m_flowers = 3.0f;
         p.m_ground.m_litter = 0.1f;
         p.m_ground.m_calm = 0.4f;
+        p.m_ground.m_backFog = 0.5f;    // crisp mountain air: the peaks stand clear
+        p.m_flowerPlants = 0.55f;        // open flower meadows
         break;
     case ThemeE::ORCHARD:
         p.m_broadLo[0] = { 244, 230, 234, 255 }, p.m_broadHi[0] = { 255, 255, 255, 255 };   // white cherry
@@ -754,12 +755,24 @@ void Scenery::buildWater()
     MeshBuilder mb;
     const Vector2 lo = t.gridMin();
     const float   c = t.cell() * step;
+    m_pools.clear();
     for ( int j = 0; j + 1 < nz; ++j )
         for ( int i = 0; i + 1 < nx; ++i )
         {
             const float l[4] = { level[static_cast<size_t>( j ) * nx + i], level[static_cast<size_t>( j ) * nx + i + 1],
                                  level[static_cast<size_t>( j + 1 ) * nx + i], level[static_cast<size_t>( j + 1 ) * nx + i + 1] };
             if ( l[0] <= Terrain::NoWater || l[1] <= Terrain::NoWater || l[2] <= Terrain::NoWater || l[3] <= Terrain::NoWater ) continue;
+            {
+                // The sheets of water by their level (the mirror picks one).
+                const Vector2 at = { lo.x + ( i + 0.5f ) * c, lo.y + ( j + 0.5f ) * c };
+                PoolS *pool = nullptr;
+                for ( PoolS &q : m_pools )
+                    if ( std::fabs( q.m_level - l[0] ) < 0.05f && Vector2Distance( q.m_centre, at ) < 160.0f ) pool = &q;
+                if ( !pool ) m_pools.push_back( { l[0], at, 0.0f } ), pool = &m_pools.back();
+                const float a = c * c;
+                pool->m_centre = ( pool->m_centre * pool->m_area + at * a ) / ( pool->m_area + a );
+                pool->m_area += a;
+            }
             auto v = [&]( int di, int dj, float lv )
             {
                 const float x = lo.x + ( i + di ) * c, z = lo.y + ( j + dj ) * c;
@@ -817,8 +830,10 @@ struct BackdropS
             // Ridges and peaks round the valley: rising behind the near hills, highest far out.
             const float ridge = std::pow( clampf( 1.0f - std::fabs( fbm( x * 0.00055f + 5.0f, z * 0.00055f ) * 2.0f - 1.0f ) * 1.7f, 0.0f, 1.0f ), 1.4f );
             const float jag = fbm( x * 0.0035f, z * 0.0035f ) - 0.5f;
-            const float rise = smooth01( ( d - 600.0f ) / 2400.0f );
-            h = std::max( h, m_base + rise * ( 180.0f + 820.0f * ridge + jag * 220.0f ) + d * 0.015f );
+            // Sharp crests and horns on the ridges: a ridged noise of its own, cubed (crisp peaks, not soft domes).
+            const float crest = std::pow( clampf( 1.0f - std::fabs( fbm( x * 0.0013f + 2.0f, z * 0.0013f - 3.0f ) * 2.0f - 1.0f ) * 1.4f, 0.0f, 1.0f ), 3.0f );
+            const float rise = smooth01( ( d - 650.0f ) / 2300.0f );
+            h = std::max( h, m_base + rise * ( 170.0f + 780.0f * ridge + 430.0f * crest * ( 0.4f + ridge ) + jag * 240.0f ) + d * 0.015f );
         }
         for ( int k = 0; k < m_waterDirs; ++k )
         {
@@ -1025,9 +1040,10 @@ void Scenery::buildBackdrop( int quality )
             const float rel = h - b.m_base, slope = 1.0f - nrm( x, z ).y;
             const float wobble = ( fbm( x * 0.004f, z * 0.004f ) - 0.5f ) * 260.0f;
             c = mixColor( c, pal.m_wood, smooth01( ( rel - 120.0f - wobble * 0.5f ) / 80.0f ) * ( 1.0f - smooth01( ( rel - 520.0f - wobble ) / 80.0f ) ) * 0.85f );
-            const Color rock = scaleColor( { 132, 126, 118, 255 }, 0.8f + 0.4f * fbm( x * 0.02f, z * 0.02f ) );
-            c = mixColor( c, rock, clampf( smooth01( ( rel - 400.0f - wobble ) / 120.0f ) + smooth01( ( slope - 0.42f ) / 0.15f ) * smooth01( ( rel - 150.0f ) / 100.0f ), 0.0f, 1.0f ) );
-            c = mixColor( c, Color{ 244, 248, 255, 255 }, smooth01( ( rel - 640.0f - wobble ) / 90.0f ) * ( 1.0f - smooth01( ( slope - 0.62f ) / 0.12f ) ) );
+            const Color rock = scaleColor( { 132, 132, 142, 255 }, 0.78f + 0.4f * fbm( x * 0.02f, z * 0.02f ) );
+            c = mixColor( c, rock, clampf( smooth01( ( rel - 380.0f - wobble ) / 110.0f ) + smooth01( ( slope - 0.42f ) / 0.15f ) * smooth01( ( rel - 150.0f ) / 100.0f ), 0.0f, 1.0f ) );
+            // Snow on the tops and in the gentler hollows high up; the steep faces stay rock (crisp contrast).
+            c = mixColor( c, Color{ 250, 252, 255, 255 }, smooth01( ( rel - 470.0f - wobble ) / 70.0f ) * ( 1.0f - smooth01( ( slope - 0.66f ) / 0.1f ) ) );
         }
         return c;
     };
@@ -1568,6 +1584,7 @@ void Scenery::unload()
     m_mask = {};
     m_water = m_backdrop = m_pole = m_flag = m_cup = m_marker = m_village = m_lilies = m_props = m_sea = {};
     m_seaLevel = -1e9f;
+    m_pools.clear();
     m_ready = false;
 }
 
@@ -1602,7 +1619,7 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
             continue;
         r.drawInstanced( m_trees[k], LitModeE::FOLIAGE, m_instances[k].data(), static_cast<int>( m_instances[k].size() ) );
     }
-    if ( !r.inShadowPass() )
+    if ( !r.inShadowPass() && !r.inReflection() )
     {
         const float   reach = m_quality >= 2 ? 75.0f : 45.0f;
         const Vector2 eye = { camera.position.x, camera.position.z };
@@ -1619,6 +1636,30 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
     r.draw( m_pole, LitModeE::PLAIN, m_flagAt );
     r.draw( m_flag, LitModeE::CLOTH,
             MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.012f, FlagHeight - 0.02f, 0 ), MatrixRotateY( m_flagYaw ) ), m_flagAt ) );
+}
+
+void Scenery::reflect( Renderer &r, const Camera3D &camera, const LightS &light, float time, Vector3 wind ) const
+{
+    if ( !m_ready || r.quality() < 2 ) return;
+    // The pond the camera looks at most: big, near the middle of the view, in front.
+    const Vector3 fwd = Vector3Normalize( camera.target - camera.position );
+    const Vector2 eye = { camera.position.x, camera.position.z };
+    const Vector2 look = eye + Vector2Normalize( { fwd.x, fwd.z } ) * 60.0f;
+    float best = 0.0f, level = 0.0f;
+    auto  consider = [&]( float lv, Vector2 centre, float area, float reach )
+    {
+        if ( camera.position.y < lv + 0.2f ) return;
+        const Vector2 to = centre - eye;
+        const float   d = Vector2Length( to );
+        if ( d > reach ) return;
+        if ( d > 30.0f && Vector2DotProduct( to / d, Vector2Normalize( { fwd.x, fwd.z } ) ) < 0.2f ) return;
+        const float score = std::sqrt( area ) / ( 30.0f + Vector2Distance( centre, look ) );
+        if ( score > best ) best = score, level = lv;
+    };
+    for ( const PoolS &p : m_pools ) consider( p.m_level, p.m_centre, p.m_area, 420.0f );
+    if ( m_seaLevel > -1e8f ) consider( m_seaLevel, look, 900.0f, 1e9f );
+    if ( best <= 0.0f ) return;
+    r.reflectionPass( camera, light, time, wind, level, [&]( const Camera3D &mirrored ) { draw( r, mirrored ); } );
 }
 
 void Scenery::drawWater( Renderer &r ) const

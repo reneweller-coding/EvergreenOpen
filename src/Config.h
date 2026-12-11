@@ -88,6 +88,7 @@ struct SettingsS
     int   m_windowHeight = 800;          ///< window size
     int   m_graphics = 2;                ///< 0 low, 1 medium, 2 high
     bool  m_showFps = false;             ///< frames per second in a corner
+    bool  m_flyover = true;              ///< the hole's flyover at its start
     bool  m_colorBlind = false;          ///< blue/orange instead of green/red
     bool  m_vibration = true;            ///< the gamepad rumbles
     int   m_players = 1;                 ///< hot-seat players 1..4
@@ -157,6 +158,8 @@ struct LaunchS
     int         m_react = -1;           ///< --react N: with --pose, the golfer reacts (ReactionE, Golfer.h)
     std::string m_page;                 ///< --page NAME: shows one menu page with sample data (screenshots; see Menu.h)
     int         m_players = -1;         ///< --players N (1..4): hot-seat players, this run only
+    std::string m_show;                 ///< --show slowmo,replay,banners,fx,photo: force presentation moments (Showcase.h)
+    std::string m_cam;                  ///< --cam follow|landing|side|green: every long shot with that camera
 
     /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
     bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f; }

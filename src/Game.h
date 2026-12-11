@@ -23,6 +23,7 @@
 #include "Round.h"
 #include "Scenery.h"
 #include "Touch.h"
+#include "Showcase.h"
 #include "Ui.h"
 
 #include <memory>
@@ -95,6 +96,7 @@ private:
     Golfer    m_golfer;
     Terrain   m_terrain;
     Scenery   m_scenery;
+    Showcase  m_show;                    ///< the presentation: shot cameras, slow motion, replays, banners
     HolePlay  m_play;                    ///< the player whose turn it is (saved to m_plays on a change)
     HolePlay  m_plays[4];                ///< every player's hole
     int       m_player = 0;              ///< whose turn it is
