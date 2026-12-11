@@ -487,7 +487,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         {
             RowS row;
             row.m_label = L( l.m_what, l.m_whatEn );
-            row.m_value = std::string( L( l.m_keyDe, l.m_keyEn ) ) + ( l.m_pad[0] ? std::string( "  ·  " ) + l.m_pad : "" );
+            const std::string pad = l.m_pad;   // the pad column in English: the sticks' names
+            const char       *padShown = language() == LangE::DE ? l.m_pad
+                                         : pad == "linker Stick"         ? "left stick"
+                                         : pad == "rechter Stick"        ? "right stick"
+                                         : pad == "Steuerkreuz"          ? "d-pad"
+                                         : pad == "linker Stick drücken" ? "left stick click"
+                                                                         : l.m_pad;
+            row.m_value = std::string( L( l.m_keyDe, l.m_keyEn ) ) + ( l.m_pad[0] ? std::string( "  ·  " ) + padShown : "" );
             row.m_selectable = false;
             r.push_back( row );
         }
@@ -531,7 +538,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     {
     case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 168 ), S( 500 ), S( 8 * 52 + 28 ) };
     case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
-    case PageE::CHARACTERS: return { x0, S( 40 ), S( 330 ), H - S( 120 ) };
+    case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };
     case PageE::ALBUM: return { x0, S( 100 ), S( 470 ), H - S( 180 ) };
     case PageE::OPTIONS: return { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) };
     case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
@@ -541,6 +548,11 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 190 ), S( 600 ), S( 7 * 52 + 28 ) };
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }
+}
+
+bool Menu::rowsTappable() const
+{
+    return listArea( MenuEnvS{} ).width > 0.0f;
 }
 
 float Menu::rowHeight() const

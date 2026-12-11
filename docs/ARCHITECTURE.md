@@ -28,7 +28,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Wind` | hole wind with gusts and a height profile | no |
 | `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
 | `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
-| `Records`, `Achievements`, `Album` | personal records and statistics in `SettingsS`; ~25 achievements, `achievementUnlock()`, toasts; the album registry | no |
+| `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`) and "critters" (`CritterAlbum.cpp`) | no |
 | `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
 | `Menu`, `MenuPages`, `MenuUtil.h` | the menu pages (title, main, setup, characters, album/achievements/records, options, pause, how-to) | yes |
 | `Autopilot` | computer golfer: plans by simulating candidate shots, swings with skill-dependent errors | no |
@@ -45,8 +45,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Synth`, `Sfx`, `Ambience`, `Music` | the sound itself, all synthesized in code: building blocks and instruments, the event recipes, the soundscapes, the scores and the band | no |
 | `AudioTest` | `--audio-test`: every sound, ambience and piece as a WAV file | no |
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
-| `Ui`, `GameHud` | text and panels; the HUD element registry, minimap | yes |
-| `Game`, `GamePage.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat; `--page` sample screens | yes |
+| `Ui`, `GameHud` | text and panels; the HUD element registry, minimap, the weather pill under it | yes |
+| `Game`, `GamePage.cpp`, `GameSoak.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat (a player with the same character as an earlier one wears another outfit: `playerOutfit()`); `--page` sample screens; `--soak` | yes |
 
 Coordinates: metres, y up. A hole's own frame is the world frame: +z runs from the tee towards the green, +x is the
 player's LEFT (looking down the hole). Aim yaw is the angle from +z towards +x. The golfer's model space has x towards
@@ -135,7 +135,7 @@ const AlbumRegistrarS g_critters( "critters", &critterAlbumCount, &critterEntry 
 albumDiscover( "critter:squirrel" );   // marks it found, toast "New in the album!"
 ```
 
-When every entry of the source "critters" is found, the achievement `all_animals` unlocks. `src/Achievements.h`:
+The critters register themselves (`CritterAlbum.cpp`, ids `critter:<kind>`; a discovery also sets the counter of the same name). When every entry of the source "critters" is found, the achievement `all_animals` unlocks. `src/Achievements.h`:
 `achievementUnlock( "id" )` from anywhere (kept in `SettingsS::m_achieved`, announced by `toastShow()`); the list is
 `g_list` in `Achievements.cpp`. Records: `recordHole()` / `recordRound()` (`Records.h`).
 
@@ -190,6 +190,7 @@ window width, meter speed, wind and rough factors and the rivals' skill. Mulliga
 | `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 | `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
+| `--soak`, `--demo-speed N` | test runs: the computer plays one round or event (`EVERGREEN_EVENT=...`) to its end, exit code 0; a screen held for 60 simulated seconds fails with a dump (exit 2), `--quit-after` first: exit 3. `--demo-speed N` runs N fixed steps per drawn frame without vsync |
 
 Runs with `--screenshot` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
 same command gives the same picture) and never save settings.
@@ -211,7 +212,7 @@ Game-facing calls: `play( SoundE, strength )`, `playImpact( club, lie, power, pe
 moves), `setScene(...)`, `setMusic( NONE | TITLE | ROUND | ROUND_SOFT )` (ROUND is the course theme's piece for between holes
 and the scorecard, ROUND_SOFT the same at a quarter of the level as a bed under the play), `setVolume` (master) and
 `setMixer( music, effects, ambience )`. The settings file has `musicvolume`, `effectsvolume`, `ambiencevolume` (0..1, default
-0.8, 1, 1; `music=0` mutes the music); the options page does not list them yet.
+0.8, 1, 1; `music=0` mutes the music); Options -> Sound lists them.
 
 ### Looking at the sound without a speaker
 
@@ -294,8 +295,8 @@ higher in the morning, lower in the afternoon and evening, hole 1 to 18.
 (turf, meadow, sand, rock) and `nature_detail.png` (bark, leaves, ripples, blossom). The shaders only modulate the
 course's own colours with them (slots 13 and 14; missing files: the procedural look alone). On high quality
 `Scenery::reflect()` has the renderer draw the hole mirrored about the pond nearest the view (slot 12); medium and low
-keep the painted sky and the woods' band. The setting `flyover=0` in settings.ini switches the hole flyover off (no
-menu row yet).
+keep the painted sky and the woods' band. The setting `flyover=0` in settings.ini (Options -> Display) switches the hole flyover off.
+
 ## Competitions, the tour and training
 
 | Module | What it does | Needs a window |
@@ -304,7 +305,7 @@ menu row yet).
 | `Rivals` | sixteen rivals (`RivalS`: names, a line, look, colours, level, style), `RivalRegistrarS`, `rivalCharacter()`, `rivalPilot()` | no |
 | `Tournament` | `TournamentS`, `pickField()`, `leaderboard()` with shared places, `podiumLines()`, `FieldSim` (the field's rounds on a worker thread, deterministic per seed) | no |
 | `MatchPlay` | `MatchS`, holes won/lost/halved, "2 auf", dormie, "3 & 2", `matchConcedes()` | no |
-| `Career` | the Evergreen Tour's season (`tourEvent()`), points, unlocks, "Alles freigeschaltet" (`unlockAll()`), menu choices; all in `SettingsS::m_stats` (`career:*`, `unlock:*`, `opt:*`) | no |
+| `Career` | the Evergreen Tour's season (`tourEvent()`), points, unlocks, "Alles freigeschaltet" (`unlockAll()`, on by default; the menu row "Freischalten durch Spielen" turns it off), menu choices; all in `SettingsS::m_stats` (`career:*`, `unlock:*`, `opt:*`) | no |
 | `Training` | the drills (range, putting, approach, longest drive, nearest to the pin, daily challenge), scoring, records (`train:*`, `ld:*`, `ntp:*`, `daily:*` in `m_best`), the drill's HUD panel and the range's target rings (a `DecorLayer`) | rules: no |
 | `Events` | the running event and the hooks `Game.cpp` calls (`eventSetupRound`, `eventPilot`, `eventHoleSpec`, `eventHoleSeed`, `eventHoleStart`, `eventShotDone`, `eventConcedes`, `eventCanConcede`, `eventHoleDone`, `eventDrawBetween`, `eventRoundOver`, `eventSkipScorecard`, `eventAfterPages`, `eventAbandon`); the event's HUD line | draw: yes |
 | `MenuEvents` | the pages TOURNAMENT (hub), CAREER, STANDINGS, TOURNEY_SETUP, MATCH_SETUP, PRIZES, TRAINING, TRAINING_DONE | yes |

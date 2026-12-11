@@ -189,7 +189,8 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
         int        c = std::clamp( menuChoice( st, pre + "course", 0 ), 0, std::max( 0, courseCount() - 1 ) );
         if ( !courseUnlocked( st, c ) ) c = 0, setMenuChoice( st, pre + "course", 0 );
         add( L( "Platz", "Course" ), courseName( course( c ) ), [&st, pre, c]( int d ) { setMenuChoice( st, pre + "course", cycleCourse( st, c, d ) ); }, true,
-             L( "Weitere Plätze schaltet die Evergreen Tour frei.", "The Evergreen Tour unlocks more courses." ) );
+             unlockAll( st ) ? L( "Jeder Platz hat seine eigene Stimmung.", "Every course has a mood of its own." )
+                             : L( "Weitere Plätze schaltet die Evergreen Tour frei.", "The Evergreen Tour unlocks more courses." ) );
         const int   len = std::clamp( menuChoice( st, pre + "length", match ? 1 : 2 ), 0, 2 );
         const char *lens[3] = { L( "Vordere 9", "Front 9" ), L( "Hintere 9", "Back 9" ), L( "18 Loch", "18 holes" ) };
         add( L( "Länge", "Length" ), lens[len], [&st, pre, len]( int d ) { setMenuChoice( st, pre + "length", cyc( len, d, 3 ) ); }, true );
