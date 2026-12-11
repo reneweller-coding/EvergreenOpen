@@ -981,10 +981,17 @@ void aimOffsetLine( const HudContextS &h )
     const float   side = off.m_right;
     const bool    onPin = std::fabs( side ) < 1.0f;
     const std::string n = number( std::fabs( side ), std::fabs( side ) < 10.0f ? 1 : 0 );
-    const std::string text = onPin ? std::string( L( "Ziel: genau auf die Fahne", "Aim: right on the pin" ) )
-                                   : std::string( TextFormat( side > 0.0f ? L( "Ziel: %s m rechts der Fahne", "Aim: %s m right of the pin" )
-                                                                          : L( "Ziel: %s m links der Fahne", "Aim: %s m left of the pin" ),
-                                                              n.c_str() ) );
+    // Far off the pin (a dogleg's line, or turned away) metres at the pin's distance say little: the angle then.
+    const bool        wide = std::fabs( side ) > std::max( 25.0f, 0.15f * dist );
+    const std::string a = number( std::asin( std::min( 1.0f, std::fabs( side ) / std::max( dist, 1.0f ) ) ) * 57.29578f, 0 );
+    const std::string text =
+        onPin ? std::string( L( "Ziel: genau auf die Fahne", "Aim: right on the pin" ) )
+        : wide ? std::string( TextFormat( side > 0.0f ? L( "Ziel: %s Grad rechts der Fahne", "Aim: %s degrees right of the pin" )
+                                                     : L( "Ziel: %s Grad links der Fahne", "Aim: %s degrees left of the pin" ),
+                                          a.c_str() ) )
+               : std::string( TextFormat( side > 0.0f ? L( "Ziel: %s m rechts der Fahne", "Aim: %s m right of the pin" )
+                                                      : L( "Ziel: %s m links der Fahne", "Aim: %s m left of the pin" ),
+                                          n.c_str() ) );
     const float size = S( 20 ), tw = ui.width( text, size ), pw = tw + S( 84 ), ph = S( 36 );
     const Rectangle r = { W * 0.5f - pw * 0.5f, S( 124 ), pw, ph };
     ui.panel( r, Paper );
