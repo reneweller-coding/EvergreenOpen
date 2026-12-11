@@ -6,6 +6,7 @@
  */
 #include "Decor.h"
 #include "Rng.h"
+#include "Scenery.h"
 #include "Terrain.h"
 
 #include <algorithm>
@@ -89,10 +90,14 @@ public:
     {
         if ( !m_terrain ) return;
         // Leaves now and then from a tree near the camera.
+        // How often follows the landscape's leaf fall (autumn leaves, orchard petals); the colours follow it too.
+        const CourseLookS &look = activeLook();
+        const bool         petals = look.m_theme == ThemeE::ORCHARD;
+        const float        every = 0.35f / ( 0.5f + 4.0f * look.m_leafFall );
         m_leafClock += dt;
-        while ( m_leafClock > 0.35f )
+        while ( m_leafClock > every )
         {
-            m_leafClock -= 0.35f;
+            m_leafClock -= every;
             const TreeS *best = nullptr;
             for ( int tries = 0; tries < 6 && !m_terrain->trees().empty(); ++tries )
             {
@@ -103,16 +108,20 @@ public:
                     break;
                 }
             }
-            if ( !best || m_bits.size() > 400 ) continue;
+            if ( !best || m_bits.size() > 600 ) continue;
             const float   a = m_rng.range( 0.0f, 6.28f ), r = best->m_crown * m_rng.range( 0.3f, 0.9f );
             const Vector3 p = best->m_pos + Vector3{ std::cos( a ) * r, best->m_height * m_rng.range( 0.45f, 0.75f ), std::sin( a ) * r };
             const float   u = m_rng.uniform();
-            const Color   c = u < 0.5f ? Color{ 150, 176, 70, 235 } : u < 0.8f ? Color{ 214, 178, 70, 235 } : Color{ 200, 120, 60, 235 };
+            Color         c = u < 0.5f ? Color{ 150, 176, 70, 235 } : u < 0.8f ? Color{ 214, 178, 70, 235 } : Color{ 200, 120, 60, 235 };
+            if ( look.m_theme == ThemeE::AUTUMN )
+                c = u < 0.35f ? Color{ 236, 170, 50, 240 } : u < 0.65f ? Color{ 214, 96, 40, 240 } : u < 0.85f ? Color{ 176, 54, 36, 240 } : Color{ 150, 100, 50, 240 };
+            if ( petals ) c = u < 0.55f ? Color{ 255, 250, 250, 235 } : Color{ 250, 196, 214, 235 };
             BitS          b;
             b.m_pos = p;
             b.m_vel = { m_rng.range( -0.4f, 0.4f ), -0.6f, m_rng.range( -0.4f, 0.4f ) };
+            if ( petals ) b.m_vel = b.m_vel * 0.6f + Vector3{ 0.8f, 0.15f, 0.3f };   // petals drift far on the breeze
             b.m_life = 12.0f;
-            b.m_size = 0.045f;
+            b.m_size = petals ? 0.03f : 0.045f;
             b.m_color = c;
             b.m_drag = 0.0f;
             b.m_fall = 0.0f;
@@ -157,7 +166,7 @@ public:
             if ( m_pts.empty() ) continue;
             // Puffs grow with distance a little so far ones still read.
             const float d = Vector3Distance( r.cameraPosition(), m_pts.front() );
-            const float rad = leaves ? 0.05f : clampf( 0.07f + d * 0.002f, 0.07f, 0.4f );
+            const float rad = leaves ? clampf( 0.05f + d * 0.0015f, 0.05f, 0.09f ) : clampf( 0.07f + d * 0.002f, 0.07f, 0.4f );
             r.drawSoftDots( m_pts.data(), m_cols.data(), static_cast<int>( m_pts.size() ), rad );
         }
     }

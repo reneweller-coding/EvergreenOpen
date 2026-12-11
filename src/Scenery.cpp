@@ -1391,7 +1391,7 @@ void Scenery::buildTrees()
         {
             const float a = 2.0f * Pi * k / 7 + rng.range( -0.3f, 0.3f ), r = k == 0 ? 0.0f : rng.range( 0.18f, 0.3f );
             blob( mb, c + Vector3{ std::cos( a ) * r, rng.range( -0.06f, 0.04f ), std::sin( a ) * r }, rng.range( 0.16f, 0.22f ), 0.7f, c, 0.45f,
-                  { 70, 54, 50, 255 }, k % 3 == 0 ? Color{ 190, 120, 180, 255 } : Color{ 150, 82, 140, 255 }, rng, 4, 7 );
+                  { 92, 88, 62, 255 }, k % 3 == 0 ? Color{ 176, 116, 168, 255 } : Color{ 140, 100, 120, 255 }, rng, 4, 7 );
         }
         m_trees[HEATHER] = mb.build();
     }
@@ -1473,7 +1473,7 @@ void Scenery::buildPlants()
                 dens *= 0.4f + 0.9f * fbm( px * 0.15f, pz * 0.15f );
                 if ( rng.uniform() > dens ) continue;
                 const float h = rng.range( 0.22f, 0.42f ) * ( s == SurfaceE::SEMIROUGH ? 0.6f : pal.m_tuftHeight );
-                if ( s != SurfaceE::SEMIROUGH && heath > 0.0f && fbm( px * 0.05f + 31.0f, pz * 0.05f ) > 0.56f )
+                if ( s != SurfaceE::SEMIROUGH && heath > 0.0f && fbm( px * 0.05f + 31.0f, pz * 0.05f ) > 0.6f && rng.uniform() < 0.6f )
                     place( HEATHER, px, pz, rng.range( 0.35f, 0.6f ), rng.range( 0.7f, 1.2f ), t.heightAt( px, pz ) - 0.08f );
                 else if ( s != SurfaceE::SEMIROUGH && rng.uniform() < pal.m_flowerPlants )
                     place( FLOWERS, px, pz, rng.range( 0.25f, 0.45f ), rng.range( 0.8f, 1.3f ), t.heightAt( px, pz ) - 0.02f );
