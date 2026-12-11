@@ -53,7 +53,9 @@ struct SessionS
 };
 
 SessionS     g_s;        ///< the session
-FieldSim     g_sim;      ///< the field's rounds
+/// The field's rounds. Never destroyed: eventShutdown() stops its thread before the program ends, so no static
+/// destructor (of the course or rival registries it reads) can race a running worker.
+FieldSim    &g_sim = *new FieldSim;
 EventResultS g_result;   ///< the last result
 
 /** @return a stretch of holes (the front or the back nine, or all) */
@@ -140,6 +142,8 @@ bool eventRequestFromEnv( const SettingsS &s, int c )
     const std::string n = e;
     const int         cr = c >= 0 ? c : s.m_course;
     if ( n == "tournament" ) eventRequestTournament( cr, 18, false, 1, 1, 11, 7 );
+    else if ( n == "tournament9" ) eventRequestTournament( cr, 9, false, 1, 1, 11, 7 );
+    else if ( n == "match9" ) eventRequestMatch( cr, 9, false, std::max( 0, rivalIndex( "greta" ) ), 7 );
     else if ( n == "match" ) eventRequestMatch( cr, 18, false, std::max( 0, rivalIndex( "greta" ) ), 7 );
     else if ( n == "career" ) return eventRequestCareer( s, 7 );
     else if ( n == "range" ) eventRequestDrill( DrillE::RANGE, cr, 7 );
@@ -410,7 +414,10 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
         const int   n = m.m_total;
         const float cell = std::min( S( 36 ), ( p.width - S( 60 ) ) / std::max( 1, n ) );
         const float x0 = p.x + p.width * 0.5f - cell * n * 0.5f, cy = p.y + S( 150 );
-        const Color rc = rival( g_s.m_rival ).m_shirt;
+        // The rival's holes in their shirt colour, unless it is too close to the green of the player's holes.
+        const Color shirt = rival( g_s.m_rival ).m_shirt;
+        const int   near = std::abs( shirt.r - Leaf.r ) + std::abs( shirt.g - Leaf.g ) + std::abs( shirt.b - Leaf.b );
+        const Color rc = near < 150 ? Color{ 214, 120, 80, 255 } : shirt;
         for ( int i = 0; i < n; ++i )
         {
             const Vector2 c = { x0 + cell * ( i + 0.5f ), cy };
@@ -565,6 +572,20 @@ std::vector<PageE> eventAfterPages()
     g_s.m_running = false;
     g_s.m_pending = false;
     return p;
+}
+
+void eventShutdown()
+{
+    g_sim.stop();
+    setActiveDrill( nullptr );
+    g_s.m_pilot.reset();
+    g_s.m_running = false;
+    g_s.m_pending = false;
+}
+
+bool eventFinished()
+{
+    return g_result.m_valid && g_s.m_kind != EventKindE::NONE && !g_s.m_running;
 }
 
 void eventAbandon()

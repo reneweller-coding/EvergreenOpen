@@ -91,8 +91,8 @@ void eventRequestDrill( DrillE drill, int course, unsigned seed, bool counted = 
 bool eventRequestCareer( const SettingsS &s, unsigned seed );
 
 /**
- * @brief Asks for an event named by the environment variable EVERGREEN_EVENT (tournament, match, career, range,
- *        putting, approach, longest, nearest, daily) - for --demo and test runs.
+ * @brief Asks for an event named by the environment variable EVERGREEN_EVENT (tournament, tournament9, match,
+ *        match9, career, range, putting, approach, longest, nearest, daily) - for --demo and test runs.
  * @param[in] s       the settings
  * @param[in] course  the course (-1: the settings')
  * @return one was asked for
@@ -232,6 +232,12 @@ std::vector<PageE> eventAfterPages();
 
 /** @brief The event is left (quit to the menu, a demo moves on): the field stops, nothing is counted. */
 void eventAbandon();
+
+/** @brief The game ends: the field's worker thread is stopped and joined (call before the window closes). */
+void eventShutdown();
+
+/** @return an event has ended and its result waits to be shown (the demo then opens the prize-giving) */
+bool eventFinished();
 
 /**
  * @brief Fills a finished sample result (the --page screenshots of the result pages).

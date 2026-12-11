@@ -103,9 +103,11 @@ std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board );
  * @param[in]     k        the hole over all rounds
  * @param[in]     terrain  that hole, built
  * @param[in,out] pilots   one autopilot per rival, carried from hole to hole
+ * @param[in]     stop     when set, the rest of the field is skipped (the simulation is being stopped)
  * @return each rival's strokes
  */
-std::vector<int> playFieldHole( const TournamentS &t, int k, const Terrain &terrain, std::vector<Autopilot> &pilots );
+std::vector<int> playFieldHole( const TournamentS &t, int k, const Terrain &terrain, std::vector<Autopilot> &pilots,
+                                const std::atomic<bool> *stop = nullptr );
 
 /**
  * @param[in] t  a tournament
@@ -128,7 +130,7 @@ public:
      */
     void start( const TournamentS &t );
 
-    /** @brief Stops (waits for the hole being played to end). */
+    /** @brief Stops: the worker ends after the rival it is playing and is joined (no thread outlives this). */
     void stop();
 
     /** @return how many holes the whole field has finished */
@@ -157,6 +159,7 @@ private:
     std::thread        m_thread;
     std::atomic<int>   m_ready{ 0 };
     std::atomic<bool>  m_stop{ false };
+    std::atomic<bool>  m_done{ false };   ///< the worker has ended
     mutable std::mutex m_mutex;
 };
 
