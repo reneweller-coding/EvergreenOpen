@@ -18,6 +18,23 @@ namespace evergreen
 namespace
 {
 
+/**
+ * @brief A forest edge like forestAlong() but ragged: every stretch of the line has its own distance, so the wood has bays and
+ *        headlands instead of a ruler-straight edge. Stretches from waypoint g0 to g1 are left open (a view, a pond).
+ */
+void edgeAlong( HoleSpecS &h, float side, float offset, size_t from, size_t to, float depth = 30.0f, float conifers = 0.3f,
+                float height = 17.0f, int g0 = -1, int g1 = -1 )
+{
+    static const float wob[7] = { 0.0f, 11.0f, 3.0f, 17.0f, 7.0f, 13.0f, 1.0f };
+    to = std::min( to, h.m_fairway.size() - 1 );
+    const int phase = static_cast<int>( offset ) + ( side > 0.0f ? 0 : 3 );
+    for ( size_t s = from; s < to; ++s )
+    {
+        if ( static_cast<int>( s ) >= g0 && static_cast<int>( s ) < g1 ) continue;
+        forestAlong( h, side, offset - 4.0f + wob[( s * 3 + static_cast<size_t>( phase ) ) % 7], s, s + 1, depth, conifers, height, 6.5f );
+    }
+}
+
 /** @return hole 1: a short par 3 from a raised tee over a pond to a green guarded by three bunkers */
 HoleSpecS lindenteich()
 {
@@ -26,7 +43,7 @@ HoleSpecS lindenteich()
     h.m_nameEn = "Linden Pond";
     h.m_par = 3;
     h.m_seed = 11;
-    h.m_tees = { { { 0.0f, 0.0f }, 0.5f, { 7.0f, 9.0f } } };
+    h.m_tees = { { { 0.0f, 0.0f }, 1.4f, { 7.0f, 9.0f } } };
     h.m_fairway = { { { 0, 0 }, 0, 5.0f },        { { 1, 60 }, 0, 3.4f },      { { 3, 112 }, 0, 2.2f },
                     { { 4, 124 }, 20, 1.7f },     { { 5, 140 }, 22, 1.5f },    { { 5, 150 }, 0, 1.5f } };
     h.m_green.m_centre = { 5, 150 };
@@ -46,11 +63,12 @@ HoleSpecS lindenteich()
                        { { 40, 105 }, 14, 7, 0.1f, 15 },
                        { { -38, 60 }, 16, 9, 0.5f, 15 },
                        { { 34, 10 }, 10, 5, 0.2f, 13 } };
-    h.m_forests = { { { { 50, -20 }, { 54, 80 }, { 50, 200 } }, 30, 1, 6.5f, 0.25f, 17 },
-                    { { { -48, -20 }, { -50, 90 }, { -46, 200 } }, 30, -1, 6.5f, 0.35f, 17 } };
+    h.m_forests = { { { { 50, -20 }, { 44, 30 }, { 58, 70 }, { 66, 100 }, { 52, 140 }, { 60, 175 }, { 50, 205 } }, 30, 1, 6.5f, 0.25f, 17 },
+                    { { { -48, -20 }, { -42, 40 }, { -54, 90 }, { -44, 140 }, { -56, 180 }, { -46, 205 } }, 30, -1, 6.5f, 0.35f, 17 } };
     h.m_hills = { { { -32, 118 }, 40, 2.5f }, { { 30, 28 }, 30, 1.8f }, { { 25, 175 }, 30, 2.0f } };
     h.m_path = { { -9, 6 }, { -24, 50 }, { -28, 110 }, { -22, 150 }, { -20, 190 } };
-    h.m_decor = { { { -9, -6 }, "bench", 20 }, { { -20, 72 }, "pond_bank", 90 }, { { 24, 82 }, "ducks", 0 }, { { 24, 160 }, "birdhouse", 200 } };
+    h.m_decor = { { { -9, -6 }, "bench", 20 }, { { -20, 72 }, "pond_bank", 90 }, { { 24, 82 }, "ducks", 0 }, { { 24, 160 }, "birdhouse", 200 },
+                { { -29, 92 }, "pond_bank", 90 } };
     h.m_wind = { 70, 2.5f, 0.3f };
     h.m_bounds = 55;
     h.m_banks = 0.04f;
@@ -82,9 +100,10 @@ HoleSpecS waldknick()
                     { { -98, 333 }, { 4, 6.5f }, -50, 0.15f, 0.7f },
                     { { -122, 307 }, { 6, 3.8f }, -40, 0.15f, 0.7f },
                     { { -128, 335 }, { 5, 3.5f }, -50, 0.1f, 0.7f } };
-    h.m_treeGroups = { { { -36, 206 }, 13, 11, 0.5f, 20 }, { { 30, 60 }, 10, 5, 0.3f, 14 } };
-    h.m_forests = { { { { 42, -20 }, { 44, 120 }, { 40, 220 }, { 12, 290 }, { -40, 350 }, { -110, 372 } }, 34, 1, 6.0f, 0.4f, 18 },
-                    { { { -38, -20 }, { -40, 140 }, { -55, 205 }, { -105, 262 }, { -150, 290 } }, 34, -1, 6.0f, 0.4f, 18 } };
+    h.m_treeGroups = { { { -36, 206 }, 13, 11, 0.5f, 20 }, { { 30, 60 }, 10, 5, 0.3f, 14 },
+                       { { -138, 322 }, 18, 12, 0.3f, 18 }, { { -118, 350 }, 14, 8, 0.2f, 20 } };
+    h.m_forests = { { { { 42, -20 }, { 36, 50 }, { 50, 100 }, { 40, 150 }, { 52, 190 }, { 38, 235 }, { 16, 290 }, { -40, 350 }, { -110, 372 } }, 34, 1, 6.0f, 0.4f, 18 },
+                    { { { -38, -20 }, { -34, 60 }, { -46, 140 }, { -58, 205 }, { -105, 262 }, { -150, 290 } }, 34, -1, 6.0f, 0.4f, 18 } };
     h.m_hills = { { { 30, 120 }, 40, 3.0f }, { { -85, 160 }, 50, 2.5f }, { { -150, 330 }, 35, 2.5f } };
     h.m_path = { { -10, 6 }, { -20, 80 }, { -24, 160 }, { -46, 235 }, { -84, 268 }, { -128, 296 } };
     h.m_decor = { { { 9, -6 }, "bench", -20 }, { { 26, 140 }, "squirrels", 0 }, { { -95, 345 }, "picnic", 140 } };
@@ -124,8 +143,8 @@ HoleSpecS bachlauf()
                        { { 50, 255 }, 18, 9, 0.1f, 16 },
                        { { -40, 150 }, 12, 6, 0.4f, 15 },
                        { { 5, 500 }, 25, 16, 0.2f, 16 } };
-    h.m_forests = { { { { 75, -30 }, { 76, 300 }, { 48, 420 }, { 34, 520 } }, 30, 1, 6.5f, 0.3f, 18 },
-                    { { { -42, -30 }, { -46, 250 }, { -56, 400 }, { -40, 520 } }, 30, -1, 6.5f, 0.35f, 18 } };
+    h.m_forests = { { { { 75, -30 }, { 70, 70 }, { 80, 160 }, { 72, 240 }, { 78, 300 }, { 52, 380 }, { 46, 430 }, { 34, 520 } }, 30, 1, 6.5f, 0.3f, 18 },
+                    { { { -42, -30 }, { -38, 60 }, { -50, 150 }, { -44, 250 }, { -58, 330 }, { -50, 400 }, { -40, 520 } }, 30, -1, 6.5f, 0.35f, 18 } };
     h.m_hills = { { { -36, 180 }, 40, 3.0f }, { { 30, 430 }, 30, 2.0f }, { { 20, 20 }, 30, 1.5f } };
     h.m_path = { { -10, 6 }, { -22, 100 }, { -25, 220 }, { -28, 330 }, { -22, 420 }, { -18, 470 } };
     h.m_decor = { { { -9, -6 }, "bench", 20 }, { { 44, 200 }, "heron", 270 }, { { -4, 352 }, "bridge", 90 }, { { 20, 470 }, "birdhouse", 180 } };
@@ -146,11 +165,17 @@ HoleSpecS morgenwiese()
     addBunker( h, 16, 322, 4.5f, 3.2f, 20 );
     addTrees( h, -34, 150, 12, 7, 0.1f, 16 );
     addTrees( h, 36, 225, 12, 6, 0.1f, 15 );
-    forestAlong( h, 1, 44, 0, 6, 28, 0.2f );
-    forestAlong( h, -1, 44, 0, 6, 28, 0.2f );
+    edgeAlong( h, 1, 44, 0, 6, 28, 0.2f );
+    edgeAlong( h, -1, 44, 0, 6, 28, 0.2f );
     addHill( h, -30, 90, 30, 1.2f );
     addHill( h, 34, 280, 30, 1.5f );
+    addTrees( h, 30, 188, 2, 1, 0.0f, 25 );
+    addTrees( h, 2, 372, 14, 12, 0.2f, 19 );
+    addPond( h, -40, 248, 10, 7, 20 );
+    addBunker( h, 14, 205, 4, 7, 5 );
     pathAlong( h, -17, 0, 6 );
+    addDecor( h, -34, 240, "pond_bank", 270 );
+    addDecor( h, -44, 258, "ducks" );
     addDecor( h, 40, 120, "squirrels" );
     addDecor( h, 14, 340, "birdhouse", 180 );
     h.m_wind = { 20, 2.0f, 0.2f };
@@ -170,9 +195,10 @@ HoleSpecS huegelblick()
     addBunker( h, -8, 376, 7, 3.0f, 0 );
     addTrees( h, 32, 120, 14, 8, 0.2f, 16 );
     addTrees( h, -38, 200, 12, 7, 0.4f, 15 );
-    forestAlong( h, 1, 42, 0, 6, 28, 0.3f );
-    forestAlong( h, -1, 42, 0, 6, 28, 0.3f );
+    edgeAlong( h, 1, 42, 0, 6, 28, 0.3f );
+    edgeAlong( h, -1, 42, 0, 6, 28, 0.3f );
     addHill( h, -8, 410, 34, 3.0f );
+    addTrees( h, -8, 396, 16, 14, 0.3f, 19 );
     pathAlong( h, 18, 0, 6 );
     addDecor( h, 24, 340, "bench", 270 );
     addDecor( h, -40, 250, "squirrels" );
@@ -192,8 +218,10 @@ HoleSpecS eichenallee()
     addBunker( h, 26, 262, 4.5f, 9, -20 );
     addTrees( h, 62, 318, 16, 14, 0.1f, 20 );
     addTrees( h, -22, 120, 10, 5, 0.2f, 18 );
-    forestAlong( h, 1, 40, 0, 7, 30, 0.2f, 20 );
-    forestAlong( h, -1, 38, 0, 7, 30, 0.2f, 20 );
+    addTrees( h, 124, 366, 16, 12, 0.2f, 20 );
+    addTrees( h, 36, 190, 2, 1, 0.0f, 25 );
+    edgeAlong( h, 1, 40, 0, 7, 30, 0.2f, 20 );
+    edgeAlong( h, -1, 38, 0, 7, 30, 0.2f, 20 );
     addHill( h, 20, 120, 30, 1.8f );
     pathAlong( h, -20, 0, 7 );
     addDecor( h, 28, 160, "squirrels" );
@@ -213,8 +241,8 @@ HoleSpecS lichtung()
     addTrees( h, -30, 125, 11, 10, 0.2f, 20 );
     addTrees( h, 32, 128, 11, 10, 0.2f, 20 );
     addTrees( h, 0, 165, 16, 14, 0.2f, 20 );
-    forestAlong( h, 1, 22, 0, 3, 34, 0.25f, 19 );
-    forestAlong( h, -1, 22, 0, 3, 34, 0.25f, 19 );
+    edgeAlong( h, 1, 22, 0, 3, 34, 0.25f, 19 );
+    edgeAlong( h, -1, 22, 0, 3, 34, 0.25f, 19 );
     addHill( h, 28, 40, 24, 1.0f );
     addDecor( h, -22, 100, "birdhouse", 90 );
     addDecor( h, 20, 108, "picnic", 200 );
@@ -236,8 +264,9 @@ HoleSpecS storchenwiese()
     addBunker( h, 8, 482, 5, 3.4f, 20 );
     addTrees( h, 40, 120, 14, 7, 0.1f, 15 );
     addTrees( h, -42, 200, 14, 7, 0.1f, 15 );
-    forestAlong( h, 1, 46, 0, 7, 28, 0.2f );
-    forestAlong( h, -1, 46, 0, 7, 28, 0.2f );
+    edgeAlong( h, 1, 46, 0, 7, 28, 0.2f, 17.0f, 3, 5 );
+    edgeAlong( h, -1, 46, 0, 7, 28, 0.2f );
+    addTrees( h, 84, 285, 18, 12, 0.2f, 18 );
     addHill( h, -34, 120, 34, 1.6f );
     addDecor( h, 36, 290, "heron", 90 );
     addDecor( h, 42, 276, "ducks" );
@@ -259,8 +288,8 @@ HoleSpecS heimkehr()
     addBunker( h, 8, 222, 4.5f, 9, 10 );
     addTrees( h, 34, 160, 12, 7, 0.2f, 16 );
     addTrees( h, -48, 230, 12, 7, 0.2f, 16 );
-    forestAlong( h, 1, 42, 0, 6, 30, 0.25f );
-    forestAlong( h, -1, 40, 0, 6, 30, 0.25f );
+    edgeAlong( h, 1, 42, 0, 6, 30, 0.25f );
+    edgeAlong( h, -1, 40, 0, 6, 30, 0.25f );
     addHill( h, 30, 300, 30, 2.0f );
     pathAlong( h, 20, 0, 6 );
     addDecor( h, -34, 378, "pond_bank", 90 );
@@ -282,8 +311,8 @@ HoleSpecS talwaerts()
     addBunker( h, 15, 364, 5, 3.4f, 25 );
     addTrees( h, 36, 150, 12, 7, 0.1f, 15 );
     addTrees( h, -40, 290, 12, 7, 0.1f, 15 );
-    forestAlong( h, 1, 42, 0, 6, 28, 0.2f );
-    forestAlong( h, -1, 42, 0, 6, 28, 0.2f );
+    edgeAlong( h, 1, 42, 0, 6, 28, 0.2f );
+    edgeAlong( h, -1, 42, 0, 6, 28, 0.2f );
     addHill( h, 0, -35, 34, 3.5f );
     addDecor( h, 40, 100, "squirrels" );
     addDecor( h, 20, 385, "birdhouse", 180 );
@@ -298,14 +327,16 @@ HoleSpecS teichhuepfer()
                              { { 0, 0, 0, 4.0f }, { 0, 40, 0, 4.0f }, { 0, 85, 30, 3.8f }, { 8, 140, 28, 3.4f },
                                { 40, 195, 26, 3.0f }, { 66, 228, 22, 2.8f }, { 82, 250, 0, 2.8f } }, 52.0f );
     shapeGreen( h, 10, 10, 40, 0.14f, 60, { 1, 1 }, { -0.010f, -0.008f }, { { { 3, -3 }, 6, 0.12f } } );
+    h.m_tees[0].m_raise = 1.3f;
     addPond( h, 50, 126, 17, 32, -25 );
     addBunker( h, 66, 262, 5, 3.4f, 40 );
     addBunker( h, 92, 238, 4.5f, 3.2f, 30 );
     addBunker( h, 62, 232, 3.5f, 2.8f, 10 );
     addTrees( h, 100, 270, 12, 8, 0.2f, 16 );
     addTrees( h, -30, 160, 12, 6, 0.2f, 16 );
-    forestAlong( h, 1, 36, 0, 6, 28, 0.25f );
-    forestAlong( h, -1, 40, 0, 6, 28, 0.25f );
+    edgeAlong( h, 1, 36, 0, 6, 28, 0.25f, 17.0f, 1, 3 );
+    edgeAlong( h, -1, 40, 0, 6, 28, 0.25f );
+    addTrees( h, 86, 120, 14, 9, 0.2f, 18 );
     addHill( h, -28, 60, 28, 1.4f );
     addDecor( h, 30, 100, "ducks" );
     addDecor( h, 24, 160, "pond_bank", 90 );
@@ -325,8 +356,8 @@ HoleSpecS birkenkuppe()
     addBunker( h, 0, 190, 6, 3, 0 );
     addTrees( h, 36, 120, 12, 9, 0.0f, 14 );
     addTrees( h, -38, 150, 12, 9, 0.0f, 14 );
-    forestAlong( h, 1, 36, 0, 3, 28, 0.1f, 15 );
-    forestAlong( h, -1, 36, 0, 3, 28, 0.1f, 15 );
+    edgeAlong( h, 1, 36, 0, 3, 28, 0.1f, 15 );
+    edgeAlong( h, -1, 36, 0, 3, 28, 0.1f, 15 );
     addDecor( h, 24, 160, "bench", 250 );
     addDecor( h, -26, 80, "birdhouse", 90 );
     h.m_wind = { 60, 3.5f, 0.35f };
@@ -345,8 +376,8 @@ HoleSpecS haselknick()
     flankBunker( h, -12, 15, 4.5f, 3.2f );
     flankBunker( h, 16, 2, 6, 3 );
     addTrees( h, 52, 330, 14, 10, 0.1f, 19 );
-    forestAlong( h, 1, 34, 0, 7, 30, 0.1f, 18 );
-    forestAlong( h, -1, 34, 0, 7, 30, 0.1f, 18 );
+    edgeAlong( h, 1, 34, 0, 7, 30, 0.1f, 18 );
+    edgeAlong( h, -1, 34, 0, 7, 30, 0.1f, 18 );
     addHill( h, 40, 150, 30, 2.2f );
     pathAlong( h, -22, 0, 7 );
     addDecor( h, 20, 120, "squirrels" );
@@ -367,8 +398,8 @@ HoleSpecS stegAmBach()
     addBunker( h, 17, 384, 5, 3.4f, 20 );
     addTrees( h, 42, 120, 12, 6, 0.2f, 16 );
     addTrees( h, -48, 320, 10, 5, 0.1f, 16 );
-    forestAlong( h, 1, 42, 0, 6, 28, 0.3f );
-    forestAlong( h, -1, 56, 0, 6, 28, 0.3f );
+    edgeAlong( h, 1, 42, 0, 6, 28, 0.3f );
+    edgeAlong( h, -1, 56, 0, 6, 28, 0.3f );
     h.m_path = { { 14, 6 }, { 20, 100 }, { 22, 200 }, { 22, 300 }, { 28, 350 }, { 30, 368 }, { 30, 400 } };
     addHill( h, 34, 250, 30, 1.6f );
     addDecor( h, 30, 368, "bridge", 90 );
@@ -391,8 +422,9 @@ HoleSpecS langerAtem()
     addBunker( h, -26, 160, 4, 6, -10 );
     addTrees( h, -38, 120, 12, 9, 0.2f, 17 );
     addTrees( h, 40, 220, 12, 8, 0.2f, 17 );
-    forestAlong( h, 1, 36, 0, 3, 30, 0.3f );
-    forestAlong( h, -1, 36, 0, 3, 30, 0.3f );
+    edgeAlong( h, 1, 36, 0, 3, 30, 0.3f, 17.0f, 1, 3 );
+    edgeAlong( h, -1, 36, 0, 3, 30, 0.3f );
+    addTrees( h, 66, 170, 14, 9, 0.2f, 17 );
     addHill( h, 0, 60, 30, 1.2f );
     addDecor( h, 36, 176, "ducks" );
     h.m_wind = { 20, 3.5f, 0.35f };
@@ -414,8 +446,8 @@ HoleSpecS zweiWege()
     addBunker( h, -16, 516, 6, 3.6f, -20 );
     addBunker( h, 16, 522, 5, 3.4f, 20 );
     addBunker( h, 22, 400, 4, 8, 5 );
-    forestAlong( h, 1, 56, 0, 9, 28, 0.3f );
-    forestAlong( h, -1, 56, 0, 9, 28, 0.3f );
+    edgeAlong( h, 1, 56, 0, 9, 28, 0.3f );
+    edgeAlong( h, -1, 56, 0, 9, 28, 0.3f );
     addHill( h, 50, 340, 30, 2.0f );
     addHill( h, -60, 120, 30, 1.6f );
     addDecor( h, -2, 250, "squirrels" );
@@ -439,8 +471,8 @@ HoleSpecS eichgrund()
     addBunker( h, -32, 330, 4, 8, -5 );
     addTrees( h, 30, 150, 12, 8, 0.1f, 22 );
     addTrees( h, -42, 240, 10, 6, 0.1f, 22 );
-    forestAlong( h, 1, 32, 0, 6, 30, 0.1f, 21 );
-    forestAlong( h, -1, 32, 0, 6, 30, 0.1f, 21 );
+    edgeAlong( h, 1, 32, 0, 6, 30, 0.1f, 21 );
+    edgeAlong( h, -1, 32, 0, 6, 30, 0.1f, 21 );
     addHill( h, 30, 330, 30, 1.8f );
     pathAlong( h, 17, 0, 6 );
     addDecor( h, 20, 200, "squirrels" );
@@ -464,8 +496,10 @@ HoleSpecS schlussakkord()
     addBunker( h, 28, 250, 4.5f, 9, 5 );
     addTrees( h, 40, 130, 14, 7, 0.1f, 17 );
     addTrees( h, -42, 200, 14, 7, 0.1f, 17 );
-    forestAlong( h, 1, 44, 0, 8, 30, 0.2f );
-    forestAlong( h, -1, 44, 0, 8, 30, 0.2f );
+    edgeAlong( h, 1, 44, 0, 8, 30, 0.2f, 17.0f, 6, 8 );
+    edgeAlong( h, -1, 44, 0, 8, 30, 0.2f );
+    addTrees( h, 66, 462, 14, 10, 0.2f, 18 );
+    addTrees( h, 6, 520, 18, 14, 0.2f, 18 );
     addHill( h, -40, 400, 30, 1.8f );
     addDecor( h, 40, 462, "ducks" );
     addDecor( h, 46, 440, "pond_bank", 90 );

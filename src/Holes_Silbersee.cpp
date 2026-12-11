@@ -52,7 +52,7 @@ HoleSpecS nebelsteg()
                              { { 0, 0, 0, 10.0f }, { 0, 40, 0, 10.0f }, { 0, 72, 34, 9.6f }, { -3, 170, 36, 9.3f },
                                { -6, 260, 34, 9.0f }, { -4, 310, 24, 9.0f }, { -4, 345, 0, 9.0f } } );
     shapeGreen( h, 12, 13, 0, 0.1f, 40, { 2, 2 }, { 0.004f, -0.010f }, { { { 5, 3 }, 7, 0.14f } } );
-    addPond( h, 52, 205, 20, 36, 10 );
+    addPond( h, 46, 205, 26, 44, 10 );
     addBunker( h, -16, 332, 5, 3.5f, -15 );
     addBunker( h, 10, 330, 4.5f, 3.2f, 20 );
     level( h, 0.9f );
@@ -62,7 +62,7 @@ HoleSpecS nebelsteg()
     addTrees( h, 32, 142, 6, 3, 0.5f, 15 );
     addTrees( h, 30, 268, 6, 3, 0.3f, 14 );
     addDecor( h, 52, 226, "ducks" );
-    addDecor( h, 33, 205, "jetty", 90 );
+    addDecor( h, 28, 205, "pond_bank", 90 );
     h.m_wind = { 30, 2.0f, 0.2f };
     return h;
 }
@@ -93,7 +93,7 @@ HoleSpecS birkenbucht()
                              { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 80, 32, 8.8f }, { 2, 170, 32, 8.5f },
                                { 26, 250, 30, 8.4f }, { 60, 300, 28, 8.4f }, { 92, 325, 0, 8.4f } } );
     shapeGreen( h, 12, 13, 50, 0.16f, 60, { 2, 0 }, { -0.008f, -0.008f }, { { { -4, 4 }, 7, 0.16f } } );
-    addPond( h, 62, 196, 22, 34, -20 );
+    addPond( h, 56, 196, 26, 38, -20 );
     flankBunker( h, -9, -14, 5, 3.4f );
     flankBunker( h, 12, 8, 5, 3 );
     level( h, 0.8f );
@@ -102,7 +102,7 @@ HoleSpecS birkenbucht()
     addTrees( h, 104, 196, 20, 14, 0.8f, 21 );
     addTrees( h, 34, 110, 9, 6, 0.0f, 17 );
     addDecor( h, 52, 160, "heron", 200 );
-    addDecor( h, 41, 200, "jetty", 90 );
+    addDecor( h, 41, 200, "pond_bank", 90 );
     h.m_wind = { 250, 3.0f, 0.3f };
     return h;
 }
@@ -114,8 +114,8 @@ HoleSpecS engpass()
                              { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 80, 34, 9.0f }, { 4, 180, 34, 8.6f },
                                { 0, 270, 30, 8.4f }, { -4, 380, 34, 8.4f }, { 0, 475, 26, 8.6f }, { 0, 535, 0, 8.8f } } );
     shapeGreen( h, 13, 12, 0, 0.1f, 120, { 0, 2 }, { 0.006f, -0.010f }, { { { 5, -3 }, 7, 0.14f } } );
-    addPond( h, 52, 250, 14, 36, 5 );
-    addPond( h, -54, 300, 14, 32, -5 );
+    addPond( h, 48, 250, 18, 40, 5 );
+    addPond( h, -50, 300, 18, 38, -5 );
     addBunker( h, 24, 400, 4.5f, 9, 5 );
     flankBunker( h, -10, -14, 5, 3.4f );
     flankBunker( h, -10, 14, 5, 3.4f );
@@ -125,7 +125,7 @@ HoleSpecS engpass()
     addTrees( h, -90, 300, 16, 12, 0.9f, 22 );
     addDecor( h, 38, 290, "ducks" );
     addDecor( h, -40, 236, "pond_bank", 270 );
-    addDecor( h, -40, 304, "jetty", 270 );
+    addDecor( h, -40, 304, "pond_bank", 270 );
     h.m_wind = { 200, 3.5f, 0.35f };
     return h;
 }
@@ -137,14 +137,14 @@ HoleSpecS steinufer()
                              { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 80, 32, 9.0f }, { 6, 180, 34, 8.8f },
                                { 4, 280, 32, 8.5f }, { -6, 350, 28, 8.4f }, { -14, 400, 0, 8.4f } } );
     shapeGreen( h, 12, 13, -10, 0.14f, 100, { 2, 2 }, { 0.010f, -0.010f }, { { { -5, 2 }, 7, 0.16f } } );
-    addPond( h, -50, 250, 16, 120, -3 );
+    addPond( h, -48, 250, 20, 120, -3 );
     addBunker( h, 24, 220, 4.5f, 9, 5 );
     addBunker( h, 12, 392, 5, 3.5f, 20 );
     level( h );
     conifers( h, 42, 62, 28, -1, -1, 2, 5 );
     addTrees( h, -94, 250, 20, 16, 0.9f, 22 );
     addTrees( h, -40, 140, 5, 3, 0.7f, 15 );
-    addDecor( h, -34, 232, "jetty", 270 );
+    addDecor( h, -34, 232, "pond_bank", 270 );
     addDecor( h, -36, 160, "pond_bank", 270 );
     addDecor( h, -44, 320, "heron", 270 );
     h.m_wind = { 280, 3.5f, 0.35f };
@@ -330,8 +330,8 @@ HoleSpecS hochsitz()
                                { 0, 270, 30, 8.0f }, { -4, 340, 26, 7.8f }, { -4, 375, 0, 7.8f } } );
     h.m_tees[0].m_raise = 0.6f;
     shapeGreen( h, 12, 12, 0, 0.12f, 60, { 0, 2 }, { 0.004f, 0.004f }, { { { 4, -2 }, 6, 0.14f } } );
-    addPond( h, 52, 215, 18, 34, 8 );
-    addPond( h, -50, 275, 18, 34, -8 );
+    addPond( h, 48, 215, 22, 38, 8 );
+    addPond( h, -46, 275, 22, 38, -8 );
     addBunker( h, -22, 150, 4.5f, 8, -5 );
     flankBunker( h, -8, 14, 5, 3.4f );
     flankBunker( h, 6, -13, 4.5f, 3 );
