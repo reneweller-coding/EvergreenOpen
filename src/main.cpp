@@ -12,6 +12,7 @@
 #include "Config.h"
 #include "AudioTest.h"
 #include "Game.h"
+#include "IconPng.h"
 #include "Platform.h"
 #include "ShaderCheck.h"
 #include "Sim.h"
@@ -98,6 +99,10 @@ int main( int argc, char **argv )
     }
     SetWindowMinSize( 640, 400 );
     SetExitKey( KEY_NULL );
+    // The icon: the flag on the green (tools/make_icon.py draws it; the program file has it from res/).
+    Image icon = LoadImageFromMemory( ".png", IconPng, static_cast<int>( sizeof( IconPng ) ) );
+    if ( icon.data ) SetWindowIcon( icon );
+    UnloadImage( icon );
     if ( settings.m_fullscreen && !background && !onAndroid() ) ToggleBorderlessWindowed();
     SetTargetFPS( 0 );
 
