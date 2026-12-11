@@ -90,8 +90,15 @@ void physicsSuite( SimLog &log, unsigned seed )
         log.check( false, "the first course has its holes" );
         return;
     }
+    // The checks use two holes by name (the course's order may change).
+    auto holeNamed = [&]( const char *name ) -> const HoleSpecS &
+    {
+        for ( const HoleSpecS &h : c.m_holes )
+            if ( h.m_nameDe == name ) return h;
+        return c.m_holes[0];
+    };
     Terrain pond;
-    pond.build( c.m_holes[0] );
+    pond.build( holeNamed( "Lindenteich" ) );
     {
         // Into the pond: a 7 iron at half power from the tee.
         HolePlay play;
@@ -115,7 +122,7 @@ void physicsSuite( SimLog &log, unsigned seed )
     {
         // Out of bounds: the driver hard left.
         Terrain t2;
-        t2.build( c.m_holes[1] );
+        t2.build( holeNamed( "Waldknick" ) );
         HolePlay play;
         play.start( t2, 3 );
         ShotSetupS s;
