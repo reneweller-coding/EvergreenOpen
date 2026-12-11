@@ -657,6 +657,7 @@ void Game::returnToMenu()
 {
     m_demo = false;
     m_tutorialRun = false;
+    m_player = 0;
     m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
     m_loadedHole = -1;
     loadHole();
@@ -1093,7 +1094,7 @@ void Game::draw()
         drawScorecard( m_ui, m_round, v );
     }
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );
-    toastsDraw( m_ui );
+    toastsDraw( m_ui, m_screen == ScreenE::TITLE );
     if ( m_demo && play && !m_launch.m_closeup )
         m_ui.text( "Demo", static_cast<float>( GetScreenWidth() ) - 20 * Ui::scale(), static_cast<float>( GetScreenHeight() ) - 40 * Ui::scale(),
                    22 * Ui::scale(), { 255, 255, 255, 160 }, AlignE::RIGHT );

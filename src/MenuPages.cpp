@@ -30,7 +30,7 @@ void Menu::listDraw( const MenuEnvS &env, const std::vector<RowS> &rs, Rectangle
     ui.panel( area, Paper );
     const int pg = static_cast<int>( page() );
     const int n = static_cast<int>( rs.size() );
-    const int visible = std::max( 1, static_cast<int>( ( area.height - S( 28 ) ) / rowH ) );
+    const int visible = std::max( 1, static_cast<int>( ( area.height - S( 28 ) ) / rowH + 0.02f ) );
     const int scroll = std::clamp( m_scroll[pg], 0, std::max( 0, n - visible ) ), sel = m_sel[pg];
     for ( int i = scroll; i < std::min( n, scroll + visible ); ++i )
     {

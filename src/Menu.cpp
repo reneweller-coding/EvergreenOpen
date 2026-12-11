@@ -460,7 +460,7 @@ bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle are
     if ( n == 0 ) return false;
     int &sel = m_sel[pg];
     int &scroll = m_scroll[pg];
-    const int visible = std::max( 1, static_cast<int>( ( area.height - S( 28 ) ) / rowH ) );
+    const int visible = std::max( 1, static_cast<int>( ( area.height - S( 28 ) ) / rowH + 0.02f ) );
     sel = std::clamp( sel, 0, n - 1 );
     auto ok = [&]( int i ) { return i >= 0 && i < n && rs[i].m_selectable; };
     if ( !ok( sel ) )
