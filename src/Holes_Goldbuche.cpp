@@ -53,6 +53,24 @@ void woods( HoleSpecS &h, float offL, float offR, size_t rg0 = 99, size_t rg1 = 
     woodSide( h, -1.0f, offR, rg0, rg1 );
 }
 
+/**
+ * @brief Frames the green: a knoll behind it and a mound to each side, so it does not sit on a bare lawn.
+ * @param[in,out] h    the hole
+ * @param[in]     big  how high the knoll behind is (m)
+ */
+void knolls( HoleSpecS &h, float big = 2.2f )
+{
+    const std::vector<FairwayPointS> &f = h.m_fairway;
+    Vector2     a = f.back().m_pos - f[f.size() - 2].m_pos;
+    const float l = std::sqrt( a.x * a.x + a.y * a.y );
+    a = { a.x / l, a.y / l };
+    const Vector2 left = { a.y, -a.x }, c = h.m_green.m_centre;
+    const float   rr = std::max( h.m_green.m_radii.x, h.m_green.m_radii.y );
+    addHill( h, c.x + a.x * ( rr + 22.0f ), c.y + a.y * ( rr + 22.0f ), 16.0f, big );
+    addHill( h, c.x + a.x * 4.0f + left.x * ( rr + 22.0f ), c.y + a.y * 4.0f + left.y * ( rr + 22.0f ), 11.0f, big * 0.7f );
+    addHill( h, c.x + a.x * 4.0f - left.x * ( rr + 22.0f ), c.y + a.y * 4.0f - left.y * ( rr + 22.0f ), 11.0f, big * 0.7f );
+}
+
 /** @return hole 1: a downhill opener through beech woods */
 HoleSpecS buchenauftakt()
 {
@@ -63,9 +81,11 @@ HoleSpecS buchenauftakt()
     addBunker( h, -9, 328, 4.5f, 3.4f, -15 );
     addBunker( h, 18, 332, 4.5f, 3.2f, 20 );
     addBunker( h, -17, 232, 4, 8, -5 );
+    knolls( h );
     woods( h, 30, 30, 2, 4, 0, 1 );
     addHill( h, 30, 120, 26, 2.0f );
     addHill( h, -30, 280, 26, 1.6f );
+    addTrees( h, 26, 190, 3, 1, 0.0f, 27 );   // one old copper beech standing alone
     addDecor( h, -36, 110, "picnic", 70 );
     addDecor( h, 16, 346, "birdhouse", 180 );
     h.m_wind = { 20, 2.0f, 0.2f };
@@ -84,6 +104,7 @@ HoleSpecS tiefesTal()
     addBunker( h, -9, 156, 4.5f, 3, -10 );
     addBunker( h, 12, 160, 4, 3.2f, 15 );
     addBunker( h, 0, 180, 6, 2.6f, 0 );
+    knolls( h );
     woods( h, 30, 30, 1, 3 );
     addDecor( h, 0, 98, "bridge", 90 );
     addDecor( h, 26, 20, "squirrels" );
@@ -102,6 +123,7 @@ HoleSpecS muehlteich()
     addBunker( h, 96, 342, 5.5f, 3.4f, 40 );
     addBunker( h, 124, 330, 4.5f, 3.2f, 60 );
     addBunker( h, -14, 215, 4, 8, -10 );
+    knolls( h );
     woods( h, 30, 30, 2, 4, 3, 5 );
     addTrees( h, 100, 250, 14, 10, 0.05f, 20 );
     addDecor( h, 40, 168, "pond_bank", 90 );
@@ -123,6 +145,7 @@ HoleSpecS rotbuchenkamm()
     addBunker( h, -86, 492, 4.5f, 3.2f, 10 );
     addBunker( h, -64, 532, 6, 2.8f, 0 );
     addBunker( h, -40, 340, 4, 8, 20 );
+    knolls( h );
     woods( h, 30, 30, 3, 5, 6, 7 );
     addHill( h, -90, 360, 30, 3.0f );
     addDecor( h, -86, 470, "bench", 270 );
@@ -143,6 +166,7 @@ HoleSpecS schluchtbach()
     addBunker( h, -9, 316, 4.5f, 3.2f, -10 );
     addBunker( h, 14, 322, 4.2f, 3, 15 );
     addBunker( h, -14, 195, 4, 7, 0 );
+    knolls( h );
     woods( h, 28, 28, 2, 4 );
     addDecor( h, -1, 236, "bridge", 90 );
     addDecor( h, 30, 130, "squirrels" );
@@ -159,6 +183,7 @@ HoleSpecS eichhoernchenlichtung()
     addBunker( h, -14, 146, 5, 3.4f, -20 );
     addBunker( h, 15, 150, 4.5f, 3.4f, 20 );
     addBunker( h, 0, 130 - 28, 4, 3, 0 );
+    knolls( h );
     woods( h, 24, 24, 1, 2 );
     addTrees( h, 30, 90, 8, 6, 0.05f, 20 );
     addTrees( h, -32, 120, 8, 6, 0.05f, 20 );
@@ -180,6 +205,7 @@ HoleSpecS pilzsucher()
     addBunker( h, 8, 366, 5, 3.4f, 20 );
     addBunker( h, 6, 398, 7, 2.8f, 0 );
     addBunker( h, 14, 215, 4.5f, 8, 0 );
+    knolls( h );
     woods( h, 26, 26, 3, 4 );
     addHill( h, -30, 200, 30, 2.0f );
     addDecor( h, 28, 150, "squirrels" );
@@ -199,6 +225,7 @@ HoleSpecS wildwechsel()
     addBunker( h, 100, 396, 4.5f, 8, 50 );
     addBunker( h, 126, 500, 5.5f, 3.4f, 40 );
     addBunker( h, 156, 492, 4.5f, 3.2f, 60 );
+    knolls( h );
     woods( h, 30, 30, 2, 4, 5, 7 );
     addTrees( h, 70, 410, 12, 9, 0.05f, 20 );
     addHill( h, 60, 250, 26, 2.0f );
@@ -237,6 +264,7 @@ HoleSpecS fallhoehe()
     addBunker( h, -26, 345, 5, 3.4f, -15 );
     addBunker( h, -2, 346, 4.5f, 3.2f, 5 );
     addBunker( h, 14, 250, 4, 9, 0 );
+    knolls( h );
     woods( h, 29, 29, 0, 2, 0, 2 );
     addHill( h, 34, 160, 30, 2.0f );
     addDecor( h, 32, 30, "picnic", 250 );
@@ -255,6 +283,7 @@ HoleSpecS ahornallee()
     addBunker( h, 28, 330, 4.5f, 3.2f, 30 );
     addBunker( h, 52, 304, 4.2f, 3, 50 );
     addBunker( h, 18, 270, 4, 5, 25 );
+    knolls( h );
     woods( h, 22, 22, 4, 5 );
     addDecor( h, -30, 120, "bench", 90 );
     addDecor( h, 58, 336, "birdhouse", 200 );
@@ -274,6 +303,7 @@ HoleSpecS pfifferling()
     addBunker( h, -13, 190, 5, 3.4f, -10 );
     addBunker( h, 14, 192, 4.5f, 3.2f, 10 );
     addBunker( h, 0, 212, 6, 2.6f, 0 );
+    knolls( h );
     woods( h, 30, 30, 0, 3 );
     addDecor( h, 0, 110, "bridge", 90 );
     addDecor( h, 22, 30, "squirrels" );
@@ -295,6 +325,7 @@ HoleSpecS hirschsprung()
     addBunker( h, 2, 486, 6, 2.8f, 0 );
     addBunker( h, 8, 462, 4.2f, 3, 10 );
     addBunker( h, -12, 185, 4.5f, 9, -10 );
+    knolls( h );
     woods( h, 30, 30, 2, 4, 7, 9 );
     addDecor( h, 34, 300, "bridge", 90 );
     addDecor( h, -34, 400, "squirrels" );
@@ -313,6 +344,7 @@ HoleSpecS nebelkante()
     addBunker( h, -96, 366, 4.5f, 3.2f, -50 );
     addBunker( h, -78, 396, 7, 2.6f, 0 );
     addBunker( h, 8, 210, 4.2f, 8, -20 );
+    knolls( h );
     woods( h, 28, 28, 2, 4, 5, 6 );
     addTrees( h, -18, 300, 12, 9, 0.05f, 21 );
     addHill( h, -120, 300, 34, 3.0f );
@@ -328,14 +360,15 @@ HoleSpecS muehlrad()
                              { { 0, 0, 0, 12 }, { 0, 40, 0, 11 }, { 0, 80, 26, 10 }, { 0, 170, 26, 8 }, { -4, 260, 22, 6.5f },
                                { -4, 310, 16, 6 }, { -2, 335, 0, 6 } } );
     shapeGreen( h, 11, 12, 0, 0.14f, 40, { 2, 2 }, { 0.006f, -0.010f }, { { { 4, 3 }, 6, 0.14f } } );
-    addPond( h, -40, 318, 18, 24, 5, 1.8f );
+    addPond( h, -33, 308, 21, 28, 5, 1.8f );
     addBunker( h, 16, 328, 4.5f, 3.4f, 10 );
     addBunker( h, 8, 352, 6, 2.6f, 0 );
     addBunker( h, 14, 235, 4, 8, 0 );
+    knolls( h );
     woods( h, 28, 28, 3, 5 );
-    addDecor( h, -48, 300, "pond_bank", 90 );
-    addDecor( h, -40, 335, "ducks" );
-    addDecor( h, -26, 346, "bridge", 0 );
+    addDecor( h, -23, 296, "pond_bank", 270 );
+    addDecor( h, -33, 312, "ducks" );
+    addDecor( h, -28, 336, "bench", 90 );
     h.m_wind = { 280, 3.0f, 0.3f };
     return h;
 }
@@ -349,8 +382,11 @@ HoleSpecS kastanienhang()
     addBunker( h, -18, 164, 5, 3.4f, -20 );
     addBunker( h, 12, 168, 4.5f, 3.2f, 20 );
     addBunker( h, -4, 148 - 24, 4, 3, 0 );
+    knolls( h );
     woods( h, 26, 26, 1, 3 );
     addHill( h, 30, 120, 26, 2.5f );
+    addTrees( h, 22, 112, 7, 4, 0.0f, 23 );   // the chestnuts
+    addTrees( h, -24, 138, 7, 4, 0.0f, 23 );
     addDecor( h, 30, 60, "squirrels" );
     addDecor( h, -30, 40, "picnic", 120 );
     h.m_wind = { 130, 3.0f, 0.3f };
@@ -369,6 +405,7 @@ HoleSpecS herbstglut()
     addBunker( h, -14, 536, 7, 2.8f, 0 );
     addBunker( h, 18, 220, 4.5f, 9, 0 );
     addBunker( h, 36, 360, 4, 8, 10 );
+    knolls( h );
     woods( h, 30, 30, 3, 5, 6, 7 );
     addHill( h, -50, 250, 30, 2.5f );
     addDecor( h, 40, 140, "squirrels" );
@@ -384,15 +421,16 @@ HoleSpecS abendrot()
                              { { 0, 0, 0, 22 }, { 0, 40, 0, 19 }, { 0, 80, 28, 15 }, { -4, 170, 28, 10 }, { -6, 260, 26, 7 },
                                { 2, 330, 22, 5 }, { 6, 388, 0, 5 } } );
     shapeGreen( h, 12, 12, 10, 0.14f, 150, { -2, 0 }, { -0.008f, -0.014f }, { { { 5, 4 }, 7, 0.16f }, { { -6, -3 }, 6, -0.10f } } );
-    addPond( h, 40, 372, 17, 20, 10, 1.8f );
+    addPond( h, 34, 352, 19, 24, 10, 1.8f );
     addBunker( h, -16, 384, 5, 3.6f, -10 );
     addBunker( h, 8, 410, 6, 2.8f, 0 );
     addBunker( h, -26, 250, 4.5f, 9, -5 );
     addBunker( h, 24, 220, 4.5f, 9, 5 );
+    knolls( h );
     woods( h, 29, 29, 0, 2, 4, 5 );
     addHill( h, -40, 400, 30, 2.0f );
-    addDecor( h, 56, 372, "pond_bank", 90 );
-    addDecor( h, 44, 392, "ducks" );
+    addDecor( h, 20, 352, "pond_bank", 90 );
+    addDecor( h, 36, 360, "ducks" );
     addDecor( h, -30, 420, "bench", 120 );
     h.m_wind = { 190, 4.0f, 0.4f };
     return h;
