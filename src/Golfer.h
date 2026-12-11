@@ -1,14 +1,15 @@
 /**
  * @file Golfer.h
- * @brief The golfer: a skinned Quaternius body (CC0) in comic proportions (FigureS: a big head, big hands and shoes,
- *        short legs, a sturdy torso, all applied to the skeleton and the skin matrices), cel shaded with an outline
- *        (FigureShaders.h), with hair, headwear, eyes and brows riding on the head bone. The swing is set on the
- *        skeleton procedurally, as Cold Gold sets its sport postures: the hips placed and turned, the spine bent
- *        towards the ball and turned about its own axis, the head kept on the ball, the arms and legs reaching their
- *        targets by two-bone IK (the hands' targets are taken relative to the shoulders, so they fit any proportions),
- *        both hands closed round the grip, the club drawn from the lead hand. Around the swing: fidgets at address
- *        (a waggle, a look at the target), a small settle at the top, the held finish, watching the ball fly with a
- *        hand over the eyes, and a reaction after each shot (ReactionE).
+ * @brief The golfer: a soft, round toy figure of our own (FigureBody.h: a bean torso, short limbs, mitten hands, a big
+ *        round head with a painted face) skinned to the Quaternius skeleton (CC0), whose joints are moved to the
+ *        character's proportions; cel shaded with an outline (FigureShaders.h). The swing is set on the skeleton
+ *        procedurally, as Cold Gold sets its sport postures: the hips placed and turned, the spine bent towards the
+ *        ball and turned about its own axis, the head kept on the ball, the arms and legs reaching their targets by
+ *        two-bone IK (the hands' targets are taken relative to the shoulders, so they fit any proportions, and pushed
+ *        clear of the round head and tummy), both mittens round the grip, the club drawn from the lead hand. Around the
+ *        swing: fidgets at address (a waggle, a look at the target), a small settle at the top, the held finish,
+ *        watching the ball fly with a hand over the eyes, and a reaction after each shot (ReactionE), with a face to
+ *        match (focused, hopeful, happy, oops, sad but sweet) and a blink now and then.
  *
  * Model space: x towards the target (the golfer's left, as the Quaternius rig's +x is its left), y up, z towards the
  * ball (the way the body faces). The feet's middle is the origin.
@@ -18,7 +19,7 @@
 #pragma once
 
 #include "Characters.h"
-#include "Outfit.h"
+#include "FigureBody.h"
 #include "Renderer.h"
 #include "Skin.h"
 
@@ -134,19 +135,30 @@ public:
         float   m_tilt;        ///< the spine's tilt away from the target (- right shoulder low)
     };
 
+    /** @brief The face's expression (public for the face presets in Golfer.cpp) (see FigureFs: expr0..2). */
+    struct ExprS
+    {
+        float m_open = 1.0f;       ///< the eyes open (0 shut .. 1)
+        float m_shape = 0.0f;      ///< 0 ovals, 1 happy arcs, 2 squeezed shut
+        float m_browUp = 0.0f;     ///< the brows up (-1 .. 1)
+        float m_worry = 0.0f;      ///< the brows' inner ends up (-1 set on it .. 1 worried)
+        float m_smile = 0.4f;      ///< -1 a frown .. 1 a big smile
+        float m_mouthOpen = 0.0f;  ///< 0 .. 1
+        float m_round = 0.0f;      ///< 0 .. 1 an "o"
+        float m_blush = 0.2f;      ///< 0 .. 1
+        float m_lookX = 0.0f;      ///< the eyes to the left (+) / right
+        float m_lookY = 0.0f;      ///< ... up (+) / down
+        float m_browAsym = 0.0f;   ///< one brow up
+        float m_mouthSide = 0.0f;  ///< the mouth to one side
+    };
+
 private:
     /** @brief What a character's figure needs, made once per character. */
     struct FigureCacheS
     {
-        std::vector<Matrix> m_scales;          ///< per bone, in its rest frame
-        Mesh                m_headwear = {};   ///< cap, visor, hat (rest space, on the head bone)
-        Mesh                m_face = {};       ///< eyes (rest space, on the head bone)
-        Mesh                m_brows[2] = {};   ///< the left and right brow (rest space, on the head bone, moved by the mood)
-        Vector3             m_browAt[2] = {};  ///< their middles (rest space)
-        Mesh                m_extra = {};      ///< glasses, ponytail (head bone)
-        Mesh                m_skirt = {};      ///< a skirt (rest space, on the pelvis)
-        int                 m_hair = -1;       ///< the hair model (-1 none)
-        int                 m_beard = -1;      ///< the beard model (-1 none)
+        std::vector<Matrix>    m_scales;   ///< per bone, in its rest frame (moves the joints to the proportions)
+        std::vector<Transform> m_rest;     ///< the figure's rest pose: the bind pose in these proportions
+        FigureBodyS            m_body;     ///< the mesh and its measures
         std::map<int, std::pair<Vector3, float>> m_address;   ///< per club (lie, putt): the ball and the drawn length
     };
 
@@ -182,30 +194,23 @@ private:
     int                    m_idle[2] = { -1, -1 }, m_tpose[2] = { -1, -1 };
     std::vector<Transform> m_posed;
     std::vector<Matrix>    m_bones;
-    /** @brief A hair style (or the beard), modelled on one of the bodies in its rest pose. */
-    struct HairS
-    {
-        Model       m_model = {};   ///< the meshes
-        int         m_body = 0;     ///< 0 the male body, 1 the female one
-        BoundingBox m_box = {};     ///< its extent (rest space)
-    };
-    std::vector<HairS>     m_hair;              ///< HairE - 1 in order, then the beard
     std::map<std::string, FigureCacheS> m_figures;
     const FigureCacheS    *m_current = nullptr;
     Shader                 m_skinShader = {}, m_rigidShader = {};
+    Material               m_material = {};      ///< the body's material (its shader set when drawn)
     mutable bool           m_registered = false;
     float                  m_time = 0.0f;
     float                  m_addressTime = 0.0f, m_topTime = 0.0f, m_finishTime = 0.0f, m_reactTime = 0.0f;
-    float                  m_lastPhase = 0.0f, m_mood = 0.0f;
-    ReactionE              m_lastReaction = ReactionE::NONE;
+    float                  m_lastPhase = 0.0f;
     Mesh                   m_shaft = {}, m_heads[4] = {};
     Matrix                 m_clubAt{};
     int                    m_kind = 1;
     Vector3                m_head{};
     float                  m_clubLen = 0.9f;
-    float                  m_moodNow = 0.0f;     ///< -1 worried .. 1 beaming (brows, mouth) this frame
-
-    HeadShapeS             m_dims[2];            ///< per body: the head, measured from its meshes
+    ExprS                  m_expr;               ///< the face this frame
+    float                  m_blinkAt = 2.0f;     ///< when the next blink starts (m_time)
+    unsigned               m_blinkSeed = 12345u; ///< for the blinks' intervals
+    float                  m_squash = 0.0f;      ///< squash (+) and stretch (-) of the whole figure this frame
 };
 
 }   // namespace evergreen
