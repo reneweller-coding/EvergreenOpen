@@ -132,8 +132,9 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
              L( "Du gegen ein ganzes Feld, mit Zwischenstand nach jedem Loch.", "You against a whole field, with a leaderboard after every hole." ) );
         add( L( "Lochspiel", "Match play" ), L( "1 gegen 1", "1 on 1" ), [this]( int ) { push( PageE::MATCH_SETUP ); }, false,
              L( "Loch für Loch gegen einen Gegner, der wirklich mitspielt.", "Hole by hole against a rival who really plays along." ) );
-        add( L( "Alles freigeschaltet", "Everything unlocked" ), onOff( unlockAll( st ) ), [&st]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
-             L( "Alle Plätze, Figuren und Gegner sofort – auch ohne die Tour.", "Every course, character and rival right away – no tour needed." ) );
+        add( L( "Freischalten durch Spielen", "Unlock by playing" ), onOff( !unlockAll( st ) ), [&st]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
+             L( "An: Plätze, Figuren und Gegner kommen nach und nach über die Tour. Aus: alles sofort.",
+                "On: courses, characters and rivals arrive one by one through the tour. Off: everything right away." ) );
         for ( RowS &row : r ) row.m_center = false;
         back();
         break;

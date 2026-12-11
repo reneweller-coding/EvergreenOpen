@@ -120,7 +120,7 @@ std::vector<UnlockS> careerFinishEvent( SettingsS &s, int event, const std::vect
  */
 void careerNewSeason( SettingsS &s );
 
-/** @return every lock is lifted (the option) */
+/** @return every lock is lifted (the option; on unless "Freischalten durch Spielen" was chosen) */
 bool unlockAll( const SettingsS &s );
 
 /**

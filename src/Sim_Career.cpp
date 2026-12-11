@@ -178,7 +178,9 @@ void career( SimLog &log )
     log.check( tourPoints( 1, 1, 1.0f ) == 25 && tourPoints( 2, 2, 1.0f ) == 17 && tourPoints( 3, 1, 2.0f ) == 30 && tourPoints( 20, 1, 1.0f ) == 0,
                "points by place: 25, a shared second 17 each, the final doubles" );
     log.check( matchPoints( 1, 1.0f ) > matchPoints( 0, 1.0f ) && matchPoints( 0, 1.0f ) > matchPoints( -1, 1.0f ), "a won match gives more than a halved one" );
-    // Locked at the start.
+    // Free play starts with everything open; "unlock by playing" locks courses 3-6 and characters 5-8 behind the tour.
+    log.check( unlockAll( s ) && courseUnlocked( s, 5 ) && characterUnlocked( s, 7 ), "everything open by default" );
+    setUnlockAll( s, false );
     log.check( courseUnlocked( s, 0 ) && courseUnlocked( s, 1 ) && !courseUnlocked( s, 2 ) && !courseUnlocked( s, 5 ), "the first two courses are open, the rest locked" );
     log.check( characterUnlocked( s, 3 ) && !characterUnlocked( s, 4 ) && tierUnlocked( s ) == 1, "four characters and two rival levels are open" );
     setUnlockAll( s, true );

@@ -164,7 +164,8 @@ void careerNewSeason( SettingsS &s )
 
 bool unlockAll( const SettingsS &s )
 {
-    return stat( s, "opt:unlockAll" ) > 0.5f;
+    const auto it = s.m_stats.find( "opt:unlockAll" );   // default on: free play never surprises with locks
+    return it == s.m_stats.end() || it->second > 0.5f;
 }
 
 void setUnlockAll( SettingsS &s, bool on )
