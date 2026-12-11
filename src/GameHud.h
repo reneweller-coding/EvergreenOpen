@@ -53,6 +53,19 @@ struct HudContextS
     std::string       m_subBanner;             ///< a line under it
     float             m_bannerAge = 99.0f;     ///< seconds since it came
     Color             m_bannerColor = WHITE;   ///< its colour
+    int               m_player = 0;            ///< whose turn it is (0-based)
+    int               m_playerCount = 1;       ///< hot-seat players
+    std::string       m_note;                  ///< a standing explanation (a penalty: "Wasser: 1 Strafschlag, Drop hier")
+    int               m_mulligansLeft = 0;     ///< the player's take-backs left
+    bool              m_canTakeBack = false;   ///< the last shot can be taken back now
+    int               m_ballCount = 0;         ///< the other players' balls (see m_others)
+    struct OtherS
+    {
+        Vector3 m_pos{};          ///< where the ball lies
+        Color   m_color = WHITE;  ///< the player's colour
+        bool    m_finished = false;
+    };
+    OtherS            m_others[3];             ///< the waiting players' balls (minimap)
 };
 
 /** @brief A HUD element. */
@@ -75,14 +88,6 @@ struct HudRegistrarS
  * @param[in] h  the snapshot
  */
 void drawHud( const HudContextS &h );
-
-/**
- * @brief The round's scorecard (a screen of its own).
- * @param[in] ui     text
- * @param[in] round  the round
- * @param[in] title  heading
- */
-void drawScorecard( const Ui &ui, const RoundS &round, const std::string &title );
 
 /**
  * @brief Makes the minimap's picture of a hole.

@@ -1,0 +1,192 @@
+/**
+ * @file Menu.h
+ * @brief The menu pages: title, main menu, play setup (course, length, players, difficulty), characters, album with
+ *        achievements and records, options (assists and rules, display, sound, controls), pause, the scorecard, the
+ *        how-to cards, and the "coming soon" stubs. Soft rounded panels; keyboard, gamepad and mouse (big hit areas).
+ *
+ * The menu changes the settings directly and tells the game what to do through a MenuOutS (start a round, resume,
+ * quit ...). Pages are a stack: a page pushes another, Back pops; an empty stack ends the menu (MenuEventE::RESUME).
+ * `--page NAME` shows one page for screenshots (pageFromName()).
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Config.h"
+#include "Input.h"
+#include "Round.h"
+#include "Ui.h"
+
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace evergreen
+{
+
+/** @brief The pages. */
+enum class PageE : int
+{
+    TITLE,         ///< the logo, "press a key"
+    MAIN,          ///< the main menu
+    SETUP,         ///< play setup
+    TOURNAMENT,    ///< stub
+    TRAINING,      ///< stub
+    CHARACTERS,    ///< the golfers with their stats (3D preview behind)
+    ALBUM,         ///< tabs: collection, achievements, records and statistics
+    OPTIONS,       ///< hub of the option pages
+    OPT_ASSISTS,   ///< difficulty, every assist, the rules (mulligans, gimmies, stroke limit)
+    OPT_DISPLAY,   ///< language, fullscreen, graphics, FPS, colours, rumble
+    OPT_SOUND,     ///< volume, music
+    OPT_CONTROLS,  ///< the bindings (read only)
+    PAUSE,         ///< the pause menu in a round
+    CARD,          ///< the scorecard shown from the pause menu
+    TUTORIAL,      ///< the how-to cards
+    COUNT          ///< how many
+};
+
+/** @brief What the menu asks the game to do. */
+enum class MenuEventE : int
+{
+    NONE,
+    START_ROUND,      ///< play setup is confirmed: the settings say what
+    START_TUTORIAL,   ///< a short practice round with the how-to cards
+    RESUME,           ///< the pause menu ends
+    TAKE_BACK,        ///< a mulligan
+    RESTART_HOLE,     ///< practice: the hole again
+    QUIT_TO_MENU,     ///< leave the round
+    QUIT_GAME         ///< leave the program
+};
+
+/** @brief What changed in the settings (bits of MenuOutS::m_changed). */
+enum ChangedE : unsigned
+{
+    CH_LANGUAGE = 1,
+    CH_GRAPHICS = 2,
+    CH_VOLUME = 4,
+    CH_FULLSCREEN = 8,
+    CH_COURSE = 16,     ///< the course or the tee time: the backdrop is rebuilt
+    CH_COLORBLIND = 32
+};
+
+/** @brief The menu's answer for a frame. */
+struct MenuOutS
+{
+    MenuEventE m_event = MenuEventE::NONE;   ///< what to do
+    unsigned   m_changed = 0;                ///< ChangedE bits
+    bool       m_moved = false;              ///< a selection moved (a soft sound)
+    bool       m_chosen = false;             ///< something was chosen (a click sound)
+};
+
+/** @brief What the menu needs to know of the game. */
+struct MenuEnvS
+{
+    SettingsS       *m_settings = nullptr;   ///< settings (changed by the menu)
+    const Ui        *m_ui = nullptr;         ///< text and panels
+    const InputS    *m_in = nullptr;         ///< this frame's input
+    const RoundS    *m_round = nullptr;      ///< the round (the scorecard page)
+    const Texture2D *m_minimap = nullptr;    ///< the first hole of the chosen course from above
+    bool             m_inRound = false;      ///< the menu is a pause menu
+    bool             m_canTakeBack = false;  ///< a mulligan is possible now
+    int              m_mulligansLeft = 0;    ///< the player's take-backs left
+    float            m_time = 0.0f;          ///< seconds (animation)
+};
+
+/**
+ * @param[in] name  "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "achievements",
+ *                  "records", "options", "assists", "display", "sound", "controls", "pause", "card", "tutorial"
+ * @param[out] tab  the album tab (0 collection, 1 achievements, 2 records) for the album pages
+ * @return the page, or PageE::COUNT when the name is unknown
+ */
+PageE pageFromName( const std::string &name, int *tab );
+
+/** @brief The menu. */
+class Menu
+{
+public:
+    /**
+     * @brief Opens a page as the only page of the stack.
+     * @param[in] page  the page
+     */
+    void open( PageE page );
+
+    /** @brief Closes the menu. */
+    void close() { m_stack.clear(); }
+
+    /** @return the menu is open */
+    bool isOpen() const { return !m_stack.empty(); }
+
+    /** @return the page on top (TITLE when closed) */
+    PageE page() const { return m_stack.empty() ? PageE::TITLE : m_stack.back(); }
+
+    /**
+     * @param[in] tab  0 collection, 1 achievements, 2 records
+     */
+    void setAlbumTab( int tab ) { m_tab = tab; }
+
+    /** @return the character shown on the characters page, or -1 on other pages (the game draws it in 3D) */
+    int previewCharacter() const;
+
+    /** @return the how-to card shown (0-based) */
+    int tutorialStep() const { return m_tutorial; }
+
+    /** @brief Starts the how-to cards from the first. */
+    void startTutorial();
+
+    /**
+     * @brief Handles this frame's input.
+     * @param[in] env  the game's state
+     * @return what to do
+     */
+    MenuOutS update( const MenuEnvS &env );
+
+    /**
+     * @brief Draws the page on top.
+     * @param[in] env  the game's state
+     */
+    void draw( const MenuEnvS &env );
+
+private:
+    /** @brief A line of a list page. */
+    struct RowS
+    {
+        std::string             m_label;               ///< left
+        std::string             m_value;               ///< right
+        std::function<void( int )> m_act;              ///< -1, +1: left/right; 0: confirm
+        bool                    m_arrows = false;      ///< the value has arrows (choices)
+        bool                    m_selectable = true;   ///< can be chosen
+        bool                    m_header = false;      ///< a small heading
+        bool                    m_center = false;      ///< the label is centred (buttons)
+        bool                    m_primary = false;     ///< the big green button
+        float                   m_bar = -1.0f;         ///< 0..1: a bar under the value (volume)
+        Color                   m_chip = BLANK;        ///< a coloured dot before the label
+        std::string             m_hint;                ///< a line shown under the list while selected
+        int                     m_id = -1;             ///< what the row stands for (an album entry, an achievement)
+    };
+
+    std::vector<PageE> m_stack;                     ///< the open pages
+    int                m_sel[static_cast<int>( PageE::COUNT )] = {};      ///< the selected row per page
+    int                m_scroll[static_cast<int>( PageE::COUNT )] = {};   ///< the first visible row per page
+    int                m_tab = 0;                   ///< the album's tab
+    int                m_tutorial = 0;              ///< the how-to card
+    bool               m_confirmQuit = false;       ///< "quit to menu" was pressed once
+    float              m_pageTime = 0.0f;           ///< seconds on this page
+    Vector2            m_mouse = { -1, -1 };        ///< the mouse last frame
+
+    void push( PageE p );
+    void pop();
+    std::vector<RowS> rows( const MenuEnvS &env, MenuOutS &out );
+    std::vector<RowS> albumRows( const MenuEnvS &env );
+    bool              listUpdate( const MenuEnvS &env, std::vector<RowS> &rows, Rectangle area, float rowH, MenuOutS &out );
+    void              listDraw( const MenuEnvS &env, const std::vector<RowS> &rows, Rectangle area, float rowH ) const;
+    Rectangle         listArea( const MenuEnvS &env ) const;
+    float             rowHeight() const;
+    void              drawPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    void              drawSetupSide( const MenuEnvS &env, Rectangle r ) const;
+    void              drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) const;
+    void              drawRecords( const MenuEnvS &env, Rectangle r ) const;
+    void              drawTutorial( const MenuEnvS &env ) const;
+    void              drawStub( const MenuEnvS &env, const char *title, const char *line ) const;
+};
+
+}   // namespace evergreen

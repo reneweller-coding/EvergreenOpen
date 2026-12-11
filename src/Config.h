@@ -12,6 +12,7 @@
 
 #include <iosfwd>
 #include <map>
+#include <set>
 #include <string>
 
 namespace evergreen
@@ -41,8 +42,10 @@ struct AssistsS
     bool     m_powerMark = true;         ///< a mark on the meter where the recommended power is
     bool     m_autoAim = true;           ///< aims at the best line when a shot is set up (now: the fairway or the pin;
                                          ///< TODO(assists): the autopilot's full plan)
-    int      m_mulligans = 0;            ///< take-backs per round (TODO(assists): not wired into the round yet)
+    int      m_mulligans = 0;            ///< take-backs per round and player (the last shot is played again)
     bool     m_twoClick = false;         ///< the swing needs two clicks: power, then the accuracy is automatic
+    bool     m_gimmies = false;          ///< putts inside half a metre are given
+    bool     m_strokeLimit = true;       ///< a hole is picked up at three times par (kindly)
 };
 
 /** @brief What a difficulty changes besides the assists. */
@@ -84,9 +87,16 @@ struct SettingsS
     bool  m_showFps = false;             ///< frames per second in a corner
     bool  m_colorBlind = false;          ///< blue/orange instead of green/red
     bool  m_vibration = true;            ///< the gamepad rumbles
+    int   m_players = 1;                 ///< hot-seat players 1..4
+    int   m_playerChar[4] = { 0, 1, 2, 3 };   ///< each player's character (index into the registry)
+    int   m_teeMood = -1;                ///< tee time: -1 the course's own, else MoodE 0 morning .. 3 evening
+    bool  m_practice = false;            ///< a practice round: no records, a hole may be restarted
+    bool  m_tutorialSeen = false;        ///< the short how-to was shown once
     AssistsS m_assists = assistsFor( 1 );   ///< the assists (preset by the difficulty, then changed by the player)
     std::map<std::string, int>   m_best;    ///< best scores, by "course:<id>:<holes>" or "hole:<course>:<n>"
     std::map<std::string, float> m_stats;   ///< counters, by name
+    std::set<std::string>        m_achieved;    ///< ids of the achievements unlocked (Achievements.h)
+    std::set<std::string>        m_discovered;  ///< ids of the album entries found (Album.h)
 
     /**
      * @brief Counts for the statistics.
@@ -137,6 +147,8 @@ struct LaunchS
     bool        m_putt = false;         ///< --putt: with --pose, the putting stroke
     bool        m_chip = false;         ///< --chip: with --pose, a chip
     int         m_react = -1;           ///< --react N: with --pose, the golfer reacts (ReactionE, Golfer.h)
+    std::string m_page;                 ///< --page NAME: shows one menu page with sample data (screenshots; see Menu.h)
+    int         m_players = -1;         ///< --players N (1..4): hot-seat players, this run only
 
     /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
     bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f; }

@@ -21,6 +21,8 @@ void HolePlay::start( const Terrain &terrain, unsigned seed, float windScale )
     m_windScale = windScale;
     m_rng.reseed( seed * 977u + 3u );
     m_strokes = 0;
+    m_st = StatsS{};
+    m_undoValid = false;
     m_finished = m_holed = false;
     m_flagIn = true;
     m_accum = 0.0f;
@@ -58,6 +60,11 @@ BallWorldS HolePlay::world() const
 void HolePlay::hit( const BallLaunchS &launch )
 {
     if ( m_finished ) return;
+    m_undo = { m_ball, m_origin, m_strokes, m_flagIn, m_st };
+    m_undoValid = true;
+    m_st.m_lastWasPutt = lie() == SurfaceE::PUTTING_GREEN;
+    m_st.m_lastDist = distanceToPin();
+    if ( m_st.m_lastWasPutt ) ++m_st.m_putts;
     ++m_strokes;
     m_origin = m_ball.m_pos;
     m_flagIn = lie() != SurfaceE::PUTTING_GREEN;
@@ -93,10 +100,12 @@ OutcomeE HolePlay::update( float dt, std::vector<BallEventS> *events )
     {
     case BallPhaseE::HOLED:
         m_finished = m_holed = true;
+        if ( m_st.m_lastWasPutt ) m_st.m_puttHoled = m_st.m_lastDist;
         return OutcomeE::HOLED;
     case BallPhaseE::WATER:
     {
         ++m_strokes;
+        ++m_st.m_penalties;
         const Vector3 d = dropPoint( m_ball.m_splash );
         m_ball = BallS{};
         m_ball.m_pos = d;
@@ -105,6 +114,7 @@ OutcomeE HolePlay::update( float dt, std::vector<BallEventS> *events )
     }
     case BallPhaseE::OUT:
         ++m_strokes;
+        ++m_st.m_penalties;
         m_ball = BallS{};
         m_ball.m_pos = m_origin;
         out = OutcomeE::OB;
@@ -114,12 +124,23 @@ OutcomeE HolePlay::update( float dt, std::vector<BallEventS> *events )
         if ( lie() == SurfaceE::OB )
         {
             ++m_strokes;
+            ++m_st.m_penalties;
             m_ball = BallS{};
             m_ball.m_pos = m_origin;
             out = OutcomeE::OB;
         }
         break;
     }
+    if ( out == OutcomeE::REST )
+    {
+        if ( !m_st.m_teeShotDone && m_terrain->hole().m_par >= 4 )
+        {
+            m_st.m_fairway = lie() == SurfaceE::FAIRWAY;
+            m_st.m_drive = Vector2Distance( { m_origin.x, m_origin.z }, { m_ball.m_pos.x, m_ball.m_pos.z } );
+        }
+        if ( m_st.m_greenAt == 0 && lie() == SurfaceE::PUTTING_GREEN ) m_st.m_greenAt = m_strokes;
+    }
+    m_st.m_teeShotDone = true;
     if ( m_strokes >= pickupAt() )
     {
         m_finished = true;
@@ -127,6 +148,42 @@ OutcomeE HolePlay::update( float dt, std::vector<BallEventS> *events )
         return OutcomeE::PICKUP;
     }
     return out;
+}
+
+bool HolePlay::gimmeAvailable( float radius ) const
+{
+    return !m_finished && !moving() && lie() == SurfaceE::PUTTING_GREEN && distanceToPin() <= radius;
+}
+
+void HolePlay::giveGimmie()
+{
+    if ( m_finished ) return;
+    m_undo = { m_ball, m_origin, m_strokes, m_flagIn, m_st };
+    m_undoValid = false;
+    ++m_strokes;
+    ++m_st.m_putts;
+    m_st.m_gimmie = true;
+    m_st.m_lastWasPutt = true;
+    m_st.m_lastDist = distanceToPin();
+    m_st.m_puttHoled = 0.0f;   // a given putt is no record
+    const Vector3 p = m_terrain->pin();
+    m_ball = BallS{};
+    m_ball.m_pos = { p.x, p.y, p.z };
+    m_ball.m_phase = BallPhaseE::HOLED;
+    m_finished = m_holed = true;
+}
+
+void HolePlay::takeBack()
+{
+    if ( !m_undoValid ) return;
+    m_ball = m_undo.m_ball;
+    m_origin = m_undo.m_origin;
+    m_strokes = m_undo.m_strokes;
+    m_flagIn = m_undo.m_flagIn;
+    m_st = m_undo.m_st;
+    m_finished = m_holed = false;
+    m_undoValid = false;
+    m_accum = 0.0f;
 }
 
 Vector3 HolePlay::dropPoint( Vector3 splash ) const
@@ -174,19 +231,85 @@ const char *scoreName( int strokes, int par )
     }
 }
 
-int RoundS::total() const
+HoleScoreS holeScoreOf( const HolePlay &play )
+{
+    HoleScoreS h;
+    h.m_strokes = play.strokes();
+    h.m_putts = play.putts();
+    h.m_penalties = play.penalties();
+    h.m_fairwayHole = play.terrain().hole().m_par >= 4;
+    h.m_fairway = play.fairwayHit();
+    h.m_gir = play.greenInRegulation();
+    h.m_pickedUp = play.finished() && !play.holed();
+    h.m_chipIn = play.chipIn();
+    h.m_gimmie = play.gimmie();
+    h.m_drive = play.driveLength();
+    h.m_holedPutt = play.holedPutt();
+    return h;
+}
+
+int RoundS::total( int player ) const
 {
     int t = 0;
-    for ( int s : m_strokes ) t += s;
+    for ( const HoleScoreS &h : m_card[std::clamp( player, 0, 3 )] ) t += h.m_strokes;
     return t;
 }
 
-int RoundS::parSoFar() const
+int RoundS::parSoFar( int player ) const
 {
-    int p = 0;
+    int                p = 0;
     const CourseSpecS &c = course( m_course );
-    for ( size_t i = 0; i < m_strokes.size() && i < m_holes.size(); ++i ) p += c.m_holes[m_holes[i]].m_par;
+    const size_t       n = m_card[std::clamp( player, 0, 3 )].size();
+    for ( size_t i = 0; i < n && i < m_holes.size(); ++i ) p += c.m_holes[m_holes[i]].m_par;
     return p;
+}
+
+int RoundS::holesDone() const
+{
+    size_t n = m_holes.size();
+    for ( int p = 0; p < m_players; ++p ) n = std::min( n, m_card[p].size() );
+    return static_cast<int>( n );
+}
+
+void RoundS::begin( int mulligans )
+{
+    m_players = std::clamp( m_players, 1, 4 );
+    for ( int p = 0; p < 4; ++p )
+    {
+        m_card[p].clear();
+        m_mulligans[p] = mulligans;
+        m_honour[p] = p;
+    }
+    m_current = 0;
+}
+
+void RoundS::updateHonour()
+{
+    const int done = holesDone();
+    if ( done <= 0 ) return;
+    std::vector<int> order( m_honour, m_honour + m_players );
+    std::stable_sort( order.begin(), order.end(),
+                      [&]( int a, int b ) { return m_card[a][done - 1].m_strokes < m_card[b][done - 1].m_strokes; } );
+    for ( int i = 0; i < m_players; ++i ) m_honour[i] = order[i];
+}
+
+int nextToPlay( const std::vector<TurnS> &players, const int *honour )
+{
+    const int n = static_cast<int>( players.size() );
+    // Whoever has not teed off plays first, in the honour order.
+    for ( int i = 0; i < n; ++i )
+    {
+        const int p = honour[i];
+        if ( p >= 0 && p < n && !players[p].m_finished && players[p].m_strokes == 0 ) return p;
+    }
+    int best = -1;
+    for ( int i = 0; i < n; ++i )
+    {
+        const int p = honour[i];
+        if ( p < 0 || p >= n || players[p].m_finished ) continue;
+        if ( best < 0 || players[p].m_distance > players[best].m_distance + 0.05f ) best = p;
+    }
+    return best;
 }
 
 namespace

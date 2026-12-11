@@ -59,6 +59,7 @@ AssistsS assistsFor( int difficulty )
     case 0:   // easy: everything helps, a mulligan per round, the full preview with the wind in it
         a.m_windAim = true;
         a.m_mulligans = 3;
+        a.m_gimmies = true;
         break;
     case 2:   // hard: the club and the type are suggested, nothing else
         a.m_preview = PreviewE::LANDING;
@@ -166,6 +167,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_chip = true;
         else if ( a == "--react" )
             o.m_react = nextI();
+        else if ( a == "--page" )
+            o.m_page = next();
+        else if ( a == "--players" )
+            o.m_players = std::clamp( nextI(), 1, 4 );
         else if ( a == "--scorecard" )
             o.m_scorecard = true;
         else if ( a == "--size" )
@@ -222,6 +227,16 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
+        if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
+        if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 3 );
+        if ( key == "practice" ) s.m_practice = v != 0.0f;
+        if ( key == "tutorial_seen" ) s.m_tutorialSeen = v != 0.0f;
+        if ( key.compare( 0, 11, "player_char" ) == 0 && key.size() == 12 && key[11] >= '0' && key[11] <= '3' )
+            s.m_playerChar[key[11] - '0'] = std::max( 0, n );
+        if ( key == "assist_gimmies" ) s.m_assists.m_gimmies = v != 0.0f;
+        if ( key == "assist_stroke_limit" ) s.m_assists.m_strokeLimit = v != 0.0f;
+        if ( key.compare( 0, 4, "ach:" ) == 0 ) s.m_achieved.insert( key.substr( 4 ) );
+        if ( key.compare( 0, 5, "disc:" ) == 0 ) s.m_discovered.insert( key.substr( 5 ) );
         AssistsS &as = s.m_assists;
         if ( key == "assist_auto_club" ) as.m_autoClub = v != 0.0f;
         if ( key == "assist_auto_type" ) as.m_autoShotType = v != 0.0f;
@@ -265,6 +280,15 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
+    out << "players=" << s.m_players << "\n";
+    for ( int i = 0; i < 4; ++i ) out << "player_char" << i << "=" << s.m_playerChar[i] << "\n";
+    out << "tee_mood=" << s.m_teeMood << "\n";
+    out << "practice=" << ( s.m_practice ? 1 : 0 ) << "\n";
+    out << "tutorial_seen=" << ( s.m_tutorialSeen ? 1 : 0 ) << "\n";
+    out << "assist_gimmies=" << ( s.m_assists.m_gimmies ? 1 : 0 ) << "\n";
+    out << "assist_stroke_limit=" << ( s.m_assists.m_strokeLimit ? 1 : 0 ) << "\n";
+    for ( const std::string &id : s.m_achieved ) out << "ach:" << id << "=1\n";
+    for ( const std::string &id : s.m_discovered ) out << "disc:" << id << "=1\n";
     const AssistsS &as = s.m_assists;
     out << "assist_auto_club=" << ( as.m_autoClub ? 1 : 0 ) << "\n";
     out << "assist_auto_type=" << ( as.m_autoShotType ? 1 : 0 ) << "\n";

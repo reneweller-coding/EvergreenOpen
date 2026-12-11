@@ -18,6 +18,7 @@
 #include "GameHud.h"
 #include "Golfer.h"
 #include "Input.h"
+#include "Menu.h"
 #include "Renderer.h"
 #include "Round.h"
 #include "Scenery.h"
@@ -33,16 +34,15 @@ namespace evergreen
 /** @brief The game's screens and phases. */
 enum class ScreenE
 {
-    TITLE,       ///< the title menu
-    OPTIONS,     ///< the assists and settings page
+    TITLE,       ///< a menu page over the course (title, main menu, setup, options ... see Menu.h)
     INTRO,       ///< the hole's flyover
     AIM,         ///< setting up a shot
     SWING,       ///< the meter runs
     FLIGHT,      ///< the ball moves
     RESULT,      ///< a moment after the ball stopped
     HOLE_DONE,   ///< the hole's score
-    SCORECARD,   ///< the round's card
-    PAUSE        ///< paused
+    SCORECARD,   ///< the round's final card
+    PAUSE        ///< paused (the pause menu, or the how-to cards)
 };
 
 /** @brief The game. */
@@ -93,7 +93,14 @@ private:
     Golfer    m_golfer;
     Terrain   m_terrain;
     Scenery   m_scenery;
-    HolePlay  m_play;
+    HolePlay  m_play;                    ///< the player whose turn it is (saved to m_plays on a change)
+    HolePlay  m_plays[4];                ///< every player's hole
+    int       m_player = 0;              ///< whose turn it is
+    int       m_powerLeft[4] = {};       ///< each player's power shots
+    Menu      m_menuUi;                  ///< the menu pages
+    std::string m_note;                  ///< a standing note under the hole panel (penalty explanations)
+    bool      m_tutorialPending = false; ///< the how-to cards come at the first aim
+    bool      m_tutorialRun = false;     ///< this round is the how-to round (no records)
     RoundS    m_round;
     LightS    m_light;
     Texture2D m_minimap = {};
@@ -159,8 +166,6 @@ private:
     float targetDistance() const;
 
     /** @brief Updates by screen. */
-    void updateTitle();
-    void updateOptions();
     void updateAim( float dt );
     void updateSwing( float dt );
     void updateFlight( float dt );
@@ -171,8 +176,43 @@ private:
     void drawScene();
     void drawPreview();
     void drawSlopeGrid();
-    void drawMenu();
-    void drawOptions();
+    void drawOtherBalls( const Camera3D &cam );
+
+    // Hot seat, menus, records.
+    /** @brief Every player's hole starts (after loadHole's m_play.start). */
+    void beginHolePlayers();
+    /** @brief Makes another player the one whose turn it is. */
+    void selectPlayer( int p );
+    /** @brief A turn is over: the next player (the farthest from the cup), or the hole is finished. */
+    void endTurn();
+    /** @brief Takes the player's last shot back (a mulligan) if possible. */
+    void doTakeBack();
+    /** @return a mulligan is possible now */
+    bool canTakeBack() const;
+    /** @brief The hole's result is in: the card, the records. */
+    void advanceAfterHole();
+    /** @return the run writes records and achievements (no demo, no screenshot run, no practice) */
+    bool recording() const;
+    /** @return the character of a player */
+    int characterOf( int p ) const;
+    /** @return what the menu needs */
+    MenuEnvS menuEnv();
+    /** @brief Does what the menu asked. */
+    void handleMenu( const MenuOutS &o );
+    /** @brief Back to the main menu (the course behind it reloaded). */
+    void returnToMenu();
+    /** @brief The course or the tee time changed in the setup: the backdrop. */
+    void refreshBackdrop();
+    /** @brief Opens the pause menu (or a page over the round). */
+    void openMenuOver( PageE page );
+    /** @brief The light of a course (the setup's tee time overrides). */
+    MoodE moodFor( const CourseSpecS &c ) const;
+    /** @brief Rumbles the gamepad a moment. */
+    void rumble( float strength, float seconds ) const;
+    /** @brief Fills the settings and a round with sample data (--page screenshots). */
+    void preparePage();
+    /** @return the camera for the characters page */
+    Camera3D characterCamera() const;
 
     /** @brief Shows a message. */
     void say( const std::string &text, const std::string &sub, Color c );

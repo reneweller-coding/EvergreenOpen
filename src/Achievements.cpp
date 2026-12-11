@@ -1,0 +1,163 @@
+/**
+ * @file Achievements.cpp
+ * @brief The achievements' list, their unlocking and the toasts.
+ * @author Rene Weller
+ */
+#include "Achievements.h"
+
+#include "Album.h"
+#include "Lang.h"
+
+#include <algorithm>
+#include <deque>
+
+namespace evergreen
+{
+
+namespace
+{
+
+const AchievementS g_list[] = {
+    { "first_round", "Erste Runde", "First Round", "Eine Runde zu Ende spielen.", "Finish a round." },
+    { "first_birdie", "Erster Birdie", "First Birdie", "Ein Loch einen Schlag unter Par spielen.", "Play a hole one under par." },
+    { "first_eagle", "Adlerauge", "Eagle Eye", "Ein Loch zwei Schläge unter Par spielen.", "Play a hole two under par." },
+    { "hole_in_one", "Ass!", "Hole in One!", "Mit dem Abschlag einlochen.", "Hole out from the tee." },
+    { "chip_in", "Eingechippt", "Chip-in", "Vom Vorgrün oder Rough direkt einlochen.", "Hole out from off the green." },
+    { "dry_round", "Trockene Füße", "Dry Feet", "Eine Runde ohne einen Wasserball beenden.", "Finish a round without a splash." },
+    { "under_par", "Unter Par", "Under Par", "Eine Runde unter Par beenden.", "Finish a round under par." },
+    { "full_round", "Die ganze Runde", "The Full Round", "Alle 18 Löcher eines Platzes spielen.", "Play all 18 holes of a course." },
+    { "long_drive", "Weitschuss", "Long Drive", "Einen Abschlag über 250 m schlagen.", "Hit a tee shot over 250 m." },
+    { "long_putt", "Langer Atem", "Long Putt", "Einen Putt aus über 10 m einlochen.", "Hole a putt from over 10 m." },
+    { "fairway_fan", "Fairway-Fan", "Fairway Fan", "25 Fairways treffen.", "Hit 25 fairways." },
+    { "green_gardener", "Grün-Gärtner", "Green Gardener", "25 Grüns mit Par minus 2 Schlägen erreichen.",
+      "Reach 25 greens in regulation." },
+    { "all_animals", "Alle Tiere gefunden", "All Animals Found", "Jedes Tier im Album entdecken.", "Find every animal in the album." },
+    { "explorer", "Entdecker", "Explorer", "10 Einträge im Album finden.", "Find 10 album entries." },
+    { "course_tour", "Platzkenner", "Course Connoisseur", "Auf jedem Platz eine Runde spielen.", "Play a round on every course." },
+    { "together", "Gemeinsam unterwegs", "Playing Together", "Eine Runde mit mehreren Spielern beenden.",
+      "Finish a round with several players." },
+    { "foursome", "Ein Vierer", "A Foursome", "Zu viert eine Runde spielen.", "Play a round with four players." },
+    { "second_chance", "Zweite Chance", "Second Chance", "Einen Schlag zurücknehmen.", "Take a shot back." },
+    { "gimme", "Geschenkt!", "Gimme!", "Einen Putt geschenkt bekommen.", "Be given a short putt." },
+    { "pick_up", "Auch das gehört dazu", "It Happens", "Ein Loch aufnehmen – ganz ohne Schande.", "Pick up a hole – no shame in it." },
+    { "perfect_touch", "Fingerspitzengefühl", "Fine Touch", "25 perfekte Schläge.", "Hit 25 perfect shots." },
+    { "tough_nut", "Harte Nuss", "Tough Nut", "Eine Runde auf „schwer“ beenden.", "Finish a round on hard." },
+    { "good_listener", "Gut zugehört", "Good Listener", "Die kurze Anleitung durchlesen.", "Read the short how-to." },
+    { "evening_round", "Abendrunde", "Evening Round", "Eine Runde in der Abendsonne beenden.", "Finish a round in the evening sun." },
+    { "record_hunter", "Rekordjäger", "Record Hunter", "5 persönliche Bestleistungen aufstellen.", "Set 5 personal bests." } };
+
+/** @brief A toast. */
+struct ToastS
+{
+    std::string m_title, m_sub;
+    Color       m_color;
+    float       m_age = 0.0f;
+};
+
+SettingsS         *g_settings = nullptr;   ///< see achievementsBind()
+std::deque<ToastS> g_toasts;               ///< the toasts, the first one shows
+
+constexpr float ToastTime = 3.6f;   ///< how long one stays
+
+}   // namespace
+
+int achievementCount()
+{
+    return static_cast<int>( sizeof( g_list ) / sizeof( g_list[0] ) );
+}
+
+const AchievementS &achievement( int i )
+{
+    return g_list[std::clamp( i, 0, achievementCount() - 1 )];
+}
+
+void achievementsBind( SettingsS *settings )
+{
+    g_settings = settings;
+}
+
+SettingsS *achievementsSettings()
+{
+    return g_settings;
+}
+
+bool achievementDone( const std::string &id )
+{
+    return g_settings && g_settings->m_achieved.count( id ) > 0;
+}
+
+int achievementsUnlocked()
+{
+    int n = 0;
+    for ( int i = 0; i < achievementCount(); ++i )
+        if ( achievementDone( g_list[i].m_id ) ) ++n;
+    return n;
+}
+
+bool achievementUnlock( const std::string &id )
+{
+    if ( !g_settings || g_settings->m_achieved.count( id ) ) return false;
+    for ( const AchievementS &a : g_list )
+        if ( id == a.m_id )
+        {
+            g_settings->m_achieved.insert( id );
+            toastShow( L( a.m_nameDe, a.m_nameEn ), L( "Neuer Erfolg!", "New achievement!" ), { 246, 186, 72, 255 } );
+            return true;
+        }
+    return false;
+}
+
+void achievementsCheck()
+{
+    if ( !g_settings ) return;
+    const SettingsS &s = *g_settings;
+    auto             stat = [&]( const char *k ) { auto it = s.m_stats.find( k ); return it == s.m_stats.end() ? 0.0f : it->second; };
+    if ( stat( "fairways" ) >= 25.0f ) achievementUnlock( "fairway_fan" );
+    if ( stat( "gir" ) >= 25.0f ) achievementUnlock( "green_gardener" );
+    if ( stat( "perfects" ) >= 25.0f ) achievementUnlock( "perfect_touch" );
+    if ( stat( "records_set" ) >= 5.0f ) achievementUnlock( "record_hunter" );
+    if ( static_cast<int>( s.m_discovered.size() ) >= 10 ) achievementUnlock( "explorer" );
+    if ( albumAllFound( "critters" ) ) achievementUnlock( "all_animals" );
+    bool all = courseCount() > 0;
+    for ( int i = 0; i < courseCount(); ++i )
+        if ( stat( ( "played:" + course( i ).m_id ).c_str() ) < 1.0f ) all = false;
+    if ( all ) achievementUnlock( "course_tour" );
+}
+
+void toastShow( const std::string &title, const std::string &sub, Color color )
+{
+    g_toasts.push_back( { title, sub, color, 0.0f } );
+    if ( g_toasts.size() > 6 ) g_toasts.pop_front();
+}
+
+void toastsUpdate( float dt )
+{
+    if ( g_toasts.empty() ) return;
+    g_toasts.front().m_age += dt;
+    if ( g_toasts.front().m_age > ToastTime ) g_toasts.pop_front();
+}
+
+int toastsPending()
+{
+    return static_cast<int>( g_toasts.size() );
+}
+
+void toastsDraw( const Ui &ui, bool bottom )
+{
+    if ( g_toasts.empty() ) return;
+    const ToastS &t = g_toasts.front();
+    const float   W = static_cast<float>( GetScreenWidth() ), s = Ui::scale();
+    const float   in = std::min( 1.0f, t.m_age / 0.3f ), out = std::min( 1.0f, ( ToastTime - t.m_age ) / 0.4f );
+    const float   a = std::max( 0.0f, std::min( in, out ) );
+    const float   w = std::max( 360.0f * s, std::max( ui.width( t.m_title, 28 * s ), ui.width( t.m_sub, 20 * s ) ) + 90 * s ), h = 74 * s;
+    const float   H = static_cast<float>( GetScreenHeight() );
+    const float   x = W * 0.5f - w * 0.5f, y = bottom ? H - ( 150.0f - 30.0f * ( 1.0f - in ) ) * s : ( 126.0f - 30.0f * ( 1.0f - in ) ) * s;
+    ui.panel( { x, y, w, h }, { 252, 247, 236, static_cast<unsigned char>( 240 * a ) } );
+    DrawCircleV( { x + 34 * s, y + h * 0.5f }, 14 * s, { t.m_color.r, t.m_color.g, t.m_color.b, static_cast<unsigned char>( 255 * a ) } );
+    ui.text( "*", x + 34 * s, y + h * 0.5f - 12 * s, 28 * s, { 255, 255, 255, static_cast<unsigned char>( 255 * a ) }, AlignE::CENTER, false );
+    ui.text( t.m_title, x + 64 * s, y + 8 * s, 28 * s, { 52, 46, 40, static_cast<unsigned char>( 255 * a ) }, AlignE::LEFT, false );
+    if ( !t.m_sub.empty() )
+        ui.text( t.m_sub, x + 64 * s, y + 42 * s, 20 * s, { 120, 108, 96, static_cast<unsigned char>( 255 * a ) }, AlignE::LEFT, false );
+}
+
+}   // namespace evergreen
