@@ -9,3 +9,4 @@ out/
 CMakeUserPresets.json
 *.keystore
 *.jks
+dist/
