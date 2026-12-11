@@ -331,7 +331,7 @@ void main()
         float s = fragUv.x;
         float sw = max( fwidth( s ), 1e-4 );
         float band = smoothstep( -sw, sw, sin( s * 3.14159 ) );
-        vec3 fair = vec3( 0.35, 0.60, 0.20 ) * ( 0.93 + 0.14 * g ) * ( 1.0 + ( band - 0.5 ) * 0.17 * lean );
+        vec3 fair = vec3( 0.33, 0.58, 0.21 ) * ( 0.93 + 0.14 * g ) * ( 1.0 + ( band - 0.5 ) * 0.13 * lean );
         base = mix( base, fair, mown );
         // The collar and the green: a fine even surface, mown in a checker.
         vec2 gp = p - greenFrame.xy;
@@ -456,26 +456,28 @@ void main()
         // Water: ripples from two drifting noises; the sky mirrored by Fresnel; a sun glint that blooms; shallow at
         // the banks (uv.x: depth), where it turns see-through.
         vec2 p = fragPos.xz;
-        float e = 0.15;
-        float n0 = noise( p * 0.9 + vec2( time * 0.25, time * 0.18 ) ) + 0.5 * noise( p * 2.3 - vec2( time * 0.4, 0.0 ) );
-        float nx = noise( ( p + vec2( e, 0.0 ) ) * 0.9 + vec2( time * 0.25, time * 0.18 ) ) + 0.5 * noise( ( p + vec2( e, 0.0 ) ) * 2.3 - vec2( time * 0.4, 0.0 ) );
-        float nz = noise( ( p + vec2( 0.0, e ) ) * 0.9 + vec2( time * 0.25, time * 0.18 ) ) + 0.5 * noise( ( p + vec2( 0.0, e ) ) * 2.3 - vec2( time * 0.4, 0.0 ) );
-        vec3 wn = normalize( vec3( ( n0 - nx ) * 0.35, 1.0, ( n0 - nz ) * 0.35 ) );
+        float e = 0.2;
+        vec2 t1 = vec2( time * 0.12, time * 0.09 ), t2 = vec2( -time * 0.2, time * 0.05 );
+        float n0 = noise( p * 0.55 + t1 ) + 0.5 * noise( p * 1.6 + t2 );
+        float nx = noise( ( p + vec2( e, 0.0 ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( e, 0.0 ) ) * 1.6 + t2 );
+        float nz = noise( ( p + vec2( 0.0, e ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( 0.0, e ) ) * 1.6 + t2 );
+        float calm = 1.0 - smoothstep( 20.0, 120.0, length( fragPos - camPos ) ) * 0.6;
+        vec3 wn = normalize( vec3( ( n0 - nx ) * 0.22 * calm, 1.0, ( n0 - nz ) * 0.22 * calm ) );
         float depth = fragUv.x;
         float fres = 0.04 + 0.96 * pow( 1.0 - max( dot( wn, v ), 0.0 ), 5.0 );
         vec3 r = reflect( -v, wn );
         vec3 sky = mix( mix( skyZenith, skyHorizon, 0.45 ), skyZenith, clamp( r.y * 2.0, 0.0, 1.0 ) ) * 0.9;
         // The far bank mirrored: a band of dark woods along the horizon, with crowns, lit by the sun.
         float az = atan( r.z, r.x );
-        float tree = 0.07 + 0.05 * noise( vec2( az * 9.0, 0.0 ) ) + 0.03 * noise( vec2( az * 31.0, 3.0 ) );
+        float tree = 0.035 + 0.035 * noise( vec2( az * 9.0, 0.0 ) ) + 0.02 * noise( vec2( az * 31.0, 3.0 ) );
         float wood = 1.0 - smoothstep( tree - 0.02, tree + 0.01, r.y + ( wn.x + wn.z ) * 0.04 );
-        sky = mix( sky, vec3( 0.10, 0.17, 0.09 ) * ( skyAmbient + sunColor * 0.45 ), wood * 0.9 );
-        vec3 deep = vec3( 0.03, 0.14, 0.17 ), shallow = vec3( 0.18, 0.34, 0.26 );
+        sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * 0.85 );
+        vec3 deep = vec3( 0.05, 0.19, 0.21 ), shallow = vec3( 0.20, 0.38, 0.28 );
         vec3 body = mix( shallow, deep, smoothstep( 0.0, 1.4, depth ) ) * ( amb + sunColor * 0.5 * sh );
         col = mix( body, sky, fres * 0.85 );
         float glint = pow( max( dot( r, sunDir ), 0.0 ), 220.0 );
-        float sparkle = smoothstep( 0.78, 0.95, noise( p * 7.0 + vec2( time * 1.3, -time * 0.9 ) ) ) * pow( max( dot( r, sunDir ), 0.0 ), 12.0 );
-        col += sunColor * ( glint * 5.0 + sparkle * 3.0 ) * sh;
+        float sparkle = smoothstep( 0.86, 0.97, noise( p * 5.0 + vec2( time * 0.8, -time * 0.6 ) ) ) * pow( max( dot( r, sunDir ), 0.0 ), 24.0 );
+        col += sunColor * ( glint * 5.0 + sparkle * 2.0 ) * sh;
         // Foam and a pale rim where the water meets the bank.
         float foam = ( 1.0 - smoothstep( 0.02, 0.16, depth ) ) * ( 0.55 + 0.45 * noise( p * 3.0 + vec2( time * 0.3, 0.0 ) ) );
         col = mix( col, vec3( 0.92, 0.94, 0.90 ) * ( amb + sunColor * 0.6 * sh ), foam * 0.55 );

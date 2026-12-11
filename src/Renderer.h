@@ -152,8 +152,9 @@ public:
      * @param[in] width   metres (scaled up with distance by grow per metre)
      * @param[in] color   colour and alpha
      * @param[in] grow    extra width per metre from the camera
+     * @param[in] fadeIn  alpha factor at the first point (rising to 1 at the last)
      */
-    void drawRibbon( const Vector3 *points, int count, float width, Color color, float grow = 0.0f );
+    void drawRibbon( const Vector3 *points, int count, float width, Color color, float grow = 0.0f, float fadeIn = 1.0f );
 
     /**
      * @brief A soft ring lying on the ground (blended; inside begin()/end()).
@@ -172,6 +173,15 @@ public:
      * @param[in] color   colour and alpha
      */
     void drawSoftDot( Vector3 p, float radius, Color color );
+
+    /**
+     * @brief Many soft dots in one go (blended; inside begin()/end()).
+     * @param[in] points  where
+     * @param[in] colors  one colour each
+     * @param[in] count   how many
+     * @param[in] radius  metres
+     */
+    void drawSoftDots( const Vector3 *points, const Color *colors, int count, float radius );
 
     /** @return the camera of this frame */
     Vector3 cameraPosition() const { return m_camPos; }

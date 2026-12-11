@@ -517,7 +517,7 @@ void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Ma
     DrawMesh( m, mat, transform );
 }
 
-void Renderer::drawRibbon( const Vector3 *points, int count, float width, Color color, float grow )
+void Renderer::drawRibbon( const Vector3 *points, int count, float width, Color color, float grow, float fadeIn )
 {
     if ( count < 2 || m_inShadowPass ) return;
     rlDrawRenderBatchActive();
@@ -540,10 +540,12 @@ void Renderer::drawRibbon( const Vector3 *points, int count, float width, Color 
     {
         const Vector3 s0 = side( i ), s1 = side( i + 1 );
         const Vector3 p0 = points[i] - s0, p1 = points[i] + s0, p2 = points[i + 1] + s1, p3 = points[i + 1] - s1;
-        rlTexCoord2f( 0, 0 ), rlVertex3f( p0.x, p0.y, p0.z );
-        rlTexCoord2f( 0, 1 ), rlVertex3f( p3.x, p3.y, p3.z );
-        rlTexCoord2f( 1, 1 ), rlVertex3f( p2.x, p2.y, p2.z );
-        rlTexCoord2f( 1, 0 ), rlVertex3f( p1.x, p1.y, p1.z );
+        const float   f0 = lerpf( fadeIn, 1.0f, static_cast<float>( i ) / ( count - 1 ) ), f1 = lerpf( fadeIn, 1.0f, static_cast<float>( i + 1 ) / ( count - 1 ) );
+        const unsigned char a0 = static_cast<unsigned char>( color.a * f0 ), a1 = static_cast<unsigned char>( color.a * f1 );
+        rlColor4ub( color.r, color.g, color.b, a0 ), rlTexCoord2f( 0, 0 ), rlVertex3f( p0.x, p0.y, p0.z );
+        rlColor4ub( color.r, color.g, color.b, a1 ), rlTexCoord2f( 0, 1 ), rlVertex3f( p3.x, p3.y, p3.z );
+        rlColor4ub( color.r, color.g, color.b, a1 ), rlTexCoord2f( 1, 1 ), rlVertex3f( p2.x, p2.y, p2.z );
+        rlColor4ub( color.r, color.g, color.b, a0 ), rlTexCoord2f( 1, 0 ), rlVertex3f( p1.x, p1.y, p1.z );
     }
     rlEnd();
     rlSetTexture( 0 );
@@ -592,24 +594,34 @@ void Renderer::drawGroundRing( Vector3 centre, float radius, float width, Color 
 
 void Renderer::drawSoftDot( Vector3 p, float radius, Color color )
 {
-    if ( m_inShadowPass ) return;
-    const Vector3 toCam = Vector3Normalize( m_camPos - p );
-    Vector3       right = Vector3CrossProduct( { 0, 1, 0 }, toCam );
-    if ( Vector3Length( right ) < 1e-4f ) right = { 1, 0, 0 };
-    right = Vector3Normalize( right ) * radius;
-    const Vector3 up = Vector3Normalize( Vector3CrossProduct( toCam, right ) ) * radius;
+    drawSoftDots( &p, &color, 1, radius );
+}
+
+void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, int count, float radius )
+{
+    if ( m_inShadowPass || count <= 0 ) return;
     rlDrawRenderBatchActive();
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
     BeginBlendMode( BLEND_ALPHA );
     rlSetTexture( m_softDot.id );
     rlBegin( RL_QUADS );
-    rlColor4ub( color.r, color.g, color.b, color.a );
-    const Vector3 a = p - right - up, b = p + right - up, c = p + right + up, d = p - right + up;
-    rlTexCoord2f( 0, 1 ), rlVertex3f( a.x, a.y, a.z );
-    rlTexCoord2f( 1, 1 ), rlVertex3f( b.x, b.y, b.z );
-    rlTexCoord2f( 1, 0 ), rlVertex3f( c.x, c.y, c.z );
-    rlTexCoord2f( 0, 0 ), rlVertex3f( d.x, d.y, d.z );
+    for ( int i = 0; i < count; ++i )
+    {
+        const Vector3 p = points[i];
+        const Color   color = colors[i];
+        const Vector3 toCam = Vector3Normalize( m_camPos - p );
+        Vector3       right = Vector3CrossProduct( { 0, 1, 0 }, toCam );
+        if ( Vector3Length( right ) < 1e-4f ) right = { 1, 0, 0 };
+        right = Vector3Normalize( right ) * radius;
+        const Vector3 up = Vector3Normalize( Vector3CrossProduct( toCam, right ) ) * radius;
+        rlColor4ub( color.r, color.g, color.b, color.a );
+        const Vector3 a = p - right - up, b = p + right - up, c = p + right + up, d = p - right + up;
+        rlTexCoord2f( 0, 1 ), rlVertex3f( a.x, a.y, a.z );
+        rlTexCoord2f( 1, 1 ), rlVertex3f( b.x, b.y, b.z );
+        rlTexCoord2f( 1, 0 ), rlVertex3f( c.x, c.y, c.z );
+        rlTexCoord2f( 0, 0 ), rlVertex3f( d.x, d.y, d.z );
+    }
     rlEnd();
     rlSetTexture( 0 );
     rlDrawRenderBatchActive();

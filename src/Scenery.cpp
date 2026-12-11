@@ -425,7 +425,7 @@ void Scenery::buildGround( int quality )
                     const float sunVis = baked( sunMap, x, z ), ao = baked( aoMap, x, z );
                     m.m_col.insert( m.m_col.end(), { ch( r, 1.0f + var * 0.7f ), ch( gg, 1.0f + var ), ch( b, 1.0f - var * 0.4f ),
                                                      static_cast<unsigned char>( 255.0f * clampf( sunVis, 0.0f, 1.0f ) ) } );
-                    m.m_uv.insert( m.m_uv.end(), { t.alongAt( x, z ) / 7.5f, wild * k } );
+                    m.m_uv.insert( m.m_uv.end(), { t.alongAt( x, z ) / ( t.surfaceAt( x, z ) == SurfaceE::TEE ? 1.6f : 7.5f ), wild * k } );
                     m.m_uv2.insert( m.m_uv2.end(), { std::max( ao, 0.45f ), 0.0f } );
                     bmin = Vector3Min( bmin, { x, h, z } );
                     bmax = Vector3Max( bmax, { x, h, z } );
