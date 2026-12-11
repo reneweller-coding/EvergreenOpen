@@ -33,17 +33,19 @@ InputS Input::read( float dt )
         in.m_down[i] = in.m_down[i] || down;
     };
     const bool alt = IsKeyDown( KEY_LEFT_ALT ) || IsKeyDown( KEY_RIGHT_ALT );
+    // With the touch layer the mouse is a finger (Touch.cpp reads it): it must not click through the controls.
+    const bool mouse = !m_touch;
     set( ActionE::SWING, IsKeyPressed( KEY_SPACE ) || ( IsKeyPressed( KEY_ENTER ) && !alt ) || IsKeyPressed( KEY_KP_ENTER ) ||
-                             IsMouseButtonPressed( MOUSE_BUTTON_LEFT ),
-         IsKeyDown( KEY_SPACE ) || IsMouseButtonDown( MOUSE_BUTTON_LEFT ) );
-    set( ActionE::CLUB_UP, IsKeyPressed( KEY_UP ) || GetMouseWheelMove() > 0.0f, IsKeyDown( KEY_UP ) );
-    set( ActionE::CLUB_DOWN, IsKeyPressed( KEY_DOWN ) || GetMouseWheelMove() < 0.0f, IsKeyDown( KEY_DOWN ) );
+                             ( mouse && IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) ),
+         IsKeyDown( KEY_SPACE ) || ( mouse && IsMouseButtonDown( MOUSE_BUTTON_LEFT ) ) );
+    set( ActionE::CLUB_UP, IsKeyPressed( KEY_UP ) || ( mouse && GetMouseWheelMove() > 0.0f ), IsKeyDown( KEY_UP ) );
+    set( ActionE::CLUB_DOWN, IsKeyPressed( KEY_DOWN ) || ( mouse && GetMouseWheelMove() < 0.0f ), IsKeyDown( KEY_DOWN ) );
     set( ActionE::AIM_LEFT, IsKeyPressed( KEY_LEFT ), IsKeyDown( KEY_LEFT ) );
     set( ActionE::AIM_RIGHT, IsKeyPressed( KEY_RIGHT ), IsKeyDown( KEY_RIGHT ) );
     set( ActionE::SHOT_TYPE, IsKeyPressed( KEY_TAB ), IsKeyDown( KEY_TAB ) );
     set( ActionE::POWER_SHOT, IsKeyPressed( KEY_Q ), IsKeyDown( KEY_Q ) );
     set( ActionE::LOOK, IsKeyPressed( KEY_C ), IsKeyDown( KEY_C ) );
-    set( ActionE::BACK, IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_BACKSPACE ), false );
+    set( ActionE::BACK, IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_BACKSPACE ) || IsKeyPressed( KEY_BACK ), false );   // KEY_BACK: Android's back button
     set( ActionE::PAUSE, IsKeyPressed( KEY_P ) || IsKeyPressed( KEY_ESCAPE ), false );
     set( ActionE::SKIP, IsKeyPressed( KEY_X ), IsKeyDown( KEY_X ) );
     set( ActionE::TAKE_BACK, IsKeyPressed( KEY_M ), IsKeyDown( KEY_M ) );

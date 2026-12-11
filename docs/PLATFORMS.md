@@ -1,0 +1,191 @@
+# Platforms: Windows, Linux / Steam Deck, Android
+
+Evergreen Open is one code base on raylib 5.5 (vendored in `third_party/raylib`). This page says what builds where,
+how the GLSL ES path is tested, how the Android APK is made, and how the touch layer works.
+
+| Target | How | Result | Graphics |
+|---|---|---|---|
+| Windows x64 | `cmake --preset msvc` + `cmake --build --preset msvc` | `bin/msvc/Evergreen.exe` | OpenGL 3.3 core, GLSL 330 |
+| Linux x86-64 / Steam Deck | `cmake --preset linux` + `cmake --build --preset linux` | `bin/linux/Evergreen` (libstdc++/libgcc static; needs only libc, libm; X11/GL are loaded at run time) | OpenGL 3.3 core, GLSL 330 |
+| Linux, GLES test build | `cmake --preset linux-gles` | `bin/linux-gles/Evergreen` | OpenGL ES 3.0 through EGL, GLSL ES 3.00 |
+| Android arm64-v8a, x86_64 | `tools/build_android.ps1` | `bin/android/EvergreenOpen.apk` | OpenGL ES 3.0, GLSL ES 3.00 |
+
+## Linux and the Steam Deck
+
+Built in WSL (Ubuntu 22.04, GCC 11, CMake 3.22) in a directory on WSL's own disk (the repository is on a Windows drive,
+which is slow to compile from):
+
+    wsl -d Ubuntu-22.04 -- bash -c "mkdir -p ~/build/evergreen && cd ~/build/evergreen && \
+        cmake -S /mnt/g/Tools/Games/Golf-platform -B . -DCMAKE_BUILD_TYPE=Release && make -j4"
+    ./Evergreen --sim --check --suite physics --settings-dir /tmp/evs
+
+(`cmake --preset linux` does the same inside the source tree, `build/linux`, result in `bin/linux`.) The source needed no
+changes for GCC: the case of the includes was already right and there were no MSVC-only constructs. Results are in the
+"Test results" section below.
+
+## GLSL ES 3.00
+
+`Shaders.h` and `FigureShaders.h` hold every program once, in a form both dialects accept; `shaderSource( dialect, body )`
+adds the prelude. `defaultGlsl()` picks the dialect of the build (`EVERGREEN_GLES`, always on for Android); `Renderer`
+and `Golfer` use it for every program.
+
+What the ES path needed (all done):
+
+* `precision highp sampler2D;` in the prelude (a fragment stage's samplers are `lowp` by default in ES, which would
+  have crushed the shadow map's depth and the ground mask);
+* the variable `patch` in the lit fragment stage is a reserved word in ES: renamed `blossoms`;
+* raylib on ES 3: the bone matrices were uploaded without the transpose that the desktop path applies (the golfer
+  exploded into spikes), `glDrawBuffersEXT` (an ES 2 extension function) was called instead of `glDrawBuffers`, and the
+  Android backend always asked EGL for an ES 2 context. Small patches in the vendored raylib, each marked
+  "Evergreen" (see "Vendored raylib patches" below);
+* GLES 3 promises only 256 vertex uniform vectors (SwiftShader, the emulator's GPU, has exactly that), and the skinned
+  programs' 72 `mat4` bones are 288 of them: they failed to link there. In the ES dialect the prelude defines
+  `EVERGREEN_PACKED_BONES`: `SkinVs` and `FigureSkinVs` then take the bones as `vec4 boneMatrices[216]` (three rows per
+  bone, 228 vectors with the other uniforms) through a function `bone( i )`; raylib's ES upload packs the first 12 floats of
+  each matrix. The desktop path is unchanged (a screenshot comparison of the golfer, desktop against GLES, is identical).
+
+How it is tested without a phone:
+
+1. **`Evergreen --shader-check [--glsl es|desktop]`** opens a hidden window, compiles and links all 12 programs in the dialect
+   and prints the driver's complaints (`src/ShaderCheck.cpp`). `--glsl es` on a desktop GL context works where the
+   driver accepts `#version 300 es` (NVIDIA on this machine does, through ARB_ES3_compatibility). Exit code 0 when all
+   programs link.
+2. **A real GLES 3 context on the desktop:** `cmake --preset linux-gles` builds raylib with `GRAPHICS_API_OPENGL_ES3`
+   (GLFW then asks EGL for an ES 3.0 context). In WSL with WSLg that context comes from Mesa (D3D12 on the real
+   GPU), so the whole game runs on the ES path: `Evergreen --shader-check` and `--demo --screenshot ...` work there.
+   On native Windows an ES context needs ANGLE, which is not part of the repository.
+
+Render targets on ES: the HDR scene target (RGBA16F with a depth renderbuffer) and the quarter-size bloom targets need
+`EXT_color_buffer_half_float` / `EXT_color_buffer_float` (nearly every ES 3 phone has them); if the driver refuses,
+`Renderer::loadTarget` already falls back to the 8-bit target (no bloom, no tone curve). The shadow map is a depth
+texture (`GL_DEPTH_COMPONENT24`, sampled as a plain texture and compared in the shader, which ES 3 allows).
+
+## Android
+
+Files: `android/AndroidManifest.xml` (package `de.evergreenopen.game`, label "Evergreen Open", minSdk 26, targetSdk 34,
+landscape either way round, GLES 3.0 required, `hasCode=false`: a NativeActivity), `android/res_placeholder/` (a
+placeholder adaptive icon: vector foreground and a colour), `tools/build_android.ps1`, the CMake presets `android`
+(arm64-v8a) and `android-x64` (x86_64).
+
+    .\tools\build_android.ps1                    # both ABIs in one APK: bin\android\EvergreenOpen.apk
+    .\tools\build_android.ps1 -Abi x86_64        # only the emulator's
+    .\tools\build_android.ps1 -Install           # adb install -r afterwards
+
+What the script does (no Gradle): CMake + Ninja (Visual Studio's) with the NDK 27 toolchain per ABI, then `aapt2` (resources,
+manifest, assets), the `libmain.so` files added to the zip, `zipalign`, `apksigner` with a debug key that `keytool`
+makes once in `work/android/debug.keystore` (git-ignored, like all `*.keystore`). Tools are looked for in
+`C:\Android-Buildtools` (`ANDROID_HOME`, `JAVA_HOME` override).
+
+* **Assets:** the APK carries `assets/assets/...` (the script adds the files to the zip itself with forward slashes: `aapt2 -A` on
+  Windows writes sub-folder entries with backslashes, which the AssetManager cannot find), so `assetsDir()` returns the relative path
+  `assets` on Android exactly as the desktop's fallback does, and raylib's `LoadFileData`/`LoadModel`/`LoadTexture`
+  (which read through the AssetManager on Android) take the same path strings. The two `FileExists()` calls of
+  `Golfer::load` became `assetExists()` (`Assets.h`): raylib's `FileExists` uses `access()`, which cannot see inside an
+  APK. The font is embedded in the program as before.
+* **Settings:** `settings.ini` lives in the app's internal storage (`internalDataPath`, `/data/data/de.evergreenopen.game/files`);
+  `Platform.cpp` asks the NativeActivity for it. Window size and fullscreen are not saved on Android.
+* **Icon:** the build uses `android/res/` (the PNG mipmaps that `tools/make_icon.py` will write) if that folder
+  exists, else `android/res_placeholder/`.
+* **Fullscreen:** the theme `EvergreenTheme` (`android/res_common`: Black.NoTitleBar.Fullscreen, and from API 28 the cut-out mode
+  "short edges") hides the status bar and runs the picture under a camera cut-out. **The navigation bar is not hidden**
+  (the emulator shows its thin gesture line over the bottom edge): `Platform.cpp::enterImmersive()` tries the sticky-immersive
+  flags through JNI, but the system only accepts that on the UI thread and the app has no Java code, so the call throws
+  `CalledFromWrongThreadException`, which is caught and logged ("JNI: setSystemUiVisibility threw"). Hiding the bar needs a few
+  lines of Java (`javac` + `d8` are in the JDK / build-tools) or a `onWindowFocusChanged` hook; not done.
+* **Window:** `InitWindow( 0, 0 )` on Android (the whole display; with a fixed size raylib letterboxes), no MSAA flag (the scene is
+  drawn into render textures; phone EGL configs often lack multisampling and raylib then fails to create a context), the log
+  level is INFO (`adb logcat -s raylib`).
+* **Safe area:** `Platform.cpp::safeArea()` reads the root window insets and the display cut-out; the touch layer keeps
+  its controls inside it (plus 4 mm, 5 mm at the bottom for the gesture bar).
+* **Density:** the touch layer sizes everything in millimetres from `AConfiguration_getDensity`; on the desktop
+  `screenDpi()` pretends the window's short side is 68 mm, a phone, so `--touch` shows what a phone shows.
+* **raylib's Android backend** maps a touch to the mouse; `Input::setTouchMode(true)` stops that from clicking through
+  the controls, and the Back key is `ActionE::BACK`.
+
+## Vendored raylib patches
+
+All marked `Evergreen`, all needed by the ES path or the Android backend (upstream later versions fix most of them):
+
+| File | Change |
+|---|---|
+| `src/rlgl.h` `rlActiveDrawBuffers` | ES 3 uses the core `glDrawBuffers` (the `EXT` function is an ES 2 extension that the NDK's libGLESv3 does not export: link error) |
+| `src/rlgl.h` `rlSetUniformMatrices` | ES: uploads the bones as 3 vec4 rows per matrix (see GLSL ES above) |
+| `src/platforms/rcore_android.c` | `EGL_CONTEXT_CLIENT_VERSION` 3 when raylib is built for ES 3 (was a fixed 2) |
+| `src/utils.c` `android_fopen` | strips a leading `./` before asking the AssetManager (raylib builds `./assets/...` texture paths for glTF files) |
+
+## Touch controls (`src/Touch.*`)
+
+On for Android and, on Windows/Linux, with `--touch` (the mouse is one finger). It fills the same `InputS` as the keyboard and
+the gamepad; the game's own code only gained a few additive lines in `Game.cpp` (one block in `frame()`, one call in
+`draw()`, one in `init()`), a `m_touch` flag in the HUD context that hides the key hints, and `Input::setTouchMode()`.
+
+| Mode (screen) | Controls |
+|---|---|
+| AIM | drag left/right on the scene = aim (0.7 rad per screen width, half while putting); big round **Schlag/Swing** button (a tap is the meter's click); club **+** (longer) / **-** (shorter), held = repeats; **Typ/Type** shot type; **Power**; **Blick/Look**; **pause**; the **spin pad**: drag the orange dot on the ball (it moves the impact point to the finger) |
+| SWING | a tap anywhere clicks the meter (on touch-down, no delay) |
+| flyover, flight, result, hole done | a tap goes on, a finger held skips / fast-forwards |
+| menus (title, options, scorecard, pause) | d-pad, OK, Back (the menus draw their own lines and `Ui` exposes no hit rectangles, so these are the fallback) |
+| the computer plays (`--demo`) or a gamepad is in use on Android | nothing shown |
+
+Every control is a circle of at least 9 mm (usually 14-24 mm) inside the safe area; a finger counts 12 % outside the rim. Putting hides
+type, power and spin. The `touch` sim suite (`--sim --check --suite touch`, in ctest) checks sizes, safe-area containment and
+non-overlap on four screens (1280x720, 2400x1080, 1920x1200, 1600x720) and what fingers do to the input (tap, hold, repeat, drag
+direction and amount, the spin pad landing on the finger, the menus).
+
+Screenshots of the layer (hidden window, nothing covers the screen):
+
+    bin\msvc\Evergreen.exe --play --no-intro --hole 2 --touch --size 1280x720 --mute --settings-dir work\settings ^
+        --screenshot work\shots\touch_aim_1280.png --shot-at 1.2 --quit-after 1.4
+    ... --size 2400x1080 ...              # phone ratio
+    bin\msvc\Evergreen.exe --title --touch --size 2400x1080 ...   # the menu fallback
+
+## Test results (2026-12-11)
+
+| What | Result |
+|---|---|
+| Linux (WSL, GCC 11, Release, static libstdc++) build | compiles and links without source changes; `ldd` shows only libm and libc |
+| Linux `--sim --check --suite physics / holes / settings / touch` | 49 / 1410 / 10 / 33 checks, 0 failed (holes takes 134 s). `settings` needs `EVERGREEN_SETTINGS_DIR` (ctest sets it) |
+| Linux `--sim --check --suite critters` and Windows the same | **1 failed on both** ("after thousands of random events the critters stay valid and on dry, allowed ground (5 wrong)"): not a platform issue, it is in master's critter code |
+| Windows `--shader-check` desktop / `--glsl es` (NVIDIA, ARB_ES3_compatibility) | 12 programs, 0 failed, both dialects |
+| `linux-gles` (Mesa D3D12 under WSLg, a real ES 3.0 context): `--shader-check`, `--demo --screenshot` | 12 programs, 0 failed; the game renders like the desktop (HDR, shadows, golfer) |
+| Windows touch screenshots 1280x720 and 2400x1080 (`--touch`, hidden window) | looked at; layer correct, no overlaps, key hints hidden |
+| Android APK, arm64-v8a + x86_64 | `bin/android/EvergreenOpen.apk`, 14.3 MB, signed v2/v3, package `de.evergreenopen.game`, minSdk 26, targetSdk 34, GLES 3.0 required |
+| Android emulator (`EvergreenTest`, API 34 google_apis x86_64, headless `-no-window -no-audio -gpu swiftshader_indirect`) | installs, starts, no crash: title menu, round start, flyover, aim with the touch layer, golfer, swing meter. Taps and a swipe sent with `adb shell input` operated the d-pad/OK button, skipped the flyover, aimed (swipe) and started the meter (swing button). A software GPU at 2400x1080 with the 4096 shadow map runs at roughly one frame a second; frame times on a phone are untested |
+
+Not tested: a physical phone (arm64 code was compiled and linked, never run), the real sticky immersive mode, the cut-out insets on a
+device with a camera notch other than the emulator's Pixel 6 profile, sound on a device, gamepad on Android, the HDR render target on GPUs without
+`EXT_color_buffer_half_float` (the fallback is in the code), multi-touch beyond what the `touch` suite simulates, `tools/make_icon.py`
+icons (not written yet; the placeholder is used). The HUD and menus ignore the safe area (only the touch layer honours it): a HUD panel
+sits at the very edge under a cut-out.
+
+## Command lines
+
+| Option | Meaning |
+|---|---|
+| `--touch` | the touch layer on, the mouse acts as a finger |
+| `--shader-check [--glsl es\|desktop]` | compile and link every program in a dialect, print the driver's messages |
+
+## Edits outside the platform lane
+
+`Shaders.h` (prelude + `defaultGlsl()` + the `patch` rename), `Renderer.cpp` and `Golfer.cpp` (use `defaultGlsl()`; `assetExists()`),
+`Config.h/.cpp` (three options, Android paths), `Game.h/.cpp` (touch hooks), `GameHud.h/.cpp` (`m_touch`), vendored raylib
+(three patches above), `CMakeLists.txt`/presets (touch suite in ctest).
+
+## The emulator, step by step
+
+    # one-off: an AVD from the installed image (no download)
+    avdmanager create avd -n EvergreenTest -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+    emulator -avd EvergreenTest -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+    adb -s emulator-5580 install -r bin\android\EvergreenOpen.apk
+    adb -s emulator-5580 shell am start -n de.evergreenopen.game/android.app.NativeActivity
+    adb -s emulator-5580 exec-out screencap -p > shot.png
+    adb -s emulator-5580 logcat -d -s raylib          # raylib's log (INFO on Android)
+    adb -s emulator-5580 emu kill                     # when done
+
+## After the merge with master (2026-12-11)
+
+The new figure shaders carry the ES changes too (`bone( i )` / packed bones in `FigureSkinVs`, outline pass included); `--shader-check`
+is 12/12 in both dialects, the round-headed golfers render on the emulator. The new menus hit-test the mouse themselves, and a
+touch on Android arrives as a mouse click, so tapping a menu row works; the d-pad of the touch layer overlaps the wide setup page
+(it is only the fallback). On a software-GPU emulator a tap shorter than a frame is lost: use `adb shell input swipe x y x y 1500`
+for a long press. Audio (raylib device, miniaudio through AAudio) opens on Android without errors.

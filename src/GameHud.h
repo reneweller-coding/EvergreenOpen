@@ -49,6 +49,7 @@ struct HudContextS
     bool              m_flying = false;        ///< the ball moves
     bool              m_demo = false;          ///< the computer plays
     bool              m_gamepad = false;       ///< a gamepad is in use
+    bool              m_touch = false;         ///< the touch layer is on (Touch.h): no key hints
     std::string       m_banner;                ///< a big friendly message ("Birdie!")
     std::string       m_subBanner;             ///< a line under it
     float             m_bannerAge = 99.0f;     ///< seconds since it came

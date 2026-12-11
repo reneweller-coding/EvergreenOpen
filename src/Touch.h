@@ -1,0 +1,163 @@
+/**
+ * @file Touch.h
+ * @brief The touch layer: on-screen controls drawn over the HUD that fill the same InputS as the keyboard and the
+ *        gamepad. It is on for Android and, to test on Windows, with `--touch` (the mouse acts as one finger).
+ *
+ * What the player gets, by mode (TouchModeE):
+ *  - AIM:   drag left/right on the scene to aim; a big round swing button (a tap is the meter's click); club longer /
+ *           shorter; shot type; power shot; look ahead; pause; the spin pad (drag the dot on the ball).
+ *  - SWING: the meter runs: a tap anywhere is the click (the swing button too).
+ *  - TAP:   flyovers, results, hole done: a tap anywhere is "go on", a finger held is "skip" (fast forward).
+ *  - MENU:  title, options, scorecard, pause: a d-pad, OK and Back (the menus draw their own lines; Ui exposes no
+ *           hit rectangles, so these are the fallback).
+ * Every control is a circle of at least 9 mm (the screen's density from Platform.h), kept inside the safe area.
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Input.h"
+#include "Ui.h"
+
+#include <raylib.h>
+
+#include <vector>
+
+namespace evergreen
+{
+
+/** @brief What the screen is doing, as far as the touch layer cares. */
+enum class TouchModeE
+{
+    OFF,     ///< no controls (the computer plays, a gamepad is in use)
+    MENU,    ///< a menu: d-pad, OK, Back
+    AIM,     ///< setting up a shot
+    SWING,   ///< the meter runs
+    TAP      ///< anything that waits for a tap (flyover, flight, result, hole done)
+};
+
+/** @brief The game's state that the layer needs. */
+struct TouchViewS
+{
+    TouchModeE m_mode = TouchModeE::OFF;   ///< what the screen is doing
+    bool       m_putt = false;             ///< putting: no shot type, no spin, no power shot, a finer aim
+    bool       m_powerOn = false;          ///< the power shot is switched on
+    bool       m_powerAvail = true;        ///< there is a power shot to switch on (or it is on)
+    Vector2    m_impact = { 0, 0 };        ///< the impact point now (-1..1, x right, y up): the spin pad's dot
+};
+
+/** @brief One finger. */
+struct PointerS
+{
+    int     m_id = 0;           ///< the system's id (stays while the finger is down)
+    Vector2 m_pos = { 0, 0 };   ///< screen pixels
+};
+
+/** @brief The controls. */
+enum class ControlE : int
+{
+    SWING = 0,   ///< the big swing button
+    CLUB_LONGER,
+    CLUB_SHORTER,
+    SHOT_TYPE,
+    POWER,
+    LOOK,
+    PAUSE,
+    SPIN,        ///< the spin pad
+    UP,          ///< menu d-pad
+    DOWN,
+    LEFT,
+    RIGHT,
+    OK,
+    BACK,
+    COUNT
+};
+
+/** @brief A round control on the screen. */
+struct TouchControlS
+{
+    ControlE m_id = ControlE::SWING;
+    Vector2  m_centre = { 0, 0 };   ///< pixels
+    float    m_radius = 0.0f;       ///< pixels
+};
+
+/** @brief The touch layer. */
+class Touch
+{
+public:
+    /**
+     * @brief Decides whether the layer is on.
+     * @param[in] forced  --touch
+     */
+    void init( bool forced );
+
+    /** @return the layer is on (Android, or --touch): the mouse must not click through it */
+    bool enabled() const { return m_enabled; }
+
+    /**
+     * @brief Reads the fingers (the touch screen; with --touch the mouse) and fills the input.
+     * @param[in,out] in    the input of this frame (the keyboard's and the gamepad's already in it)
+     * @param[in]     dt    seconds
+     * @param[in]     view  the game's state
+     */
+    void update( InputS &in, float dt, const TouchViewS &view );
+
+    /**
+     * @brief The same on given fingers and a given screen (the checks without a window).
+     * @param[in,out] in       the input
+     * @param[in]     dt       seconds
+     * @param[in]     view     the game's state
+     * @param[in]     fingers  the fingers down now
+     * @param[in]     width    screen width in pixels
+     * @param[in]     height   screen height in pixels
+     * @param[in]     dpi      pixels per inch
+     * @param[in]     safe     the safe area's margins in pixels (left, top, right, bottom)
+     */
+    void process( InputS &in, float dt, const TouchViewS &view, const std::vector<PointerS> &fingers, float width, float height,
+                  float dpi, Vector4 safe );
+
+    /** @brief Draws the controls (call after the HUD). */
+    void draw( const Ui &ui ) const;
+
+    /** @return the controls of the last update (for the checks) */
+    const std::vector<TouchControlS> &controls() const { return m_controls; }
+
+    /**
+     * @brief The controls of a mode on a screen.
+     * @param[in] mode    the mode
+     * @param[in] putt    putting
+     * @param[in] width   screen width in pixels
+     * @param[in] height  screen height in pixels
+     * @param[in] dpi     pixels per inch
+     * @param[in] safe    the safe area's margins in pixels (left, top, right, bottom)
+     * @return the controls
+     */
+    static std::vector<TouchControlS> layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe );
+
+private:
+    /** @brief A finger the layer follows. */
+    struct TrackS
+    {
+        int     m_id = 0;
+        int     m_owner = -1;               ///< the control it grabbed, -1 the scene
+        Vector2 m_last = { 0, 0 };          ///< its position last frame
+        float   m_age = 0.0f;               ///< seconds down
+    };
+
+    bool                       m_enabled = false;
+    bool                       m_forced = false;
+    std::vector<TrackS>        m_tracks;
+    std::vector<TouchControlS> m_controls;
+    TouchViewS                 m_view;
+    bool                       m_down[static_cast<int>( ControlE::COUNT )] = {};   ///< a finger holds it
+    float                      m_repeat[static_cast<int>( ControlE::COUNT )] = {}; ///< menu repeat timers
+    Vector2                    m_spinDot = { 0, 0 };                                ///< where the finger holds the spin pad (-1..1)
+    bool                       m_spinHeld = false;
+    float                      m_modeTime = 0.0f;                                  ///< seconds in this mode
+    TouchModeE                 m_lastMode = TouchModeE::OFF;
+    int                        m_hintShown = 0;                                    ///< how often the aim hint was shown
+    float                      m_width = 0.0f, m_height = 0.0f;                     ///< the screen of the last update
+    bool                       m_visible = false;                                  ///< drawn
+};
+
+}   // namespace evergreen

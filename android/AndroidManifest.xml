@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Evergreen Open as a NativeActivity: no Java code, the game is lib/<abi>/libmain.so (raylib's android_main calls main()).
+     versionCode/versionName and the debug flag are fine for the debug APK of tools/build_android.ps1. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          package="de.evergreenopen.game"
+          android:versionCode="1"
+          android:versionName="0.1.0">
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <application android:label="Evergreen Open"
+                 android:icon="@mipmap/ic_launcher"
+                 android:hasCode="false"
+                 android:debuggable="true"
+                 android:allowBackup="true"
+                 android:extractNativeLibs="true"
+                 android:theme="@style/EvergreenTheme">
+        <!-- Landscape (either way round). configChanges: a resize or a keyboard keeps the activity; raylib sees the new size. -->
+        <activity android:name="android.app.NativeActivity"
+                  android:label="Evergreen Open"
+                  android:exported="true"
+                  android:launchMode="singleTask"
+                  android:screenOrientation="sensorLandscape"
+                  android:configChanges="orientation|keyboardHidden|keyboard|screenSize|screenLayout|smallestScreenSize|uiMode|density">
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

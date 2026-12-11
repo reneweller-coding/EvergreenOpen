@@ -854,7 +854,7 @@ static int InitGraphicsDevice(void)
 
     const EGLint contextAttribs[] =
     {
-        EGL_CONTEXT_CLIENT_VERSION, 2,
+        EGL_CONTEXT_CLIENT_VERSION, (rlGetVersion() == RL_OPENGL_ES_30)? 3 : 2,     // Evergreen: ask for ES 3 when built for it
         EGL_NONE
     };
 

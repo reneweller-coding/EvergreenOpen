@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Black, no title, no status bar. -->
+    <style name="EvergreenTheme" parent="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
+</resources>

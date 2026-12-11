@@ -12,6 +12,8 @@
 #include "Config.h"
 #include "AudioTest.h"
 #include "Game.h"
+#include "Platform.h"
+#include "ShaderCheck.h"
 #include "Sim.h"
 #include "Skin.h"
 
@@ -64,6 +66,7 @@ int main( int argc, char **argv )
     if ( !launch.m_settingsDir.empty() ) setSettingsDir( launch.m_settingsDir );
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite, launch.m_seed );
     if ( launch.m_skeleton ) return printSkeleton();
+    if ( launch.m_shaderCheck ) return runShaderCheck( launch );
     if ( !launch.m_audioTest.empty() ) return runAudioTest( launch.m_audioTest, launch.m_out );
 
     SettingsS  settings;
@@ -71,16 +74,17 @@ int main( int argc, char **argv )
     if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
     if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
 
-    SetTraceLogLevel( launch.background() ? LOG_INFO : LOG_WARNING );
+    SetTraceLogLevel( launch.background() || onAndroid() ? LOG_INFO : LOG_WARNING );   // Android: the log is the only way to see inside
     // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
     const bool background = launch.background();
-    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | FLAG_MSAA_4X_HINT |
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | ( onAndroid() ? 0 : FLAG_MSAA_4X_HINT ) |
                     ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
-    InitWindow( w, h, "Evergreen Open" );
+    InitWindow( onAndroid() ? 0 : w, onAndroid() ? 0 : h, "Evergreen Open" );   // Android: 0 = the whole display, no letterbox
+    if ( onAndroid() ) enterImmersive();   // Android: the window is the whole screen, the system bars hidden
     const int monitor = GetCurrentMonitor();
-    const int mw = GetMonitorWidth( monitor ), mh = GetMonitorHeight( monitor );
+    const int mw = onAndroid() ? 0 : GetMonitorWidth( monitor ), mh = onAndroid() ? 0 : GetMonitorHeight( monitor );
     if ( !launch.m_width && mw > 0 && ( w > mw * 9 / 10 || h > mh * 9 / 10 ) )
     {
         w = mw * 4 / 5;
@@ -94,7 +98,7 @@ int main( int argc, char **argv )
     }
     SetWindowMinSize( 640, 400 );
     SetExitKey( KEY_NULL );
-    if ( settings.m_fullscreen && !background ) ToggleBorderlessWindowed();
+    if ( settings.m_fullscreen && !background && !onAndroid() ) ToggleBorderlessWindowed();
     SetTargetFPS( 0 );
 
     {
@@ -105,7 +109,7 @@ int main( int argc, char **argv )
             const float dt = std::min( GetFrameTime(), 0.05f );
             game.frame( dt );
         }
-        if ( !launch.m_width && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
+        if ( !launch.m_width && !onAndroid() && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
         {
             settings.m_windowWidth = GetScreenWidth();
             settings.m_windowHeight = GetScreenHeight();

@@ -1884,7 +1884,7 @@ void rlActiveDrawBuffers(int count)
         else
         {
             unsigned int buffers[8] = {
-#if defined(GRAPHICS_API_OPENGL_ES3)
+#if 0 && defined(GRAPHICS_API_OPENGL_ES3)   // Evergreen: GLES 3 has glDrawBuffers() in the core, the EXT one is ES 2 only
                 GL_COLOR_ATTACHMENT0_EXT,
                 GL_COLOR_ATTACHMENT1_EXT,
                 GL_COLOR_ATTACHMENT2_EXT,
@@ -1905,7 +1905,7 @@ void rlActiveDrawBuffers(int count)
 #endif
             };
 
-#if defined(GRAPHICS_API_OPENGL_ES3)
+#if 0 && defined(GRAPHICS_API_OPENGL_ES3)   // Evergreen: GLES 3 has glDrawBuffers() in the core, the EXT one is ES 2 only
             glDrawBuffersEXT(count, buffers);
 #else
             glDrawBuffers(count, buffers);
@@ -4364,7 +4364,18 @@ void rlSetUniformMatrices(int locIndex, const Matrix *matrices, int count)
 #elif defined(GRAPHICS_API_OPENGL_ES2)
     // WARNING: WebGL does not support Matrix transpose ("true" parameter)
     // REF: https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/uniformMatrix
-    glUniformMatrix4fv(locIndex, count, false, (const float *)matrices);
+    // Evergreen: GLES 3 only promises 256 vertex uniform vectors, 72 mat4 bones are 288. The ES shaders (Shaders.h,
+    // EVERGREEN_PACKED_BONES) take the bones as an array of vec4, three rows per bone (the first 12 floats of each
+    // matrix, in memory order): this is that upload.
+    float *rows = (float *)RL_MALLOC((size_t)count*12*sizeof(float));
+    if (rows != NULL)
+    {
+        const float *src = (const float *)matrices;
+        for (int m = 0; m < count; m++)
+            for (int k = 0; k < 12; k++) rows[m*12 + k] = src[m*16 + k];
+        glUniform4fv(locIndex, count*3, rows);
+        RL_FREE(rows);
+    }
 #endif
 }
 

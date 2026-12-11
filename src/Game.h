@@ -22,6 +22,7 @@
 #include "Renderer.h"
 #include "Round.h"
 #include "Scenery.h"
+#include "Touch.h"
 #include "Ui.h"
 
 #include <memory>
@@ -87,6 +88,7 @@ private:
     Renderer  m_renderer;
     Ui        m_ui;
     Input     m_input;
+    Touch     m_touch;      ///< the on-screen controls (Android, --touch)
     InputS    m_in;
     Audio     m_audio;
     CameraRig m_camera;

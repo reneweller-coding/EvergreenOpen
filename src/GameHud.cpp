@@ -243,7 +243,7 @@ void banner( const HudContextS &h )
 /** @brief What the keys do now. */
 void hints( const HudContextS &h )
 {
-    if ( h.m_demo || ( !h.m_aiming && !h.m_swinging ) ) return;
+    if ( h.m_demo || h.m_touch || ( !h.m_aiming && !h.m_swinging ) ) return;
     const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() );
     std::string t;
     if ( h.m_swinging )

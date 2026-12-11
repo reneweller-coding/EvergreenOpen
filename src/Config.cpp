@@ -5,6 +5,8 @@
  */
 #include "Config.h"
 
+#include "Platform.h"
+
 #include <raylib.h>
 
 #include <algorithm>
@@ -38,7 +40,9 @@ std::filesystem::path settingsFolder()
     if ( !g_settingsDir.empty() ) return std::filesystem::path( std::u8string( g_settingsDir.begin(), g_settingsDir.end() ) );
     const std::string env = envOr( "EVERGREEN_SETTINGS_DIR" );
     if ( !env.empty() ) return std::filesystem::path( std::u8string( env.begin(), env.end() ) );
-#ifdef _WIN32
+#if defined( __ANDROID__ )
+    return std::filesystem::path( androidDataDir() );   // the app's internal storage
+#elif defined( _WIN32 )
     std::filesystem::path dir = envOr( "APPDATA" );
     if ( dir.empty() ) dir = ".";
     return dir / "Evergreen";
@@ -165,6 +169,12 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_title = "1";
         else if ( a == "--pose" )
             o.m_posePhase = nextF();
+        else if ( a == "--touch" )
+            o.m_touch = true;
+        else if ( a == "--shader-check" )
+            o.m_shaderCheck = true;
+        else if ( a == "--glsl" )
+            o.m_glsl = next();
         else if ( a == "--putt" )
             o.m_putt = true;
         else if ( a == "--chip" )
@@ -332,6 +342,9 @@ bool runningOnSteamDeck()
 
 std::string assetsDir()
 {
+#if defined( __ANDROID__ )
+    return "assets";   // inside the APK: assets/assets/... (tools/build_android.ps1), read through the asset manager
+#endif
     const std::string beside = std::string( GetApplicationDirectory() ) + "assets";
     if ( DirectoryExists( beside.c_str() ) ) return beside;
 #ifdef EVERGREEN_ROOT
