@@ -303,7 +303,9 @@ def main():
     ap.add_argument("--list", action="store_true", help="only count the lines per speaker")
     ap.add_argument("--design-only", action="store_true", help="only design the missing voices")
     ap.add_argument("--encode-only", action="store_true", help="only encode the takes there are")
+    ap.add_argument("--candidates", type=int, default=CANDIDATES, help="design takes of a voice with a pitch range")
     a = ap.parse_args()
+    globals()["CANDIDATES"] = a.candidates
     voices = {k: v for k, v in json.load(open(os.path.join(ROOT, "tools", "voices.json"), encoding="utf-8")).items()
               if k != "_"}
     jobs = inventory()
