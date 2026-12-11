@@ -1,0 +1,77 @@
+/**
+ * @file Ambience.h
+ * @brief The soundscape of a course: wind in the leaves following the hole's wind, several kinds of birds with random
+ *        phrases, water lapping at ponds, a brook's babble, the sea and gulls, cowbells and a marmot in the mountains,
+ *        bees in the orchard, dry leaves in autumn, crickets and an owl in the evening, and the ball rolling. It is
+ *        generated sample by sample (continuous layers) and in little pre-rendered events (a bird's phrase), so it never
+ *        loops: every phrase, pitch, pause and pan is random.
+ *
+ * The same class runs live in the audio callback and offline in --audio-test.
+ *
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "Synth.h"
+
+#include <memory>
+
+namespace evergreen
+{
+
+/** @brief What the ambience needs to know about the place. */
+struct AmbienceSceneS
+{
+    int   m_theme = 0;       ///< ThemeE
+    int   m_mood = 2;        ///< MoodE
+    float m_wind = 0.4f;     ///< 0..1
+    float m_pond = 0.0f;     ///< 0..1 water nearby (the sea on a links)
+    float m_stream = 0.0f;   ///< 0..1 a brook nearby
+};
+
+/** @brief The generator. */
+class Ambience
+{
+public:
+    /** @param[in] seed  the random seed */
+    explicit Ambience( uint32_t seed = 1u );
+    ~Ambience();
+    Ambience( const Ambience & ) = delete;
+    Ambience &operator=( const Ambience & ) = delete;
+
+    /**
+     * @brief Sets the place.
+     * @param[in] scene      the scene
+     * @param[in] immediate  jump there (else the levels glide over a couple of seconds)
+     */
+    void setScene( const AmbienceSceneS &scene, bool immediate = false );
+
+    /**
+     * @brief The ball rolling.
+     * @param[in] speed  0..1 (0 silent)
+     * @param[in] hard   the ground is hard (a path) rather than grass; 1 rough or sand
+     */
+    void setRoll( float speed, int hard );
+
+    /**
+     * @brief Adds `frames` stereo frames of the ambience to an interleaved buffer.
+     * @param[in,out] interleaved  left, right, left, right ...
+     * @param[in]     frames       how many
+     */
+    void process( float *interleaved, unsigned frames );
+
+    /**
+     * @brief Renders seconds of the ambience offline.
+     * @param[in] scene    the scene
+     * @param[in] seconds  length
+     * @param[in] seed     the seed
+     * @return the sound
+     */
+    static synth::Stereo render( const AmbienceSceneS &scene, float seconds, uint32_t seed );
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> m_p;   ///< the state
+};
+
+}   // namespace evergreen

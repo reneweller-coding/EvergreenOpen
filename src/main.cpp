@@ -10,6 +10,7 @@
  * @author Rene Weller
  */
 #include "Config.h"
+#include "AudioTest.h"
 #include "Game.h"
 #include "Sim.h"
 #include "Skin.h"
@@ -63,6 +64,7 @@ int main( int argc, char **argv )
     if ( !launch.m_settingsDir.empty() ) setSettingsDir( launch.m_settingsDir );
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite, launch.m_seed );
     if ( launch.m_skeleton ) return printSkeleton();
+    if ( !launch.m_audioTest.empty() ) return runAudioTest( launch.m_audioTest, launch.m_out );
 
     SettingsS  settings;
     const bool hadFile = loadSettings( settings );

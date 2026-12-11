@@ -11,6 +11,10 @@
  */
 #pragma once
 
+#include "Clubs.h"
+#include "Course.h"
+#include "Surface.h"
+
 namespace evergreen
 {
 
@@ -40,6 +44,27 @@ enum class SoundE : int
     QUACK,         ///< a duck's quack
     PLOP,          ///< a frog or fish into the water
     SQUEAK,        ///< a squirrel's or mole's squeak
+    // ---- added by the sound pass (the entries above keep their values) ----
+    HIT_WEDGE,       ///< a wedge: a soft thump
+    HIT_SAND,        ///< a bunker blast: club, sand splash
+    BOUNCE_GREEN,    ///< the ball on the green: a soft bounce
+    BOUNCE_ROUGH,    ///< into the rough: a rustle
+    ROLL,            ///< the ball rolling (a short stretch; see setRoll() for the continuous one)
+    METER_CONFIRM,   ///< the soft confirm of a meter click (strength 0..1 steps the pitch of METER)
+    MENU_BACK,       ///< a step back in a menu
+    TOAST,           ///< a notice, an unlock, an achievement
+    APPLAUSE_S,      ///< a small gallery's polite clapping
+    APPLAUSE_M,      ///< a few more hands
+    APPLAUSE_L,      ///< a happy gallery
+    OOH,             ///< the gallery's sympathetic "ooh" for a near miss
+    JINGLE_PAR,      ///< a par: a small chime and polite applause
+    JINGLE_BIRDIE,   ///< a birdie
+    JINGLE_EAGLE,    ///< an eagle or better
+    JINGLE_ACE,      ///< a hole in one
+    MOTIF_BOGEY,     ///< a bogey: a soft, kind "aw" motif
+    STING_HOLE,      ///< a new hole's little chime
+    STING_UNLOCK,    ///< something unlocked
+    FANFARE_ROUND,   ///< the round is won
     COUNT          ///< how many
 };
 
@@ -48,7 +73,8 @@ enum class MusicE : int
 {
     NONE = 0,   ///< silence
     TITLE,      ///< the menu's gentle tune
-    ROUND       ///< (not yet: the course's ambience only)
+    ROUND,      ///< the light piece of the course's theme (see setScene()), for between the holes and the scorecard
+    ROUND_SOFT  ///< the same, very quiet, for under the play (a gentle bed, never over the swing)
 };
 
 /** @brief The game's sound. */
@@ -78,6 +104,62 @@ public:
      * @param[in] water  0..1 water nearby
      */
     void setAmbience( float birds, float wind, float water );
+
+    /**
+     * @brief The course's soundscape: which birds, which water, which wind. Call it when a hole is loaded.
+     * @param[in] theme   the landscape (ThemeE)
+     * @param[in] mood    the light (MoodE): dawn chorus, midday bees, crickets and an owl in the evening
+     * @param[in] wind    0..1 the hole's wind (leaves, gusts)
+     * @param[in] pond    0..1 how near ponds (or the sea on a links) are: lapping water
+     * @param[in] stream  0..1 how near a stream is: a brook's babble
+     */
+    void setScene( ThemeE theme, MoodE mood, float wind, float pond, float stream );
+
+    /**
+     * @brief The ball rolling (call it every frame while the ball moves; 0 stops it).
+     * @param[in] speed  0..1 (0 at rest, 1 about 12 m/s)
+     * @param[in] lie    the ground under the ball
+     */
+    void setRoll( float speed, SurfaceE lie );
+
+    /**
+     * @brief The club meeting the ball.
+     * @param[in] kind     the club's family
+     * @param[in] lie      the ball's lie (a bunker blast, a bit of turf)
+     * @param[in] power    0..1
+     * @param[in] perfect  the perfect-impact sparkle
+     */
+    void playImpact( ClubKindE kind, SurfaceE lie, float power, bool perfect );
+
+    /**
+     * @brief The ball landing or bouncing.
+     * @param[in] surface   the ground
+     * @param[in] strength  0..1 (the impact's speed)
+     */
+    void playLanding( SurfaceE surface, float strength );
+
+    /**
+     * @brief The jingle and the gallery for a finished hole: ace, eagle, birdie, par, a soft motif for a bogey or worse.
+     * @param[in] strokes  the strokes taken
+     * @param[in] par      the hole's par
+     */
+    void playScore( int strokes, int par );
+
+    /**
+     * @brief The unseen small gallery's reaction to where a shot ended.
+     * @param[in] distanceToPin  metres to the cup
+     * @param[in] onGreen        the ball lies on the green or its fringe
+     * @param[in] putt           the shot was a putt
+     */
+    void playShotReaction( float distanceToPin, bool onGreen, bool putt );
+
+    /**
+     * @brief The three mixer volumes (each also scaled by the master volume).
+     * @param[in] music    0..1
+     * @param[in] effects  0..1 (the shots, bounces, reactions, UI)
+     * @param[in] ambience 0..1 (birds, wind, water)
+     */
+    void setMixer( float music, float effects, float ambience );
 
     /**
      * @brief The music.

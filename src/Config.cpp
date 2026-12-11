@@ -146,6 +146,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_screenshot = next();
         else if ( a == "--mute" )
             o.m_mute = true;
+        else if ( a == "--audio-test" )
+            o.m_audioTest = next();
+        else if ( a == "--out" )
+            o.m_out = next();
         else if ( a == "--debug" )
             o.m_debug = true;
         else if ( a == "--bench" )
@@ -215,6 +219,9 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "mode" ) s.m_mode = std::max( 0, n );
         if ( key == "volume" ) s.m_volume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "music" ) s.m_music = v != 0.0f;
+        if ( key == "musicvolume" ) s.m_musicVolume = std::clamp( v, 0.0f, 1.0f );
+        if ( key == "effectsvolume" ) s.m_effectsVolume = std::clamp( v, 0.0f, 1.0f );
+        if ( key == "ambiencevolume" ) s.m_ambienceVolume = std::clamp( v, 0.0f, 1.0f );
         if ( key == "fullscreen" ) s.m_fullscreen = v != 0.0f;
         if ( key == "window_width" ) s.m_windowWidth = std::clamp( n, 640, 7680 );
         if ( key == "window_height" ) s.m_windowHeight = std::clamp( n, 400, 4320 );
@@ -258,6 +265,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "mode=" << s.m_mode << "\n";
     out << "volume=" << s.m_volume << "\n";
     out << "music=" << ( s.m_music ? 1 : 0 ) << "\n";
+    out << "musicvolume=" << s.m_musicVolume << "\n";
+    out << "effectsvolume=" << s.m_effectsVolume << "\n";
+    out << "ambiencevolume=" << s.m_ambienceVolume << "\n";
     out << "fullscreen=" << ( s.m_fullscreen ? 1 : 0 ) << "\n";
     out << "window_width=" << s.m_windowWidth << "\n";
     out << "window_height=" << s.m_windowHeight << "\n";

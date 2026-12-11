@@ -1,0 +1,107 @@
+/**
+ * @file AudioTest.cpp
+ * @brief --audio-test: every sound, every ambience (20 s) and every piece of music (a full loop) as a WAV file.
+ * @author Rene Weller
+ */
+#include "AudioTest.h"
+
+#include "Ambience.h"
+#include "Music.h"
+#include "Sfx.h"
+
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+
+namespace evergreen
+{
+
+using namespace synth;
+
+namespace
+{
+
+const char *ThemeNames[6] = { "parkland", "lakes", "links", "autumn", "alpine", "orchard" };
+const char *MoodNames[4] = { "morning", "midday", "afternoon", "evening" };
+
+/** @brief How a course's place sounds (the water near the tees, the wind) for the test files. */
+AmbienceSceneS sceneFor( int theme, int mood )
+{
+    AmbienceSceneS s;
+    s.m_theme = theme;
+    s.m_mood = mood;
+    s.m_wind = 0.45f;
+    static const float pond[6] = { 0.3f, 0.6f, 0.8f, 0.0f, 0.0f, 0.35f }, stream[6] = { 0.3f, 0.0f, 0.0f, 0.2f, 0.6f, 0.0f };
+    s.m_pond = pond[theme];
+    s.m_stream = stream[theme];
+    return s;
+}
+
+/** @brief Writes one file and prints a line about it. */
+bool emit( const std::filesystem::path &dir, const std::string &name, const Stereo &s )
+{
+    const std::string path = ( dir / ( name + ".wav" ) ).string();
+    const bool        ok = writeWav( path, s );
+    std::printf( "%-26s %7.2f s  peak %.3f  rms %.4f %s\n", name.c_str(), static_cast<double>( s.size() ) / Rate, static_cast<double>( s.peak() ), static_cast<double>( s.rms() ),
+                 ok ? "" : "WRITE FAILED" );
+    return ok;
+}
+
+/** @return whether a name is wanted by the request */
+bool wanted( const std::string &what, const std::string &name, const char *group )
+{
+    return what == "all" || what == group || name.rfind( what, 0 ) == 0;
+}
+
+}   // namespace
+
+int runAudioTest( const std::string &what, const std::string &outDir )
+{
+    namespace fs = std::filesystem;
+    const fs::path dir = outDir.empty() ? fs::path( "work/audio" ) : fs::path( outDir );
+    std::error_code ec;
+    fs::create_directories( dir, ec );
+    int         failed = 0, count = 0;
+    const std::string mistakes = checkScores();
+    if ( !mistakes.empty() )
+    {
+        std::printf( "SCORE MISTAKES:\n%s", mistakes.c_str() );
+        ++failed;
+    }
+    const auto t0 = std::chrono::steady_clock::now();
+    // The event sounds: at full strength, and the ones whose strength shapes them also soft.
+    for ( int i = 0; i < static_cast<int>( SoundE::COUNT ); ++i )
+    {
+        const SoundE      s = static_cast<SoundE>( i );
+        const std::string name = std::string( "sfx_" ) + soundName( s );
+        if ( !wanted( what, name, "sfx" ) ) continue;
+        failed += emit( dir, name, renderSfx( s, 1.0f, 1u ) ) ? 0 : 1;
+        failed += emit( dir, name + "_soft", renderSfx( s, 0.2f, 2u ) ) ? 0 : 1;
+        count += 2;
+    }
+    // The ambiences: 20 s each.
+    for ( int t = 0; t < 6; ++t )
+        for ( int m = 0; m < 4; ++m )
+        {
+            if ( m != 2 && m != 3 && !( m == 0 && t == 0 ) && !( m == 1 && t == 5 ) ) continue;   // afternoon and evening everywhere, a morning and a midday
+            const std::string name = std::string( "amb_" ) + ThemeNames[t] + "_" + MoodNames[m];
+            if ( !wanted( what, name, "amb" ) ) continue;
+            failed += emit( dir, name, Ambience::render( sceneFor( t, m ), 20.0f, 3u + static_cast<uint32_t>( t ) ) ) ? 0 : 1;
+            ++count;
+        }
+    // The music: full loops.
+    for ( int p = 0; p < static_cast<int>( PieceE::COUNT ); ++p )
+    {
+        const PieceE      piece = static_cast<PieceE>( p );
+        const std::string name = std::string( "music_" ) + pieceName( piece );
+        if ( !wanted( what, name, "music" ) ) continue;
+        failed += emit( dir, name, renderPiece( piece, 1u ) ) ? 0 : 1;
+        ++count;
+    }
+    const double secs = std::chrono::duration<double>( std::chrono::steady_clock::now() - t0 ).count();
+    std::printf( "%d files in %s (%.1f s)%s\n", count, dir.string().c_str(), secs, failed ? "  -- PROBLEMS" : "" );
+    if ( count == 0 ) std::printf( "nothing matched \"%s\"\n", what.c_str() );
+    return failed || count == 0 ? 1 : 0;
+}
+
+}   // namespace evergreen

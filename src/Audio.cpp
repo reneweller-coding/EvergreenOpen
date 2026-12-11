@@ -1,17 +1,26 @@
 /**
  * @file Audio.cpp
- * @brief The synthesizer: a few voices for the events (noise bursts through a filter, plucked and bell tones), the
- *        ambience (pink noise for the breeze, chirping birds, a trickle of water), a soft title tune.
+ * @brief The game's sound engine: it mixes the one-shot sounds (rendered by Sfx.cpp when asked for), the ambience
+ *        (Ambience.cpp, generated live) and the music (Music.cpp, rendered once in a worker thread and looped) in the
+ *        audio callback, with three mixer volumes and a master volume.
  * @author Rene Weller
  */
 #include "Audio.h"
 
+#include "Ambience.h"
+#include "Music.h"
+#include "Sfx.h"
+
 #include <raylib.h>
 
+#include <algorithm>
 #include <atomic>
-#include <cmath>
+#include <condition_variable>
 #include <cstdint>
+#include <map>
+#include <memory>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 namespace evergreen
@@ -20,246 +29,221 @@ namespace evergreen
 namespace
 {
 
-constexpr int   Rate = 44100;
-constexpr float TwoPi = 6.28318530718f;
-constexpr int   MaxVoices = 24;
+using synth::Rate;
+using synth::Stereo;
 
-/** @brief A state variable filter: band and low pass. */
-struct SvfS
+constexpr size_t MaxShots = 40;
+
+/** @brief A rendered piece of music as 16 bit stereo (a full loop is 15 MB, not 30). */
+struct MusicBufS
 {
-    float m_ic1 = 0, m_ic2 = 0, m_a1 = 0, m_a2 = 0, m_a3 = 0, m_low = 0;
-    void  set( float fc, float q )
-    {
-        fc = std::fmin( std::fmax( fc, 20.0f ), Rate * 0.45f );
-        const float g = std::tan( 3.14159265f * fc / Rate ), k = 1.0f / q;
-        m_a1 = 1.0f / ( 1.0f + g * ( g + k ) );
-        m_a2 = g * m_a1;
-        m_a3 = g * m_a2;
-    }
-    float run( float v0 )
-    {
-        const float v3 = v0 - m_ic2, v1 = m_a1 * m_ic1 + m_a2 * v3, v2 = m_ic2 + m_a2 * m_ic1 + m_a3 * v3;
-        m_ic1 = 2.0f * v1 - m_ic1;
-        m_ic2 = 2.0f * v2 - m_ic2;
-        m_low = v2;
-        return v1;
-    }
+    std::vector<int16_t> m_pcm;   ///< left, right, left ...
+    size_t frames() const { return m_pcm.size() / 2; }
 };
 
-/** @brief One sounding voice. */
-struct VoiceS
+/** @brief A sound waiting to start or playing. */
+struct ShotS
 {
-    int   m_kind = -1;        ///< 0 noise burst, 1 tone, 2 bell, 3 chirp
-    float m_age = 0.0f;       ///< seconds
-    float m_len = 0.1f;       ///< seconds
-    float m_gain = 0.0f;
-    float m_freq = 440.0f, m_freqEnd = 440.0f;
-    float m_phase = 0.0f, m_phase2 = 0.0f;
-    float m_attack = 0.002f;
-    float m_pan = 0.5f;
-    SvfS  m_filter;
-    bool  m_low = false;      ///< the noise low passed (else band)
+    std::shared_ptr<const Stereo> m_data;       ///< the sound
+    size_t                        m_pos = 0;    ///< where it is
+    float                         m_gain = 1.0f;
 };
 
-/** @brief What the game asks for. */
+/** @brief The music's player state (audio thread). */
+struct MusicPlayS
+{
+    std::shared_ptr<const MusicBufS> m_buf;
+    size_t                           m_pos = 0;
+    int                              m_piece = -1;
+    float                            m_gain = 0.0f;
+};
+
+/** @brief What the game asks for, shared with the audio thread. */
 struct SharedS
 {
-    std::mutex          m_lock;
-    std::vector<VoiceS> m_new;   ///< voices to start
-    std::atomic<float>  m_birds{ 0.0f }, m_wind{ 0.0f }, m_water{ 0.0f }, m_volume{ 0.8f };
-    std::atomic<int>    m_music{ 0 };
+    std::mutex                m_lock;
+    std::vector<ShotS>        m_new;            ///< sounds to start
+    AmbienceSceneS            m_scene;          ///< the place
+    bool                      m_sceneDirty = false;
+    std::atomic<float>        m_volume{ 0.8f }, m_musicVol{ 0.8f }, m_sfxVol{ 1.0f }, m_ambVol{ 1.0f };
+    std::atomic<int>          m_wantPiece{ -1 };     ///< the music wanted (PieceE or -1)
+    std::atomic<float>        m_wantLevel{ 1.0f };   ///< its level
+    std::atomic<float>        m_roll{ 0.0f };
+    std::atomic<int>          m_rollHard{ 0 };
+    int                       m_musicMode = 0;       ///< MusicE (game thread)
+    int                       m_theme = 0;           ///< ThemeE (game thread)
 };
 
 SharedS g_shared;   ///< shared with the audio thread
 
+/** @brief Renders the music in the background. */
+struct MusicWorkerS
+{
+    std::thread                                  m_thread;
+    std::mutex                                   m_lock;
+    std::condition_variable                      m_cv;
+    bool                                         m_quit = false;
+    std::vector<int>                             m_requests;   ///< pieces to render
+    std::map<int, std::shared_ptr<const MusicBufS>> m_cache;   ///< the finished ones (at most two kept)
+    std::vector<int>                             m_recent;     ///< the pieces asked for last
+};
+
+MusicWorkerS g_worker;   ///< the music renderer
+
+/** @brief The thread's loop. */
+void workerLoop()
+{
+    for ( ;; )
+    {
+        int piece = -1;
+        {
+            std::unique_lock<std::mutex> lock( g_worker.m_lock );
+            g_worker.m_cv.wait( lock, [] { return g_worker.m_quit || !g_worker.m_requests.empty(); } );
+            if ( g_worker.m_quit ) return;
+            piece = g_worker.m_requests.back();
+            g_worker.m_requests.pop_back();
+            if ( g_worker.m_cache.count( piece ) ) continue;
+        }
+        const Stereo s = renderPiece( static_cast<PieceE>( piece ), 1u );
+        auto         buf = std::make_shared<MusicBufS>();
+        buf->m_pcm.resize( s.size() * 2 );
+        for ( size_t i = 0; i < s.size(); ++i )
+        {
+            buf->m_pcm[2 * i] = static_cast<int16_t>( std::lround( std::clamp( s.m_l[i], -1.0f, 1.0f ) * 32767.0f ) );
+            buf->m_pcm[2 * i + 1] = static_cast<int16_t>( std::lround( std::clamp( s.m_r[i], -1.0f, 1.0f ) * 32767.0f ) );
+        }
+        std::lock_guard<std::mutex> lock( g_worker.m_lock );
+        g_worker.m_cache[piece] = buf;
+        // Keep only the pieces asked for most recently.
+        for ( auto it = g_worker.m_cache.begin(); it != g_worker.m_cache.end() && g_worker.m_cache.size() > 2; )
+            if ( std::find( g_worker.m_recent.begin(), g_worker.m_recent.end(), it->first ) == g_worker.m_recent.end() )
+                it = g_worker.m_cache.erase( it );
+            else
+                ++it;
+    }
+}
+
 /** @brief The synthesizer's state (audio thread only). */
 struct SynthS
 {
-    uint32_t m_seed = 777u;
-    VoiceS   m_voices[MaxVoices];
-    float    m_pink[7] = {};
-    SvfS     m_windF, m_waterF;
-    float    m_birdTimer = 1.0f;
-    float    m_t = 0.0f;
-    float    m_musicGain = 0.0f;
-    int      m_step = -1;
-    float    m_wind = 0, m_water = 0, m_birds = 0;
-
-    float white()
-    {
-        m_seed = m_seed * 1664525u + 1013904223u;
-        return static_cast<float>( m_seed >> 8 ) / 8388608.0f - 1.0f;
-    }
-    float rnd() { return 0.5f + 0.5f * white(); }
-    float pink( float w )
-    {
-        float *b = m_pink;
-        b[0] = 0.99886f * b[0] + w * 0.0555179f;
-        b[1] = 0.99332f * b[1] + w * 0.0750759f;
-        b[2] = 0.96900f * b[2] + w * 0.1538520f;
-        b[3] = 0.86650f * b[3] + w * 0.3104856f;
-        b[4] = 0.55000f * b[4] + w * 0.5329522f;
-        b[5] = -0.7616f * b[5] - w * 0.0168980f;
-        const float out = b[0] + b[1] + b[2] + b[3] + b[4] + b[5] + b[6] + w * 0.5362f;
-        b[6] = w * 0.115926f;
-        return out * 0.11f;
-    }
-    void start( const VoiceS &v )
-    {
-        for ( VoiceS &s : m_voices )
-            if ( s.m_kind < 0 )
-            {
-                s = v;
-                return;
-            }
-        m_voices[0] = v;
-    }
+    std::vector<ShotS>  m_shots;
+    Ambience            m_amb{ 4711u };
+    MusicPlayS          m_cur, m_old;
+    std::vector<float>  m_ambBuf;
 };
 
-SynthS g_synth;   ///< audio thread only
+SynthS *g_synth = nullptr;   ///< audio thread only (created in init)
 
-/// The title tune: a lullaby-like phrase in D major, eighths at 92 beats a minute (-1 a rest).
-const int Tune[32] = { 74, -1, 78, 81, 83, -1, 81, 78, 76, -1, 78, 74, 71, -1, -1, -1,
-                       74, -1, 78, 81, 86, -1, 83, 81, 79, -1, 78, 76, 74, -1, -1, -1 };
-const int Bass[4] = { 50, 47, 43, 45 };
-
-float midiHz( int m )
+/** @brief Looks a finished piece up. */
+std::shared_ptr<const MusicBufS> fetchPiece( int piece )
 {
-    return 440.0f * std::pow( 2.0f, ( m - 69 ) / 12.0f );
+    std::unique_lock<std::mutex> lock( g_worker.m_lock, std::try_to_lock );
+    if ( !lock.owns_lock() ) return nullptr;
+    const auto it = g_worker.m_cache.find( piece );
+    return it == g_worker.m_cache.end() ? nullptr : it->second;
 }
 
 /** @brief The audio callback: fills a block of stereo samples. */
 void callback( void *buffer, unsigned int frames )
 {
-    SynthS &s = g_synth;
+    SynthS &s = *g_synth;
     {
         std::unique_lock<std::mutex> lock( g_shared.m_lock, std::try_to_lock );
         if ( lock.owns_lock() )
         {
-            for ( const VoiceS &v : g_shared.m_new ) s.start( v );
+            for ( ShotS &v : g_shared.m_new )
+            {
+                if ( s.m_shots.size() >= MaxShots ) s.m_shots.erase( s.m_shots.begin() );
+                s.m_shots.push_back( std::move( v ) );
+            }
             g_shared.m_new.clear();
+            if ( g_shared.m_sceneDirty )
+            {
+                s.m_amb.setScene( g_shared.m_scene );
+                g_shared.m_sceneDirty = false;
+            }
         }
     }
-    const float volume = g_shared.m_volume.load();
-    const float birds = g_shared.m_birds.load(), wind = g_shared.m_wind.load(), water = g_shared.m_water.load();
-    const bool  music = g_shared.m_music.load() == static_cast<int>( MusicE::TITLE );
-    float      *out = static_cast<float *>( buffer );
-    const float dt = 1.0f / Rate;
-    for ( unsigned int i = 0; i < frames; ++i )
+    const float master = g_shared.m_volume.load(), musicVol = g_shared.m_musicVol.load(), sfxVol = g_shared.m_sfxVol.load(),
+                ambVol = g_shared.m_ambVol.load();
+    s.m_amb.setRoll( g_shared.m_roll.load(), g_shared.m_rollHard.load() );
+    // The music: the wanted piece fades in over the one before.
+    const int want = g_shared.m_wantPiece.load();
+    if ( want != s.m_cur.m_piece )
     {
-        s.m_t += dt;
-        s.m_wind += ( wind - s.m_wind ) * 0.0002f;
-        s.m_water += ( water - s.m_water ) * 0.0002f;
-        s.m_birds += ( birds - s.m_birds ) * 0.0002f;
-        float l = 0.0f, r = 0.0f;
-        // The breeze: pink noise, slowly swelling.
-        if ( ( i & 63 ) == 0 ) s.m_windF.set( 350.0f + 250.0f * std::sin( s.m_t * 0.3f ), 0.7f );
-        const float pk = s.pink( s.white() );
-        const float br = s.m_windF.run( pk ) * s.m_wind * 0.22f * ( 0.7f + 0.3f * std::sin( s.m_t * 0.47f ) );
-        l += br;
-        r += br * 0.9f;
-        // Water: a bright trickle.
-        if ( ( i & 63 ) == 0 ) s.m_waterF.set( 1800.0f + 900.0f * s.rnd(), 2.5f );
-        const float wt = s.m_waterF.run( s.white() ) * s.m_water * 0.03f;
-        l += wt * 0.8f;
-        r += wt;
-        // Birds: now and then a little phrase of chirps.
-        s.m_birdTimer -= dt;
-        if ( s.m_birdTimer <= 0.0f && s.m_birds > 0.02f )
-        {
-            s.m_birdTimer = 0.6f + s.rnd() * 3.0f / ( 0.3f + s.m_birds );
-            const int   n = 1 + static_cast<int>( s.rnd() * 4.0f );
-            const float base = 2600.0f + s.rnd() * 2200.0f, pan = s.rnd();
-            for ( int k = 0; k < n; ++k )
-            {
-                VoiceS v;
-                v.m_kind = 3;
-                v.m_age = -0.11f * k;
-                v.m_len = 0.06f + s.rnd() * 0.05f;
-                v.m_freq = base * ( 0.9f + 0.2f * s.rnd() );
-                v.m_freqEnd = v.m_freq * ( 0.8f + 0.6f * s.rnd() );
-                v.m_gain = 0.035f * s.m_birds;
-                v.m_pan = pan;
-                s.start( v );
-            }
-        }
-        // The title tune: a soft bell melody over a plucked bass.
-        s.m_musicGain += ( ( music ? 1.0f : 0.0f ) - s.m_musicGain ) * 0.00005f;
-        if ( s.m_musicGain > 0.01f )
-        {
-            const float eighth = 60.0f / 92.0f / 2.0f;
-            const int   step = static_cast<int>( s.m_t / eighth );
-            if ( step != s.m_step )
-            {
-                s.m_step = step;
-                const int note = Tune[step % 32];
-                if ( note > 0 )
-                {
-                    VoiceS v;
-                    v.m_kind = 2;
-                    v.m_len = 1.4f;
-                    v.m_freq = v.m_freqEnd = midiHz( note );
-                    v.m_gain = 0.07f * s.m_musicGain;
-                    v.m_pan = 0.4f + 0.2f * s.rnd();
-                    s.start( v );
-                }
-                if ( step % 8 == 0 )
-                {
-                    VoiceS v;
-                    v.m_kind = 1;
-                    v.m_len = 1.6f;
-                    v.m_attack = 0.01f;
-                    v.m_freq = v.m_freqEnd = midiHz( Bass[( step / 8 ) % 4] );
-                    v.m_gain = 0.08f * s.m_musicGain;
-                    s.start( v );
-                }
-            }
-        }
-        for ( VoiceS &v : s.m_voices )
-        {
-            if ( v.m_kind < 0 ) continue;
-            v.m_age += dt;
-            if ( v.m_age < 0.0f ) continue;
-            if ( v.m_age > v.m_len )
-            {
-                v.m_kind = -1;
-                continue;
-            }
-            const float t = v.m_age / v.m_len;
-            const float env = std::fmin( v.m_age / v.m_attack, 1.0f ) * ( 1.0f - t ) * ( 1.0f - t );
-            const float f = v.m_freq + ( v.m_freqEnd - v.m_freq ) * t;
-            float       x = 0.0f;
-            switch ( v.m_kind )
-            {
-            case 0:
-                x = v.m_low ? ( v.m_filter.run( s.white() ), v.m_filter.m_low ) : v.m_filter.run( s.white() );
-                break;
-            case 1:   // a soft tone (sine with a little second harmonic)
-                v.m_phase += f * dt;
-                x = std::sin( TwoPi * v.m_phase ) + 0.2f * std::sin( 2.0f * TwoPi * v.m_phase );
-                break;
-            case 2:   // a bell: two inharmonic partials
-                v.m_phase += f * dt;
-                v.m_phase2 += f * 2.76f * dt;
-                x = std::sin( TwoPi * v.m_phase ) + 0.35f * std::sin( TwoPi * v.m_phase2 ) * ( 1.0f - t );
-                break;
-            case 3:   // a chirp
-                v.m_phase += f * dt;
-                x = std::sin( TwoPi * v.m_phase ) * std::sin( 3.14159f * t );
-                break;
-            default: break;
-            }
-            x *= env * v.m_gain;
-            l += x * ( 1.0f - v.m_pan ) * 1.4f;
-            r += x * v.m_pan * 1.4f;
-        }
-        // A soft limiter.
-        out[2 * i] = std::tanh( l * volume * 1.4f );
-        out[2 * i + 1] = std::tanh( r * volume * 1.4f );
+        if ( s.m_cur.m_buf ) s.m_old = s.m_cur;
+        s.m_cur = MusicPlayS();
+        s.m_cur.m_piece = want;
     }
+    if ( want >= 0 && !s.m_cur.m_buf ) s.m_cur.m_buf = fetchPiece( want );
+    const float wantLevel = g_shared.m_wantLevel.load() * musicVol;
+    const float fade = 1.0f / ( 1.6f * Rate );
+    s.m_ambBuf.assign( static_cast<size_t>( frames ) * 2, 0.0f );
+    s.m_amb.process( s.m_ambBuf.data(), frames );
+    float *out = static_cast<float *>( buffer );
+    for ( unsigned i = 0; i < frames; ++i )
+    {
+        float l = 0.0f, r = 0.0f;
+        // One-shot sounds.
+        for ( ShotS &v : s.m_shots )
+        {
+            if ( v.m_pos >= v.m_data->size() ) continue;
+            l += v.m_data->m_l[v.m_pos] * v.m_gain * sfxVol;
+            r += v.m_data->m_r[v.m_pos] * v.m_gain * sfxVol;
+            ++v.m_pos;
+        }
+        // Ambience.
+        l += s.m_ambBuf[2 * i] * ambVol;
+        r += s.m_ambBuf[2 * i + 1] * ambVol;
+        // Music.
+        for ( int w = 0; w < 2; ++w )
+        {
+            MusicPlayS &m = w == 0 ? s.m_cur : s.m_old;
+            if ( !m.m_buf ) continue;
+            const float target = w == 0 ? wantLevel : 0.0f;
+            m.m_gain += std::clamp( target - m.m_gain, -fade, fade );
+            const size_t idx = m.m_pos * 2;
+            l += static_cast<float>( m.m_buf->m_pcm[idx] ) * ( 1.0f / 32768.0f ) * m.m_gain;
+            r += static_cast<float>( m.m_buf->m_pcm[idx + 1] ) * ( 1.0f / 32768.0f ) * m.m_gain;
+            if ( ++m.m_pos >= m.m_buf->frames() ) m.m_pos = 0;
+        }
+        out[2 * i] = synth::softLimit( l * master );
+        out[2 * i + 1] = synth::softLimit( r * master );
+    }
+    if ( s.m_old.m_buf && s.m_old.m_gain < 0.0005f ) s.m_old = MusicPlayS();
+    // Finished sounds go.
+    s.m_shots.erase( std::remove_if( s.m_shots.begin(), s.m_shots.end(), []( const ShotS &v ) { return v.m_pos >= v.m_data->size(); } ), s.m_shots.end() );
 }
 
 AudioStream g_stream = {};   ///< the stream
+
+/** @brief Tells the worker which piece the music wants and sets its level. */
+void applyMusic()
+{
+    const MusicE m = static_cast<MusicE>( g_shared.m_musicMode );
+    int          piece = -1;
+    float        level = 0.0f;
+    if ( m == MusicE::TITLE ) piece = static_cast<int>( PieceE::TITLE ), level = 1.0f;
+    else if ( m == MusicE::ROUND || m == MusicE::ROUND_SOFT )
+    {
+        piece = static_cast<int>( PieceE::PARKLAND ) + std::clamp( g_shared.m_theme, 0, 5 );
+        level = m == MusicE::ROUND ? 0.85f : 0.28f;
+    }
+    if ( piece >= 0 )
+    {
+        std::lock_guard<std::mutex> lock( g_worker.m_lock );
+        g_worker.m_recent.erase( std::remove( g_worker.m_recent.begin(), g_worker.m_recent.end(), piece ), g_worker.m_recent.end() );
+        g_worker.m_recent.push_back( piece );
+        if ( g_worker.m_recent.size() > 2 ) g_worker.m_recent.erase( g_worker.m_recent.begin() );
+        if ( !g_worker.m_cache.count( piece ) && std::find( g_worker.m_requests.begin(), g_worker.m_requests.end(), piece ) == g_worker.m_requests.end() )
+        {
+            g_worker.m_requests.push_back( piece );
+            g_worker.m_cv.notify_one();
+        }
+    }
+    g_shared.m_wantLevel = level;
+    g_shared.m_wantPiece = piece;
+}
 
 }   // namespace
 
@@ -268,8 +252,12 @@ bool Audio::init()
     InitAudioDevice();
     if ( !IsAudioDeviceReady() ) return false;
     SetAudioStreamBufferSizeDefault( 1024 );
+    g_synth = new SynthS();
+    g_synth->m_shots.reserve( MaxShots );
     g_stream = LoadAudioStream( Rate, 32, 2 );
     SetAudioStreamCallback( g_stream, callback );
+    g_worker.m_quit = false;
+    g_worker.m_thread = std::thread( workerLoop );
     PlayAudioStream( g_stream );
     m_ready = true;
     return true;
@@ -280,94 +268,125 @@ void Audio::shutdown()
     if ( !m_ready ) return;
     StopAudioStream( g_stream );
     UnloadAudioStream( g_stream );
+    {
+        std::lock_guard<std::mutex> lock( g_worker.m_lock );
+        g_worker.m_quit = true;
+    }
+    g_worker.m_cv.notify_all();
+    if ( g_worker.m_thread.joinable() ) g_worker.m_thread.join();
     CloseAudioDevice();
+    delete g_synth;
+    g_synth = nullptr;
     m_ready = false;
 }
 
 void Audio::play( SoundE s, float strength )
 {
-    if ( !m_ready ) return;
-    const float k = std::fmin( std::fmax( strength, 0.0f ), 1.0f );
-    std::vector<VoiceS> vs;
-    auto noise = [&]( float fc, float q, float len, float gain, bool low = false, float attack = 0.002f )
-    {
-        VoiceS v;
-        v.m_kind = 0;
-        v.m_filter.set( fc, q );
-        v.m_len = len;
-        v.m_gain = gain;
-        v.m_low = low;
-        v.m_attack = attack;
-        vs.push_back( v );
-    };
-    auto tone = [&]( int kind, float f0, float f1, float len, float gain, float delay = 0.0f )
-    {
-        VoiceS v;
-        v.m_kind = kind;
-        v.m_freq = f0;
-        v.m_freqEnd = f1;
-        v.m_len = len;
-        v.m_gain = gain;
-        v.m_age = -delay;
-        vs.push_back( v );
-    };
-    switch ( s )
-    {
-    case SoundE::SWING: noise( 900.0f, 1.2f, 0.28f, 0.25f * k, false, 0.12f ); break;
-    case SoundE::HIT_WOOD: noise( 1400.0f, 1.5f, 0.10f, 0.9f * k ), tone( 1, 900.0f, 600.0f, 0.06f, 0.25f * k ); break;
-    case SoundE::HIT_IRON: noise( 2600.0f, 2.0f, 0.07f, 0.8f * k ), tone( 1, 1500.0f, 1300.0f, 0.05f, 0.18f * k ); break;
-    case SoundE::HIT_PUTT: tone( 1, 900.0f, 700.0f, 0.06f, 0.30f * k ), noise( 3000.0f, 2.0f, 0.02f, 0.2f * k ); break;
-    case SoundE::PERFECT:
-        tone( 2, 1318.5f, 1318.5f, 0.9f, 0.10f ), tone( 2, 1975.5f, 1975.5f, 0.9f, 0.08f, 0.07f );
-        break;
-    case SoundE::BOUNCE: noise( 300.0f, 1.0f, 0.08f, 0.5f * k, true ); break;
-    case SoundE::BOUNCE_HARD: noise( 1800.0f, 2.0f, 0.05f, 0.5f * k ); break;
-    case SoundE::SAND: noise( 2500.0f, 0.7f, 0.22f, 0.35f * k ); break;
-    case SoundE::SPLASH: noise( 900.0f, 0.6f, 0.6f, 0.6f, false, 0.01f ), noise( 3000.0f, 1.0f, 0.4f, 0.2f ); break;
-    case SoundE::LEAVES: noise( 3500.0f, 0.8f, 0.35f, 0.3f * k, false, 0.03f ); break;
-    case SoundE::TRUNK: tone( 1, 260.0f, 200.0f, 0.12f, 0.4f * k ), noise( 700.0f, 2.0f, 0.06f, 0.4f * k ); break;
-    case SoundE::FLAGSTICK: tone( 2, 1900.0f, 1900.0f, 0.4f, 0.12f ); break;
-    case SoundE::CUP:
-        for ( int i = 0; i < 4; ++i ) tone( 1, 700.0f - i * 60.0f, 600.0f - i * 60.0f, 0.05f, 0.25f, 0.06f * i + 0.02f * i * i );
-        break;
-    case SoundE::LIP_OUT: tone( 1, 650.0f, 500.0f, 0.08f, 0.2f ); break;
-    case SoundE::METER: tone( 1, 1200.0f, 1200.0f, 0.03f, 0.10f ); break;
-    case SoundE::MENU_MOVE: tone( 1, 880.0f, 880.0f, 0.05f, 0.08f ); break;
-    case SoundE::MENU_SELECT: tone( 2, 1046.5f, 1046.5f, 0.3f, 0.08f ), tone( 2, 1568.0f, 1568.0f, 0.3f, 0.06f, 0.06f ); break;
-    case SoundE::CHEER:
-        for ( int i = 0; i < 14; ++i ) noise( 2000.0f + 300.0f * ( i % 5 ), 1.5f, 0.05f, 0.25f, false, 0.001f ), vs.back().m_age = -0.09f * i - 0.03f * ( i % 3 );
-        tone( 2, 1046.5f, 1046.5f, 0.8f, 0.06f, 0.1f ), tone( 2, 1318.5f, 1318.5f, 0.8f, 0.05f, 0.2f ),
-            tone( 2, 1568.0f, 1568.0f, 1.0f, 0.05f, 0.3f );
-        break;
-    case SoundE::AWW: tone( 1, 520.0f, 430.0f, 0.7f, 0.06f ), vs.back().m_attack = 0.15f; break;
-    case SoundE::CHIRP:
-        tone( 3, 3400.0f, 4300.0f, 0.07f, 0.07f * k ), tone( 3, 3900.0f, 3100.0f, 0.09f, 0.06f * k, 0.1f );
-        break;
-    case SoundE::QUACK: tone( 1, 420.0f, 300.0f, 0.16f, 0.10f * k ), noise( 1100.0f, 3.0f, 0.12f, 0.10f * k ); break;
-    case SoundE::PLOP: tone( 3, 650.0f, 180.0f, 0.09f, 0.16f * k ), noise( 1500.0f, 1.0f, 0.12f, 0.12f * k ); break;
-    case SoundE::SQUEAK: tone( 3, 1700.0f, 2400.0f, 0.06f, 0.05f * k ), tone( 3, 2300.0f, 1800.0f, 0.07f, 0.04f * k, 0.08f ); break;
-    default: break;
-    }
+    if ( !m_ready || s >= SoundE::COUNT ) return;
+    static uint32_t counter = 1u;
+    ShotS           v;
+    v.m_data = std::make_shared<const Stereo>( renderSfx( s, strength, counter++ ) );
     std::lock_guard<std::mutex> lock( g_shared.m_lock );
-    for ( VoiceS &v : vs ) v.m_pan = 0.5f;
-    g_shared.m_new.insert( g_shared.m_new.end(), vs.begin(), vs.end() );
+    g_shared.m_new.push_back( std::move( v ) );
 }
 
-void Audio::setAmbience( float birds, float wind, float water )
+void Audio::playImpact( ClubKindE kind, SurfaceE lie, float power, bool perfect )
 {
-    g_shared.m_birds = birds;
-    g_shared.m_wind = wind;
-    g_shared.m_water = water;
+    const float k = 0.4f + 0.6f * power;
+    play( SoundE::SWING, power );
+    if ( kind == ClubKindE::PUTTER )
+        play( SoundE::HIT_PUTT, k );
+    else if ( lie == SurfaceE::BUNKER )
+        play( SoundE::HIT_SAND, k );
+    else
+        play( kind == ClubKindE::WOOD ? SoundE::HIT_WOOD : kind == ClubKindE::WEDGE ? SoundE::HIT_WEDGE : SoundE::HIT_IRON, k );
+    if ( perfect && kind != ClubKindE::PUTTER ) play( SoundE::PERFECT );
+}
+
+void Audio::playLanding( SurfaceE surface, float strength )
+{
+    SoundE s = SoundE::BOUNCE;
+    switch ( surface )
+    {
+    case SurfaceE::BUNKER: s = SoundE::SAND; break;
+    case SurfaceE::PATH: s = SoundE::BOUNCE_HARD; break;
+    case SurfaceE::PUTTING_GREEN:
+    case SurfaceE::FRINGE: s = SoundE::BOUNCE_GREEN; break;
+    case SurfaceE::ROUGH:
+    case SurfaceE::FOREST: s = SoundE::BOUNCE_ROUGH; break;
+    case SurfaceE::WATER: s = SoundE::SPLASH; break;
+    default: break;
+    }
+    play( s, strength );
+}
+
+void Audio::playScore( int strokes, int par )
+{
+    const int d = strokes - par;
+    if ( strokes == 1 ) play( SoundE::JINGLE_ACE );
+    else if ( d <= -2 ) play( SoundE::JINGLE_EAGLE );
+    else if ( d == -1 ) play( SoundE::JINGLE_BIRDIE );
+    else if ( d == 0 ) play( SoundE::JINGLE_PAR );
+    else play( SoundE::MOTIF_BOGEY );
+}
+
+void Audio::playShotReaction( float distanceToPin, bool onGreen, bool putt )
+{
+    if ( putt )
+    {
+        if ( distanceToPin < 0.7f ) play( SoundE::OOH );
+        return;
+    }
+    if ( distanceToPin < 1.5f ) play( SoundE::APPLAUSE_L );
+    else if ( distanceToPin < 3.5f ) play( SoundE::APPLAUSE_M );
+    else if ( onGreen && distanceToPin < 8.0f ) play( SoundE::APPLAUSE_S );
+}
+
+void Audio::setScene( ThemeE theme, MoodE mood, float wind, float pond, float stream )
+{
+    {
+        std::lock_guard<std::mutex> lock( g_shared.m_lock );
+        g_shared.m_scene.m_theme = static_cast<int>( theme );
+        g_shared.m_scene.m_mood = static_cast<int>( mood );
+        g_shared.m_scene.m_wind = std::clamp( wind, 0.0f, 1.0f );
+        g_shared.m_scene.m_pond = std::clamp( pond, 0.0f, 1.0f );
+        g_shared.m_scene.m_stream = std::clamp( stream, 0.0f, 1.0f );
+        g_shared.m_sceneDirty = true;
+        g_shared.m_theme = static_cast<int>( theme );
+    }
+    if ( m_ready ) applyMusic();
+}
+
+void Audio::setAmbience( float, float wind, float water )
+{
+    std::lock_guard<std::mutex> lock( g_shared.m_lock );
+    g_shared.m_scene.m_wind = std::clamp( wind, 0.0f, 1.0f );
+    g_shared.m_scene.m_pond = std::clamp( water, 0.0f, 1.0f );
+    g_shared.m_sceneDirty = true;
+}
+
+void Audio::setRoll( float speed, SurfaceE lie )
+{
+    g_shared.m_roll = speed;
+    g_shared.m_rollHard = lie == SurfaceE::PATH ? 2 : lie == SurfaceE::PUTTING_GREEN || lie == SurfaceE::FRINGE ? 1 : 0;
 }
 
 void Audio::setMusic( MusicE m )
 {
-    g_shared.m_music = static_cast<int>( m );
+    g_shared.m_musicMode = static_cast<int>( m );
+    if ( m_ready ) applyMusic();
 }
 
 void Audio::setVolume( float v )
 {
     g_shared.m_volume = v;
+}
+
+void Audio::setMixer( float music, float effects, float ambience )
+{
+    g_shared.m_musicVol = std::clamp( music, 0.0f, 1.0f );
+    g_shared.m_sfxVol = std::clamp( effects, 0.0f, 1.0f );
+    g_shared.m_ambVol = std::clamp( ambience, 0.0f, 1.0f );
 }
 
 }   // namespace evergreen
