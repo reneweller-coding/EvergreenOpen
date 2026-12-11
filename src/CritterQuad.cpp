@@ -318,10 +318,9 @@ void quadEars( CritterS &c, const QuadP &p, float droop, float alert )
 
 void quadTail( CritterS &c, const QuadP &p, float up, float wag, float rate )
 {
-    (void)p;
     NodeS      *n = c.m_pose;
     const float w = std::sin( c.m_age * rate );
-    n[Q_TAIL].m_rot.x += up + c.m_spring * 0.7f;
+    n[Q_TAIL].m_rot.x += up + c.m_spring * 0.7f + c.m_sit * p.m_sitPitch * 0.85f;   // up is meant in the world: sitting tips the body
     n[Q_TAIL].m_rot.y += wag * w + c.m_swing * 1.6f;
     n[Q_TAIL2].m_rot.x += c.m_spring * 0.6f + 0.05f * std::sin( c.m_age * 1.7f );
     n[Q_TAIL2].m_rot.y += wag * 0.7f * std::sin( c.m_age * rate - 0.9f ) + c.m_swing * 1.0f;

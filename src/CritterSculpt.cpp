@@ -86,7 +86,9 @@ void Sculpt::tube( Vector3 p0, Vector3 p1, Vector3 p2, float r0, float r1, float
     for ( int i = 0; i < steps; ++i )
     {
         const float t0 = static_cast<float>( i ) / steps, t1 = static_cast<float>( i + 1 ) / steps;
-        cone( at( t0 ), at( t1 ), rad( t0 ), rad( t1 ), mixColor( col, col2, ( t0 + t1 ) * 0.5f ), i == 0 ? blend : std::min( blend, 0.004f ) );
+        // the segments melt into each other by a share of their radius: one smooth curve, no creases
+        const float inner = std::max( 0.003f, 0.45f * std::min( rad( t0 ), rad( t1 ) ) );
+        cone( at( t0 ), at( t1 ), rad( t0 ), rad( t1 ), mixColor( col, col2, ( t0 + t1 ) * 0.5f ), i == 0 ? blend : inner );
     }
 }
 

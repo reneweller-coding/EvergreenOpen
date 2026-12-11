@@ -34,7 +34,7 @@ const QuadP &squirrelP()
         q.m_ear = EarE::POINTED, q.m_earR = { 0.014f, 0.034f, 0.007f }, q.m_earX = 0.48f, q.m_earTilt = 0.2f;
         q.m_twoSeg = false, q.m_legUp = 0.022f, q.m_legLow = 0.016f, q.m_legR = 0.0095f, q.m_pawR = 0.011f;
         q.m_hipX = 0.62f, q.m_hipFore = 0.62f, q.m_hipHind = 0.42f, q.m_hindFoot = 1.5f;
-        q.m_tail = TailE::BUSHY, q.m_tailLen = 0.2f, q.m_tailC = { 230, 126, 58, 255 }, q.m_tailTip = { 252, 206, 152, 255 };
+        q.m_tail = TailE::BUSHY, q.m_tailLen = 0.22f, q.m_tailC = { 230, 126, 58, 255 }, q.m_tailTip = { 252, 206, 152, 255 };
         q.m_eye = 0.3f, q.m_eyeX = 0.46f, q.m_eyeY = 0.14f;
         q.m_stride = 0.1f, q.m_sitPitch = 1.15f, q.m_upright = true, q.m_outline = 0.0026f;
         return q;
@@ -233,7 +233,7 @@ void updateSquirrelI( CritterS &c, float dt, WorldS &w )
     // the tail: curled up behind when sitting, streaming when hopping; a flick now and then; low when sympathetic
     const float flick = std::max( 0.0f, std::sin( c.m_age * 0.9f + c.m_aux[3] * 3.0f ) - 0.9f ) * 10.0f;
     const bool  sad = w.m_sad > 0.0f && c.m_state == SQ_SIT;
-    quadTail( c, P, 0.15f * c.m_sit - 0.45f * ( 1.0f - c.m_sit ) + flick * 0.25f - ( sad ? 0.6f : 0.0f ), 0.12f + flick * 0.1f, 1.7f );
+    quadTail( c, P, 0.2f * c.m_sit - 0.45f * ( 1.0f - c.m_sit ) + flick * 0.25f - ( sad ? 0.7f : 0.0f ), 0.12f + flick * 0.1f, 1.7f );
     if ( sad )
     {
         n[Q_HEAD].m_rot.z = 0.3f;
@@ -537,15 +537,15 @@ const QuadP &dachshundP()
         q.m_inner = { 150, 80, 50, 255 };
         q.m_nose = { 40, 30, 30, 255 };
         q.m_blush = { 255, 140, 120, 90 };
-        q.m_head = { 0.055f, 0.052f, 0.058f };
-        q.m_neckY = 0.55f, q.m_neckZ = 0.9f;
-        q.m_muzzle = 1.9f, q.m_muzzleW = 0.85f, q.m_cheek = 0.3f;
+        q.m_head = { 0.064f, 0.06f, 0.062f };
+        q.m_neckY = 0.6f, q.m_neckZ = 0.92f;
+        q.m_muzzle = 1.7f, q.m_muzzleW = 0.85f, q.m_cheek = 0.3f;
         q.m_ear = EarE::FLOPPY, q.m_earR = { 0.028f, 0.072f, 0.011f }, q.m_earTilt = 0.22f;
         q.m_twoSeg = true, q.m_legUp = 0.034f, q.m_legLow = 0.03f, q.m_legR = 0.017f, q.m_pawR = 0.019f;
         q.m_hipX = 0.6f, q.m_hipFore = 0.7f, q.m_hipHind = 0.74f;
         q.m_tail = TailE::THIN, q.m_tailLen = 0.16f;
         q.m_eye = 0.25f, q.m_eyeX = 0.44f, q.m_eyeY = 0.22f;
-        q.m_stride = 0.14f, q.m_sitPitch = 0.55f, q.m_outline = 0.0036f;
+        q.m_stride = 0.14f, q.m_sitPitch = 0.32f, q.m_outline = 0.0036f;
         return q;
     }();
     return p;
@@ -742,7 +742,7 @@ void updateMoleI( CritterS &c, float dt, WorldS &w )
         if ( c.m_wait <= 0.0f && !danger && w.m_since > 1.5f ) c.m_state = ML_PEEK, c.m_wait = c.m_rng.range( 2.0f, 3.5f ), c.m_t = 0.0f;
         break;
     case ML_PEEK:
-        y = 0.06f;
+        y = -0.02f;
         headY = 0.6f * std::sin( c.m_age * 1.8f );
         headX = -0.1f + 0.1f * std::sin( c.m_age * 3.3f );
         if ( danger ) c.m_state = ML_HIDE, c.m_wait = 7.0f;
@@ -753,7 +753,7 @@ void updateMoleI( CritterS &c, float dt, WorldS &w )
         }
         break;
     case ML_UP:
-        y = 0.16f;
+        y = 0.07f;
         headY = 0.8f * std::sin( c.m_age * 1.2f );
         headX = -0.15f + 0.05f * std::sin( c.m_age * 2.0f );
         handSwing = 0.15f * std::sin( c.m_age * 3.0f );
@@ -761,7 +761,7 @@ void updateMoleI( CritterS &c, float dt, WorldS &w )
         else if ( c.m_wait <= 0.0f ) c.m_state = ML_HIDE, c.m_wait = c.m_rng.range( 3.0f, 7.0f );
         break;
     case ML_CLAP:
-        y = 0.19f;
+        y = 0.09f;
         headX = -0.25f;
         handRot = c.m_t < 0.4f ? c.m_t / 0.4f : 1.0f;
         if ( w.m_cheer <= 0.0f )
@@ -772,12 +772,12 @@ void updateMoleI( CritterS &c, float dt, WorldS &w )
         else if ( w.m_cheer > 3.6f && c.m_t > 0.5f && c.m_t < 2.6f )
         {
             // the birdie's jump: up out of the hill, arms high
-            y = 0.19f + 0.36f * std::fabs( std::sin( ( c.m_t - 0.5f ) * Pi / 0.7f ) );
+            y = 0.09f + 0.26f * std::fabs( std::sin( ( c.m_t - 0.5f ) * Pi / 0.7f ) );
             handRot = 2.0f;
         }
         break;
     case ML_SAD:
-        y = 0.08f;
+        y = 0.0f;
         headX = 0.45f;
         lean = 0.2f;
         headY = 0.3f * std::sin( c.m_age * 1.4f );

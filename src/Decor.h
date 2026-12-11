@@ -118,4 +118,12 @@ struct DecorRegistrarS
 /** @return one of each registered layer */
 std::vector<std::unique_ptr<DecorLayer>> makeDecorLayers();
 
+/**
+ * @brief Where the orchard's bee hive stands on a hole (the decor puts it there, the bees fly round it).
+ * @param[in]  terrain  the hole
+ * @param[out] out      the place (on the ground)
+ * @return there is one
+ */
+bool beehivePlace( const Terrain &terrain, Vector3 &out );
+
 }   // namespace evergreen

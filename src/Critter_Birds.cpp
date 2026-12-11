@@ -145,9 +145,7 @@ void updateSparrowI( CritterS &c, float dt, WorldS &w )
         c.m_wait = c.m_rng.range( 0.4f, 2.0f );
         if ( flag )
         {
-            c.m_state = SP_GONE;
-            c.m_visible = false;
-            c.m_wait = 3.0f;
+            c.m_state = SP_PERCH;   // already up there when the hole starts
             c.m_home = t.pin();
             c.m_home.y += FlagHeight + 0.015f;
         }
@@ -582,11 +580,11 @@ constexpr float HrThigh = 0.09f, HrShin = 0.2f;
 
 void buildHeronI( ModelS &m )
 {
-    const Color grey = { 172, 182, 196, 255 }, light = { 244, 246, 250, 255 }, dark = { 54, 56, 66, 255 }, beak = { 250, 196, 80, 255 }, leg = { 214, 178, 110, 255 };
+    const Color grey = { 128, 140, 160, 255 }, light = { 244, 246, 250, 255 }, dark = { 54, 56, 66, 255 }, beak = { 250, 196, 80, 255 }, leg = { 214, 178, 110, 255 };
     BirdShapeS  b;
     b.body.ellipsoid( {}, { 0.07f, 0.075f, 0.13f }, grey, 0.0f, { -0.35f, 0.0f, 0.0f } );
-    b.body.ellipsoid( { 0.0f, 0.04f, 0.06f }, { 0.06f, 0.06f, 0.06f }, light, 0.05f );
-    b.body.paint( { 0.0f, -0.02f, 0.07f }, { 0.055f, 0.07f, 0.05f }, light, 0.5f );
+    b.body.ellipsoid( { 0.0f, 0.04f, 0.07f }, { 0.055f, 0.055f, 0.05f }, grey, 0.05f );
+    b.body.paint( { 0.0f, 0.0f, 0.1f }, { 0.04f, 0.07f, 0.035f }, light, 0.5f );
     b.bodyY = HrThigh + HrShin + 0.03f;
     // the long neck: two soft curves
     b.n1At = { 0.0f, 0.06f, 0.08f };
@@ -595,11 +593,11 @@ void buildHeronI( ModelS &m )
     b.n2.tube( {}, { 0.0f, 0.04f, -0.03f }, { 0.0f, 0.1f, 0.01f }, 0.024f, 0.022f, 0.0f, light, light, 6, 0.0f );
     b.n2.paint( { 0.0f, 0.05f, 0.022f }, { 0.008f, 0.05f, 0.01f }, { 90, 92, 104, 255 }, 0.4f );   // the dark streak down the front
     b.headAt = { 0.0f, 0.1f, 0.01f };
-    b.head.ellipsoid( { 0.0f, 0.018f, 0.012f }, { 0.026f, 0.027f, 0.034f }, light, 0.0f );
+    b.head.ellipsoid( { 0.0f, 0.018f, 0.012f }, { 0.032f, 0.032f, 0.038f }, light, 0.0f );
     b.head.cone( { 0.0f, 0.014f, 0.035f }, { 0.0f, 0.008f, 0.11f }, 0.011f, 0.002f, beak, 0.006f );
     b.head.paint( { 0.0f, 0.038f, -0.004f }, { 0.03f, 0.008f, 0.03f }, dark, 0.4f );   // the black crest stripe
     b.head.cone( { 0.0f, 0.035f, -0.015f }, { 0.0f, 0.02f, -0.07f }, 0.005f, 0.002f, dark, 0.004f );   // the plume
-    b.eyeAt = { 0.017f, 0.024f, 0.026f }, b.eyeR = 0.0075f, b.eyeYaw = 0.6f, b.iris = { 60, 46, 30, 255 };
+    b.eyeAt = { 0.021f, 0.027f, 0.03f }, b.eyeR = 0.0095f, b.eyeYaw = 0.6f, b.iris = { 60, 46, 30, 255 };
     b.tailAt = { 0.0f, -0.03f, -0.12f }, b.tailRot = { 0.3f, 0.0f, 0.0f };
     b.tail.ellipsoid( { 0.0f, 0.0f, -0.03f }, { 0.04f, 0.012f, 0.045f }, grey, 0.0f );
     for ( int s = 0; s < 2; ++s ) wingShape( b.wing[s], s == 0 ? 1.0f : -1.0f, 0.2f, 0.06f, 0.012f, grey, dark, { 0, 0, 0, 0 } );
@@ -825,8 +823,8 @@ void buildGullI( ModelS &m )
     b.eyeAt = { 0.021f, 0.022f, 0.022f }, b.eyeR = 0.0075f, b.eyeYaw = 0.6f;
     b.tailAt = { 0.0f, 0.01f, -0.085f }, b.tailRot = { -0.15f, 0.0f, 0.0f };
     b.tail.ellipsoid( { 0.0f, 0.0f, -0.025f }, { 0.028f, 0.008f, 0.035f }, white, 0.0f );
-    for ( int s = 0; s < 2; ++s ) wingShape( b.wing[s], s == 0 ? 1.0f : -1.0f, 0.15f, 0.04f, 0.01f, grey, black, { 0, 0, 0, 0 } );
-    b.wingAt = { 0.045f, 0.02f, 0.04f };
+    for ( int s = 0; s < 2; ++s ) wingShape( b.wing[s], s == 0 ? 1.0f : -1.0f, 0.15f, 0.034f, 0.006f, grey, black, { 0, 0, 0, 0 } );
+    b.wingAt = { 0.044f, 0.024f, 0.035f };
     for ( int s = 0; s < 2; ++s ) legShape( b.leg[s], 0.04f, 0.0045f, 0.016f, leg, true );
     b.legAt = { 0.018f, -0.03f, 0.0f };
     b.outline = 0.003f, b.shadow = 0.05f;
@@ -984,10 +982,10 @@ void buildOwlI( ModelS &m )
     b.body.paint( { 0.0f, -0.01f, 0.04f }, { 0.045f, 0.06f, 0.035f }, belly, 0.45f );
     for ( int k = 0; k < 6; ++k ) b.body.paint( { ( k % 2 ? 0.015f : -0.015f ), -0.035f + 0.013f * k, 0.056f }, { 0.006f, 0.004f, 0.006f }, dark, 0.3f );   // little chevrons
     b.bodyY = 0.08f;
-    b.n1At = { 0.0f, 0.06f, 0.0f };
+    b.n1At = { 0.0f, 0.05f, 0.0f };
     b.n2At = {};
     b.headAt = {};
-    b.head.ellipsoid( { 0.0f, 0.035f, 0.0f }, { 0.06f, 0.05f, 0.052f }, fur, 0.0f );
+    b.head.ellipsoid( { 0.0f, 0.035f, 0.0f }, { 0.066f, 0.056f, 0.058f }, fur, 0.0f );
     for ( float sd : { 1.0f, -1.0f } )
     {
         b.head.paint( { sd * 0.024f, 0.035f, 0.05f }, { 0.026f, 0.026f, 0.02f }, face, 0.3f );   // the face's two round discs

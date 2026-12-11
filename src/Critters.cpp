@@ -60,25 +60,25 @@ float       g_closeupAngle = 180.0f;
 
 const KindOpsS g_ops[static_cast<int>( CritterKindE::COUNT )] = {
     EVERGREEN_OPS( "squirrel", "Eichhörnchen", "Squirrel", "Huscht von Baum zu Baum, knabbert Nüsse und schaut jedem Ball neugierig nach.",
-                   "Scurries from tree to tree, nibbles nuts and watches every ball with big curious eyes.", 1.9f, 1.5f, 0.16f, Squirrel ),
+                   "Scurries from tree to tree, nibbles nuts and watches every ball with big curious eyes.", 2.3f, 1.8f, 0.19f, Squirrel ),
     EVERGREEN_OPS( "sparrow", "Spatz", "Sparrow", "Hüpft und pickt am Abschlag und flattert beim Schlag empört davon.",
-                   "Hops and pecks by the tee and flutters off in a huff at the shot.", 2.2f, 1.0f, 0.1f, Sparrow ),
+                   "Hops and pecks by the tee and flutters off in a huff at the shot.", 2.9f, 1.6f, 0.15f, Sparrow ),
     EVERGREEN_OPS( "duck", "Ente", "Duck", "Paddelt mit ihren Küken im Gänsemarsch über den Teich.",
-                   "Paddles across the pond with her ducklings in a tidy little line.", 1.6f, 2.0f, 0.12f, Duck ),
+                   "Paddles across the pond with her ducklings in a tidy little line.", 1.9f, 2.3f, 0.14f, Duck ),
     EVERGREEN_OPS( "swan", "Schwan", "Swan", "Gleitet stolz über das Wasser und verneigt sich vor guten Putts.",
                    "Glides proudly over the water and bows to a good putt.", 1.3f, 3.2f, 0.45f, Swan ),
     EVERGREEN_OPS( "mole", "Maulwurf", "Mole", "Schaut aus seinem Hügel und klatscht nach einem guten Schlag.",
-                   "Peeks out of its hill and claps after a good shot.", 1.9f, 1.6f, 0.4f, Mole ),
+                   "Peeks out of its hill and claps after a good shot.", 2.3f, 1.9f, 0.45f, Mole ),
     EVERGREEN_OPS( "rabbit", "Hase", "Rabbit", "Mümmelt im Rough und macht Männchen, wenn etwas geschieht.",
-                   "Nibbles in the rough and sits up tall whenever something happens.", 1.7f, 1.8f, 0.16f, Rabbit ),
+                   "Nibbles in the rough and sits up tall whenever something happens.", 2.2f, 2.2f, 0.2f, Rabbit ),
     EVERGREEN_OPS( "hedgehog", "Igel", "Hedgehog", "Schnüffelt gemütlich umher und rollt sich bei Gefahr zur Kugel.",
-                   "Snuffles about at its own pace and rolls into a ball when startled.", 1.8f, 1.3f, 0.08f, Hedgehog ),
+                   "Snuffles about at its own pace and rolls into a ball when startled.", 2.3f, 1.6f, 0.1f, Hedgehog ),
     EVERGREEN_OPS( "frog", "Frosch", "Frog", "Sitzt auf einem Seerosenblatt und springt mit einem Plopp ins Wasser.",
-                   "Sits on a lily pad and hops in with a happy plop.", 2.0f, 1.0f, 0.05f, Frog ),
+                   "Sits on a lily pad and hops in with a happy plop.", 2.6f, 1.3f, 0.07f, Frog ),
     EVERGREEN_OPS( "fish", "Fisch", "Fish", "Springt aus dem Teich, wenn es irgendwo platscht.", "Leaps out of the pond whenever something splashes.",
                    1.6f, 2.2f, 0.25f, Fish ),
     EVERGREEN_OPS( "dachshund", "Dackel", "Dachshund", "Dein Caddie: wedelt, trabt dem Ball nach und dreht sich beim Birdie im Kreis.",
-                   "Your caddie: wags, trots after the ball and spins in circles at a birdie.", 1.45f, 2.0f, 0.15f, Dachshund ),
+                   "Your caddie: wags, trots after the ball and spins in circles at a birdie.", 1.6f, 2.2f, 0.17f, Dachshund ),
     EVERGREEN_OPS( "butterfly", "Schmetterling", "Butterfly", "Taumelt von Blüte zu Blüte über die Wiese.", "Tumbles from flower to flower over the meadow.",
                    1.8f, 1.0f, 0.0f, Butterfly ),
     EVERGREEN_OPS( "dragonfly", "Libelle", "Dragonfly", "Schwirrt in Sprüngen über dem Wasser und steht dann ganz still.",
@@ -86,23 +86,23 @@ const KindOpsS g_ops[static_cast<int>( CritterKindE::COUNT )] = {
     EVERGREEN_OPS( "firefly", "Glühwürmchen", "Firefly", "Funkelt am Abend im Gras wie kleine Laternen.", "Twinkles in the evening grass like tiny lanterns.",
                    1.0f, 1.0f, 0.0f, Firefly ),
     EVERGREEN_OPS( "deer", "Reh", "Deer", "Äst still am Waldrand und hebt neugierig den Kopf.", "Grazes quietly at the forest edge and lifts its head to look.",
-                   1.25f, 3.6f, 0.75f, Deer ),
+                   1.25f, 2.8f, 0.6f, Deer ),
     EVERGREEN_OPS( "heron", "Graureiher", "Heron", "Steht geduldig auf einem Bein am Ufer und wartet auf Fische.",
-                   "Stands patiently on one leg by the water, waiting for a fish.", 1.25f, 3.2f, 0.7f, Heron ),
+                   "Stands patiently on one leg by the water, waiting for a fish.", 1.35f, 2.4f, 0.6f, Heron ),
     EVERGREEN_OPS( "gull", "Möwe", "Gull", "Segelt im Küstenwind und hält auf den Pfosten Ausschau.", "Sails on the sea breeze and keeps watch from the posts.",
                    1.6f, 1.8f, 0.2f, Gull ),
     EVERGREEN_OPS( "fox", "Fuchs", "Fox", "Trabt durch die Dünen und springt kopfüber ins Gras nach Mäusen.",
-                   "Trots through the dunes and dives head first into the grass after mice.", 1.4f, 2.4f, 0.28f, Fox ),
+                   "Trots through the dunes and dives head first into the grass after mice.", 1.6f, 2.6f, 0.3f, Fox ),
     EVERGREEN_OPS( "sheep", "Schaf", "Sheep", "Grast auf der Almwiese und blökt freundlich jedem Schlag hinterher.",
                    "Grazes the alpine meadow and bleats a friendly hello at every shot.", 1.2f, 2.8f, 0.45f, Sheep ),
     EVERGREEN_OPS( "marmot", "Murmeltier", "Marmot", "Hält Wache auf seinem Hügel und pfeift, wenn ein Ball kommt.",
-                   "Stands sentinel on its mound and whistles when a ball comes.", 1.7f, 1.8f, 0.22f, Marmot ),
+                   "Stands sentinel on its mound and whistles when a ball comes.", 2.2f, 2.2f, 0.28f, Marmot ),
     EVERGREEN_OPS( "bee", "Biene", "Bee", "Summt fleißig um die Blüten und den Bienenstock.", "Buzzes busily round the blossom and the hive.",
                    2.4f, 0.8f, 0.0f, Bee ),
     EVERGREEN_OPS( "cat", "Katze", "Cat", "Döst auf der Bank in der Sonne und blinzelt dir zu.", "Dozes on the bench in the sun and blinks at you slowly.",
-                   1.5f, 1.8f, 0.2f, Cat ),
+                   1.8f, 2.0f, 0.22f, Cat ),
     EVERGREEN_OPS( "owl", "Eule", "Owl", "Sitzt am Abend im Baum und dreht den Kopf nach jedem Ball.",
-                   "Sits in a tree in the evening and turns its head after every ball.", 1.8f, 1.8f, 0.14f, Owl ),
+                   "Sits in a tree in the evening and turns its head after every ball.", 1.8f, 1.6f, 0.2f, Owl ),
 };
 
 /** @brief A swimmable spot every 2 m with its water level. */
@@ -612,23 +612,21 @@ struct FinderS
     }
 
     /** @brief A place seen from the tee's camera: 9-26 m ahead, beside the line of play, off the fairway. */
-    bool teeSide( Vector3 &out, float lateralLo = 4.5f, float lateralHi = 10.0f )
+    bool teeSide( Vector3 &out, float lateralLo = 4.0f, float lateralHi = 8.0f )
     {
         const Vector3 tee = m_t.tee();
         const Vector2 ahead = m_t.centreAt( 30.0f );
         Vector2       dir = { ahead.x - tee.x, ahead.y - tee.z };
         const float   dl = std::hypot( dir.x, dir.y );
         dir = dl > 0.01f ? Vector2{ dir.x / dl, dir.y / dl } : Vector2{ 0, 1 };
-        for ( int tries = 0; tries < 80; ++tries )
+        for ( int tries = 0; tries < 120; ++tries )
         {
-            const float along = m_rng.range( 9.0f, 26.0f ), sd = m_rng.below( 2 ) ? 1.0f : -1.0f;
-            const Vector2 c = m_t.centreAt( along );
-            const size_t  idx = std::min( m_t.centreLine().size() - 1, static_cast<size_t>( along / 2.0f ) );
-            const float   half = m_t.centreLine().empty() ? 0.0f : m_t.centreLine()[idx].m_width * 0.5f;
-            const float   off = std::max( half + 1.5f, 3.0f ) + m_rng.range( lateralLo, lateralHi ) - 3.0f;
-            const float   x = c.x + dir.y * sd * off, z = c.y - dir.x * sd * off;
+            // in the aiming camera's view: a few metres beside the line from the tee, not on the fairway
+            const float along = m_rng.range( 7.0f, 16.0f ) + tries * 0.1f, sd = m_rng.below( 2 ) ? 1.0f : -1.0f;
+            const float off = m_rng.range( lateralLo, lateralHi ) + tries * 0.05f;
+            const float x = tee.x + dir.x * along + dir.y * sd * off, z = tee.z + dir.y * along - dir.x * sd * off;
             if ( !landOk( x, z, false ) || !free( x, z, 2.5f ) ) continue;
-            if ( m_t.fairwayEdgeAt( x, z ) < 1.0f || dist2( { x, 0, z }, tee ) < 6.0f ) continue;
+            if ( m_t.surfaceAt( x, z ) == SurfaceE::FAIRWAY || dist2( { x, 0, z }, tee ) < 6.0f ) continue;
             out = { x, m_t.heightAt( x, z ), z };
             return true;
         }
@@ -636,8 +634,11 @@ struct FinderS
     }
 
     /** @brief A place round the green, beside or behind it (never in front, on the line of play). */
-    bool greenSide( Vector3 &out, float rLo = 15.0f, float rHi = 24.0f )
+    bool greenSide( Vector3 &out, float rLo = -1.0f, float rHi = -1.0f )
     {
+        // just off the green (its size from the hole), so the putting camera sees it past the pin
+        const Vector2 gr = m_t.hole().m_green.m_radii;
+        if ( rLo < 0.0f ) rLo = std::max( gr.x, gr.y ) + 2.5f, rHi = rLo + 6.0f;
         const Vector3 pin = m_t.pin();
         const Vector2 back = m_t.centreAt( std::max( 0.0f, length() - 45.0f ) );
         Vector2       app = { pin.x - back.x, pin.z - back.y };
@@ -647,7 +648,7 @@ struct FinderS
         {
             const float a = m_rng.range( 0.0f, 2.0f * Pi ), r = m_rng.range( rLo, rHi );
             const float dx = std::sin( a ), dz = std::cos( a );
-            if ( dx * app.x + dz * app.y < -0.15f ) continue;   // in front of the green: the approach
+            if ( dx * app.x + dz * app.y < ( tries < 60 ? 0.35f : -0.15f ) ) continue;   // behind the pin first; never in front: the approach
             const float x = pin.x + dx * r, z = pin.z + dz * r;
             if ( !landOk( x, z, false ) || !free( x, z, 2.5f ) ) continue;
             out = { x, m_t.heightAt( x, z ), z };
@@ -814,7 +815,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
         const Vector3 tee = t.tee();
         for ( int n = 0, tries = 0; n < pick( 2, 3, 4 ) && tries < 80; ++tries )
         {
-            const float a = f.m_rng.range( -1.3f, 1.3f ) + yawOf( t.centreAt( 30.0f ).x - tee.x, t.centreAt( 30.0f ).y - tee.z ), d = f.m_rng.range( 5.0f, 10.0f );
+            const float a = f.m_rng.range( -0.9f, 0.9f ) + yawOf( t.centreAt( 30.0f ).x - tee.x, t.centreAt( 30.0f ).y - tee.z ), d = f.m_rng.range( 5.0f, 9.0f ) + tries * 0.1f;
             const float x = tee.x + std::sin( a ) * d, z = tee.z + std::cos( a ) * d;
             if ( !f.m_w.walkable( x, z ) || t.fairwayEdgeAt( x, z ) < 0.5f ) continue;
             add( CritterKindE::SPARROW, { x, t.heightAt( x, z ), z }, 0, 4.0f ), ++n;
@@ -942,6 +943,9 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
         // round a blossom tree beside the hole (and the hive, which the decor puts by the first spot)
         const std::vector<TreeS> &trees = t.trees();
         int n = 0;
+        Vector3 hive;
+        if ( beehivePlace( t, hive ) )
+            for ( int k = 0; k < ( closeup ? 1 : pick( 1, 2, 3 ) ); ++k ) add( CritterKindE::BEE, { hive.x, hive.y + 0.9f, hive.z }, k, 1.6f ), ++n;
         for ( int i = 0; i < static_cast<int>( trees.size() ) && n < ( closeup ? 1 : pick( 2, 4, 6 ) ); ++i )
         {
             const TreeS &tr = trees[static_cast<size_t>( ( i * 7 + 3 ) % trees.size() )];
@@ -959,7 +963,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
             if ( d.m_kind == "bench" && !placed )
             {
                 const int i = add( CritterKindE::CAT, { d.m_pos.x, t.heightAt( d.m_pos.x, d.m_pos.y ) + 0.48f, d.m_pos.y }, 1, 0.0f );
-                v[static_cast<size_t>( i )].m_yaw = d.m_angle * DegToRad + Pi;   // the bench faces its angle's way
+                v[static_cast<size_t>( i )].m_yaw = d.m_angle * DegToRad;   // sits facing the bench's way (the backrest behind)
                 placed = true;
             }
         if ( !placed && ( f.teeSide( q ) || f.land( q, 3.0f, 10.0f, 0.1f, 0.5f ) ) ) add( CritterKindE::CAT, q, 0, 3.0f );
@@ -977,12 +981,21 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
             Vector2       d = { c.x - tr.m_pos.x, c.y - tr.m_pos.z };
             const float   dl = std::max( std::hypot( d.x, d.y ), 0.01f );
             d = { d.x / dl, d.y / dl };
-            const float r = tr.m_crown * 0.55f, y = tr.m_pos.y + std::min( tr.m_height * 0.42f, 5.0f );
+            const float r = tr.m_trunk + 0.75f, y = tr.m_pos.y + std::clamp( tr.m_height * 0.25f, 2.0f, 3.2f );   // on a branch, under the crown
             const int   k = add( CritterKindE::OWL, { tr.m_pos.x + d.x * r, y, tr.m_pos.z + d.y * r }, 0, 0.0f );
             v[static_cast<size_t>( k )].m_yaw = yawOf( d.x, d.y );
             v[static_cast<size_t>( k )].m_tree = i;
             break;
         }
+        if ( closeup && v.empty() )
+            for ( int i = 0; i < static_cast<int>( trees.size() ) && v.empty(); ++i )
+            {
+                const TreeS &tr = trees[static_cast<size_t>( i )];
+                if ( tr.m_conifer || t.fairwayEdgeAt( tr.m_pos.x, tr.m_pos.z ) < 3.0f ) continue;
+                const int k = add( CritterKindE::OWL, { tr.m_pos.x + tr.m_trunk + 0.75f, tr.m_pos.y + std::clamp( tr.m_height * 0.25f, 2.0f, 3.2f ), tr.m_pos.z }, 0, 0.0f );
+                v[static_cast<size_t>( k )].m_yaw = Pi * 0.5f;
+                v[static_cast<size_t>( k )].m_tree = i;
+            }
     }
     if ( wants( CritterKindE::BUTTERFLY ) && !links )
         for ( int k = 0; k < std::max( closeup ? 1 : 0, pick( 0, 3, 5 ) ); ++k )
@@ -1208,7 +1221,8 @@ public:
         if ( g_closeupKind.empty() || m_stage < 0 || m_stage >= static_cast<int>( m_c.size() ) ) return false;
         const CritterS &c = m_c[static_cast<size_t>( m_stage )];
         const KindOpsS &o = kindOps( c.m_kind );
-        const float     a = g_closeupAngle * DegToRad;
+        // perched animals face their own way: the angle is then taken round them (180: from the front)
+        const float a = critterPerched( { c.m_kind, c.m_home, 0.0f, c.m_variant } ) ? c.m_yaw + ( g_closeupAngle - 180.0f ) * DegToRad : g_closeupAngle * DegToRad;
         target = { c.m_pos.x, c.m_pos.y + o.m_camLift * c.m_scale / o.m_scale + ( c.m_kind == CritterKindE::SQUIRREL ? c.m_lift * 0.5f : 0.0f ), c.m_pos.z };
         if ( critterFlier( c.m_kind ) || ( c.m_kind == CritterKindE::GULL && c.m_variant == 0 ) ) target = c.m_pos;
         static const float scale = std::getenv( "EVERGREEN_CRITTER_DIST" ) ? static_cast<float>( std::atof( std::getenv( "EVERGREEN_CRITTER_DIST" ) ) ) : 1.0f;   // debug: closer
@@ -1275,7 +1289,7 @@ private:
         {
             const bool mole = p.m_kind == CritterKindE::MOLE;
             Sculpt     s;
-            const float r = mole ? 0.36f : 0.5f, h = mole ? 0.16f : 0.14f;
+            const float ks = kindOps( p.m_kind ).m_scale, r = ( mole ? 0.15f : 0.2f ) * ks, h = ( mole ? 0.07f : 0.06f ) * ks;
             s.ellipsoid( { 0.0f, -h * 0.2f, 0.0f }, { r, h, r }, earth, 0.0f );
             for ( int k = 0; k < 6; ++k ) s.ellipsoid( { std::sin( k * 1.1f ) * r * 0.75f, -h * 0.3f, std::cos( k * 1.1f ) * r * 0.75f }, { r * 0.3f, h * 0.5f, r * 0.3f }, earth, 0.06f );
             s.carve( { 0.0f, h * 0.75f, mole ? 0.0f : r * 0.4f }, { r * 0.3f, h * 0.45f, r * 0.3f }, 0.03f );
@@ -1300,6 +1314,18 @@ private:
                 }
                 s.build( mb, 30, { x, p.m_pos.y + 0.012f, z }, k * 1.3f );
             }
+        if ( p.m_kind == CritterKindE::OWL && p.m_tree >= 0 )
+        {
+            // the owl's branch: out of the trunk, a little twig and a few leaves
+            const TreeS  &tr = m_terrain->trees()[static_cast<size_t>( p.m_tree )];
+            const Vector3 a = { tr.m_pos.x, p.m_pos.y - 0.12f, tr.m_pos.z }, b = { p.m_pos.x + std::sin( p.m_yaw ) * 0.25f, p.m_pos.y + 0.02f, p.m_pos.z + std::cos( p.m_yaw ) * 0.25f };
+            Sculpt        s;
+            s.cone( a, b, 0.11f, 0.045f, { 120, 86, 62, 255 }, 0.0f );
+            const Vector3 tip = b + Vector3{ std::sin( p.m_yaw ) * 0.3f, 0.2f, std::cos( p.m_yaw ) * 0.3f };
+            s.cone( b, tip, 0.04f, 0.02f, { 120, 86, 62, 255 }, 0.02f );
+            for ( int k = 0; k < 3; ++k ) s.ellipsoid( tip + Vector3{ 0.06f * k - 0.06f, 0.04f * k, 0.05f * ( k - 1 ) }, { 0.08f, 0.04f, 0.06f }, { 110, 170, 80, 255 }, 0.02f );
+            s.build( mb, 40 );
+        }
         if ( p.m_kind == CritterKindE::GULL && p.m_variant == 1 )
         {
             // a weathered post (a groyne's or the fence's) with a rope
