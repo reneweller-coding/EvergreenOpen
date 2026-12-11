@@ -136,6 +136,7 @@ void Game::startRound()
     m_round.m_mulligans = m_settings.m_assists.m_mulligans;
     m_powerShots = 3;
     m_audio.setMusic( MusicE::NONE );
+    m_screen = ScreenE::INTRO;
     loadHole();
 }
 

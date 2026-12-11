@@ -11,6 +11,31 @@
 namespace evergreen
 {
 
+namespace
+{
+
+/**
+ * @brief How deep a point lies in the trees.
+ * @param[in] terrain  the hole
+ * @param[in] p        the point
+ * @return the height it must rise to be over the crowns that hold it (0: in the clear)
+ */
+float inTrees( const Terrain &terrain, Vector3 p )
+{
+    static thread_local std::vector<int> near;
+    terrain.treesNear( p.x, p.z, 14.0f, near );
+    float top = 0.0f;
+    for ( int i : near )
+    {
+        const TreeS &t = terrain.trees()[i];
+        const float  d = Vector2Distance( { p.x, p.z }, { t.m_pos.x, t.m_pos.z } );
+        if ( d < t.m_crown + 2.0f && p.y < t.m_pos.y + t.m_height + 1.5f ) top = std::max( top, t.m_pos.y + t.m_height + 2.0f );
+    }
+    return top;
+}
+
+}   // namespace
+
 void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terrain, float dt )
 {
     if ( mode != m_mode && ( mode == CamModeE::FLYOVER || mode == CamModeE::CLOSEUP || mode == CamModeE::TITLE ||
@@ -53,8 +78,11 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     case CamModeE::LANDING:
     {
         // Off to the side of the landing and a little beyond it, looking at the ball.
+        // The side with fewer trees in the way.
         const Vector3 side = Vector3CrossProduct( in.m_aimDir, up );
         pos = in.m_landing + in.m_aimDir * 18.0f + side * 16.0f + up * 5.0f;
+        const Vector3 other = in.m_landing + in.m_aimDir * 18.0f - side * 16.0f + up * 5.0f;
+        if ( inTrees( terrain, pos ) > 0.0f && inTrees( terrain, other ) <= 0.0f ) pos = other;
         target = in.m_ball;
         fov = 44.0f;
         rate = 2.5f;
@@ -99,7 +127,9 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         break;
     }
     }
-    // Never under the ground.
+    // Never inside a tree's crown (over it instead), never under the ground.
+    if ( mode == CamModeE::FLIGHT || mode == CamModeE::LANDING || mode == CamModeE::AIM || mode == CamModeE::FLYOVER )
+        pos.y = std::max( pos.y, inTrees( terrain, pos ) );
     const float ground = terrain.heightAt( pos.x, pos.z );
     const float water = terrain.waterLevelAt( pos.x, pos.z );
     pos.y = std::max( pos.y, std::max( ground, water ) + ( mode == CamModeE::PUTT || mode == CamModeE::CLOSEUP ? 0.5f : 1.2f ) );

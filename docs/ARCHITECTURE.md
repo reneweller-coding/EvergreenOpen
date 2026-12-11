@@ -1,0 +1,179 @@
+# Evergreen Open – architecture
+
+The foundation ("wave 0") of an original, cosy arcade golf game. C++20 on raylib 5.5 (sources in
+`third_party/raylib`), CMake presets `msvc` and `linux`, code style in `docs/STYLE.md`, product plan in
+`docs/PLAN.md` (German).
+
+## Build, run, test
+
+    cmake --preset msvc
+    cmake --build --preset msvc --parallel 8      # at most 8 jobs: the machine is shared
+    ctest --preset msvc                           # the sim suites: physics, holes, settings
+    .\build.ps1 -Test -Run                        # all of it in one go
+
+The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` beside the exe, else from the source tree.
+
+## Module map (`src/`)
+
+| Module | What it does | Needs a window |
+|---|---|---|
+| `main` | command line, window (hidden for test runs), game loop, `--sim`, `--skeleton` | – |
+| `Config` | `SettingsS` (incl. `AssistsS`), `DifficultyS`, `LaunchS`, settings folder and file | no |
+| `Lang` | `L( "deutsch", "english" )` for every shown text | no |
+| `Course`, `Holes_*.cpp` | hole data (`HoleSpecS`), course data (`CourseSpecS`), the course registry | no |
+| `Surface` | `SurfaceE` and how each surface plays (bounce, grip, rolling, meter window, distance) | no |
+| `Terrain` | builds the height grid, surface map, water levels, trees from a `HoleSpecS`; `heightAt`, `normalAt`, `surfaceAt`, `waterLevelAt` | no |
+| `Ball` | ball physics in fixed steps (drag, Magnus, wind, bounce/roll, slopes, trees, flagstick, cup and lip-outs, water) | no |
+| `Clubs` | the 14 clubs; ball speed per carry, calibrated by flying the ball once | no |
+| `Wind` | hole wind with gusts and a height profile | no |
+| `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
+| `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up), `RoundS`, game-mode registry | no |
+| `Autopilot` | computer golfer: plans by simulating candidate shots, swings with skill-dependent errors | no |
+| `Characters` | `CharacterS` (stats, colours) and the character registry | no |
+| `Sim`, `Sim_*.cpp` | the checks without a window, suite registry | no |
+| `Renderer`, `Shaders.h` | lit/instanced/skinned programs, shadow map, sky, HDR + bloom + tone curve + warm grade | yes |
+| `Scenery` | meshes of a hole: ground chunks (fine around the green), water, instanced trees, flag, cup, tee markers, backdrop | yes |
+| `Golfer`, `Skin` | the skinned Quaternius golfer with the procedural swing and putting stroke | yes |
+| `CameraRig` | aim, flight, landing, putt, flyover, closeup, title cameras | yes |
+| `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
+| `Audio` | event sounds (`SoundE`), ambience, title music, all synthesized | audio device |
+| `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
+| `Ui`, `GameHud` | text and panels; the HUD element registry, scorecard, minimap | yes |
+| `Game` | the flow: title, options, intro flyover, aim, swing, flight, result, hole done, scorecard, pause | yes |
+
+Coordinates: metres, y up. A hole's own frame is the world frame: +z runs from the tee towards the green, +x is the
+player's LEFT (looking down the hole). Aim yaw is the angle from +z towards +x. The golfer's model space has x towards
+the target, y up, z towards the ball (see `Golfer.h`).
+
+## The seams
+
+`evergreen_core` is a CMake **OBJECT** library, so every object file is linked into the exe and static registrar
+objects always run. All registries sort by an explicit `m_order`, so the static-initialisation order does not matter.
+New files under `src/` are picked up by the glob (re-run `cmake --preset msvc`).
+
+### A course or a hole
+
+Courses live one per file, `src/Holes_<Name>.cpp` (see `src/Holes_Lindenhain.cpp`):
+
+```cpp
+CourseSpecS silbersee() { CourseSpecS c; c.m_id = "silbersee"; c.m_order = 1; ...; c.m_holes = { ... }; return c; }
+const CourseRegistrarS g_silbersee( &silbersee );
+```
+
+Read with `courseCount()`, `course( i )`, `holeName()`, `courseName()`, `holeLength()`. A `HoleSpecS` holds tees,
+the fairway centre line (`FairwayPointS`: position, width, terrain height; width 0 = no fairway, e.g. over a pond),
+`GreenS` (outline with lobes, pin, tilt, bumps, stripe direction), bunkers, ponds, streams, tree groups, forest edges,
+hills, a path, decor spots, wind, par, out-of-bounds distance, bank slope, roughness and a seed. The `holes` sim suite
+checks every registered hole automatically (dry tee and pin, puttable pin area, reachable fairway, the computer's
+average within par + 2, never stuck); add a tee/green/water/tree layout and run `--sim --check --suite holes`.
+
+### A character
+
+```cpp
+CharacterS mira() { CharacterS c; c.m_id = "mira"; c.m_name = "Mira"; c.m_order = 2; c.m_power = 0.55f; ...; return c; }
+const CharacterRegistrarS g_mira( &mira );
+```
+
+Stats are 0..1, 0.5 average (power 0.5 → driver carry 230 m). `character( i )`, `characterCount()`. The looks go
+through `Golfer::draw( renderer, world, character )`; the characters agent can replace `Golfer`'s insides (proportions,
+cel shading, outfits) behind `Golfer::update( const SwingPoseS &, const CharacterS &, dt )`, `draw`, `ballOffset`.
+
+### A sound
+
+Add an entry to `SoundE` (`src/Audio.h`, before `COUNT`), give it a voice in `Audio::play()`'s switch, and call
+`m_audio.play( SoundE::X, strength )` where it happens. Ambience: `setAmbience( birds, wind, water )`; music:
+`setMusic( MusicE )`.
+
+### A game mode
+
+```cpp
+GameModeS nineHoles() { GameModeS m; m.m_id = "nine"; m.m_nameDe = "9 Loch"; m.m_nameEn = "9 holes"; m.m_order = 1;
+    m.m_setup = []( int c ) { RoundS r; r.m_course = c; for ( int i = 0; i < 9; ++i ) r.m_holes.push_back( i ); return r; };
+    return m; }
+const GameModeRegistrarS g_nine( &nineHoles );
+```
+
+The title menu lists `gameModeCount()` modes (left/right on the first line). A mode with more than a list of holes
+(match play, rivals, hot seat) extends `RoundS` and `Game::finishHole()`.
+
+### A HUD element
+
+```cpp
+void drawStreak( const HudContextS &h ) { h.m_ui->text( ..., ... ); }
+const HudRegistrarS g_streak( "streak", 70, &drawStreak );
+```
+
+`HudContextS` (`src/GameHud.h`) is a read-only snapshot of what the game shows (hole, strokes, wind, setup, meter,
+round, minimap, banner, flags). Built-in orders: hole 10, wind 20, shot 30, impact point 40, meter 50, minimap 60,
+banner 80, hints 90.
+
+### Decoration and critters
+
+`src/Decor.h`: subclass `DecorLayer` (`loadHole( terrain )`, `unloadHole()`, `update( dt, DecorContextS )`,
+`onEvent( DecorEventS )` for HOLE_START, SHOT_STRUCK, BALL_LANDED, BALL_REST, SPLASH, HOLED with strokes and par,
+`draw( renderer )`), register it with `DecorRegistrarS`. Hole data carries `DecorSpotS` spots (`m_decor`, free-form
+`m_kind` tags such as "bench", "ducks", "heron", "squirrels", "birdhouse", "picnic", "bridge"). The foundation's
+`FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball.
+
+### A sim suite
+
+```cpp
+void greensSuite( SimLog &log, unsigned seed ) { log.check( ok, "what was checked (%d)", n ); }
+const SimSuiteRegistrarS g_greens( "greens", &greensSuite );
+```
+
+Run it with `Evergreen --sim --check --suite greens`; add its name to the `foreach( suite ... )` list in
+`CMakeLists.txt` to put it under ctest.
+
+### Assists and difficulty
+
+`AssistsS` in `src/Config.h` is the one struct the shot code, the HUD and the autopilot read: auto club, auto shot
+type, preview (full / landing circle / off), wind in the preview, putt line, slope grid, power mark, auto aim, mulligans,
+two-click swing. `assistsFor( difficulty )` presets them; the options page changes each. `difficultyFor()` gives the
+window width, meter speed, wind and rough factors and the rivals' skill. Not wired yet (marked `TODO(assists)`):
+mulligans, and auto aim using the autopilot's full plan (it aims at the pin or the fairway at the club's carry now).
+
+## Command line
+
+| Option | Meaning |
+|---|---|
+| `--sim [--check] [--suite NAME] [--seed N]` | the checks without a window; `--check` fails on a failed check |
+| `--demo` | the computer plays rounds over and over |
+| `--play` | straight into a round |
+| `--course N`, `--hole N` | course (0-based), start hole (1-based) |
+| `--start tee\|approach\|green` | where the ball lies when a hole starts (approach: 115 m before the green's end) |
+| `--no-intro` | no flyover |
+| `--closeup [--angle A]` | the camera close by the golfer (0 behind, 180 face-on, 270 a side view) |
+| `--pose P [--putt]` | the golfer held at swing phase P (0 address, 1 top, 2 impact, 3 finish) |
+| `--character N`, `--difficulty N`, `--lang de\|en`, `--graphics N` | this run only |
+| `--size WxH`, `--windowed`, `--fullscreen`, `--mute`, `--bench` | display, sound, frame times |
+| `--screenshot F.png --shot-at S [--shot-every S]` | one picture at S seconds, or a series `F_000.png ...` |
+| `--quit-after S` | end after S seconds |
+| `--title`, `--scorecard` | stay on the title; jump to the scorecard after the first hole |
+| `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
+| `--skeleton` | print the rig, the body's meshes and the clip count |
+
+Runs with `--screenshot` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
+same command gives the same picture) and never save settings.
+
+## Screenshots
+
+    bin\msvc\Evergreen.exe --demo --no-intro --hole 2 --size 1280x720 --mute --settings-dir work\settings ^
+        --screenshot work\shots\h2_tee.png --shot-at 0.9 --quit-after 1.1
+    bin\msvc\Evergreen.exe --demo --hole 1 --start green --size 1280x720 --mute --settings-dir work\settings ^
+        --screenshot work\shots\h1_green.png --shot-at 0.9 --quit-after 1.1
+    bin\msvc\Evergreen.exe --demo --no-intro --hole 2 --closeup --angle 270 --pose 1 --size 640x640 --mute ^
+        --settings-dir work\settings --screenshot work\shots\top.png --shot-at 0.5 --quit-after 0.6
+
+In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball flies 5–8 s (tee shots).
+`work/` is git-ignored.
+
+## Rendering notes
+
+- One shader source per program (`Shaders.h`); `shaderSource( GlslE, body )` adds the prelude for GLSL 330 or GLSL ES
+  3.00. ES notes in the file (bone array size). The renderer currently always compiles the desktop dialect.
+- Trees are instanced (`DrawMeshInstanced`; raylib 5.5 binds the per-instance matrix at the shader's
+  `SHADER_LOC_MATRIX_MODEL` location, which `Renderer::init()` points at the `instanceTransform` attribute).
+- The ground is indexed chunks of a tensor grid (0.5 m bands through the green, 1 m elsewhere on high quality).
+- Physics and rendering read the same `Terrain` grid (0.5 m); the water surface is a plane per level cut by the
+  terrain, faded by depth at the banks.
