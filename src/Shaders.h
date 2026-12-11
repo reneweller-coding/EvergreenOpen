@@ -192,6 +192,10 @@ uniform vec4 groundRect;
 uniform vec4 greenFrame;
 uniform float detail;
 uniform vec2 mist;
+uniform vec3 fairCol;
+uniform vec3 greenCol;
+uniform vec4 groundTheme;
+uniform vec4 waterLook;
 out vec4 finalColor;
 
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -318,20 +322,47 @@ void main()
             float pk = 0.0;
             float leaf = dots( p, 0.14, 0.05, 0.75, fw, pk );
             base = mix( base, vec3( 0.20, 0.44, 0.22 ) * ( 0.9 + 0.25 * leaf ), clover * 0.55 );
-            float patch = smoothstep( 0.5, 0.7, noise( p * 0.07 + 2.0 ) ) * smoothstep( 0.45, 0.85, wild );
-            float fl = dots( p, 0.45, 0.04, 0.55 * patch, fw, pk );
+            int theme = int( groundTheme.x + 0.5 );
+            // Heather (the coast): low purple-brown cushions in big patches, speckled with bloom.
+            if ( groundTheme.w > 0.0 )
+            {
+                float hp = smoothstep( 0.48, 0.66, noise( p * 0.06 + 31.0 ) * 0.7 + noise( p * 0.3 ) * 0.3 ) * smoothstep( 0.5, 0.9, wild ) * groundTheme.w;
+                vec3 heath = mix( vec3( 0.30, 0.22, 0.20 ), vec3( 0.52, 0.30, 0.48 ), noise( p * 2.3 ) ) * ( 0.85 + 0.3 * noise( p * 7.0 ) );
+                base = mix( base, heath, hp * 0.9 );
+                float hb = dots( p, 0.12, 0.045, 0.8 * hp, fw, pk );
+                base = mix( base, vec3( 0.72, 0.42, 0.70 ), hb * 0.8 );
+            }
+            float patch = smoothstep( 0.5 - 0.08 * groundTheme.y, 0.7 - 0.08 * groundTheme.y, noise( p * 0.07 + 2.0 ) ) * smoothstep( 0.45, 0.85, wild );
+            float fl = dots( p, 0.45 / sqrt( max( groundTheme.y, 0.3 ) ), 0.04, min( 0.55 * patch * groundTheme.y, 0.95 ), fw, pk );
             vec3 flower = pk < 0.45 ? vec3( 0.98, 0.97, 0.92 ) : pk < 0.8 ? vec3( 1.0, 0.86, 0.25 ) : vec3( 0.86, 0.55, 0.78 );
+            if ( theme == 1 ) flower = pk < 0.6 ? vec3( 0.97, 0.97, 0.95 ) : vec3( 0.55, 0.62, 0.95 );
+            if ( theme == 2 ) flower = pk < 0.5 ? vec3( 0.98, 0.86, 0.30 ) : vec3( 0.95, 0.80, 0.86 );
+            if ( theme == 3 ) flower = pk < 0.6 ? vec3( 0.80, 0.62, 0.86 ) : vec3( 0.96, 0.92, 0.84 );
+            if ( theme == 4 ) flower = pk < 0.2 ? vec3( 0.98, 0.97, 0.92 ) : pk < 0.4 ? vec3( 1.0, 0.84, 0.18 ) : pk < 0.6 ? vec3( 0.62, 0.38, 0.86 ) : pk < 0.8 ? vec3( 0.36, 0.52, 0.96 ) : vec3( 0.98, 0.42, 0.52 );
+            if ( theme == 5 ) flower = pk < 0.55 ? vec3( 0.99, 0.98, 0.94 ) : vec3( 1.0, 0.82, 0.12 );
             base = mix( base, flower, fl );
             base = mix( base, base * vec3( 1.08, 1.06, 1.0 ), patch * ( 1.0 - near ) * 0.6 );
             float wf = dots( p, 0.3, 0.035, 0.35 * clover, fw, pk );
             base = mix( base, vec3( 0.95, 0.9, 0.95 ), wf );
+            // Fallen leaves or petals: thick under the trees (their occlusion), thinner in the open, none on mown grass.
+            if ( groundTheme.z > 0.0 )
+            {
+                float under = 1.0 - smoothstep( 0.55, 0.95, fragUv2.x );
+                float lit = groundTheme.z * ( 0.25 + 0.75 * under ) * ( 0.35 + 0.65 * wild ) * ( 0.5 + noise( p * 0.25 + 7.0 ) );
+                float lf = dots( p + 0.37, 0.11, 0.05, min( lit, 0.95 ), fw, pk );
+                vec3 leafCol = pk < 0.35 ? vec3( 0.86, 0.56, 0.16 ) : pk < 0.6 ? vec3( 0.74, 0.30, 0.12 ) : pk < 0.85 ? vec3( 0.90, 0.74, 0.30 ) : vec3( 0.48, 0.32, 0.18 );
+                if ( theme == 5 ) leafCol = pk < 0.6 ? vec3( 1.0, 0.92, 0.94 ) : vec3( 0.98, 0.76, 0.84 );
+                if ( theme == 1 || theme == 4 ) leafCol = vec3( 0.50, 0.38, 0.24 ) * ( 0.8 + 0.4 * pk );
+                base = mix( base, leafCol, lf );
+                base = mix( base, base * vec3( 1.06, 0.92, 0.78 ), under * groundTheme.z * 0.35 * ( theme == 5 ? 0.0 : 1.0 ) );
+            }
         }
         // Mown grass: the fairway's and tee's stripes; seen from the side lighter and darker (the blades lean).
         float lean = 0.5 + 0.5 * abs( dot( normalize( vec2( v.x, v.z ) + vec2( 1e-4 ) ), vec2( 0.0, 1.0 ) ) );
         float s = fragUv.x;
         float sw = max( fwidth( s ), 1e-4 );
         float band = smoothstep( -sw, sw, sin( s * 3.14159 ) );
-        vec3 fair = vec3( 0.33, 0.58, 0.21 ) * ( 0.93 + 0.14 * g ) * ( 1.0 + ( band - 0.5 ) * 0.13 * lean );
+        vec3 fair = fairCol * ( 0.93 + 0.14 * g ) * ( 1.0 + ( band - 0.5 ) * 0.15 * lean );
         base = mix( base, fair, mown );
         // The collar and the green: a fine even surface, mown in a checker.
         vec2 gp = p - greenFrame.xy;
@@ -340,8 +371,9 @@ void main()
         float b1 = smoothstep( -w1, w1, sin( a1 * 3.14159 ) ), b2 = smoothstep( -w2, w2, sin( a2 * 3.14159 ) );
         float chk = b1 + b2 - 2.0 * b1 * b2;
         float gfine = noise( p * 1.7 ) * 0.6 + noise( p * 6.0 ) * 0.4;
-        vec3 fringe = vec3( 0.33, 0.60, 0.20 ) * ( 0.95 + 0.1 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * 0.1 * lean );
-        vec3 gcol = vec3( 0.34, 0.62, 0.23 ) * ( 0.96 + 0.08 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * 0.09 * lean + ( chk - 0.5 ) * 0.04 );
+        vec3 fringe = mix( fairCol, greenCol, 0.4 ) * vec3( 0.98, 1.0, 0.9 ) * ( 0.95 + 0.1 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * 0.1 * lean );
+        // The green's stripes read from every side (a lighter and a darker band), the checker more faintly.
+        vec3 gcol = greenCol * ( 0.96 + 0.08 * gfine ) * ( 1.0 + ( b1 - 0.5 ) * ( 0.10 + 0.12 * lean ) + ( chk - 0.5 ) * 0.07 );
         base = mix( base, fringe, collar * ( 1.0 - green ) );
         base = mix( base, gcol, green );
         // The gravel path.
@@ -461,7 +493,9 @@ void main()
         float n0 = noise( p * 0.55 + t1 ) + 0.5 * noise( p * 1.6 + t2 );
         float nx = noise( ( p + vec2( e, 0.0 ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( e, 0.0 ) ) * 1.6 + t2 );
         float nz = noise( ( p + vec2( 0.0, e ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( 0.0, e ) ) * 1.6 + t2 );
-        float calm = 1.0 - smoothstep( 20.0, 120.0, length( fragPos - camPos ) ) * 0.6;
+        bool sea = fragUv.y > 0.5;
+        float calm = ( 1.0 - smoothstep( 20.0, 120.0, length( fragPos - camPos ) ) * 0.6 ) * ( 1.0 - 0.75 * waterLook.w );
+        if ( sea ) calm = 1.6 - smoothstep( 50.0, 1500.0, length( fragPos - camPos ) ) * 1.2;
         vec3 wn = normalize( vec3( ( n0 - nx ) * 0.22 * calm, 1.0, ( n0 - nz ) * 0.22 * calm ) );
         float depth = fragUv.x;
         float fres = 0.04 + 0.96 * pow( 1.0 - max( dot( wn, v ), 0.0 ), 5.0 );
@@ -471,17 +505,29 @@ void main()
         float az = atan( r.z, r.x );
         float tree = 0.035 + 0.035 * noise( vec2( az * 9.0, 0.0 ) ) + 0.02 * noise( vec2( az * 31.0, 3.0 ) );
         float wood = 1.0 - smoothstep( tree - 0.02, tree + 0.01, r.y + ( wn.x + wn.z ) * 0.04 );
-        sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * 0.85 );
+        if ( !sea ) sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * 0.85 );
         vec3 deep = vec3( 0.05, 0.19, 0.21 ), shallow = vec3( 0.20, 0.38, 0.28 );
-        vec3 body = mix( shallow, deep, smoothstep( 0.0, 1.4, depth ) ) * ( amb + sunColor * 0.5 * sh );
-        col = mix( body, sky, fres * 0.85 );
+        if ( sea ) deep = vec3( 0.06, 0.22, 0.34 ), shallow = vec3( 0.22, 0.50, 0.50 );
+        vec3 body = mix( shallow, deep, smoothstep( 0.0, sea ? 6.0 : 1.4, depth ) ) * ( amb + sunColor * 0.5 * sh ) * waterLook.rgb;
+        col = mix( body, sky * mix( vec3( 1.0 ), waterLook.rgb, 0.5 ), fres * 0.85 );
         float glint = pow( max( dot( r, sunDir ), 0.0 ), 220.0 );
         float sparkle = smoothstep( 0.86, 0.97, noise( p * 5.0 + vec2( time * 0.8, -time * 0.6 ) ) ) * pow( max( dot( r, sunDir ), 0.0 ), 24.0 );
         col += sunColor * ( glint * 5.0 + sparkle * 2.0 ) * sh;
         // Foam and a pale rim where the water meets the bank.
         float foam = ( 1.0 - smoothstep( 0.02, 0.16, depth ) ) * ( 0.55 + 0.45 * noise( p * 3.0 + vec2( time * 0.3, 0.0 ) ) );
+        if ( sea )
+        {
+            // The surf: lines of breaking waves running in over the shallows, a wet band at the beach.
+            float k = depth * 1.6 - time * 0.9 + noise( p * 0.02 ) * 4.0;
+            float wave = smoothstep( 0.75, 0.95, sin( k ) ) * ( 1.0 - smoothstep( 0.3, 4.0, depth ) ) * smoothstep( 0.0, 0.25, depth );
+            float edge = 1.0 - smoothstep( 0.0, 0.5, depth + 0.25 * sin( time * 0.7 + noise( p * 0.05 ) * 6.0 ) );
+            foam = clamp( wave * ( 0.6 + 0.4 * noise( p * 0.6 + time * 0.2 ) ) + edge, 0.0, 1.0 );
+            float cap = smoothstep( 0.78, 0.9, noise( p * 0.08 + vec2( time * 0.05, time * 0.03 ) ) ) * smoothstep( 6.0, 20.0, depth ) * ( 1.0 - smoothstep( 300.0, 900.0, length( fragPos - camPos ) ) );
+            foam = max( foam, cap * 0.5 );
+        }
         col = mix( col, vec3( 0.92, 0.94, 0.90 ) * ( amb + sunColor * 0.6 * sh ), foam * 0.55 );
         float alpha = clamp( smoothstep( 0.0, 0.35, depth ) * 0.88 + fres * 0.3 + foam * 0.3, 0.0, 1.0 );
+        if ( sea ) alpha = clamp( smoothstep( 0.0, 0.6, depth ) + foam, 0.0, 1.0 );
         float dist = length( fragPos - camPos );
         float wf = max( 1.0 - exp( -dist * fogDensity ), mist.x * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
         col = mix( col, fogColor, clamp( wf, 0.0, 1.0 ) );

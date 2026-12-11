@@ -160,6 +160,7 @@ void Game::loadHole()
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( c.m_holes[idx] );
         m_scenery.setMood( mood );
+        m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
         m_minimap = makeMinimap( m_terrain );
@@ -167,7 +168,7 @@ void Game::loadHole()
         m_loadedHole = idx;
         m_loadedCourse = m_round.m_course;
     }
-    m_light = lightFor( mood );
+    m_light = lightFor( mood, m_scenery.look() );
     m_play.start( m_terrain, m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u, difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
     const bool water = !m_terrain.hole().m_ponds.empty() || !m_terrain.hole().m_streams.empty();

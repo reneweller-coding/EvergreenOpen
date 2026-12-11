@@ -93,9 +93,11 @@ LightS lightFor( MoodE mood )
         l.m_grade = { 1.0f, 1.0f, 0.98f };
         break;
     case MoodE::EVENING:
-        l.m_sunDir = { -0.55f, 0.16f, 0.82f };
-        l.m_sunColor = { 1.25f, 0.82f, 0.55f };
-        l.m_skyAmbient = { 0.40f, 0.40f, 0.55f };
+        // Low and golden, but still light enough to read the ground: a strong warm sun and a fuller sky light.
+        l.m_sunDir = { -0.55f, 0.22f, 0.82f };
+        l.m_sunColor = { 1.45f, 1.0f, 0.68f };
+        l.m_skyAmbient = { 0.54f, 0.52f, 0.66f };
+        l.m_groundAmbient = { 0.36f, 0.32f, 0.22f };
         l.m_fogColor = { 0.90f, 0.72f, 0.62f };
         l.m_horizon = { 1.0f, 0.70f, 0.52f };
         l.m_zenith = { 0.26f, 0.36f, 0.66f };
@@ -117,6 +119,103 @@ LightS lightFor( MoodE mood )
         break;
     }
     return l;
+}
+
+namespace
+{
+
+/** @return a colour times a tint */
+Vector3 tinted( Vector3 c, Color t )
+{
+    return { c.x * t.r / 255.0f, c.y * t.g / 255.0f, c.z * t.b / 255.0f };
+}
+
+/** @return a mix of two colours */
+Vector3 mix3( Vector3 a, Vector3 b, float t )
+{
+    return { lerpf( a.x, b.x, t ), lerpf( a.y, b.y, t ), lerpf( a.z, b.z, t ) };
+}
+
+}   // namespace
+
+LightS lightFor( MoodE mood, const CourseLookS &look )
+{
+    LightS l = lightFor( mood );
+    switch ( look.m_theme )
+    {
+    case ThemeE::LAKES:
+        // Cool, clear morning light over the water; a silvery haze.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.06f, 1.0f, 0.92f }, 0.5f );
+        l.m_skyAmbient = mix3( l.m_skyAmbient, { 0.46f, 0.55f, 0.70f }, 0.5f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.80f, 0.86f, 0.90f }, 0.6f );
+        l.m_horizon = mix3( l.m_horizon, { 0.88f, 0.90f, 0.90f }, 0.5f );
+        l.m_grade = { 0.99f, 1.0f, 1.02f };
+        break;
+    case ThemeE::LINKS:
+        // A wide sky, wind-driven clouds, a clear view to the sea's horizon.
+        l.m_clouds = std::max( l.m_clouds, 0.45f );
+        l.m_cloudSpeed = 3.0f;
+        l.m_cloudShadow = 0.35f;
+        l.m_wind = 0.6f;
+        l.m_fogDensity *= 0.45f;
+        l.m_fogColor = mix3( l.m_fogColor, { 0.80f, 0.86f, 0.90f }, 0.6f );
+        l.m_horizon = mix3( l.m_horizon, { 0.86f, 0.90f, 0.92f }, 0.5f );
+        l.m_zenith = mix3( l.m_zenith, { 0.26f, 0.50f, 0.84f }, 0.5f );
+        l.m_mist *= 0.3f;
+        break;
+    case ThemeE::AUTUMN:
+        // A low warm sun, golden haze in the valleys.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.32f, 0.98f, 0.66f }, 0.6f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.90f, 0.82f, 0.68f }, 0.6f );
+        l.m_horizon = mix3( l.m_horizon, { 0.98f, 0.86f, 0.70f }, 0.5f );
+        l.m_fogDensity *= 1.25f;
+        l.m_grade = { 1.05f, 1.0f, 0.92f };
+        l.m_bloom = std::max( l.m_bloom, 1.15f );
+        break;
+    case ThemeE::ALPINE:
+        // Crisp mountain air: little haze, a deep blue sky, a bright sun.
+        l.m_fogDensity *= 0.42f;
+        l.m_fogColor = mix3( l.m_fogColor, { 0.76f, 0.84f, 0.94f }, 0.6f );
+        l.m_zenith = mix3( l.m_zenith, { 0.18f, 0.42f, 0.86f }, 0.6f );
+        l.m_horizon = mix3( l.m_horizon, { 0.80f, 0.88f, 0.96f }, 0.6f );
+        l.m_sunColor = l.m_sunColor * 1.05f;
+        l.m_clouds = std::min( l.m_clouds, 0.3f );
+        l.m_grade = { 1.0f, 1.0f, 1.0f };
+        break;
+    case ThemeE::ORCHARD:
+        // Soft spring morning: pastel sky, gentle light.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.12f, 1.02f, 0.88f }, 0.5f );
+        l.m_skyAmbient = mix3( l.m_skyAmbient, { 0.50f, 0.54f, 0.66f }, 0.5f );
+        l.m_horizon = mix3( l.m_horizon, { 0.96f, 0.90f, 0.88f }, 0.5f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.88f, 0.86f, 0.86f }, 0.5f );
+        l.m_grade = { 1.02f, 1.0f, 0.99f };
+        break;
+    default: break;
+    }
+    // The sun's height: 0.5 keeps the mood's elevation.
+    if ( look.m_sunHeight >= 0.0f )
+    {
+        const Vector3 d = Vector3Normalize( l.m_sunDir );
+        const float   elev = std::asin( clampf( d.y, -1.0f, 1.0f ) );
+        const float   e = clampf( elev * ( 0.5f + look.m_sunHeight ), 6.0f * DegToRad, 70.0f * DegToRad );
+        const Vector2 h = Vector2Normalize( { d.x, d.z } );
+        l.m_sunDir = { h.x * std::cos( e ), std::sin( e ), h.y * std::cos( e ) };
+    }
+    l.m_zenith = tinted( l.m_zenith, look.m_skyTint );
+    l.m_horizon = tinted( l.m_horizon, look.m_skyTint );
+    l.m_fogColor = mix3( l.m_fogColor, tinted( l.m_fogColor, look.m_skyTint ), 0.5f );
+    l.m_mist = std::max( l.m_mist, look.m_mist );
+    return l;
+}
+
+void Renderer::setGroundLook( const GroundLookS &g )
+{
+    const Vector4 theme = { g.m_theme, g.m_flowers, g.m_litter, g.m_heather };
+    const Vector4 water = { g.m_water.x, g.m_water.y, g.m_water.z, g.m_calm };
+    uniform( "fairCol", &g.m_fairway, SHADER_UNIFORM_VEC3 );
+    uniform( "greenCol", &g.m_green, SHADER_UNIFORM_VEC3 );
+    uniform( "groundTheme", &theme, SHADER_UNIFORM_VEC4 );
+    uniform( "waterLook", &water, SHADER_UNIFORM_VEC4 );
 }
 
 void Renderer::init()
@@ -161,6 +260,7 @@ void Renderer::init()
     const float off = 0.0f;
     uniform( "shadowOn", &off, SHADER_UNIFORM_FLOAT );
     setOutfit( { 70, 130, 200, 255 }, { 230, 225, 210, 255 }, { 245, 245, 245, 255 }, { 224, 178, 140, 255 } );
+    setGroundLook( GroundLookS{} );
 
     {
         // Soft profiles for ribbons and dots.
@@ -419,7 +519,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time, V
     const Vector3 sway = { wind.x, wind.y, std::max( light.m_wind, wind.z ) };
     uniform( "windSway", &sway, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
-    const float   drift = time * 0.01f;
+    const float   drift = time * 0.01f * light.m_cloudSpeed;
     const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };
     uniform( "cloudShadow", &cloud, SHADER_UNIFORM_VEC3 );
 
@@ -428,7 +528,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &light, float time, V
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "horizon" ), &light.m_horizon, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "fogColor" ), &light.m_fogColor, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "clouds" ), &light.m_clouds, SHADER_UNIFORM_FLOAT );
-    const Vector2 skyDrift = { time * 0.004f, time * 0.003f };
+    const Vector2 skyDrift = { time * 0.004f * light.m_cloudSpeed, time * 0.003f * light.m_cloudSpeed };
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
     rlDisableDepthMask();
     rlDisableBackfaceCulling();

@@ -45,6 +45,20 @@ struct LightS
     Vector3 m_grade = { 1.03f, 1.0f, 0.95f };           ///< the final colour grade (warm)
     float   m_mist = 0.0f;                              ///< low mist in the hollows (morning), 0..1
     float   m_bloom = 1.0f;                             ///< bloom strength
+    float   m_cloudSpeed = 1.0f;                        ///< how fast the clouds drift (windy coasts: faster)
+};
+
+/** @brief The look of the ground and the water for a landscape (Renderer::setGroundLook()). */
+struct GroundLookS
+{
+    Vector3 m_fairway = { 0.33f, 0.58f, 0.21f };   ///< mown fairway grass (linear 0..1)
+    Vector3 m_green = { 0.34f, 0.62f, 0.23f };     ///< the putting green
+    float   m_theme = 0.0f;                        ///< ThemeE as a number (the rough's flowers and plants)
+    float   m_flowers = 1.0f;                      ///< flowers in the rough, 0 none .. 3 a flower meadow
+    float   m_litter = 0.0f;                       ///< fallen leaves or petals on the ground 0..1
+    float   m_heather = 0.0f;                      ///< heather patches in the rough 0..1
+    Vector3 m_water = { 1.0f, 1.0f, 1.0f };        ///< multiplies the water's colour
+    float   m_calm = 0.0f;                         ///< 0 rippled .. 1 a calm mirror
 };
 
 /**
@@ -52,6 +66,15 @@ struct LightS
  * @return its light
  */
 LightS lightFor( MoodE mood );
+
+/**
+ * @param[in] mood  a course's mood
+ * @param[in] look  its look: the landscape shifts the light (cool lakes, crisp mountains, warm autumn, windy coast),
+ *                  m_skyTint tints the sky, m_mist adds mist, m_sunHeight scales the sun's elevation (0.5 leaves
+ *                  the mood's, 0 half as high, 1 one and a half times)
+ * @return its light
+ */
+LightS lightFor( MoodE mood, const CourseLookS &look );
 
 /** @brief Draws with the game's shaders. */
 class Renderer
@@ -144,6 +167,12 @@ public:
      * @param[in] lowest       the hole's lowest ground (where the mist lies)
      */
     void setGround( const Texture2D &mask, Vector2 origin, float cell, Vector2 greenCentre, Vector2 stripeDir, float lowest );
+
+    /**
+     * @brief The landscape's ground and water colours for LitModeE::GROUND and WATER (Scenery calls it).
+     * @param[in] look  the colours
+     */
+    void setGroundLook( const GroundLookS &look );
 
     /**
      * @brief A soft, unlit ribbon through points that faces the camera (blended; inside begin()/end()).

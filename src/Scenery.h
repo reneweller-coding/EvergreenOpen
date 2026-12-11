@@ -59,11 +59,21 @@ public:
      */
     void setMood( MoodE mood ) { m_mood = mood; }
 
+    /**
+     * @brief The course's look for the next build(): the landscape (trees, ground, rough plants, backdrop, props) and
+     *        the tints. Also makes it the active look (activeLook(): the effects read it).
+     * @param[in] look  the look (resolveLook() of the course's)
+     */
+    void setLook( const CourseLookS &look );
+
+    /** @return the look the scenery is built for */
+    const CourseLookS &look() const { return m_look; }
+
     /** @brief The tree and plant prototypes (index into the instance lists). */
     enum ProtoE : int
     {
         BROAD_A = 0, BROAD_B, BROAD_C, CONIFER_A, CONIFER_B, BIRCH, ACCENT, BUSH, TUFT, REED, BROAD_FAR, CONIFER_FAR,
-        PROTO_COUNT
+        HEATHER, FLOWERS, BLOSSOM_FAR, HEDGE, PROTO_COUNT
     };
 
 private:
@@ -84,11 +94,17 @@ private:
     struct TuftCellS
     {
         Vector2             m_centre{};
-        std::vector<Matrix> m_at;
+        std::vector<Matrix> m_at;        ///< grass tufts
+        std::vector<Matrix> m_flowers;   ///< flower clumps
+        std::vector<Matrix> m_heather;   ///< heather cushions
     };
     std::vector<TuftCellS> m_tufts;
     Mesh                m_village = {};                 ///< houses and a church on the backdrop
     Mesh                m_lilies = {};                  ///< water lilies
+    Mesh                m_props = {};                   ///< huts, fences, the lighthouse, sailboats, hedges' posts
+    Mesh                m_sea = {};                     ///< the sea (LINKS) or a far lake (LAKES), drawn with the water
+    CourseLookS         m_look;                         ///< the landscape and its tints
+    float               m_seaLevel = -1e9f;             ///< the sea's or far lake's level (-1e9: none)
     Texture2D           m_mask = {};                    ///< the ground's masks (Renderer::setGround)
     MoodE               m_mood = MoodE::AFTERNOON;
     int                 m_quality = 2;
@@ -108,6 +124,26 @@ private:
     void buildTrees();
     /** @brief Places bushes, grass tufts, reeds and water lilies. */
     void buildPlants();
+    /** @brief Builds the theme's props (huts, fences, the lighthouse, sailboats) and the sea. */
+    void buildProps( const std::vector<Vector3> &sites );
 };
+
+/**
+ * @param[in] theme  a landscape
+ * @return a look that shows it off (tints, conifer share, mist, leaf fall, sun height): the defaults the env
+ *         override EVERGREEN_THEME uses
+ */
+CourseLookS themeLook( ThemeE theme );
+
+/**
+ * @brief The look a course is drawn with: its own, or with EVERGREEN_THEME=0..5 set, themeLook() of that theme (to
+ *        judge every landscape on the holes there are).
+ * @param[in] look  the course's look
+ * @return the look to use
+ */
+CourseLookS resolveLook( const CourseLookS &look );
+
+/** @return the look of the hole being shown (set by Scenery::setLook(); the effects read it) */
+const CourseLookS &activeLook();
 
 }   // namespace evergreen
