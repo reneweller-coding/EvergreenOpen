@@ -40,8 +40,8 @@ struct AssistsS
     bool     m_puttLine = true;          ///< a preview line for the first metres of a putt
     bool     m_slopeGrid = true;         ///< the green's slope grid with wandering dots
     bool     m_powerMark = true;         ///< a mark on the meter where the recommended power is
-    bool     m_autoAim = true;           ///< aims at the best line when a shot is set up (now: the fairway or the pin;
-                                         ///< TODO(assists): the autopilot's full plan)
+    bool     m_autoAim = true;           ///< aims at the best line when a shot is set up (the autopilot's plan for the
+                                         ///< player's character: line, club, shot)
     int      m_mulligans = 0;            ///< take-backs per round and player (the last shot is played again)
     bool     m_twoClick = false;         ///< the swing needs two clicks: power, then the accuracy is automatic
     bool     m_gimmies = false;          ///< putts inside half a metre are given

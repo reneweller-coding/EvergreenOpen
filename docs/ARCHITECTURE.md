@@ -143,7 +143,7 @@ When every entry of the source "critters" is found, the achievement `all_animals
 
 `Menu` keeps a stack of `PageE` pages; each list page is a function building `RowS` rows (label, value, an action
 taking -1/0/+1), shared by the keyboard/gamepad/mouse handling and the drawing. Add an option: one `add( ... )` line in
-`Menu::rows()`. Tournament and Training are stubs (`PageE::TOURNAMENT`, `PageE::TRAINING`, drawn by `drawStub()`).
+`Menu::rows()`. The competition and training pages live in `MenuEvents.cpp` (see the last section).
 
 ### A sim suite
 
@@ -161,7 +161,7 @@ Run it with `Evergreen --sim --check --suite greens`; add its name to the `forea
 type, preview (full / landing circle / off), wind in the preview, putt line, slope grid, power mark, auto aim, mulligans,
 two-click swing. `assistsFor( difficulty )` presets them; the options page changes each. `difficultyFor()` gives the
 window width, meter speed, wind and rough factors and the rivals' skill. Mulligans are wired
-(`HolePlay::takeBack()`, M / left stick press / pause menu); not wired yet (marked `TODO(assists)`): auto aim using the autopilot's full plan (it aims at the pin or the fairway at the club's carry now).
+(`HolePlay::takeBack()`, M / left stick press / pause menu). Auto aim takes the line, the club and (with the auto shot type) the shot from an error-free `Autopilot`'s plan for the player's character.
 
 ## Command line
 
@@ -275,3 +275,22 @@ course's own colours with them (slots 13 and 14; missing files: the procedural l
 `Scenery::reflect()` has the renderer draw the hole mirrored about the pond nearest the view (slot 12); medium and low
 keep the painted sky and the woods' band. The setting `flyover=0` in settings.ini switches the hole flyover off (no
 menu row yet).
+## Competitions, the tour and training
+
+| Module | What it does | Needs a window |
+|---|---|---|
+| `Autopilot` | also the error model (distance and direction scatter by club, lie and skill; putting reads that miss some break; fluffed shots; pressure), `SkillLevelE` with `skillOf()` (calibrated by the `balance` suite), `PlayStyleS`, `pilotPlayHole()` | no |
+| `Rivals` | sixteen rivals (`RivalS`: names, a line, look, colours, level, style), `RivalRegistrarS`, `rivalCharacter()`, `rivalPilot()` | no |
+| `Tournament` | `TournamentS`, `pickField()`, `leaderboard()` with shared places, `podiumLines()`, `FieldSim` (the field's rounds on a worker thread, deterministic per seed) | no |
+| `MatchPlay` | `MatchS`, holes won/lost/halved, "2 auf", dormie, "3 & 2", `matchConcedes()` | no |
+| `Career` | the Evergreen Tour's season (`tourEvent()`), points, unlocks, "Alles freigeschaltet" (`unlockAll()`), menu choices; all in `SettingsS::m_stats` (`career:*`, `unlock:*`, `opt:*`) | no |
+| `Training` | the drills (range, putting, approach, longest drive, nearest to the pin, daily challenge), scoring, records (`train:*`, `ld:*`, `ntp:*`, `daily:*` in `m_best`), the drill's HUD panel and the range's target rings (a `DecorLayer`) | rules: no |
+| `Events` | the running event and the hooks `Game.cpp` calls (`eventSetupRound`, `eventPilot`, `eventHoleSpec`, `eventHoleSeed`, `eventHoleStart`, `eventShotDone`, `eventConcedes`, `eventCanConcede`, `eventHoleDone`, `eventDrawBetween`, `eventRoundOver`, `eventSkipScorecard`, `eventAfterPages`, `eventAbandon`); the event's HUD line | draw: yes |
+| `MenuEvents` | the pages TOURNAMENT (hub), CAREER, STANDINGS, TOURNEY_SETUP, MATCH_SETUP, PRIZES, TRAINING, TRAINING_DONE | yes |
+
+A match's rival is a hot-seat player with `RoundS::m_computer[1]` and their own golfer in `RoundS::m_look[1]`; the game
+lets the rival's `Autopilot` swing (hold X to hurry it along; Tab concedes the rival's putt). Test runs pick an event
+with the environment variable `EVERGREEN_EVENT=tournament|match|career|range|putting|approach|longest|nearest|daily`
+together with `--demo`. Pages for screenshots: `career`, `tourney`, `match`, `standings`, `prizes`, `prizesmatch`,
+`trainingdone` (the result pages with sample results). Sim suites: `balance` (course x skill table), `career` (the
+rules above).
