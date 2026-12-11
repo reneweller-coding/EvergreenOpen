@@ -30,8 +30,8 @@ enum class PageE : int
     TITLE,         ///< the logo, "press a key"
     MAIN,          ///< the main menu
     SETUP,         ///< play setup
-    TOURNAMENT,    ///< stub
-    TRAINING,      ///< stub
+    TOURNAMENT,    ///< the competitions' hub: the Evergreen Tour, a tournament, match play
+    TRAINING,      ///< the drills and challenges
     CHARACTERS,    ///< the golfers with their stats (3D preview behind)
     ALBUM,         ///< tabs: collection, achievements, records and statistics
     OPTIONS,       ///< hub of the option pages
@@ -42,6 +42,12 @@ enum class PageE : int
     PAUSE,         ///< the pause menu in a round
     CARD,          ///< the scorecard shown from the pause menu
     TUTORIAL,      ///< the how-to cards
+    CAREER,        ///< the Evergreen Tour: the season's events, the next one, the unlocks
+    TOURNEY_SETUP, ///< a tournament: course, length, rounds, the field's strength
+    MATCH_SETUP,   ///< match play: course, length, the rival
+    STANDINGS,     ///< the tour's points table
+    PRIZES,        ///< the prize-giving after a tournament or a match
+    TRAINING_DONE, ///< a drill's result
     COUNT          ///< how many
 };
 
