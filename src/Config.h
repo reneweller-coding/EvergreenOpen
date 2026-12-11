@@ -40,8 +40,8 @@ struct AssistsS
     bool     m_puttLine = true;          ///< a preview line for the first metres of a putt
     bool     m_slopeGrid = true;         ///< the green's slope grid with wandering dots
     bool     m_powerMark = true;         ///< a mark on the meter where the recommended power is
-    bool     m_autoAim = true;           ///< aims at the best line when a shot is set up (now: the fairway or the pin;
-                                         ///< TODO(assists): the autopilot's full plan)
+    bool     m_autoAim = true;           ///< aims at the best line when a shot is set up (the autopilot's plan for the
+                                         ///< player's character: line, club, shot)
     int      m_mulligans = 0;            ///< take-backs per round and player (the last shot is played again)
     bool     m_twoClick = false;         ///< the swing needs two clicks: power, then the accuracy is automatic
     bool     m_gimmies = false;          ///< putts inside half a metre are given
@@ -102,6 +102,7 @@ struct SettingsS
     std::map<std::string, float> m_stats;   ///< counters, by name
     std::set<std::string>        m_achieved;    ///< ids of the achievements unlocked (Achievements.h)
     std::set<std::string>        m_discovered;  ///< ids of the album entries found (Album.h)
+    std::map<std::string, int>   m_outfits;     ///< the outfit each character wears, by its id ("outfit:<id>")
 
     /**
      * @brief Counts for the statistics.
@@ -157,6 +158,7 @@ struct LaunchS
     bool        m_putt = false;         ///< --putt: with --pose, the putting stroke
     bool        m_chip = false;         ///< --chip: with --pose, a chip
     int         m_react = -1;           ///< --react N: with --pose, the golfer reacts (ReactionE, Golfer.h)
+    int         m_outfit = -1;          ///< --outfit N: every character in its outfit N (0..2) this run
     std::string m_page;                 ///< --page NAME: shows one menu page with sample data (screenshots; see Menu.h)
     int         m_players = -1;         ///< --players N (1..4): hot-seat players, this run only
     std::string m_show;                 ///< --show slowmo,replay,banners,fx,photo: force presentation moments (Showcase.h)

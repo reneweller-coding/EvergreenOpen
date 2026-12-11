@@ -1,11 +1,12 @@
 /**
  * @file Autopilot.cpp
- * @brief Planning by simulation.
+ * @brief Planning by simulation, the error model, the skill levels.
  * @author Rene Weller
  */
 #include "Autopilot.h"
 
 #include "Clubs.h"
+#include "Lang.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +25,65 @@ float yawTo( Vector3 from, Vector2 to )
     return std::atan2( to.x - from.x, to.y - from.z );
 }
 
+/** @return the shot is a short one: a chip, or a wedge swung softly */
+bool shortShot( const ShotSetupS &s, float power )
+{
+    return s.m_type == ShotTypeE::CHIP || ( club( s.m_club ).m_kind == ClubKindE::WEDGE && power < 0.92f );
+}
+
+/** @return how much harder a lie makes the direction */
+float lieDirection( SurfaceE lie )
+{
+    switch ( lie )
+    {
+    case SurfaceE::SEMIROUGH: return 1.1f;
+    case SurfaceE::ROUGH: return 1.3f;
+    case SurfaceE::BUNKER: return 1.35f;
+    case SurfaceE::FOREST: return 1.5f;
+    default: return 1.0f;
+    }
+}
+
+/** @return how much harder a lie makes the distance */
+float lieDistance( SurfaceE lie )
+{
+    switch ( lie )
+    {
+    case SurfaceE::SEMIROUGH: return 1.15f;
+    case SurfaceE::ROUGH: return 1.5f;
+    case SurfaceE::BUNKER: return 1.7f;
+    case SurfaceE::FOREST: return 1.6f;
+    case SurfaceE::FRINGE: return 0.9f;
+    default: return 1.0f;
+    }
+}
+
 }   // namespace
+
+float skillOf( SkillLevelE level )
+{
+    // Calibrated with --sim --suite balance (see docs/ARCHITECTURE.md for the table).
+    switch ( level )
+    {
+    case SkillLevelE::BEGINNER: return 0.39f;
+    case SkillLevelE::CLUB: return 0.57f;
+    case SkillLevelE::GOOD: return 0.77f;
+    case SkillLevelE::PRO: return 0.95f;
+    default: return 0.5f;
+    }
+}
+
+const char *skillLevelName( SkillLevelE level )
+{
+    switch ( level )
+    {
+    case SkillLevelE::BEGINNER: return L( "Einsteiger", "Beginner" );
+    case SkillLevelE::CLUB: return L( "Clubspieler", "Club player" );
+    case SkillLevelE::GOOD: return L( "Könner", "Good player" );
+    case SkillLevelE::PRO: return L( "Profi", "Pro" );
+    default: return "";
+    }
+}
 
 float positionValue( const Terrain &t, Vector3 pos )
 {
@@ -70,6 +129,40 @@ Autopilot::Autopilot( float skill, unsigned seed ) : m_skill( clampf( skill, 0.0
 {
 }
 
+void Autopilot::beginHole()
+{
+    if ( m_style.m_streaky <= 0.0f || m_skill >= 0.999f ) return;
+    m_formLog = 0.55f * m_formLog + m_rng.normal() * 0.32f * m_style.m_streaky;
+    m_form = std::exp( clampf( m_formLog, -0.6f, 0.6f ) );
+}
+
+float Autopilot::errorScale() const
+{
+    return m_form * ( 1.0f + 0.3f * m_pressure * ( 1.0f - 0.5f * m_skill ) );
+}
+
+float Autopilot::directionSigma( const ShotSetupS &s, SurfaceE lie ) const
+{
+    if ( m_skill >= 0.999f ) return 0.0f;
+    const float miss = 1.0f - m_skill;
+    if ( s.m_type == ShotTypeE::PUTT ) return 0.0f;   // the putt's line is part of the read (plan())
+    const ClubKindE k = club( s.m_club ).m_kind;
+    if ( s.m_type == ShotTypeE::CHIP || ( k == ClubKindE::WEDGE && lie == SurfaceE::BUNKER ) )
+        return ( 0.12f + 0.6f * miss ) * m_style.m_shortGame * errorScale();
+    const float kind = k == ClubKindE::WOOD ? 1.2f : k == ClubKindE::WEDGE ? 0.8f : 1.0f;
+    return ( 0.35f + 1.1f * miss ) * kind * lieDirection( lie ) * ( 1.15f - 0.3f * m_lastAccuracy ) * m_style.m_fullShots *
+           errorScale();
+}
+
+float Autopilot::powerSigma( const ShotSetupS &s, SurfaceE lie, float power ) const
+{
+    if ( m_skill >= 0.999f ) return 0.0f;
+    const float miss = 1.0f - m_skill;
+    if ( s.m_type == ShotTypeE::PUTT ) return ( 0.06f + 0.12f * miss ) * ( 1.15f - 0.3f * m_lastPutting ) * m_style.m_putting * errorScale();
+    if ( shortShot( s, power ) ) return ( 0.04f + 0.12f * miss ) * lieDistance( lie ) * m_style.m_shortGame * errorScale();
+    return ( 0.03f + 0.06f * miss ) * lieDistance( lie ) * m_style.m_fullShots * errorScale();
+}
+
 float Autopilot::evaluate( const HolePlay &play, const CharacterS &golfer, const ShotSetupS &s, float power,
                            ShotPlanS *out ) const
 {
@@ -93,6 +186,8 @@ float Autopilot::evaluate( const HolePlay &play, const CharacterS &golfer, const
     default:
         v = t.surfaceAt( b.m_pos.x, b.m_pos.z ) == SurfaceE::OB ? 1.0f + positionValue( t, play.ballPos() )
                                                                  : positionValue( t, b.m_pos );
+        // Going nowhere (stuck under a bunker's face, against a slope) is worse than it looks.
+        if ( s.m_type != ShotTypeE::PUTT && Vector3Distance( b.m_pos, play.ballPos() ) < 2.5f ) v += 0.6f;
         break;
     }
     if ( out )
@@ -114,9 +209,22 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
     const float    d = play.distanceToPin();
     const SurfaceE lie = play.lie();
     const float    toPin = yawTo( ball, { pin.x, pin.z } );
+    m_lastLie = lie;
+    m_lastDist = d;
+    m_lastAccuracy = golfer.m_accuracy;
+    m_lastPutting = golfer.m_putting;
     std::vector<ShotPlanS> cands;
+    cands.reserve( 1024 );
+    auto add = [&]( const ShotSetupS &s, float pw, float extra )
+    {
+        ShotPlanS p;
+        evaluate( play, golfer, s, clampf( pw, 0.02f, 1.0f ), &p );
+        p.m_value += extra;
+        cands.push_back( p );
+    };
 
-    if ( lie == SurfaceE::PUTTING_GREEN || ( lie == SurfaceE::FRINGE && d < 12.0f ) )
+    const bool green = lie == SurfaceE::PUTTING_GREEN || ( lie == SurfaceE::FRINGE && d < 12.0f );
+    if ( green )
     {
         // Putts: a fan of lines and paces round the direct one.
         ShotSetupS s;
@@ -127,31 +235,58 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
             for ( float k : { 0.9f, 1.0f, 1.1f, 1.2f, 1.35f, 1.55f, 1.8f } )
             {
                 s.m_aim = toPin + a * DegToRad * std::min( 1.0f, 4.0f / std::max( d, 1.0f ) + 0.3f );
-                ShotPlanS p;
-                evaluate( play, golfer, s, clampf( d * k / s.m_puttRange, 0.02f, 1.0f ), &p );
-                p.m_value += 0.004f * std::fabs( a ) + ( k < 1.0f ? 0.03f : 0.0f );
-                cands.push_back( p );
+                add( s, d * k / s.m_puttRange, 0.004f * std::fabs( a ) + ( k < 1.0f ? 0.03f : 0.0f ) );
             }
     }
     else
     {
         const float along = t.alongOf( { ball.x, ball.z } );
-        // Chips near the green.
-        if ( d < 40.0f && lie != SurfaceE::BUNKER )
-            for ( int c : { putterIndex() - 2, putterIndex() - 4, putterIndex() - 5 } )   // SW, PW, 9
+        const bool  sand = lie == SurfaceE::BUNKER;
+        const int   lw = putterIndex() - 1, sw = putterIndex() - 2, gw = putterIndex() - 3, pw = putterIndex() - 4;
+        // Chips near the green: low runners with a few clubs, the power scanned.
+        if ( d < 45.0f && !sand )
+            for ( int c : { sw, pw, putterIndex() - 5, putterIndex() - 7 } )
             {
                 ShotSetupS s;
                 s.m_club = c;
                 s.m_type = ShotTypeE::CHIP;
                 for ( float a = -6.0f; a <= 6.0f; a += 2.0f )
-                    for ( float pw = 0.15f; pw <= 1.0f; pw += 0.085f )
+                    for ( float p = 0.12f; p <= 1.0f; p += 0.08f )
                     {
                         s.m_aim = toPin + a * DegToRad;
-                        ShotPlanS p;
-                        evaluate( play, golfer, s, pw, &p );
-                        cands.push_back( p );
+                        add( s, p, 0.0f );
                     }
             }
+        // Pitches and sand shots: the wedges, full and lofted, at the power that carries the distance and round it.
+        if ( d < 115.0f || sand )
+            for ( int c : { lw, sw, gw, pw } )
+                for ( ShotTypeE type : { ShotTypeE::NORMAL, ShotTypeE::LOB } )
+                {
+                    if ( !clubAllowed( c, lie, play.onTee() ) ) continue;
+                    ShotSetupS s;
+                    s.m_club = c;
+                    s.m_type = type;
+                    const float carry = nominalCarry( s, golfer, lie );
+                    if ( !sand && carry < d * 0.75f ) continue;
+                    const float p0 = d / std::max( carry, 1.0f );
+                    if ( sand )
+                    {
+                        // Out first: a wide fan, from soft to full.
+                        for ( float a = -50.0f; a <= 50.0f; a += 10.0f )
+                            for ( float k : { 0.55f, 0.75f, 0.9f, 1.0f, 1.15f, 1.35f } )
+                            {
+                                s.m_aim = toPin + a * DegToRad;
+                                add( s, std::max( 0.35f, p0 * k ), 0.002f * std::fabs( a ) );
+                            }
+                        continue;
+                    }
+                    for ( float a = -6.0f; a <= 6.0f; a += 2.0f )
+                        for ( float k : { 0.86f, 0.93f, 1.0f, 1.06f } )
+                        {
+                            s.m_aim = toPin + a * DegToRad;
+                            add( s, p0 * k, 0.0f );
+                        }
+                }
         // Full shots: the longest clubs that do not fly much past the pin.
         std::vector<int> clubs;
         for ( int c = 0; c < putterIndex(); ++c )
@@ -172,15 +307,13 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
             // Aim at the pin when it is in reach, else at the fairway where the ball comes down.
             const float centre = carry * 1.05f >= d ? toPin : yawTo( ball, t.centreAt( along + carry * 1.02f ) );
             std::vector<float> powers = { 1.0f };
-            if ( carry > d * 0.8f ) powers = { clampf( d * 0.92f / carry, 0.2f, 1.0f ), clampf( d * 0.84f / carry, 0.2f, 1.0f ) };
+            if ( carry > d * 0.8f )
+                powers = { clampf( d * 0.98f / carry, 0.2f, 1.0f ), clampf( d * 0.92f / carry, 0.2f, 1.0f ), clampf( d * 0.84f / carry, 0.2f, 1.0f ) };
             for ( float a = -21.0f; a <= 21.0f; a += 3.0f )
-                for ( float pw : powers )
+                for ( float p : powers )
                 {
                     s.m_aim = centre + a * DegToRad;
-                    ShotPlanS p;
-                    evaluate( play, golfer, s, pw, &p );
-                    p.m_value += 0.002f * std::fabs( a );
-                    cands.push_back( p );
+                    add( s, p, 0.002f * std::fabs( a ) );
                 }
             // Under the branches: a punch.
             if ( lie == SurfaceE::FOREST || lie == SurfaceE::ROUGH )
@@ -189,36 +322,58 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
                 for ( float a = -40.0f; a <= 40.0f; a += 8.0f )
                 {
                     s.m_aim = centre + a * DegToRad;
-                    ShotPlanS p;
-                    evaluate( play, golfer, s, 1.0f, &p );
-                    cands.push_back( p );
+                    add( s, 1.0f, 0.0f );
                 }
             }
         }
     }
     // The best few once more with the errors this golfer makes: the plan that forgives them wins.
     std::sort( cands.begin(), cands.end(), []( const ShotPlanS &a, const ShotPlanS &b ) { return a.m_value < b.m_value; } );
-    const bool  putt = !cands.empty() && cands[0].m_setup.m_type == ShotTypeE::PUTT;
-    const float spread = ( putt ? 0.8f : 1.6f + 2.5f * ( 1.0f - m_skill ) ) * DegToRad;
-    ShotPlanS   best = cands.empty() ? ShotPlanS{} : cands[0];
-    float       bestV = 1e9f;
-    for ( size_t i = 0; i < std::min<size_t>( 6, cands.size() ); ++i )
+    ShotPlanS best = cands.empty() ? ShotPlanS{} : cands[0];
+    float     bestV = 1e9f;
+    const float miss = 1.0f - m_skill;
+    for ( size_t i = 0; i < std::min<size_t>( 8, cands.size() ); ++i )
     {
-        float      sum = cands[i].m_value;
-        ShotSetupS s = cands[i].m_setup;
-        const float aim = s.m_aim;
+        const ShotPlanS &c = cands[i];
+        ShotSetupS       s = c.m_setup;
+        const float      aim = s.m_aim;
+        const bool       putt = s.m_type == ShotTypeE::PUTT;
+        // Spread as angles: the putt's line, else about a degree per meter window and the curve with it.
+        const float spread = putt ? ( 0.9f + 2.0f * miss ) * DegToRad
+                                  : std::max( 1.2f, 1.8f * directionSigma( s, lie ) + 0.6f ) * DegToRad;
+        const float ps = std::max( putt ? 0.05f : 0.03f, powerSigma( s, lie, c.m_power ) );
+        float       sum = c.m_value;
         for ( float k : { -1.0f, 1.0f } )
         {
             s.m_aim = aim + k * spread;
-            sum += evaluate( play, golfer, s, cands[i].m_power, nullptr );
+            sum += evaluate( play, golfer, s, c.m_power, nullptr );
         }
         s.m_aim = aim;
-        sum += evaluate( play, golfer, s, clampf( cands[i].m_power * 1.05f, 0.02f, 1.0f ), nullptr );
+        for ( float k : { -1.0f, 1.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
+        if ( !putt )
+        {
+            // Full shots: the wider misses too (a ravine or a pond just short or long of the target).
+            for ( float k : { -2.0f, 2.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
+            s.m_aim = aim + 2.0f * spread;
+            sum += evaluate( play, golfer, s, c.m_power, nullptr );
+            s.m_aim = aim - 2.0f * spread;
+            sum += evaluate( play, golfer, s, c.m_power, nullptr );
+            sum *= 5.0f / 9.0f;   // comparable with the putts' five samples
+        }
         if ( sum < bestV )
         {
             bestV = sum;
-            best = cands[i];
+            best = c;
         }
+    }
+    // On the green: the read. Some of the break is missed, the line is a little off.
+    if ( best.m_setup.m_type == ShotTypeE::PUTT && m_skill < 0.999f )
+    {
+        const float scale = m_style.m_putting * errorScale() * ( 1.15f - 0.3f * golfer.m_putting );
+        const float brk = best.m_setup.m_aim - toPin;
+        const float read = 1.0f + ( -0.12f * miss + m_rng.normal() * ( 0.08f + 0.4f * miss ) ) * scale;
+        const float line = m_rng.normal() * ( 0.9f + 2.0f * miss ) * scale * DegToRad;
+        best.m_setup.m_aim = toPin + brk * read + line;
     }
     return best;
 }
@@ -227,12 +382,70 @@ SwingResultS Autopilot::swing( const ShotPlanS &plan, float window )
 {
     (void)window;
     SwingResultS r;
-    const float  miss = 1.0f - m_skill;
-    const bool   putt = plan.m_setup.m_type == ShotTypeE::PUTT;
-    r.m_power = clampf( plan.m_power * ( 1.0f + m_rng.normal() * ( putt ? 0.03f + 0.06f * miss : plan.m_setup.m_type == ShotTypeE::CHIP ? 0.04f + 0.08f * miss : 0.015f + 0.035f * miss ) ), 0.02f, 1.0f );
-    r.m_error = clampf( m_rng.normal() * ( 0.2f + 0.75f * miss ), -3.0f, 3.0f );
+    if ( m_skill >= 0.999f )
+    {
+        r.m_power = plan.m_power;
+        r.m_perfect = true;
+        return r;
+    }
+    const ShotSetupS &s = plan.m_setup;
+    const float       miss = 1.0f - m_skill;
+    const bool        putt = s.m_type == ShotTypeE::PUTT;
+    float             power = plan.m_power * ( 1.0f + m_rng.normal() * powerSigma( s, m_lastLie, plan.m_power ) );
+    float             error = m_rng.normal() * directionSigma( s, m_lastLie );
+    // Now and then a shot goes wrong: fluffed, thinned or pulled. Rougher lies make it likelier.
+    if ( !putt )
+    {
+        const bool  rough = m_lastLie == SurfaceE::ROUGH || m_lastLie == SurfaceE::BUNKER || m_lastLie == SurfaceE::FOREST;
+        const float chance = ( 0.003f + 0.09f * miss * miss ) * m_style.m_mistakes * ( rough ? 1.8f : 1.0f ) * errorScale();
+        if ( m_rng.uniform() < chance )
+        {
+            if ( shortShot( s, plan.m_power ) )
+                power *= m_rng.uniform() < 0.6f ? m_rng.range( 0.4f, 0.7f ) : m_rng.range( 1.25f, 1.45f );
+            else if ( m_rng.uniform() < 0.5f )
+            {
+                power *= m_rng.range( 0.5f, 0.78f );
+                error += m_rng.normal() * 0.5f;
+            }
+            else
+                error = ( m_rng.uniform() < 0.5f ? -1.0f : 1.0f ) * m_rng.range( 1.8f, 2.8f );
+        }
+    }
+    r.m_power = clampf( power, 0.02f, 1.0f );
+    r.m_error = clampf( error, -3.0f, 3.0f );
     r.m_perfect = std::fabs( r.m_error ) < 0.25f;
     return r;
+}
+
+PilotHoleS pilotPlayHole( const Terrain &t, Autopilot &pilot, const CharacterS &golfer, unsigned seed, float windScale, int limit )
+{
+    PilotHoleS out;
+    HolePlay   play;
+    play.start( t, seed, windScale );
+    play.setStrokeLimit( limit );
+    pilot.beginHole();
+    const DifficultyS diff = difficultyFor( 1 );
+    while ( !play.finished() )
+    {
+        const ShotPlanS    plan = pilot.plan( play, golfer );
+        const SwingResultS sw = pilot.swing( plan, meterWindow( plan.m_setup, golfer, play.lie(), diff ) );
+        play.hit( computeLaunch( plan.m_setup, sw, golfer, play.lie() ) );
+        ++out.m_shots;
+        OutcomeE o = OutcomeE::NONE;
+        for ( int i = 0; i < 60 * 70 && o == OutcomeE::NONE; ++i ) o = play.update( 1.0f / 60.0f, nullptr );
+        if ( o == OutcomeE::NONE )
+        {
+            out.m_stuck = true;
+            break;
+        }
+    }
+    out.m_score = holeScoreOf( play );
+    if ( !play.finished() )
+    {
+        out.m_score.m_strokes = play.pickupAt();
+        out.m_score.m_pickedUp = true;
+    }
+    return out;
 }
 
 }   // namespace evergreen
