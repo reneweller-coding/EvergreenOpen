@@ -10,6 +10,8 @@
  */
 #pragma once
 
+#include "Input.h"
+
 #include <iosfwd>
 #include <map>
 #include <set>
@@ -94,6 +96,7 @@ struct SettingsS
     bool  m_flyover = true;              ///< the hole's flyover at its start
     bool  m_colorBlind = false;          ///< blue/orange instead of green/red
     bool  m_vibration = true;            ///< the gamepad rumbles
+    BindingsS m_bind = defaultBindings();   ///< the keys and gamepad buttons of the actions
     int   m_players = 1;                 ///< hot-seat players 1..4
     int   m_playerChar[4] = { 0, 1, 2, 3 };   ///< each player's character (index into the registry)
     int   m_playerOutfit[4] = { -1, -1, -1, -1 };   ///< hot seat, players 2-4: -1 automatic (see playerOutfit()), else an outfit; not saved

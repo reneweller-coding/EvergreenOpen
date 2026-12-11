@@ -862,6 +862,7 @@ void Game::frame( float realDt, bool render )
     m_screenTime += dt;
     m_bannerAge += dt;
     if ( m_launch.m_bench ) m_frameTimes.push_back( realDt );
+    m_input.setBindings( m_settings.m_bind );
     m_in = m_input.read( dt );
     {   // The touch layer (Touch.h) adds the fingers to the input; the computer's demo needs no controls.
         TouchViewS tv;

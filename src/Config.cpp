@@ -260,6 +260,15 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "flyover" ) s.m_flyover = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
+        if ( key.compare( 0, 4, "key_" ) == 0 || key.compare( 0, 4, "pad_" ) == 0 )
+        {
+            const int a = std::atoi( key.c_str() + 4 );
+            if ( a >= 0 && a < static_cast<int>( ActionE::COUNT ) )
+            {
+                if ( key[0] == 'k' ) s.m_bind.m_key[a] = std::clamp( n, 0, 400 );
+                else s.m_bind.m_pad[a] = std::clamp( n, 0, 17 );
+            }
+        }
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
         if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 3 );
         if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
@@ -322,6 +331,8 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "flyover=" << ( s.m_flyover ? 1 : 0 ) << "\n";
     out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
+    for ( int i = 0; i < static_cast<int>( ActionE::COUNT ); ++i )
+        out << "key_" << i << "=" << s.m_bind.m_key[i] << "\n" << "pad_" << i << "=" << s.m_bind.m_pad[i] << "\n";
     out << "players=" << s.m_players << "\n";
     for ( int i = 0; i < 4; ++i ) out << "player_char" << i << "=" << s.m_playerChar[i] << "\n";
     out << "tee_mood=" << s.m_teeMood << "\n";

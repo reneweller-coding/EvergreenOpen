@@ -38,7 +38,7 @@ enum class PageE : int
     OPT_ASSISTS,   ///< difficulty, every assist, the rules (mulligans, gimmies, stroke limit)
     OPT_DISPLAY,   ///< language, fullscreen, graphics, FPS, colours, rumble
     OPT_SOUND,     ///< volume, music
-    OPT_CONTROLS,  ///< the bindings (read only)
+    OPT_CONTROLS,  ///< the bindings (rebindable)
     PAUSE,         ///< the pause menu in a round
     CARD,          ///< the scorecard shown from the pause menu
     TUTORIAL,      ///< the how-to cards
@@ -189,6 +189,11 @@ private:
     bool               m_confirmQuit = false;       ///< "quit to menu" was pressed once
     float              m_pageTime = 0.0f;           ///< seconds on this page
     Vector2            m_mouse = { -1, -1 };        ///< the mouse last frame
+    int                m_capture = -1;              ///< the controls page: the action waiting for a key or a button (-1 none)
+    std::string        m_notice;                    ///< the controls page: what the last binding did
+
+    /** @brief The controls page waits for a key: reads it, binds it. @return true while capturing */
+    bool captureUpdate( const MenuEnvS &env, MenuOutS &out );
 
     void push( PageE p );
     void pop();

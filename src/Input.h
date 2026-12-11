@@ -14,6 +14,8 @@
 
 #include <raylib.h>
 
+#include <string>
+
 namespace evergreen
 {
 
@@ -34,6 +36,34 @@ enum class ActionE : int
     TAKE_BACK,     ///< a mulligan: take the last shot back
     COUNT          ///< how many
 };
+
+/** @brief Which key and which gamepad button (raylib codes, 0 = none) each action has. */
+struct BindingsS
+{
+    int m_key[static_cast<int>( ActionE::COUNT )] = {};   ///< KeyboardKey per action
+    int m_pad[static_cast<int>( ActionE::COUNT )] = {};   ///< GamepadButton per action
+};
+
+/** @return the factory bindings */
+BindingsS defaultBindings();
+
+/**
+ * @brief Binds a key to an action. A key another action had swaps: that action gets this action's old key.
+ * @return false when the key is reserved (Esc, Enter, F11, F12) and nothing changed
+ */
+bool bindKey( BindingsS &b, ActionE a, int key );
+
+/** @brief Binds a gamepad button to an action (a conflict swaps, as with bindKey). */
+bool bindPad( BindingsS &b, ActionE a, int button );
+
+/** @return the key's name in the current language ("Leertaste"/"Space"), "-" for none */
+std::string keyName( int key );
+
+/** @return the gamepad button's name in the current language ("A", "RB", "Steuerkreuz hoch"/"D-pad up"), "-" for none */
+std::string padName( int button );
+
+/** @return the action's name (the bindings page) */
+const char *actionName( ActionE a );
 
 /** @brief This frame's input. */
 struct InputS
@@ -68,7 +98,15 @@ public:
      */
     void setTouchMode( bool on ) { m_touch = on; }
 
+    /**
+     * @brief The bindings in use (Esc, Enter and, unless bound elsewhere, the arrow keys, A, B, Start and the d-pad
+     *        always work in the menus too, so nobody can lock themselves out).
+     * @param[in] b  the bindings
+     */
+    void setBindings( const BindingsS &b ) { m_bind = b; }
+
 private:
+    BindingsS m_bind = defaultBindings();   ///< see setBindings()
     bool  m_touch = false;    ///< see setTouchMode()
     int   m_stickDir = 0;     ///< menu direction of the stick last frame
     float m_repeat = 0.0f;    ///< menu repeat timer
