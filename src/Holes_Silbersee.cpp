@@ -1,6 +1,6 @@
 /**
  * @file Holes_Silbersee.cpp
- * @brief Silbersee: lakes in a conifer forest, much water, an island green, morning mist (the second course).
+ * @brief Silbersee: lakes in a conifer forest, much water, an island green, morning mist (the second course); 18 holes.
  *
  * Hole coordinates as in Course.h: +z from the tee towards the green, +x is the player's left. The holes are written
  * with the helpers of HoleBuild.h. Only the holes that pass the checks of the holes suite are listed.
@@ -183,6 +183,169 @@ HoleSpecS morgenrot()
     return h;
 }
 
+/** @return hole 10: a cape hole; the lake sits in the bend, cut off as much as you dare */
+HoleSpecS uferschneide()
+{
+    HoleSpecS h = startHole( "Uferschneide", "Shore Cutter", 4, 391,
+                             { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 85, 32, 8.8f }, { -10, 170, 32, 8.5f },
+                               { -45, 250, 30, 8.2f }, { -95, 300, 28, 8.0f }, { -130, 322, 0, 8.0f } } );
+    shapeGreen( h, 12, 13, -60, 0.15f, 80, { -2, 1 }, { 0.008f, -0.010f }, { { { 3, 3 }, 7, 0.15f } } );
+    addPond( h, -96, 214, 40, 36, 20 );
+    addBunker( h, -48, 262, 4.5f, 7, 25 );
+    flankBunker( h, -9, 15, 5, 3.4f );
+    flankBunker( h, 8, -13, 4.5f, 3 );
+    conifers( h, 42, 42 );
+    addDecor( h, -60, 232, "pond_bank", 90 );
+    addDecor( h, -76, 262, "ducks" );
+    h.m_wind = { 80, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 11: a par 3 to a green on a spit of land, water on three sides */
+HoleSpecS landzunge()
+{
+    HoleSpecS h = startHole( "Landzunge", "The Spit", 3, 401,
+                             { { 0, 0, 0, 9.0f }, { 0, 60, 0, 8.6f }, { 0, 110, 12, 8.4f }, { 0, 150, 0, 8.4f } }, 60.0f );
+    h.m_tees[0].m_raise = 0.7f;
+    shapeGreen( h, 11, 15, 0, 0.14f, 100, { 0, 2 }, { 0.006f, -0.010f }, { { { 3, -4 }, 7, 0.14f } } );
+    addPond( h, 38, 130, 24, 50, 0 );
+    addPond( h, -38, 130, 24, 50, 0 );
+    addPond( h, 0, 78, 30, 20, 0 );
+    addBunker( h, 0, 172, 6, 3, 0 );
+    conifers( h, 56, 56 );
+    addDecor( h, 22, 40, "bench", 90 );
+    addDecor( h, 40, 100, "ducks" );
+    h.m_wind = { 270, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 12: a par 5 with a long carry over a bay, and a way round on the left */
+HoleSpecS weiteBucht()
+{
+    HoleSpecS h = startHole( "Weite Bucht", "Broad Bay", 5, 411,
+                             { { 0, 0, 0, 8.5f }, { 0, 40, 0, 8.5f }, { 0, 90, 34, 8.4f }, { 5, 190, 34, 8.2f },
+                               { 38, 280, 28, 8.0f }, { 44, 360, 28, 8.0f }, { 14, 450, 28, 8.2f }, { 4, 510, 0, 8.4f } }, 64.0f );
+    shapeGreen( h, 13, 12, 5, 0.12f, 30, { 0, 1 }, { 0.006f, -0.010f }, { { { -4, 3 }, 7, 0.15f } } );
+    addPond( h, -30, 340, 52, 44, 10 );
+    addBunker( h, 20, 230, 4.5f, 8, -10 );
+    addBunker( h, 62, 370, 4, 7, 5 );
+    flankBunker( h, -9, 14, 5, 3.4f );
+    flankBunker( h, 8, -13, 5, 3 );
+    conifers( h, 44, 44 );
+    addDecor( h, 10, 300, "heron", 270 );
+    addDecor( h, -20, 290, "pond_bank", 180 );
+    h.m_wind = { 300, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 13: a narrow par 4 through the firs, the needle's eye */
+HoleSpecS nadelpforte()
+{
+    HoleSpecS h = startHole( "Nadelpforte", "Needle Gate", 4, 421,
+                             { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 85, 22, 9.2f }, { 6, 180, 22, 9.6f },
+                               { 20, 260, 22, 10.0f }, { 22, 330, 20, 10.2f }, { 18, 372, 0, 10.4f } }, 38.0f );
+    shapeGreen( h, 11, 12, 10, 0.14f, 70, { 1, 0 }, { 0.010f, -0.008f }, { { { -3, -3 }, 6, 0.14f } } );
+    addBunker( h, 30, 250, 4, 7, 10 );
+    flankBunker( h, -8, 14, 4.5f, 3.2f );
+    flankBunker( h, 8, -12, 4.5f, 3 );
+    conifers( h, 26, 26, 36 );
+    addDecor( h, 14, 200, "squirrels" );
+    h.m_wind = { 200, 2.5f, 0.2f };
+    return h;
+}
+
+/** @return hole 14: from a high tee down to a fairway pinched by two lakes */
+HoleSpecS hochsitz()
+{
+    HoleSpecS h = startHole( "Hochsitz", "High Seat", 4, 431,
+                             { { 0, 0, 0, 22.0f }, { 0, 35, 0, 20.0f }, { 0, 90, 34, 14.0f }, { 2, 190, 32, 9.0f },
+                               { 0, 270, 30, 8.0f }, { -4, 340, 26, 7.8f }, { -4, 375, 0, 7.8f } } );
+    h.m_tees[0].m_raise = 0.6f;
+    shapeGreen( h, 12, 12, 0, 0.12f, 60, { 0, 2 }, { 0.004f, 0.004f }, { { { 4, -2 }, 6, 0.14f } } );
+    addPond( h, 52, 215, 18, 34, 8 );
+    addPond( h, -50, 275, 18, 34, -8 );
+    addBunker( h, -22, 150, 4.5f, 8, -5 );
+    flankBunker( h, -8, 14, 5, 3.4f );
+    flankBunker( h, 6, -13, 4.5f, 3 );
+    conifers( h, 44, 44 );
+    addHill( h, 0, -30, 34, 4.0f );
+    addDecor( h, 30, 220, "pond_bank", 90 );
+    addDecor( h, 14, 10, "bench", 270 );
+    h.m_wind = { 150, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 15: a long par 3 over a reed bed */
+HoleSpecS schilfguertel()
+{
+    HoleSpecS h = startHole( "Schilfgürtel", "Reed Belt", 3, 441,
+                             { { 0, 0, 0, 8.4f }, { 0, 60, 0, 8.0f }, { 0, 120, 20, 7.8f }, { 0, 175, 0, 7.8f } }, 56.0f );
+    shapeGreen( h, 10, 17, -12, 0.15f, 120, { 1, -2 }, { 0.008f, -0.008f }, { { { -3, 4 }, 7, 0.14f } } );
+    addPond( h, 14, 100, 32, 20, 10 );
+    addPond( h, -34, 150, 14, 26, 0 );
+    addBunker( h, 15, 172, 4.5f, 6, -10 );
+    addBunker( h, -2, 198, 6, 3, 0 );
+    conifers( h, 44, 44 );
+    addDecor( h, 38, 120, "heron", 90 );
+    h.m_wind = { 110, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 16: a par 5 with a brook, a footbridge and a bend to the left */
+HoleSpecS fischerpfad()
+{
+    HoleSpecS h = startHole( "Fischerpfad", "Angler's Path", 5, 451,
+                             { { 0, 0, 0, 8.0f }, { 0, 40, 0, 8.0f }, { 0, 85, 34, 8.2f }, { 6, 180, 34, 8.6f },
+                               { 20, 280, 32, 9.0f }, { 20, 380, 30, 9.0f }, { -14, 450, 26, 8.6f }, { -50, 485, 0, 8.4f } } );
+    shapeGreen( h, 12, 13, -40, 0.15f, 20, { -2, 1 }, { -0.008f, -0.010f }, { { { 4, 2 }, 7, 0.15f } } );
+    h.m_streams = { { { { 70, 335 }, { 40, 340 }, { 10, 348 }, { -30, 352 }, { -75, 362 } }, 5.0f, 0.9f } };
+    addPond( h, -34, 456, 16, 12, 10 );
+    addBunker( h, 40, 230, 4.5f, 8, 5 );
+    addBunker( h, 6, 410, 4.5f, 8, -10 );
+    flankBunker( h, -8, -14, 5, 3.4f );
+    conifers( h, 44, 44 );
+    h.m_path = { { 38, 322 }, { 36, 345 }, { 32, 370 } };
+    addDecor( h, 24, 344, "bridge", 90 );
+    addDecor( h, 60, 330, "heron", 90 );
+    h.m_wind = { 250, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 17: a short par 3 straight across a lake */
+HoleSpecS silberspiegel()
+{
+    HoleSpecS h = startHole( "Silberspiegel", "Silver Mirror", 3, 461,
+                             { { 0, 0, 0, 8.0f }, { 0, 50, 0, 8.0f }, { 0, 110, 0, 8.0f }, { 0, 140, 0, 8.0f } }, 56.0f );
+    shapeGreen( h, 14, 11, 0, 0.14f, 150, { 0, 1 }, { 0.004f, -0.012f }, { { { 4, 2 }, 6, 0.12f }, { { -5, -3 }, 6, -0.10f } } );
+    addPond( h, 0, 78, 44, 46, 0 );
+    addBunker( h, -14, 150, 5, 3.2f, -20 );
+    addBunker( h, 14, 152, 5, 3.2f, 20 );
+    conifers( h, 44, 44 );
+    addDecor( h, -26, 40, "bench", 90 );
+    addDecor( h, 30, 80, "ducks" );
+    h.m_wind = { 330, 2.5f, 0.25f };
+    return h;
+}
+
+/** @return hole 18: the finish along the lake shore, the green on the water's edge */
+HoleSpecS silberufer()
+{
+    HoleSpecS h = startHole( "Silberufer", "Silver Shore", 4, 471,
+                             { { 0, 0, 0, 8.0f }, { 0, 40, 0, 8.0f }, { 0, 85, 32, 8.0f }, { -4, 180, 34, 8.2f },
+                               { 2, 270, 32, 8.4f }, { 10, 340, 28, 8.4f }, { 12, 390, 0, 8.4f } }, 62.0f );
+    shapeGreen( h, 12, 13, 8, 0.15f, 110, { 2, 1 }, { 0.010f, -0.008f }, { { { -4, 3 }, 7, 0.15f } } );
+    addPond( h, 58, 262, 30, 104, -4 );
+    addBunker( h, -26, 228, 4.5f, 9, -5 );
+    flankBunker( h, -6, -15, 5, 3.4f );
+    flankBunker( h, 10, 14, 5, 3 );
+    conifers( h, 44, 44 );
+    addDecor( h, 36, 200, "ducks" );
+    addDecor( h, 30, 330, "pond_bank", 90 );
+    addDecor( h, -12, 408, "bench", 180 );
+    h.m_wind = { 70, 3.0f, 0.3f };
+    return h;
+}
+
 /** @return the course */
 CourseSpecS silbersee()
 {
@@ -201,7 +364,9 @@ CourseSpecS silbersee()
     c.m_look.m_conifers = 0.85f;
     c.m_look.m_mist = 0.6f;
     c.m_order = 1;
-    c.m_holes = { nebelsteg(), inselgruen(), birkenbucht(), engpass(), steinufer(), seeblick(), tannenkorridor(), muehlbach(), morgenrot() };
+    c.m_holes = { nebelsteg(), inselgruen(), birkenbucht(), engpass(), steinufer(), seeblick(), tannenkorridor(), muehlbach(), morgenrot(),
+                 uferschneide(), landzunge(), weiteBucht(), nadelpforte(), hochsitz(), schilfguertel(), fischerpfad(), silberspiegel(),
+                 silberufer() };
     return c;
 }
 
