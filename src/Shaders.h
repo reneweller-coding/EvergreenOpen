@@ -377,7 +377,7 @@ void main()
         float sw = max( fwidth( s ), 1e-4 );
         float band = smoothstep( -sw, sw, sin( s * 3.14159 ) );
         vec3 fair = fairCol * ( 0.93 + 0.14 * g ) * ( 1.0 + ( band - 0.5 ) * 0.15 * lean );
-        if ( paint > 0.0 ) fair *= 1.0 + ( texture( detailTex, p * 0.37 ).r - 0.5 ) * 0.42 * paint;
+        if ( paint > 0.0 ) fair *= 1.0 + ( texture( detailTex, p * 0.37 ).r - 0.5 ) * 0.32 * paint;
         base = mix( base, fair, mown );
         // The collar and the green: a fine even surface, mown in a checker.
         vec2 gp = p - greenFrame.xy;
@@ -554,7 +554,7 @@ void main()
             // Painted wavelets near the camera, drifting slowly.
             vec2 q = p * 0.16 + vec2( time * 0.006, time * 0.004 );
             float h0 = texture( natureTex, q ).b, hx = texture( natureTex, q + vec2( 0.006, 0.0 ) ).b, hz = texture( natureTex, q + vec2( 0.0, 0.006 ) ).b;
-            float k = 0.9 * ( 1.0 - smoothstep( 15.0, 60.0, length( fragPos - camPos ) ) ) * ( 1.0 - 0.6 * waterLook.w );
+            float k = 0.5 * ( 1.0 - smoothstep( 15.0, 60.0, length( fragPos - camPos ) ) ) * ( 1.0 - 0.6 * waterLook.w );
             wn = normalize( wn + vec3( h0 - hx, 0.0, h0 - hz ) * k );
         }
         float depth = fragUv.x;

@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <string>
 
 namespace evergreen
@@ -301,7 +302,8 @@ void Renderer::init()
         for ( int k = 0; k < 2; ++k )
         {
             const std::string path = assetsDir() + "/textures/" + names[k];
-            if ( !FileExists( path.c_str() ) ) continue;
+            const char       *noPaint = std::getenv( "EVERGREEN_NO_PAINT" );   // to compare with the procedural look alone
+            if ( ( noPaint && *noPaint && *noPaint != '0' ) || !FileExists( path.c_str() ) ) continue;
             Image img = LoadImage( path.c_str() );
             if ( img.data == nullptr ) continue;
             m_detail[k] = LoadTextureFromImage( img );
