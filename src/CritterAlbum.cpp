@@ -5,6 +5,8 @@
  */
 #include "CritterAlbum.h"
 
+#include "Achievements.h"
+#include "Album.h"
 #include "Critters.h"
 #include "GameHud.h"
 #include "Lang.h"
@@ -43,6 +45,18 @@ void drawToast( const HudContextS &h )
 
 const HudRegistrarS g_hud( "critter_toast", 85, &drawToast );
 
+/**
+ * @param[in] i  a kind's index
+ * @return its entry in the menu's album (source "critters"; found = the settings counter critter:<id>, see albumFound())
+ */
+AlbumEntryS critterEntry( int i )
+{
+    const CritterAlbumEntryS e = critterAlbumEntry( i );
+    return { "critter:" + e.m_id, "Tiere", "Animals", e.m_nameDe, e.m_nameEn, e.m_descDe, e.m_descEn };
+}
+
+const AlbumRegistrarS g_critters( "critters", &critterAlbumCount, &critterEntry );   ///< the animals in Album -> Collection
+
 }   // namespace
 
 int critterAlbumCount()
@@ -77,6 +91,8 @@ void critterDiscover( CritterKindE k, SettingsS *s )
     float &v = s->m_stats[keyOf( k )];
     if ( v > 0.0f ) return;
     v = 1.0f;
+    s->m_discovered.insert( keyOf( k ) );   // the menu's album; the toast below is the only announcement
+    achievementsCheck();                     // all_animals
     const KindOpsS &o = kindOps( k );
     g_toast = std::string( L( "Entdeckt: ", "Discovered: " ) ) + L( o.m_nameDe, o.m_nameEn );
     g_toastAt = GetTime();
