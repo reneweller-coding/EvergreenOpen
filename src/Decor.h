@@ -59,6 +59,7 @@ struct DecorContextS
     Audio         *m_audio = nullptr;     ///< the sound (may be null)
     int            m_graphics = 2;        ///< 0 low, 1 medium, 2 high (fewer critters on low)
     bool           m_evening = false;     ///< the course's mood is evening (fireflies)
+    ThemeE         m_theme = ThemeE::PARKLAND;   ///< the course's landscape (which animals and decor)
 };
 
 /** @brief A layer of decoration or critters. */
@@ -116,5 +117,13 @@ struct DecorRegistrarS
 
 /** @return one of each registered layer */
 std::vector<std::unique_ptr<DecorLayer>> makeDecorLayers();
+
+/**
+ * @brief Where the orchard's bee hive stands on a hole (the decor puts it there, the bees fly round it).
+ * @param[in]  terrain  the hole
+ * @param[out] out      the place (on the ground)
+ * @return there is one
+ */
+bool beehivePlace( const Terrain &terrain, Vector3 &out );
 
 }   // namespace evergreen

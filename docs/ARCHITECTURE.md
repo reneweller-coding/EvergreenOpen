@@ -183,7 +183,7 @@ window width, meter speed, wind and rough factors and the rivals' skill. Mulliga
 | `--players N` | hot-seat players 1-4 (with `--demo` the computer plays them all) |
 | `--holes 3\|9\|9b\|18` | the round's length |
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
-| `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
+| `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms` ... look at a decor piece); env `EVERGREEN_CRITTER_THEME=0..5` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 

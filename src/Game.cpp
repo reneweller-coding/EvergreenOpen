@@ -859,6 +859,7 @@ void Game::frame( float realDt )
         ctx.m_audio = &m_audio;
         ctx.m_graphics = m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics;
         ctx.m_evening = course( m_round.m_course ).m_mood == MoodE::EVENING;
+        ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
         for ( auto &d : m_decor ) d->update( dt, ctx );
         updateCamera( dt );
         m_show.update( dt, m_screen == ScreenE::AIM || m_screen == ScreenE::SWING, m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE,

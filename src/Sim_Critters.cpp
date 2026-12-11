@@ -16,51 +16,45 @@ namespace evergreen
 namespace
 {
 
-/** @return a kind that lives on the water */
-bool aquatic( CritterKindE k )
+/** @return the place is forbidden ground for a land animal standing there */
+bool forbidden( const Terrain &t, Vector3 p )
 {
-    return k == CritterKindE::DUCK || k == CritterKindE::SWAN || k == CritterKindE::FROG || k == CritterKindE::FISH;
-}
-
-/** @return a kind that flies (any height) */
-bool flier( CritterKindE k )
-{
-    return k == CritterKindE::BUTTERFLY || k == CritterKindE::DRAGONFLY || k == CritterKindE::FIREFLY;
+    const SurfaceE s = t.surfaceAt( p.x, p.z );
+    return s == SurfaceE::WATER || s == SurfaceE::TEE || s == SurfaceE::PUTTING_GREEN || t.waterLevelAt( p.x, p.z ) != Terrain::NoWater;
 }
 
 void crittersSuite( SimLog &log, unsigned seed )
 {
     int bad = 0, total = 0, badMove = 0, kindsSeen[static_cast<int>( CritterKindE::COUNT )] = {};
+    int reported = 0;
     for ( int ci = 0; ci < courseCount(); ++ci )
         for ( int hi = 0; hi < static_cast<int>( course( ci ).m_holes.size() ); ++hi )
         {
             Terrain t;
             t.build( course( ci ).m_holes[static_cast<size_t>( hi )] );
+            const ThemeE theme = course( ci ).m_look.m_theme;
             for ( int g = 0; g < 3; ++g )
             {
-                const std::vector<CritterPlanS> plans = planCritters( t, g, true );
+                const std::vector<CritterPlanS> plans = planCritters( t, g, true, {}, theme );
                 WorldS                          w;
                 w.m_terrain = &t;
                 w.m_pin = t.pin();
                 w.m_golfer = t.tee();
+                w.m_theme = theme;
                 std::vector<CritterS> cs;
                 for ( const CritterPlanS &p : plans )
                 {
                     ++total;
                     ++kindsSeen[static_cast<int>( p.m_kind )];
-                    const bool flag = p.m_kind == CritterKindE::SPARROW && p.m_variant == 1;
-                    if ( aquatic( p.m_kind ) )
+                    bool wrong = false;
+                    if ( critterAquatic( p.m_kind ) ) wrong = !w.swimmable( p.m_pos.x, p.m_pos.z, p.m_pos.y );
+                    else if ( critterFlier( p.m_kind ) ) wrong = p.m_kind != CritterKindE::DRAGONFLY && t.waterLevelAt( p.m_pos.x, p.m_pos.z ) != Terrain::NoWater;
+                    else if ( p.m_kind != CritterKindE::DACHSHUND && !critterPerched( p ) ) wrong = forbidden( t, p.m_pos );
+                    if ( wrong )
                     {
-                        if ( !w.swimmable( p.m_pos.x, p.m_pos.z, p.m_pos.y ) ) ++bad;
-                    }
-                    else if ( p.m_kind != CritterKindE::DACHSHUND && !flag && !flier( p.m_kind ) )
-                    {
-                        const SurfaceE s = t.surfaceAt( p.m_pos.x, p.m_pos.z );
-                        if ( s == SurfaceE::WATER || s == SurfaceE::TEE || s == SurfaceE::PUTTING_GREEN || t.waterLevelAt( p.m_pos.x, p.m_pos.z ) != Terrain::NoWater ) ++bad;
-                    }
-                    else if ( flier( p.m_kind ) )
-                    {
-                        if ( p.m_kind != CritterKindE::DRAGONFLY && t.waterLevelAt( p.m_pos.x, p.m_pos.z ) != Terrain::NoWater ) ++bad;
+                        ++bad;
+                        if ( reported++ < 12 )
+                            log.info( "  planned wrong: %s hole %d, %s (variant %d) at %.1f %.1f", course( ci ).m_id.c_str(), hi + 1, kindOps( p.m_kind ).m_id, p.m_variant, p.m_pos.x, p.m_pos.z );
                     }
                     cs.push_back( makeCritter( p, w ) );
                 }
@@ -95,23 +89,29 @@ void crittersSuite( SimLog &log, unsigned seed )
                         w.m_ball.y += 5.0f;
                         for ( CritterS &c : cs ) kindOps( c.m_kind ).m_event( c, e, w );
                     }
-                    for ( CritterS &c : cs )
+                    for ( size_t ii = 0; ii < cs.size(); ++ii )
                     {
+                        CritterS &c = cs[ii];
                         kindOps( c.m_kind ).m_update( c, dt, w );
                         c.m_age += dt;
                         c.m_t += dt;
-                        const bool flag = c.m_kind == CritterKindE::SPARROW && c.m_variant == 1;
-                        if ( !std::isfinite( c.m_pos.x + c.m_pos.y + c.m_pos.z ) ) ++badMove;
-                        if ( step % 30 == 0 && c.m_visible && c.m_kind != CritterKindE::DACHSHUND && !flag && !aquatic( c.m_kind ) && !flier( c.m_kind ) &&
-                             c.m_state < 100 && c.m_pitch > -0.5f )
+                        bool wrong = !std::isfinite( c.m_pos.x + c.m_pos.y + c.m_pos.z );
+                        if ( step % 30 == 0 && c.m_visible && !wrong )
                         {
-                            const SurfaceE s = t.surfaceAt( c.m_pos.x, c.m_pos.z );
-                            const bool     airborne = c.m_kind == CritterKindE::SPARROW && c.m_pos.y > t.heightAt( c.m_pos.x, c.m_pos.z ) + 0.3f;
-                            if ( !airborne && ( s == SurfaceE::WATER || s == SurfaceE::TEE || s == SurfaceE::PUTTING_GREEN ) ) ++badMove;
+                            const float ground = t.heightAt( c.m_pos.x, c.m_pos.z );
+                            const bool  airborne = c.m_pos.y > ground + 0.3f;   // flying, perched, climbing: not standing anywhere
+                            if ( critterAquatic( c.m_kind ) )
+                                wrong = c.m_kind != CritterKindE::FISH && c.m_kind != CritterKindE::FROG && t.waterLevelAt( c.m_pos.x, c.m_pos.z ) == Terrain::NoWater;
+                            else if ( !critterFlier( c.m_kind ) && c.m_kind != CritterKindE::DACHSHUND && !critterPerched( plans[ii] ) && !airborne && c.m_pitch > -0.5f )
+                                wrong = forbidden( t, c.m_pos );
                         }
-                        if ( step % 30 == 0 && aquatic( c.m_kind ) && c.m_visible && c.m_kind != CritterKindE::FISH && c.m_kind != CritterKindE::FROG &&
-                             t.waterLevelAt( c.m_pos.x, c.m_pos.z ) == Terrain::NoWater )
+                        if ( wrong )
+                        {
                             ++badMove;
+                            if ( reported++ < 12 )
+                                log.info( "  moved wrong: %s hole %d, %s (variant %d, state %d) at %.1f %.1f (y %.2f over ground %.2f, home %.1f %.1f)", course( ci ).m_id.c_str(), hi + 1, kindOps( c.m_kind ).m_id, c.m_variant,
+                                          c.m_state, c.m_pos.x, c.m_pos.z, c.m_pos.y, t.heightAt( c.m_pos.x, c.m_pos.z ), c.m_home.x, c.m_home.z );
+                        }
                     }
                 }
             }
@@ -120,8 +120,14 @@ void crittersSuite( SimLog &log, unsigned seed )
     log.check( badMove == 0, "after thousands of random events the critters stay valid and on dry, allowed ground (%d wrong)", badMove );
     int kinds = 0;
     for ( int n : kindsSeen ) kinds += n > 0 ? 1 : 0;
-    log.check( kinds >= 10, "the courses give life to at least ten kinds of animals (%d)", kinds );
-    log.check( static_cast<int>( CritterKindE::COUNT ) == static_cast<int>( CritterKindE::COUNT ), "every kind has an album page" );
+    log.check( kinds == static_cast<int>( CritterKindE::COUNT ), "the courses give life to every kind of animal (%d of %d)", kinds, static_cast<int>( CritterKindE::COUNT ) );
+    bool names = true;
+    for ( int k = 0; k < static_cast<int>( CritterKindE::COUNT ); ++k )
+    {
+        const KindOpsS &o = kindOps( static_cast<CritterKindE>( k ) );
+        names = names && o.m_nameDe && *o.m_nameDe && o.m_nameEn && *o.m_nameEn && o.m_descDe && *o.m_descDe && o.m_descEn && *o.m_descEn;
+    }
+    log.check( names, "every kind has an album page with German and English names and lines" );
 }
 
 const SimSuiteRegistrarS g_critters( "critters", &crittersSuite );
