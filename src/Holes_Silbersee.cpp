@@ -16,11 +16,33 @@ namespace evergreen
 namespace
 {
 
-/** @brief Dresses a hole for the lake country: conifers all round, both sides. */
-void conifers( HoleSpecS &h, float left, float right, float depth = 30.0f )
+/**
+ * @brief Dresses a hole for the lake country: conifers on both sides in a ragged band (every stretch at its own distance),
+ *        with openings where a lake lies, so the water is seen from the tee and the approach.
+ * @param[in] left, right  distance of the forest from the centre line (m)
+ * @param[in] depth        band depth (m)
+ * @param[in] lg0, lg1     the left side is open from waypoint lg0 to lg1 (-1: closed)
+ * @param[in] rg0, rg1     ... the right side
+ */
+void conifers( HoleSpecS &h, float left, float right, float depth = 28.0f, int lg0 = -1, int lg1 = -1, int rg0 = -1, int rg1 = -1 )
 {
-    forestAlong( h, 1, left, 0, h.m_fairway.size() - 1, depth, 0.85f, 21.0f, 6.0f );
-    forestAlong( h, -1, right, 0, h.m_fairway.size() - 1, depth, 0.85f, 21.0f, 6.0f );
+    static const float wob[7] = { 0.0f, 9.0f, 16.0f, 5.0f, 12.0f, 2.0f, 19.0f };
+    const int          n = static_cast<int>( h.m_fairway.size() );
+    for ( int side = 1; side >= -1; side -= 2 )
+        for ( int s = 0; s + 1 < n; ++s )
+        {
+            const int g0 = side > 0 ? lg0 : rg0, g1 = side > 0 ? lg1 : rg1;
+            if ( s >= g0 && s < g1 ) continue;
+            const float off = ( side > 0 ? left : right ) + wob[( s * 3 + ( side > 0 ? 0 : 4 ) ) % 7];
+            forestAlong( h, static_cast<float>( side ), off, static_cast<size_t>( s ), static_cast<size_t>( s + 1 ), depth, 0.85f, 21.0f, 6.0f );
+        }
+}
+
+/** @brief The lake country's ground: nearly level, so the lakes lie at the fairway's height and are seen from the tee. */
+void level( HoleSpecS &h, float raise = 0.0f )
+{
+    h.m_banks = 0.015f;
+    if ( raise > 0.0f ) h.m_tees[0].m_raise = raise;
 }
 
 /** @return hole 1: a straight opener with a small lake to the left */
@@ -33,10 +55,14 @@ HoleSpecS nebelsteg()
     addPond( h, 52, 205, 20, 36, 10 );
     addBunker( h, -16, 332, 5, 3.5f, -15 );
     addBunker( h, 10, 330, 4.5f, 3.2f, 20 );
-    conifers( h, 44, 44 );
+    level( h, 0.9f );
+    conifers( h, 44, 44, 28, 3, 5 );
     addTrees( h, -36, 150, 12, 8, 0.9f, 20 );
-    addDecor( h, 40, 245, "ducks" );
-    addDecor( h, 30, 170, "pond_bank", 90 );
+    addTrees( h, 92, 205, 20, 16, 0.9f, 22 );
+    addTrees( h, 32, 142, 6, 3, 0.5f, 15 );
+    addTrees( h, 30, 268, 6, 3, 0.3f, 14 );
+    addDecor( h, 52, 226, "ducks" );
+    addDecor( h, 33, 205, "jetty", 90 );
     h.m_wind = { 30, 2.0f, 0.2f };
     return h;
 }
@@ -49,7 +75,9 @@ HoleSpecS inselgruen()
     shapeGreen( h, 14, 12, 0, 0.14f, 30, { 1, 2 }, { 0.004f, -0.008f }, { { { 4, 2 }, 6, 0.12f } } );
     h.m_ponds = { { { 0, 140 }, { 38, 34 }, 0, 0.06f, 1.8f, 0.5f } };
     addBunker( h, -9, 150, 4, 3, -20 );
+    level( h, 1.2f );
     conifers( h, 60, 60 );
+    addTrees( h, 0, 192, 22, 18, 0.85f, 22 );
     addTrees( h, -46, 60, 12, 8, 0.9f, 20 );
     addTrees( h, 46, 40, 12, 8, 0.9f, 20 );
     addDecor( h, 24, 112, "ducks" );
@@ -68,9 +96,13 @@ HoleSpecS birkenbucht()
     addPond( h, 62, 196, 22, 34, -20 );
     flankBunker( h, -9, -14, 5, 3.4f );
     flankBunker( h, 12, 8, 5, 3 );
-    conifers( h, 40, 40 );
+    level( h, 0.8f );
+    conifers( h, 40, 40, 28, 2, 5 );
     addTrees( h, 100, 270, 12, 8, 0.9f, 20 );
+    addTrees( h, 104, 196, 20, 14, 0.8f, 21 );
+    addTrees( h, 34, 110, 9, 6, 0.0f, 17 );
     addDecor( h, 52, 160, "heron", 200 );
+    addDecor( h, 41, 200, "jetty", 90 );
     h.m_wind = { 250, 3.0f, 0.3f };
     return h;
 }
@@ -87,9 +119,13 @@ HoleSpecS engpass()
     addBunker( h, 24, 400, 4.5f, 9, 5 );
     flankBunker( h, -10, -14, 5, 3.4f );
     flankBunker( h, -10, 14, 5, 3.4f );
-    conifers( h, 44, 44 );
+    level( h, 0.8f );
+    conifers( h, 44, 44, 28, 3, 5, 3, 5 );
+    addTrees( h, 86, 250, 16, 12, 0.9f, 22 );
+    addTrees( h, -90, 300, 16, 12, 0.9f, 22 );
     addDecor( h, 38, 290, "ducks" );
     addDecor( h, -40, 236, "pond_bank", 270 );
+    addDecor( h, -40, 304, "jetty", 270 );
     h.m_wind = { 200, 3.5f, 0.35f };
     return h;
 }
@@ -104,7 +140,11 @@ HoleSpecS steinufer()
     addPond( h, -50, 250, 16, 120, -3 );
     addBunker( h, 24, 220, 4.5f, 9, 5 );
     addBunker( h, 12, 392, 5, 3.5f, 20 );
-    conifers( h, 42, 62 );
+    level( h );
+    conifers( h, 42, 62, 28, -1, -1, 2, 5 );
+    addTrees( h, -94, 250, 20, 16, 0.9f, 22 );
+    addTrees( h, -40, 140, 5, 3, 0.7f, 15 );
+    addDecor( h, -34, 232, "jetty", 270 );
     addDecor( h, -36, 160, "pond_bank", 270 );
     addDecor( h, -44, 320, "heron", 270 );
     h.m_wind = { 280, 3.5f, 0.35f };
@@ -122,7 +162,11 @@ HoleSpecS seeblick()
     addPond( h, -18, 90, 24, 18, -20 );
     addBunker( h, -14, 172, 5, 3.4f, -20 );
     addBunker( h, 14, 184, 5, 3.2f, 20 );
-    conifers( h, 40, 40 );
+    level( h, 1.6f );
+    conifers( h, 40, 40, 28, 1, 3, 1, 3 );
+    addTrees( h, 0, 205, 24, 18, 0.85f, 22 );
+    addTrees( h, 38, 178, 8, 5, 0.7f, 18 );
+    addTrees( h, -36, 170, 8, 5, 0.7f, 18 );
     addDecor( h, 26, 150, "bench", 250 );
     h.m_wind = { 60, 3.0f, 0.3f };
     return h;
@@ -138,7 +182,12 @@ HoleSpecS tannenkorridor()
     addBunker( h, -14, 400, 5, 3.5f, -15 );
     addBunker( h, 18, 404, 4.5f, 3.2f, 20 );
     addBunker( h, -22, 250, 4, 8, -5 );
-    conifers( h, 30, 30, 34 );
+    conifers( h, 30, 30, 34, 3, 4 );
+    addTrees( h, 40, 240, 3, 2, 1.0f, 27 );
+    addTrees( h, 4, 440, 18, 18, 0.9f, 23 );
+    addHill( h, 0, 150, 36, -1.2f );
+    addHill( h, 6, 330, 30, 1.2f );
+    addDecor( h, -26, 300, "birdhouse", 90 );
     addDecor( h, 18, 220, "squirrels" );
     h.m_wind = { 150, 2.5f, 0.25f };
     return h;
@@ -156,7 +205,10 @@ HoleSpecS muehlbach()
     addBunker( h, 26, 340, 4.5f, 9, 5 );
     flankBunker( h, -10, 14, 5, 3.4f );
     flankBunker( h, 12, -10, 5, 3 );
-    conifers( h, 44, 44 );
+    level( h );
+    conifers( h, 44, 44, 28, 3, 5, 6, 7 );
+    addTrees( h, -92, 490, 18, 12, 0.9f, 22 );
+    addTrees( h, 0, 556, 20, 14, 0.85f, 22 );
     h.m_path = { { 20, 240 }, { 18, 270 }, { 14, 300 } };
     addDecor( h, 8, 272, "bridge", 90 );
     addDecor( h, 40, 276, "heron", 90 );
@@ -175,7 +227,10 @@ HoleSpecS morgenrot()
     flankBunker( h, -8, 15, 5, 3.4f );
     flankBunker( h, 12, -12, 5, 3 );
     addBunker( h, 22, 240, 4.5f, 9, 5 );
-    conifers( h, 44, 44 );
+    level( h, 0.8f );
+    conifers( h, 44, 44, 28, -1, -1, 4, 6 );
+    addTrees( h, -64, 352, 16, 12, 0.9f, 22 );
+    addTrees( h, 24, 428, 18, 14, 0.85f, 22 );
     addDecor( h, -24, 330, "ducks" );
     addDecor( h, -34, 366, "pond_bank", 270 );
     addDecor( h, 40, 398, "bench", 180 );
@@ -194,7 +249,10 @@ HoleSpecS uferschneide()
     addBunker( h, -48, 262, 4.5f, 7, 25 );
     flankBunker( h, -9, 15, 5, 3.4f );
     flankBunker( h, 8, -13, 4.5f, 3 );
-    conifers( h, 42, 42 );
+    level( h, 0.8f );
+    conifers( h, 42, 42, 28, -1, -1, 3, 6 );
+    addTrees( h, -146, 214, 20, 14, 0.9f, 22 );
+    addTrees( h, -156, 330, 16, 12, 0.8f, 21 );
     addDecor( h, -60, 232, "pond_bank", 90 );
     addDecor( h, -76, 262, "ducks" );
     h.m_wind = { 80, 3.0f, 0.3f };
@@ -212,7 +270,11 @@ HoleSpecS landzunge()
     addPond( h, -38, 130, 24, 50, 0 );
     addPond( h, 0, 78, 30, 20, 0 );
     addBunker( h, 0, 172, 6, 3, 0 );
-    conifers( h, 56, 56 );
+    level( h, 1.4f );
+    conifers( h, 56, 56, 28, 1, 3, 1, 3 );
+    addTrees( h, 90, 130, 18, 12, 0.9f, 22 );
+    addTrees( h, -90, 130, 18, 12, 0.9f, 22 );
+    addTrees( h, 0, 190, 20, 16, 0.85f, 22 );
     addDecor( h, 22, 40, "bench", 90 );
     addDecor( h, 40, 100, "ducks" );
     h.m_wind = { 270, 3.0f, 0.3f };
@@ -231,7 +293,10 @@ HoleSpecS weiteBucht()
     addBunker( h, 62, 370, 4, 7, 5 );
     flankBunker( h, -9, 14, 5, 3.4f );
     flankBunker( h, 8, -13, 5, 3 );
-    conifers( h, 44, 44 );
+    level( h, 0.8f );
+    conifers( h, 44, 44, 28, -1, -1, 3, 6 );
+    addTrees( h, -94, 340, 20, 16, 0.9f, 22 );
+    addTrees( h, 4, 540, 18, 14, 0.85f, 22 );
     addDecor( h, 10, 300, "heron", 270 );
     addDecor( h, -20, 290, "pond_bank", 180 );
     h.m_wind = { 300, 3.5f, 0.35f };
@@ -248,7 +313,10 @@ HoleSpecS nadelpforte()
     addBunker( h, 30, 250, 4, 7, 10 );
     flankBunker( h, -8, 14, 4.5f, 3.2f );
     flankBunker( h, 8, -12, 4.5f, 3 );
-    conifers( h, 26, 26, 36 );
+    conifers( h, 26, 26, 36, 4, 5 );
+    addTrees( h, 30, 295, 3, 2, 1.0f, 27 );
+    addTrees( h, 18, 396, 16, 14, 0.9f, 23 );
+    addHill( h, 14, 120, 30, -1.0f );
     addDecor( h, 14, 200, "squirrels" );
     h.m_wind = { 200, 2.5f, 0.2f };
     return h;
@@ -267,7 +335,11 @@ HoleSpecS hochsitz()
     addBunker( h, -22, 150, 4.5f, 8, -5 );
     flankBunker( h, -8, 14, 5, 3.4f );
     flankBunker( h, 6, -13, 4.5f, 3 );
-    conifers( h, 44, 44 );
+    level( h );
+    conifers( h, 44, 44, 28, 2, 5, 3, 5 );
+    addTrees( h, 88, 215, 16, 12, 0.9f, 22 );
+    addTrees( h, -90, 275, 16, 12, 0.9f, 22 );
+    addTrees( h, -4, 400, 18, 14, 0.85f, 22 );
     addHill( h, 0, -30, 34, 4.0f );
     addDecor( h, 30, 220, "pond_bank", 90 );
     addDecor( h, 14, 10, "bench", 270 );
@@ -285,7 +357,11 @@ HoleSpecS schilfguertel()
     addPond( h, -34, 150, 14, 26, 0 );
     addBunker( h, 15, 172, 4.5f, 6, -10 );
     addBunker( h, -2, 198, 6, 3, 0 );
-    conifers( h, 44, 44 );
+    level( h, 0.8f );
+    conifers( h, 44, 44, 28, 1, 3, 1, 3 );
+    addTrees( h, 66, 100, 14, 10, 0.9f, 21 );
+    addTrees( h, -68, 150, 14, 10, 0.9f, 21 );
+    addTrees( h, -2, 220, 20, 16, 0.85f, 22 );
     addDecor( h, 38, 120, "heron", 90 );
     h.m_wind = { 110, 3.5f, 0.35f };
     return h;
@@ -303,7 +379,10 @@ HoleSpecS fischerpfad()
     addBunker( h, 40, 230, 4.5f, 8, 5 );
     addBunker( h, 6, 410, 4.5f, 8, -10 );
     flankBunker( h, -8, -14, 5, 3.4f );
-    conifers( h, 44, 44 );
+    level( h );
+    conifers( h, 44, 44, 28, -1, -1, 6, 7 );
+    addTrees( h, -80, 456, 16, 12, 0.9f, 22 );
+    addTrees( h, -62, 525, 18, 14, 0.85f, 22 );
     h.m_path = { { 38, 322 }, { 36, 345 }, { 32, 370 } };
     addDecor( h, 24, 344, "bridge", 90 );
     addDecor( h, 60, 330, "heron", 90 );
@@ -320,7 +399,11 @@ HoleSpecS silberspiegel()
     addPond( h, 0, 78, 44, 46, 0 );
     addBunker( h, -14, 150, 5, 3.2f, -20 );
     addBunker( h, 14, 152, 5, 3.2f, 20 );
-    conifers( h, 44, 44 );
+    level( h, 1.0f );
+    conifers( h, 44, 44, 28, 1, 3, 1, 3 );
+    addTrees( h, 0, 176, 24, 18, 0.85f, 22 );
+    addTrees( h, 66, 80, 14, 10, 0.9f, 21 );
+    addTrees( h, -66, 80, 14, 10, 0.9f, 21 );
     addDecor( h, -26, 40, "bench", 90 );
     addDecor( h, 30, 80, "ducks" );
     h.m_wind = { 330, 2.5f, 0.25f };
@@ -338,7 +421,10 @@ HoleSpecS silberufer()
     addBunker( h, -26, 228, 4.5f, 9, -5 );
     flankBunker( h, -6, -15, 5, 3.4f );
     flankBunker( h, 10, 14, 5, 3 );
-    conifers( h, 44, 44 );
+    level( h );
+    conifers( h, 44, 44, 28, 2, 6 );
+    addTrees( h, 104, 262, 20, 16, 0.9f, 22 );
+    addTrees( h, 20, 430, 18, 14, 0.85f, 22 );
     addDecor( h, 36, 200, "ducks" );
     addDecor( h, 30, 330, "pond_bank", 90 );
     addDecor( h, -12, 408, "bench", 180 );
