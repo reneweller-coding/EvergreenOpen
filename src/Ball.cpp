@@ -7,6 +7,7 @@
 
 #include "Rng.h"
 #include "Terrain.h"
+#include "Weather.h"
 #include "Wind.h"
 
 #include <cmath>
@@ -40,6 +41,22 @@ SurfaceE surfaceAt( const BallWorldS &w, float x, float z )
 {
     return w.m_terrain ? w.m_terrain->surfaceAt( x, z ) : SurfaceE::FAIRWAY;
 }
+
+// ---- WEATHER HOOK (Weather.h, activeConditions()) ---------------------------------------------------------------
+// Wet grass (rain, drizzle) rolls out less and bounces softer. Every factor is 1 unless a round's weather sets it, so
+// the sim suites play exactly as before.
+/**
+ * @param[in] s  the ground
+ * @return x: the factor on the bounce kept, y: on the rolling resistance (grass only; 1, 1 elsewhere)
+ */
+Vector2 weatherOnGround( SurfaceE s )
+{
+    const bool grass = s == SurfaceE::TEE || s == SurfaceE::FAIRWAY || s == SurfaceE::SEMIROUGH || s == SurfaceE::ROUGH ||
+                       s == SurfaceE::FRINGE || s == SurfaceE::PUTTING_GREEN;
+    const ConditionsS &c = activeConditions();
+    return grass ? Vector2{ c.m_bounce, c.m_roll } : Vector2{ 1.0f, 1.0f };
+}
+// ---- end of the weather hook -----------------------------------------------------------------------------------
 
 /**
  * @brief Records an event.
@@ -288,7 +305,7 @@ void stepBall( BallS &b, const BallWorldS &w, float dt, std::vector<BallEventS> 
                 // Backspin about the axis across the direction of travel.
                 const Vector3 across = vts > 1e-4f ? Vector3Normalize( Vector3CrossProduct( f, n ) ) : Vector3{ 1, 0, 0 };
                 const float   back = Vector3DotProduct( b.m_spin, across );
-                const float   e = p.m_restitution / ( 1.0f + std::fabs( vn ) * 0.025f );
+                const float   e = p.m_restitution * weatherOnGround( s ).x / ( 1.0f + std::fabs( vn ) * 0.025f );   // weather hook
                 vt = vt * ( 1.0f - p.m_impactGrip );
                 // Backspin bites (the ball checks, a high wedge even pulls back a little); topspin pushes it on.
                 float along = Vector3DotProduct( vt, f ) - back * BallRadius * p.m_spinGrip * 0.45f;
@@ -335,7 +352,7 @@ void stepBall( BallS &b, const BallWorldS &w, float dt, std::vector<BallEventS> 
     const Vector3 g = { 0.0f, -Gravity, 0.0f };
     const Vector3 slope = ( g - n * Vector3DotProduct( g, n ) ) * ( 5.0f / 7.0f );
     const float   speed = Vector3Length( v );
-    const float   rr = p.m_rolling;
+    const float   rr = p.m_rolling * weatherOnGround( s ).y;   // weather hook
     if ( speed < 0.04f && Vector3Length( slope ) < rr )
     {
         b.m_vel = { 0, 0, 0 };

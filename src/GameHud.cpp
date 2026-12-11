@@ -11,6 +11,7 @@
 #include "Clubs.h"
 #include "Lang.h"
 #include "Showcase.h"
+#include "Weather.h"
 
 #include <algorithm>
 #include <cmath>
@@ -782,7 +783,33 @@ void photoHelp( const HudContextS &h )
     }
 }
 
+/** @brief The weather under the minimap: its name, and how it plays when it matters (wet greens, gusts). */
+void weatherLine( const HudContextS &h )
+{
+    if ( !h.m_hole || !h.m_minimap || h.m_minimap->id == 0 || quiet( h ) || h.m_intro >= 0.0f ) return;
+    const WeatherHudS wh = weatherHud();
+    if ( wh.m_name.empty() ) return;
+    std::vector<std::string> how;   // short lines: the pill stays as narrow as the minimap above it
+    if ( wh.m_wet )
+    {
+        how.push_back( L( "Grüns langsamer", "Greens slower" ) );
+        if ( wh.m_rollPercent != 0 ) how.push_back( TextFormat( L( "Rollen %+d %%", "Roll %+d %%" ), wh.m_rollPercent ) );
+    }
+    else if ( wh.m_gustPercent != 0 ) how.push_back( TextFormat( L( "Böen %+d %%", "Gusts %+d %%" ), wh.m_gustPercent ) );
+    const Ui   &ui = *h.m_ui;
+    const float W = static_cast<float>( GetScreenWidth() );
+    float       w = ui.width( wh.m_name, S( 20 ) );
+    for ( const std::string &s : how ) w = std::max( w, ui.width( s, S( 17 ) ) );
+    w += S( 28 );
+    const Rectangle r = { W - S( 14 ) - w, S( 332 ), w, S( 32 ) + S( 21 ) * static_cast<float>( how.size() ) };
+    ui.panel( r, Paper );
+    ui.text( wh.m_name, r.x + r.width - S( 14 ), r.y + S( 4 ), S( 20 ), Ink, AlignE::RIGHT, false );
+    for ( size_t i = 0; i < how.size(); ++i )
+        ui.text( how[i], r.x + r.width - S( 14 ), r.y + S( 28 ) + S( 21 ) * static_cast<float>( i ), S( 17 ), Soft, AlignE::RIGHT, false );
+}
+
 const HudRegistrarS g_hole( "hole", 10, &holePanel );        ///< built-in
+const HudRegistrarS g_weather( "weather", 22, &weatherLine ); ///< built-in
 const HudRegistrarS g_intro( "intro", 12, &introPlate );     ///< built-in
 const HudRegistrarS g_wind( "wind", 20, &windGauge );        ///< built-in
 const HudRegistrarS g_note( "note", 25, &noteBar );          ///< built-in

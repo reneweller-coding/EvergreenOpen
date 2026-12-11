@@ -33,7 +33,8 @@ enum class TouchModeE
     MENU,    ///< a menu: d-pad, OK, Back
     AIM,     ///< setting up a shot
     SWING,   ///< the meter runs
-    TAP      ///< anything that waits for a tap (flyover, flight, result, hole done)
+    TAP,     ///< anything that waits for a tap (flyover, flight, result, hole done)
+    MENU_ROWS   ///< a menu page whose rows take taps themselves: only Back (no d-pad over the rows)
 };
 
 /** @brief The game's state that the layer needs. */

@@ -115,10 +115,18 @@ void main()
     float phase = base.x * 0.13 + base.z * 0.07;
     float gust = 0.6 + 0.4 * sin( time * 0.35 - ( base.x * windSway.x + base.z * windSway.y ) * 0.02 );
     float swing = sin( time * 1.3 + phase ) * 0.7 + sin( time * 2.3 + phase * 1.7 ) * 0.3;
-    float tall = clamp( length( instanceTransform[1].xyz ) / 12.0, 0.12, 1.5 );
+    float height = length( instanceTransform[1].xyz );
+    float tall = clamp( height / 12.0, 0.12, 1.5 );
     float bend = h * h * ( 0.25 + 0.75 * windSway.z ) * 0.35 * tall;
     wp.xz += windSway.xy * bend * gust * ( 0.6 + 0.4 * swing );
     wp.x += sin( time * 2.7 + phase * 3.0 + vertexPosition.x * 4.0 ) * 0.04 * h * tall;
+    if ( height < 1.2 )
+    {
+        // Grass, reeds, flowers: the blades lean with the wind and flutter in waves running downwind.
+        float wave = sin( time * 2.1 - ( base.x * windSway.x + base.z * windSway.y ) * 0.35 + phase );
+        wp.xz += windSway.xy * h * height * ( 0.08 + 0.32 * windSway.z ) * ( 0.75 + 0.25 * wave ) * gust;
+        wp.xz += vec2( windSway.y, -windSway.x ) * sin( time * 4.3 + phase * 5.0 ) * 0.03 * h * height * windSway.z;
+    }
     fragPos = wp.xyz;
     objPos = vertexPosition;
     fragNormal = normalize( mat3( instanceTransform ) * vertexNormal );
@@ -224,6 +232,7 @@ uniform sampler2D detailTex; // painted brush detail: r turf, g meadow, b sand, 
 uniform sampler2D natureTex; // r bark, g leaves, b water ripples, a blossom
 uniform float texDetail;     // the painted detail is loaded
 uniform float backFog;       // the backdrop's haze factor
+uniform vec4 weatherFx;      // x rain falling, y wet grass, z the rainbow (Weather.h)
 out vec4 finalColor;
 
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -324,6 +333,7 @@ void main()
     float ao = 1.0;
     float baked = 1.0;
     float shadowDim = 0.75;
+    float wetSheen = 0.0;
 
     if ( mode == 8 )
     {
@@ -434,6 +444,15 @@ void main()
             sandCol *= 1.0 - 0.22 * lip;
             base = mix( base, sandCol, sand );
             spec = 0.05 * sand;
+        }
+        if ( weatherFx.y > 0.0 )
+        {
+            // Wet grass after the rain: the mown grass darker with a soft sheen, the rough a little darker; no puddles.
+            float mownWet = max( mown, max( green, collar * 0.8 ) ) * ( 1.0 - sand ) * ( 1.0 - path );
+            wetSheen = weatherFx.y * mownWet;
+            base *= 1.0 - 0.10 * wetSheen - 0.05 * weatherFx.y * ( 1.0 - mownWet ) * ( 1.0 - sand );
+            spec = max( spec, 0.28 * wetSheen * ( 0.7 + 0.3 * noise( p * 3.0 ) ) );
+            specPow = mix( specPow, 60.0, wetSheen );
         }
         ao = fragUv2.x;
         baked = fragColor.a;
@@ -554,6 +573,12 @@ void main()
     }
     vec3 h = normalize( v + sunDir );
     col += sunColor * pow( max( dot( n, h ), 0.0 ), specPow ) * spec * sh;
+    if ( wetSheen > 0.0 )
+    {
+        // The wet grass mirrors a little of the bright sky at a glancing view.
+        float fr = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
+        col = mix( col, mix( skyHorizon, skyZenith, 0.35 ) * 0.85, fr * 0.3 * wetSheen );
+    }
 
     if ( mode == 4 )
     {
@@ -575,7 +600,34 @@ void main()
             vec2 q = p * 0.16 + vec2( time * 0.006, time * 0.004 );
             float h0 = texture( natureTex, q ).b, hx = texture( natureTex, q + vec2( 0.006, 0.0 ) ).b, hz = texture( natureTex, q + vec2( 0.0, 0.006 ) ).b;
             float k = 0.5 * ( 1.0 - smoothstep( 15.0, 60.0, length( fragPos - camPos ) ) ) * ( 1.0 - 0.6 * waterLook.w );
+            // Medium: no real mirror, the painted sky band would read the wavelets as stripes: softer there.
+            if ( reflectInfo.x < 0.5 ) k *= 0.35;
             wn = normalize( wn + vec3( h0 - hx, 0.0, h0 - hz ) * k );
+        }
+        if ( weatherFx.x > 0.01 && !sea )
+        {
+            // Rain: little rings spreading where the drops fall (near the camera, where they can be seen).
+            float near = 1.0 - smoothstep( 12.0, 45.0, length( fragPos - camPos ) );
+            if ( near > 0.0 )
+            {
+                vec2 rp = p * 1.7;
+                vec2 c0 = floor( rp - 0.5 );
+                vec2 push = vec2( 0.0 );
+                for ( int k = 0; k < 4; ++k )
+                {
+                    vec2 c = c0 + vec2( float( k - ( k / 2 ) * 2 ), float( k / 2 ) );
+                    float beat = time * 1.3 + hash( c ) * 7.0;
+                    vec2 cc = c + floor( beat ) * 0.37;
+                    if ( hash( cc + 1.3 ) > weatherFx.x * 0.9 ) continue;
+                    vec2 centre = c + 0.2 + 0.6 * vec2( hash( cc + 3.1 ), hash( cc + 7.7 ) );
+                    float age = fract( beat );
+                    vec2 d = rp - centre;
+                    float l = length( d );
+                    float ring = exp( -pow( ( l - age * 0.55 ) * 16.0, 2.0 ) ) * ( 1.0 - age );
+                    push += d / max( l, 1e-3 ) * ring;
+                }
+                wn = normalize( wn + vec3( push.x, 0.0, push.y ) * 0.45 * near );
+            }
         }
         float depth = fragUv.x;
         float fres = 0.04 + 0.96 * pow( 1.0 - max( dot( wn, v ), 0.0 ), 5.0 );
@@ -584,13 +636,25 @@ void main()
         // The far bank mirrored: a band of dark woods along the horizon, with crowns, lit by the sun.
         float az = atan( r.z, r.x );
         float tree = 0.035 + 0.035 * noise( vec2( az * 9.0, 0.0 ) ) + 0.02 * noise( vec2( az * 31.0, 3.0 ) );
-        float wood = 1.0 - smoothstep( tree - 0.02, tree + 0.01, r.y + ( wn.x + wn.z ) * 0.04 );
-        if ( !sea ) sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * 0.85 );
+        // Without the real mirror (medium, low) the band is read off a calm surface with a soft edge: the ripples
+        // would break it into stripes.
+        bool painted = reflectInfo.x < 0.5;
+        float ry = painted ? reflect( -v, vec3( 0.0, 1.0, 0.0 ) ).y + ( wn.x + wn.z ) * 0.008 : r.y + ( wn.x + wn.z ) * 0.04;
+        float wood = painted ? 1.0 - smoothstep( tree - 0.05, tree + 0.04, ry ) : 1.0 - smoothstep( tree - 0.02, tree + 0.01, ry );
+        if ( !sea ) sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * ( painted ? 0.6 : 0.85 ) );
         if ( reflectInfo.x > 0.5 && abs( fragPos.y - reflectInfo.y ) < 0.08 )
         {
             // The real mirror (high quality): the trees, the banks and the sky turned over, rippled a little.
             vec2 ruv = gl_FragCoord.xy * reflectInfo.zw + wn.xz * ( 0.03 + 0.02 * calm );
             sky = texture( reflectTex, clamp( ruv, vec2( 0.001 ), vec2( 0.999 ) ) ).rgb;
+        }
+        // Seen at a glancing angle (a low camera over flat water) a pond reads by its brightness: more of the bright
+        // horizon sky, a soft glitter towards the sun.
+        float grazing = 1.0 - smoothstep( 0.04, 0.3, v.y );
+        if ( !sea )
+        {
+            sky = mix( sky, skyHorizon * 1.08 + sunColor * 0.04, grazing * 0.45 );
+            sky += sunColor * grazing * 0.18 * pow( max( dot( r, sunDir ), 0.0 ), 6.0 ) * sh;
         }
         vec3 deep = vec3( 0.05, 0.19, 0.21 ), shallow = vec3( 0.20, 0.38, 0.28 );
         if ( sea ) deep = vec3( 0.06, 0.22, 0.34 ), shallow = vec3( 0.22, 0.50, 0.50 );
@@ -612,10 +676,18 @@ void main()
             foam = max( foam, cap * 0.5 );
         }
         col = mix( col, vec3( 0.92, 0.94, 0.90 ) * ( amb + sunColor * 0.6 * sh ), foam * 0.55 );
+        if ( !sea )
+        {
+            // The shoreline: a pale band of shallows along the bank, wider far away so the outline reads from the tee.
+            float shoreW = 0.25 + length( fragPos - camPos ) * 0.006;
+            float shore = ( 1.0 - smoothstep( 0.0, shoreW, depth ) ) * smoothstep( 0.0, 0.03, depth );
+            col = mix( col, vec3( 0.70, 0.80, 0.74 ) * ( amb + sunColor * 0.55 * sh ), shore * 0.4 );
+        }
         float alpha = clamp( smoothstep( 0.0, 0.35, depth ) * 0.88 + fres * 0.3 + foam * 0.3, 0.0, 1.0 );
         if ( sea ) alpha = clamp( smoothstep( 0.0, 0.6, depth ) + foam, 0.0, 1.0 );
         float dist = length( fragPos - camPos );
-        float wf = max( 1.0 - exp( -dist * fogDensity ), mist.x * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
+        float drift = mist.x > 0.0 ? 0.7 + 0.6 * noise( fragPos.xz * 0.012 + vec2( time * 0.012, time * 0.007 ) ) : 1.0;
+        float wf = max( 1.0 - exp( -dist * fogDensity ), mist.x * drift * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
         col = mix( col, fogColor, clamp( wf, 0.0, 1.0 ) );
         finalColor = vec4( col, alpha );
         return;
@@ -624,7 +696,9 @@ void main()
     float f = 1.0 - exp( -dist * fogDensity * ( mode == 1 ? backFog : 1.0 ) );
     // The haze is lighter towards the sun.
     vec3 haze = fogColor + sunColor * 0.12 * pow( max( dot( -v, sunDir ), 0.0 ), 6.0 );
-    f = max( f, mist.x * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
+    // Low mist in the hollows, in drifting banks.
+    float drift = mist.x > 0.0 ? 0.7 + 0.6 * noise( fragPos.xz * 0.012 + vec2( time * 0.012, time * 0.007 ) ) : 1.0;
+    f = max( f, mist.x * drift * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
     col = mix( col, haze, clamp( f, 0.0, 1.0 ) );
     finalColor = vec4( col, mode == 8 || mode == 3 ? 1.0 : fragColor.a * colDiffuse.a );
 }
@@ -651,8 +725,16 @@ uniform vec3 horizon;
 uniform vec3 fogColor;
 uniform float clouds;
 uniform vec2 drift;
+uniform vec4 weatherFx;   // x rain, y wet, z the rainbow
 out vec4 finalColor;
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+// The rainbow's colours across its band, t 0 inside (violet) .. 1 outside (red).
+vec3 bowColor( float t )
+{
+    float hue = ( 1.0 - clamp( t, 0.0, 1.0 ) ) * 0.78;
+    vec3 k = clamp( abs( fract( hue + vec3( 0.0, 2.0 / 3.0, 1.0 / 3.0 ) ) * 6.0 - 3.0 ) - 1.0, 0.0, 1.0 );
+    return k * k * ( 3.0 - 2.0 * k );
+}
 float noise( vec2 p )
 {
     vec2 i = floor( p ), f = fract( p );
@@ -689,6 +771,23 @@ void main()
         col = mix( col, cloud, c * 0.92 * smoothstep( 0.02, 0.2, d.y ) );
         float veil = smoothstep( 0.55, 0.8, fbm( vec2( uv.x * 0.35, uv.y * 1.4 ) * 1.3 + 9.0 + drift * 0.5 ) );
         col = mix( col, bright, veil * 0.25 * ( 1.0 - c ) * smoothstep( 0.05, 0.4, d.y ) );
+        // Rain: a soft, light grey veil hangs under the clouds, thickest towards the horizon.
+        col = mix( col, mix( horizon, vec3( 0.82, 0.84, 0.88 ), 0.5 ), weatherFx.x * 0.35 * ( 1.0 - smoothstep( 0.0, 0.5, d.y ) ) );
+    }
+    if ( weatherFx.z > 0.001 )
+    {
+        // The rainbow opposite the sun (its centre held a little under the horizon so the bow always stands tall),
+        // a faint second bow outside it with the colours turned round.
+        vec3 anti = normalize( vec3( -sunDir.x, -min( sunDir.y, 0.16 ), -sunDir.z ) );
+        float ang = acos( clamp( dot( d, anti ), -1.0, 1.0 ) ) * 57.2958;
+        float fade = smoothstep( -0.01, 0.06, d.y ) * ( 1.0 - smoothstep( 0.55, 0.9, d.y ) ) * weatherFx.z;
+        float t1 = ( ang - 40.2 ) / 2.6;
+        float b1 = smoothstep( -0.35, 0.1, t1 ) * ( 1.0 - smoothstep( 0.9, 1.3, t1 ) );
+        float t2 = ( 53.6 - ang ) / 3.6;
+        float b2 = smoothstep( -0.3, 0.1, t2 ) * ( 1.0 - smoothstep( 0.9, 1.3, t2 ) ) * 0.35;
+        col += ( bowColor( t1 ) * b1 + bowColor( t2 ) * b2 ) * 0.32 * fade;
+        // Inside the bow the sky is a touch brighter.
+        col += vec3( 0.05 ) * ( 1.0 - smoothstep( 36.0, 40.0, ang ) ) * fade;
     }
     col = mix( col, fogColor, 1.0 - smoothstep( -0.03, 0.08, d.y ) );
     finalColor = vec4( col, 1.0 );

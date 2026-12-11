@@ -77,6 +77,78 @@ float framing( float half, float dist, float lo, float hi )
     return clampf( 2.0f * std::atan2( half, std::max( dist, 0.1f ) ) * RadToDeg, lo, hi );
 }
 
+/**
+ * @brief How much water lies near a line of play: samples along it and up to 70 m to either side.
+ * @param[in] terrain  the hole
+ * @param[in] from     the start
+ * @param[in] dir      the direction (horizontal unit)
+ * @param[in] reach    how far (m)
+ * @return 0 none .. 1 a lot (a sixth of the samples wet counts as a lot)
+ */
+float waterAhead( const Terrain &terrain, Vector3 from, Vector3 dir, float reach )
+{
+    const Vector3 side = { dir.z, 0.0f, -dir.x };
+    int           wet = 0, all = 0;
+    for ( float d = 20.0f; d <= reach; d += std::max( 12.0f, reach / 10.0f ) )
+        for ( float lat = -70.0f; lat <= 70.0f; lat += 17.5f )
+        {
+            const Vector3 p = from + dir * d + side * lat;
+            ++all;
+            if ( terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ) ++wet;
+        }
+    return all > 0 ? clampf( 6.0f * static_cast<float>( wet ) / static_cast<float>( all ), 0.0f, 1.0f ) : 0.0f;
+}
+
+/** @return an angle wrapped into -pi .. pi */
+float wrapAngle( float a )
+{
+    while ( a > Pi ) a -= 2.0f * Pi;
+    while ( a < -Pi ) a += 2.0f * Pi;
+    return a;
+}
+
+/** @return the window's width over its height */
+float screenAspect()
+{
+    const int w = GetScreenWidth(), h = GetScreenHeight();
+    return w > 0 && h > 0 ? static_cast<float>( w ) / static_cast<float>( h ) : 16.0f / 9.0f;
+}
+
+/**
+ * @brief Frames two points from a camera: both in the picture with a margin; when they lie too far apart for the widest
+ *        view, the first (the ball) stays in the picture and the view leans as far towards the second as it can.
+ * @param[in]  pos     the camera
+ * @param[in]  a       what must be seen (the ball)
+ * @param[in]  b       what should be seen with it (the ground it comes to: the pin, the landing)
+ * @param[in]  margin  the room round them (rad)
+ * @param[in]  lo      the narrowest view (deg)
+ * @param[in]  hi      the widest view (deg)
+ * @param[out] target  what to look at
+ * @param[out] fov     the vertical field of view (deg)
+ */
+void frameTwo( Vector3 pos, Vector3 a, Vector3 b, float margin, float lo, float hi, Vector3 &target, float &fov )
+{
+    auto yawPitch = [&]( Vector3 p )
+    {
+        const Vector3 d = p - pos;
+        return Vector2{ std::atan2( d.x, d.z ), std::atan2( d.y, std::max( std::sqrt( d.x * d.x + d.z * d.z ), 1e-3f ) ) };
+    };
+    const float   aspect = screenAspect();
+    const Vector2 ya = yawPitch( a ), yb = yawPitch( b );
+    const float   dyaw = wrapAngle( yb.x - ya.x );
+    float         cyaw = ya.x + dyaw * 0.5f, cpitch = ( ya.y + yb.y ) * 0.5f;
+    const float   halfH = std::min( std::fabs( dyaw ) * 0.5f + margin, 1.45f ), halfV = std::fabs( yb.y - ya.y ) * 0.5f + margin;
+    const float   need = std::max( halfV, std::atan( std::tan( halfH ) / aspect ) );
+    fov = clampf( 2.0f * need * RadToDeg, lo, hi );
+    // The first point never leaves the picture: the centre stays within 70 % of the half view from it.
+    const float half = fov * 0.5f * DegToRad, halfW = std::atan( std::tan( half ) * aspect );
+    const float oy = clampf( wrapAngle( cyaw - ya.x ), -halfW * 0.7f, halfW * 0.7f ), op = clampf( cpitch - ya.y, -half * 0.7f, half * 0.7f );
+    cyaw = ya.x + oy;
+    cpitch = ya.y + op;
+    const float dist = std::max( Vector3Distance( pos, a ), 1.0f );
+    target = pos + Vector3{ std::sin( cyaw ) * std::cos( cpitch ), std::sin( cpitch ), std::cos( cyaw ) * std::cos( cpitch ) } * dist;
+}
+
 }   // namespace
 
 float CameraRig::flyoverTime( const Terrain &terrain )
@@ -125,7 +197,24 @@ void CameraRig::buildFlyover( const Terrain &terrain )
     if ( Vector2Length( dStart ) < 0.5f ) dStart = dEnd;
     // A little to one side of the centre line, so the camera never looks straight down at what it looks at.
     const Vector2 sideEnd = { dEnd.y, -dEnd.x }, sideStart = { dStart.y, -dStart.x };
-    const float   lat = ( terrain.hole().m_seed % 2 ) ? 9.0f : -9.0f;
+    float         lat = ( terrain.hole().m_seed % 2 ) ? 9.0f : -9.0f;
+    {
+        // The side with the water: the flyover passes over ponds and lakes beside the line (they read from above).
+        float wetSide[2] = {};
+        for ( float s = 0.0f; s <= len; s += 15.0f )
+        {
+            const Vector2 c = terrain.centreAt( s );
+            const Vector2 a = Vector2Normalize( terrain.centreAt( std::min( len, s + 5.0f ) ) - terrain.centreAt( std::max( 0.0f, s - 5.0f ) ) );
+            for ( int k = 0; k < 2; ++k )
+                for ( float off : { 20.0f, 35.0f, 50.0f } )
+                {
+                    const Vector2 q = c + Vector2{ a.y, -a.x } * ( k ? -off : off );
+                    if ( terrain.waterLevelAt( q.x, q.y ) > terrain.heightAt( q.x, q.y ) ) wetSide[k] += 1.0f;
+                }
+        }
+        if ( wetSide[0] > wetSide[1] + 1.0f ) lat = 9.0f;
+        if ( wetSide[1] > wetSide[0] + 1.0f ) lat = -9.0f;
+    }
 
     // The coarse path: behind the green, over the pin, back along the fairway, over the tee and on behind it.
     std::vector<Vector2> key;
@@ -156,7 +245,14 @@ void CameraRig::buildFlyover( const Terrain &terrain )
     {
         const Vector2 c = terrain.centreAt( s );
         const Vector2 a = Vector2Normalize( terrain.centreAt( std::min( len, s + 5.0f ) ) - terrain.centreAt( std::max( 0.0f, s - 5.0f ) ) );
-        key.push_back( c + Vector2{ a.y, -a.x } * lat ), lift.push_back( 20.0f );
+        Vector2       k = c + Vector2{ a.y, -a.x } * lat;
+        // A pond close beside the line draws the path over towards it (up to 25 m).
+        for ( const PondS &p : terrain.hole().m_ponds )
+        {
+            const float d = Vector2Distance( p.m_centre, k );
+            if ( d < 90.0f && d > 1.0f ) k = k + ( p.m_centre - k ) * ( std::min( 25.0f, d * 0.4f ) / d );
+        }
+        key.push_back( k ), lift.push_back( 20.0f );
     }
     key.push_back( tee2 + dStart * 8.0f + sideStart * ( lat * 0.6f ) ), lift.push_back( 15.0f );
     key.push_back( tee2 - dStart * 26.0f + sideStart * ( lat * 0.4f ) ), lift.push_back( 9.0f );
@@ -203,6 +299,74 @@ void CameraRig::buildFlyover( const Terrain &terrain )
         const float d = Vector2Distance( { m_path[i].x, m_path[i].z }, tee2 );
         if ( d < best ) best = d, m_teeAlong = m_pathAlong[i];
     }
+    // What each point looks at: the fairway (the centre line) ahead towards the tee, never past the tee and never into
+    // a wall of trees: the first of a few distances ahead with a free view, else the tee, else the green behind.
+    m_pathLook.assign( m_path.size(), {} );
+    auto groundAt = [&]( Vector2 q ) { return Vector3{ q.x, std::max( terrain.heightAt( q.x, q.y ), terrain.waterLevelAt( q.x, q.y ) ) + 1.0f, q.y }; };
+    for ( size_t i = 0; i < m_path.size(); ++i )
+    {
+        const Vector3 p = m_path[i];
+        const float   s = terrain.alongOf( { p.x, p.z } );
+        Vector3       look = groundAt( tee2 + dStart * 25.0f );
+        bool          found = false;
+        for ( float ahead : { 55.0f, 40.0f, 75.0f, 28.0f, 95.0f, 18.0f } )
+        {
+            const float   sa = std::max( 0.0f, s - ahead );
+            const Vector3 c = groundAt( terrain.centreAt( sa ) );
+            if ( Vector2Distance( { c.x, c.z }, { p.x, p.z } ) < 12.0f ) continue;   // under the camera: no look straight down
+            if ( clearView( terrain, p, c, 0.3f ) )
+            {
+                look = c;
+                found = true;
+                break;
+            }
+        }
+        if ( !found && clearView( terrain, p, groundAt( tee2 ), 0.3f ) ) look = groundAt( tee2 ), found = true;
+        if ( !found && clearView( terrain, p, pin + Vector3{ 0, 1.0f, 0 }, 0.3f ) && i < m_path.size() / 2 ) look = pin + Vector3{ 0, 1.0f, 0 };
+        m_pathLook[i] = look;
+    }
+    // Evened out along the path, so the view glides from one choice to the next.
+    for ( int pass = 0; pass < 3; ++pass )
+    {
+        std::vector<Vector3> sm = m_pathLook;
+        for ( size_t i = 0; i < m_pathLook.size(); ++i )
+        {
+            Vector3 sum{};
+            int     count = 0;
+            for ( size_t j = ( i >= 4 ? i - 4 : 0 ); j < std::min( m_pathLook.size(), i + 5 ); ++j ) sum = sum + m_pathLook[j], ++count;
+            sm[i] = sum / static_cast<float>( count );
+        }
+        m_pathLook = sm;
+    }
+    // The turn over the tee: round by the side where the view halfway meets open ground rather than the woods.
+    {
+        const float   total = m_pathAlong.back(), from = std::max( 0.0f, m_teeAlong - 90.0f ), mid = ( from + total ) * 0.5f;
+        const Vector3 p0 = pathAt( from ), l0 = lookAt( from ), pm = pathAt( mid );
+        const float   yaw0 = std::atan2( l0.x - p0.x, l0.z - p0.z ), yaw1 = std::atan2( pin.x - tee.x, pin.z - tee.z );
+        const float   dy = std::fabs( wrapAngle( yaw1 - yaw0 ) );
+        float         score[2] = {};
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float yaw = yaw0 + ( s ? -1.0f : 1.0f ) * dy * 0.5f;
+            for ( float d : { 20.0f, 35.0f, 50.0f } )
+            {
+                const Vector2 q = { pm.x + std::sin( yaw ) * d, pm.z + std::cos( yaw ) * d };
+                const Vector3 g = groundAt( q );
+                score[s] += ( clearView( terrain, pm, g, 0.3f ) ? 1.0f : 0.0f ) - treeTops( terrain, q, 6.0f ) / 40.0f;
+            }
+        }
+        m_turnSign = std::fabs( score[0] - score[1] ) < 0.2f ? ( terrain.hole().m_seed % 2 ? 1.0f : -1.0f ) : score[0] > score[1] ? 1.0f : -1.0f;
+    }
+}
+
+Vector3 CameraRig::lookAt( float along ) const
+{
+    if ( m_pathLook.empty() ) return {};
+    if ( along <= 0.0f ) return m_pathLook.front();
+    if ( along >= m_pathAlong.back() ) return m_pathLook.back();
+    const size_t i = static_cast<size_t>( std::upper_bound( m_pathAlong.begin(), m_pathAlong.end(), along ) - m_pathAlong.begin() );
+    const float  a0 = m_pathAlong[i - 1], a1 = m_pathAlong[i];
+    return Vector3Lerp( m_pathLook[i - 1], m_pathLook[i], ( along - a0 ) / std::max( a1 - a0, 1e-4f ) );
 }
 
 Vector3 CameraRig::pathAt( float along ) const
@@ -246,25 +410,32 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
         m_fixed.y = std::max( m_fixed.y, inTrees( terrain, m_fixed ) + 2.0f );
         return;
     }
-    // GREENSIDE: low by the green, off to the side of the line the ball comes in on.
+    // GREENSIDE: low by the green, beside and a little behind it: the pin in front, the ball coming in from the same
+    // side of the picture (from in front of the green the two would lie far apart while the ball is still out).
     const Vector3 back = flat( in.m_origin - in.m_pin, { 0, 0, -1 } );
     const Vector3 pin = in.m_pin + up * 0.4f, land = in.m_landing + up * 0.4f;
-    for ( float r : { 17.0f, 22.0f, 13.0f } )
-        for ( float ang : { 65.0f, 45.0f, 90.0f, 115.0f } )
-            for ( float sg : { first, -first } )
-            {
-                Vector3 p = in.m_pin + turnY( back, sg * ang * DegToRad ) * r;
-                p.y = ground( p ) + 1.5f;
-                if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ||
-                     terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f )
-                    continue;
-                if ( clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f ) )
+    // Where the ball comes from: a point over its line some way out (the first try wants a free view of it too).
+    const float   out = clampf( Vector3Distance( in.m_origin, in.m_pin ) * 0.35f, 12.0f, 45.0f );
+    const Vector3 incoming = in.m_pin + back * out + up * ( 3.0f + out * 0.25f );
+    for ( int pass = 0; pass < 2; ++pass )
+        for ( float r : { 17.0f, 22.0f, 13.0f } )
+            for ( float ang : { 135.0f, 120.0f, 150.0f, 105.0f, 160.0f, 90.0f } )
+                for ( float sg : { first, -first } )
                 {
-                    m_fixed = p;
-                    return;
+                    Vector3 p = in.m_pin + turnY( back, sg * ang * DegToRad ) * r;
+                    // Higher over water nearby (flat water seen from 1.5 m is only a sliver).
+                    p.y = ground( p ) + 1.5f + 2.5f * waterAhead( terrain, p, flat( in.m_origin - p, back ), 70.0f );
+                    if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ||
+                         terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f )
+                        continue;
+                    if ( clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f ) &&
+                         ( pass == 1 || clearView( terrain, p, incoming, 0.3f ) ) )
+                    {
+                        m_fixed = p;
+                        return;
+                    }
                 }
-            }
-    m_fixed = in.m_pin + turnY( back, first * 50.0f * DegToRad ) * 18.0f;
+    m_fixed = in.m_pin + turnY( back, first * 140.0f * DegToRad ) * 18.0f;
     m_fixed.y = ground( m_fixed ) + 7.0f;
     m_fixed.y = std::max( m_fixed.y, inTrees( terrain, m_fixed ) + 1.0f );
 }
@@ -290,8 +461,11 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     case CamModeE::AIM:
     {
         const float ahead = clampf( Vector3Distance( in.m_focus, in.m_ball ), 30.0f, 140.0f );
-        pos = in.m_ball - in.m_aimDir * 6.5f + up * 2.4f;
-        target = in.m_ball + in.m_aimDir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f );
+        // Water near the line of play: a low camera would see it as a thin sliver at a grazing angle, so the camera
+        // stands higher and a little further back and looks down more (by how much of the way ahead is water).
+        const float wet = waterAhead( terrain, in.m_ball, in.m_aimDir, ahead * 1.2f );
+        pos = in.m_ball - in.m_aimDir * ( 6.5f + 4.5f * wet ) + up * ( 2.4f + 6.6f * wet );
+        target = in.m_ball + in.m_aimDir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet );
         fov = 48.0f;
         rate = 6.0f;
         break;
@@ -301,6 +475,7 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const float d = Vector3Distance( in.m_focus, in.m_ball );
         if ( !in.m_rolling )
         {
+            m_puttFollow = false;
             // Low behind the ball, the line to the cup ahead.
             pos = in.m_ball - in.m_aimDir * ( 2.2f + d * 0.22f ) + up * ( 0.7f + d * 0.09f );
             target = Vector3Lerp( in.m_ball, in.m_focus, 0.55f );
@@ -312,19 +487,24 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const Vector3 line = flat( in.m_pin - in.m_origin, in.m_aimDir );
         const float   toCup = Vector2Distance( { in.m_ball.x, in.m_ball.z }, { in.m_pin.x, in.m_pin.z } );
         const float   near = 1.0f - clampf( ( toCup - 0.8f ) / 2.6f, 0.0f, 1.0f );
-        // It starts where the aiming camera stood and only moves once the ball is well ahead (away from the putter).
+        // It stays where the aiming camera stood (the golfer whole in the picture) until its place behind the ball
+        // lies past the golfer; then it cuts there and follows (the golfer behind it). It never slides past the
+        // golfer, so no cap is ever cut by a corner of the picture.
         const float   d0 = Vector3Distance( in.m_pin, in.m_origin );
         const float   back = 2.2f + d0 * 0.22f;
         const float   pinAlong = Vector3DotProduct( in.m_pin - in.m_origin, line );
-        const float   along = std::min( std::max( -back, Vector3DotProduct( in.m_ball - in.m_origin, line ) - back - 1.2f ), pinAlong - 3.2f );
-        pos = in.m_origin + line * std::max( along, -back ) + up * lerpf( 0.7f + d0 * 0.09f, 1.35f, near );
-        // Off to the side away from the golfer, and over the golfer's head when passing close.
+        const float   golferAlong = Vector3DotProduct( in.m_golfer - in.m_origin, line );
+        const float   want = std::min( Vector3DotProduct( in.m_ball - in.m_origin, line ) - back - 1.2f, pinAlong - 3.2f );
+        const bool    follow = want > golferAlong + 1.2f;
+        if ( follow && !m_puttFollow ) m_snap = true;
+        m_puttFollow = m_puttFollow || follow;
+        const float along = m_puttFollow ? std::max( want, golferAlong + 1.2f ) : -back;
+        pos = in.m_origin + line * along + up * lerpf( 0.7f + d0 * 0.09f, 1.35f, near );
+        // Following: off to the side away from the golfer.
         const Vector3 side = Vector3CrossProduct( line, up );
         const float   away = Vector3DotProduct( in.m_golfer - in.m_origin, side ) > 0.0f ? -1.0f : 1.0f;
-        pos = pos + side * ( away * 1.6f * clampf( ( along + back ) / 1.5f, 0.0f, 1.0f ) );
-        const float nearGolfer = Vector2Distance( { pos.x, pos.z }, { in.m_golfer.x, in.m_golfer.z } );
+        if ( m_puttFollow ) pos = pos + side * ( away * 1.6f );
         pos.y += terrain.heightAt( pos.x, pos.z ) - in.m_origin.y;
-        if ( nearGolfer < 3.0f ) pos.y = std::max( pos.y, in.m_golfer.y + 2.3f );
         target = Vector3Lerp( in.m_ball, in.m_pin, 0.35f + 0.4f * near );
         fov = 44.0f;
         rate = 3.5f;
@@ -349,26 +529,15 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     case CamModeE::LANDING:
     case CamModeE::GREENSIDE:
     {
-        // A fixed camera: turns to keep the ball in the middle and zooms so it never gets lost far away.
+        // A fixed camera: turns and zooms so the ball and the ground it comes to (the pin, the landing) are both in
+        // the picture, never only sky; the ball has the say when they lie too far apart.
         pos = m_fixed;
         const bool    green = mode == CamModeE::GREENSIDE;
-        const Vector3 aim = green ? Vector3Lerp( in.m_ball, in.m_pin, clampf( 1.0f - Vector3Distance( in.m_ball, in.m_pin ) / 30.0f, 0.0f, 0.35f ) ) : in.m_ball;
-        const float   dist = Vector3Distance( pos, aim );
-        fov = green ? framing( 9.0f, dist, 14.0f, 48.0f ) : framing( 16.0f, dist, 16.0f, 50.0f );
-        target = aim;
-        // A ball high in the air far away: the view stays on the ground it comes down to, wide enough to hold the
-        // ball too (never only sky).
-        const Vector3 ground = ( green ? in.m_pin : in.m_landing ) + up * 1.0f;
-        const Vector3 toBall = Vector3Normalize( in.m_ball - pos ), toGround = Vector3Normalize( ground - pos );
-        const float   apart = std::acos( clampf( Vector3DotProduct( toBall, toGround ), -1.0f, 1.0f ) ) * RadToDeg;
-        const float   hgt = in.m_ball.y - terrain.heightAt( in.m_ball.x, in.m_ball.z );
-        if ( hgt > 4.0f && toBall.y > 0.08f )
-        {
-            const float k = clampf( ( hgt - 4.0f ) / 10.0f, 0.0f, 1.0f ) * 0.6f;
-            target = Vector3Lerp( aim, pos + toGround * dist, k );
-            fov = std::max( fov, std::min( 62.0f, apart * std::max( k, 1.0f - k ) * 2.3f + 8.0f ) );
-        }
-        rate = 5.0f;
+        const Vector3 ground = green ? in.m_pin + up * 0.3f : in.m_landing + up * 0.5f;
+        // The ground point with some room round it: the pin with a few metres of green, the landing with its turf.
+        const float   room = std::atan2( green ? 4.0f : 7.0f, std::max( Vector3Distance( pos, ground ), 1.0f ) );
+        frameTwo( pos, in.m_ball, ground, std::max( 5.0f * DegToRad, room ), green ? 14.0f : 16.0f, 60.0f, target, fov );
+        rate = 6.0f;
         break;
     }
     case CamModeE::SIDE:
@@ -396,9 +565,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const float along = m_pathAlong.empty() ? 0.0f : m_pathAlong.back() * ease;
         pos = pathAt( along );
         const float total = m_pathAlong.empty() ? 0.0f : m_pathAlong.back();
-        // Looking ahead along the path (at the ground), first at the flag.
-        const Vector3 a = pathAt( std::min( along + 55.0f, total ) );
-        Vector3       look = { a.x, terrain.heightAt( a.x, a.z ) + 1.0f, a.z };
+        // Looking ahead at the fairway towards the tee (in view, see buildFlyover()), first at the flag.
+        Vector3 look = lookAt( along );
         look = Vector3Lerp( terrain.pin() + up * 1.2f, look, smooth01( travel / 0.22f ) );
         Vector3 view = Vector3Normalize( look - pos );
         // Near the tee the view turns round, by its heading, towards the hole (no look straight down).
@@ -411,9 +579,11 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
             float       dy = yaw1 - yaw0;
             while ( dy > Pi ) dy -= 2.0f * Pi;
             while ( dy < -Pi ) dy += 2.0f * Pi;
-            if ( std::fabs( dy ) > 2.8f ) dy = ( terrain.hole().m_seed % 2 ? 1.0f : -1.0f ) * std::fabs( dy );
+            if ( std::fabs( dy ) > 2.8f ) dy = m_turnSign * std::fabs( dy );
             const float yaw = yaw0 + dy * k;
-            const float pitch = lerpf( std::asin( clampf( view.y, -0.95f, 0.95f ) ), -0.12f, k );
+            // Halfway round the view dips onto the tee's ground like a crane turning over it (a sideways look would
+            // meet the woods lining the hole).
+            const float pitch = lerpf( std::asin( clampf( view.y, -0.95f, 0.95f ) ), -0.12f, k ) - 0.75f * std::sin( Pi * k ) * clampf( std::fabs( dy ) / 2.0f, 0.0f, 1.0f );
             view = { std::sin( yaw ) * std::cos( pitch ), std::sin( pitch ), std::cos( yaw ) * std::cos( pitch ) };
         }
         target = pos + view * 60.0f;
@@ -421,8 +591,10 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         if ( t > 0.8f )
         {
             const float   e = smooth01( ( t - 0.8f ) / 0.2f );
-            const Vector3 aimPos = in.m_ball - dir * 6.5f + up * 2.4f;
-            const Vector3 aimTarget = in.m_ball + dir * ( 120.0f * 0.55f ) + up * ( 0.5f - 120.0f * 0.02f );
+            const float   ahead = Vector3Length( in.m_focus ) > 0.01f ? clampf( Vector3Distance( in.m_focus, in.m_ball ), 30.0f, 140.0f ) : 120.0f;
+            const float   wet = waterAhead( terrain, in.m_ball, dir, ahead * 1.2f );
+            const Vector3 aimPos = in.m_ball - dir * ( 6.5f + 4.5f * wet ) + up * ( 2.4f + 6.6f * wet );
+            const Vector3 aimTarget = in.m_ball + dir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet );
             pos = Vector3Lerp( pos, aimPos, e );
             target = Vector3Lerp( target, aimTarget, e );
         }
@@ -486,7 +658,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         // The smoothed path may cut through a crown on its way: lift it over.
         if ( lifts ) m_pos.y = std::max( m_pos.y, inTrees( terrain, m_pos ) );
         m_pos.y = std::max( m_pos.y, std::max( terrain.heightAt( m_pos.x, m_pos.z ), terrain.waterLevelAt( m_pos.x, m_pos.z ) ) + clearance );
-        m_fov = approach( m_fov, fov, 3.0f, dt );
+        // Widening quickly (the ball must not slip out of the picture), narrowing gently.
+        m_fov = approach( m_fov, fov, fov > m_fov ? 7.0f : 3.0f, dt );
     }
     m_cam.position = m_pos;
     m_cam.target = m_target;

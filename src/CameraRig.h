@@ -106,7 +106,10 @@ private:
     bool     m_fixedValid = false;      ///< m_fixed is chosen
     std::vector<Vector3> m_path;        ///< FLYOVER: the camera's path (green to tee)
     std::vector<float>   m_pathAlong;   ///< arc length at each point
+    std::vector<Vector3> m_pathLook;    ///< FLYOVER: what the camera looks at from each point (the fairway ahead, in view)
     float    m_teeAlong = 0.0f;         ///< FLYOVER: the arc length where the path passes the tee
+    float    m_turnSign = 1.0f;         ///< FLYOVER: which way the view turns round over the tee (the side with a free view)
+    bool     m_puttFollow = false;      ///< PUTT: the rolling putt's camera has cut to its place past the golfer
     const Terrain *m_pathFor = nullptr; ///< the hole the path was made for
     Vector3  m_pathPin{};               ///< ... and its pin
 
@@ -114,6 +117,8 @@ private:
     void buildFlyover( const Terrain &terrain );
     /** @return a point on the flyover's path at an arc length */
     Vector3 pathAt( float along ) const;
+    /** @return what the flyover looks at from the path at an arc length */
+    Vector3 lookAt( float along ) const;
     /** @brief Chooses the fixed place of LANDING or GREENSIDE. */
     void chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &terrain );
 };

@@ -7,6 +7,7 @@
 
 #include "Config.h"
 #include "Shaders.h"
+#include "Weather.h"
 
 #include <rlgl.h>
 
@@ -332,6 +333,7 @@ void Renderer::makeShadowMap( int size )
         m_shadowMap = {};
     }
     m_shadowRes = size;
+    m_shadowKept = false;
     m_shadowMap.id = rlLoadFramebuffer();
     m_shadowMap.texture.width = m_shadowMap.texture.height = size;
     bool ok = m_shadowMap.id > 0;
@@ -358,6 +360,7 @@ void Renderer::setQuality( int level )
     m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
     m_postOn = level > 0;
     m_quality = std::clamp( level, 0, 2 );
+    m_shadowKept = false;
     const float detail = static_cast<float>( m_quality );
     uniform( "detail", &detail, SHADER_UNIFORM_FLOAT );
     const float painted = m_detail[0].id > 0 && m_detail[1].id > 0 ? 1.0f : 0.0f;
@@ -410,12 +413,31 @@ void Renderer::ensureTargets()
     m_rtH = h;
 }
 
-void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, float time,
+void Renderer::shadowPass( Vector3 focus, float radius, const LightS &holeLight, float time,
                            const std::function<void()> &casters )
 {
     if ( !m_shadowsOn || !m_ready ) return;
-    SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "time" ), &time, SHADER_UNIFORM_FLOAT );
+    const LightS  light = weatherLight( holeLight );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
+    {
+        // Only when needed: a view that stays (aiming, the fixed cameras, a putt) keeps the map a few frames (the
+        // trees' sway in it is slow); any move of the shadowed area or the sun draws it again.
+        const int  keep = m_quality >= 2 ? 2 : 3;
+        const bool same = m_shadowAge < keep && Vector3Distance( focus, m_shadowFocus ) < 0.6f &&
+                          std::fabs( radius - m_shadowRadius ) < 0.5f && Vector3DotProduct( sun, m_shadowSun ) > 0.99999f;
+        ++m_shadowAge;
+        if ( same && m_shadowKept )
+        {
+            m_shadowValid = true;
+            return;
+        }
+    }
+    m_shadowFocus = focus;
+    m_shadowRadius = radius;
+    m_shadowSun = sun;
+    m_shadowAge = 0;
+    m_shadowKept = true;
+    SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "time" ), &time, SHADER_UNIFORM_FLOAT );
     Camera3D      lc = {};
     lc.target = focus;
     lc.position = focus + sun * 500.0f;
@@ -428,6 +450,8 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &light, flo
     rlSetClipPlanes( 1.0, 1000.0 );
     BeginMode3D( lc );
     m_lightVP = MatrixMultiply( rlGetMatrixModelview(), rlGetMatrixProjection() );
+    // The casters' cull: what the sun's box round the focus holds (Scenery reads inView()).
+    m_view = lc;
     m_inShadowPass = true;
     rlDisableBackfaceCulling();
     casters();
@@ -558,8 +582,11 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
         for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
         for ( Shader &s : m_extra ) SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
     }
-    const Vector2 mist = { light.m_mist, m_mistBase + 1.5f };
+    const Vector2 mist = { light.m_mist, m_mistBase + light.m_mistHeight };
     uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
+    const Vector4 fx = { light.m_rain, light.m_wet, light.m_rainbow, 0.0f };
+    uniform( "weatherFx", &fx, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_sky, GetShaderLocation( m_sky, "weatherFx" ), &fx, SHADER_UNIFORM_VEC4 );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
     uniform( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
@@ -599,11 +626,12 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
 }
 
-void Renderer::reflectionPass( const Camera3D &camera, const LightS &light, float time, Vector3 wind, float level,
+void Renderer::reflectionPass( const Camera3D &camera, const LightS &holeLight, float time, Vector3 wind, float level,
                                const std::function<void( const Camera3D & )> &draw )
 {
     m_reflectValid = false;
     if ( !m_ready || m_quality < 2 || !m_postOn ) return;
+    const LightS light = weatherLight( holeLight );
     ensureTargets();
     if ( m_reflect.id == 0 )
     {
@@ -633,6 +661,7 @@ void Renderer::reflectionPass( const Camera3D &camera, const LightS &light, floa
     const Matrix flip = { 1, 0, 0, 0, 0, -1, 0, 2.0f * level, 0, 0, 1, 0, 0, 0, 0, 1 };
     rlMultMatrixf( MatrixToFloat( flip ) );
     m_camPos = mc.position;
+    m_view = mc;
     rlSetCullFace( RL_CULL_FACE_FRONT );
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
@@ -656,8 +685,10 @@ void Renderer::reflectionPass( const Camera3D &camera, const LightS &light, floa
     m_reflectLevel = level;
 }
 
-void Renderer::begin( const Camera3D &camera, const LightS &light, float time, Vector3 wind )
+void Renderer::begin( const Camera3D &camera, const LightS &holeLight, float time, Vector3 wind )
 {
+    const LightS light = weatherLight( holeLight );
+    m_view = camera;
     m_fog = light.m_fogColor;
     m_grade = light.m_grade;
     m_bloom = light.m_bloom;
@@ -874,6 +905,65 @@ void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, const f
     EndBlendMode();
     rlEnableBackfaceCulling();
     rlEnableDepthMask();
+}
+
+void Renderer::drawStreaks( const Vector3 *a, const Vector3 *b, int count, float width, Color color )
+{
+    if ( m_inShadowPass || m_inReflection || count <= 0 ) return;
+    rlDrawRenderBatchActive();
+    rlDisableDepthMask();
+    rlDisableBackfaceCulling();
+    BeginBlendMode( BLEND_ALPHA );
+    rlSetTexture( m_softLine.id );
+    rlBegin( RL_QUADS );
+    for ( int i = 0; i < count; ++i )
+    {
+        const Vector3 p = a[i], q = b[i];
+        const Vector3 t = q - p, toCam = m_camPos - p;
+        Vector3       s = Vector3CrossProduct( t, toCam );
+        const float   sl = Vector3Length( s );
+        if ( sl < 1e-5f ) continue;
+        s = s * ( width * 0.5f / sl );
+        rlColor4ub( color.r, color.g, color.b, 0 ), rlTexCoord2f( 0, 0 ), rlVertex3f( p.x - s.x, p.y - s.y, p.z - s.z );
+        rlColor4ub( color.r, color.g, color.b, color.a ), rlTexCoord2f( 0, 1 ), rlVertex3f( q.x - s.x, q.y - s.y, q.z - s.z );
+        rlColor4ub( color.r, color.g, color.b, color.a ), rlTexCoord2f( 1, 1 ), rlVertex3f( q.x + s.x, q.y + s.y, q.z + s.z );
+        rlColor4ub( color.r, color.g, color.b, 0 ), rlTexCoord2f( 1, 0 ), rlVertex3f( p.x + s.x, p.y + s.y, p.z + s.z );
+    }
+    rlEnd();
+    rlSetTexture( 0 );
+    rlDrawRenderBatchActive();
+    EndBlendMode();
+    rlEnableBackfaceCulling();
+    rlEnableDepthMask();
+}
+
+bool Renderer::sphereInView( const Camera3D &camera, float aspect, Vector3 centre, float radius )
+{
+    const Vector3 f = Vector3Normalize( camera.target - camera.position );
+    Vector3       r = Vector3CrossProduct( f, camera.up );
+    if ( Vector3Length( r ) < 1e-4f ) r = { 1, 0, 0 };
+    r = Vector3Normalize( r );
+    const Vector3 u = Vector3CrossProduct( r, f );
+    const Vector3 d = centre - camera.position;
+    const float   z = Vector3DotProduct( d, f ), x = Vector3DotProduct( d, r ), y = Vector3DotProduct( d, u );
+    if ( camera.projection == CAMERA_ORTHOGRAPHIC )
+    {
+        const float hh = camera.fovy * 0.5f, hw = hh * aspect;
+        return std::fabs( x ) < hw + radius && std::fabs( y ) < hh + radius;
+    }
+    if ( z < -radius ) return false;
+    // The side planes: the distance of the centre from each plane (inward normals) against the radius.
+    const float ty = std::tan( camera.fovy * 0.5f * DegToRad ), tx = ty * aspect;
+    const float cy = 1.0f / std::sqrt( 1.0f + ty * ty ), cx = 1.0f / std::sqrt( 1.0f + tx * tx );
+    if ( ( z * tx - std::fabs( x ) ) * cx < -radius ) return false;
+    if ( ( z * ty - std::fabs( y ) ) * cy < -radius ) return false;
+    return true;
+}
+
+bool Renderer::inView( Vector3 centre, float radius ) const
+{
+    const float aspect = m_inShadowPass ? 1.0f : static_cast<float>( std::max( 1, GetRenderWidth() ) ) / static_cast<float>( std::max( 1, GetRenderHeight() ) );
+    return sphereInView( m_view, aspect, centre, radius );
 }
 
 }   // namespace evergreen

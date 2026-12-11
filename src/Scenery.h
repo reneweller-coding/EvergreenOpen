@@ -9,6 +9,7 @@
 
 #include "Renderer.h"
 #include "Terrain.h"
+#include "Weather.h"
 
 #include <cmath>
 #include <vector>
@@ -58,7 +59,11 @@ public:
      * @brief The wind the flag blows in.
      * @param[in] wind  the air's velocity (m/s)
      */
-    void setWind( Vector3 wind ) { m_flagYaw = std::atan2( -wind.z, wind.x ); }
+    void setWind( Vector3 wind )
+    {
+        m_flagYaw = std::atan2( -wind.z, wind.x );
+        weatherSetWind( wind );   // the weather's drifting things (Effects.cpp) blow with it
+    }
 
     /** @return the backdrop's height at a point outside the hole's grid (for cameras) */
     float backdropHeight( float x, float z ) const;
@@ -100,7 +105,17 @@ private:
     Mesh                m_water = {};
     Mesh                m_backdrop = {};
     Mesh                m_trees[PROTO_COUNT] = {};      ///< see ProtoE
-    std::vector<Matrix> m_instances[PROTO_COUNT];       ///< per prototype
+    Mesh                m_lod[PROTO_COUNT] = {};        ///< cheaper far versions (empty: the prototype has none)
+    std::vector<Matrix> m_instances[PROTO_COUNT];       ///< per prototype (the build's; the trees then live in m_cells)
+    /** @brief The trees of a patch of land (culled and given their far versions as a whole). */
+    struct TreeCellS
+    {
+        Vector3             m_centre{};                  ///< the middle of what stands in it
+        float               m_radius = 0.0f;             ///< a ball round all of it
+        std::vector<Matrix> m_at[PROTO_COUNT];           ///< per prototype
+    };
+    std::vector<TreeCellS>      m_cells;
+    mutable std::vector<Matrix> m_drawNear[PROTO_COUNT], m_drawFar[PROTO_COUNT];   ///< this pass's visible trees
     /** @brief Grass tufts of a patch of ground (drawn only near the camera). */
     struct TuftCellS
     {
@@ -145,6 +160,19 @@ private:
     void buildPlants();
     /** @brief Builds the theme's props (huts, fences, the lighthouse, sailboats) and the sea. */
     void buildProps( const std::vector<Vector3> &sites );
+    /** @brief Builds the far versions of the trees and bushes (fewer, coarser blobs and tiers). */
+    void buildLods();
+    /** @brief Sorts the trees into cells (culling, far versions). */
+    void buildCells();
+    /**
+     * @brief Draws the trees of the cells in view, near ones as they are, far ones in their far versions.
+     * @param[in,out] r       the renderer
+     * @param[in]     eye     where the distances count from
+     * @param[in]     shadow  the shadow pass (no backdrop trees, reeds, hedges)
+     * @param[in]     allFar  every tree in its far version (the water's mirror)
+     */
+    void drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const;
+    BoundingBox         m_seaBox{};                     ///< the sea's extent (the mirror's choice)
 };
 
 /**

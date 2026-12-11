@@ -99,7 +99,11 @@ void main()
  *        y pattern, z legwear, w stripes per metre; vee: a vest's V (the point's height, slope, front); headC, headR: the
  *        head's ball (rest space); expr0: eyes open, eye shape (0 oval, 1 happy arcs, 2 squeezed), brows up, brows
  *        worried; expr1: smile (-1 .. 1), mouth open, mouth round, blush; expr2: look x, look y, brow asymmetry, mouth
- *        to the side; face: x freckles, y the eyes' size.
+ *        to the side; face: x freckles, y the eyes' size, z the eyes' shape (0 oval, 1 round, 2 beady), w sleepy lids;
+ *        face2: the brows' thickness, arch, tilt (outer ends up), length; face3: the mouth's width, style (0 soft, 1 wide,
+ *        2 ":3", 3 gap-toothed, 4 rosebud), dimples, the cheeks' blush; face4: wrinkles (laugh lines, crow's feet), the
+ *        eyes' gap, lashes, the brows' height; cBrow: the brows' colour. outfit.x 3: a rain jacket (zip, sheen); outfit.y
+ *        3: gingham checks, 4: cable knit.
  */
 inline const char *FigureFs = R"(
 in vec3 fragPos;
@@ -134,6 +138,10 @@ uniform vec4 expr0;
 uniform vec4 expr1;
 uniform vec4 expr2;
 uniform vec4 face;
+uniform vec4 face2;
+uniform vec4 face3;
+uniform vec4 face4;
+uniform vec3 cBrow;
 out vec4 finalColor;
 
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -182,9 +190,28 @@ float sunShadow( vec3 n )
     return sh;
 }
 
-// The top's pattern on a colour: stripes (along t), or argyle diamonds (on p).
+// The top's pattern on a colour: stripes (along t), argyle diamonds (on p), gingham checks, cable knit.
 vec3 pattern( vec3 c, vec3 c2, vec2 p, float t )
 {
+    if ( outfit.y > 3.5 )
+    {
+        // Cable knit: braided columns between purl ribs, in the colour's own shades.
+        float u = p.x * 15.0, cu = fract( u );
+        float rope = fract( p.y * 22.0 + ( cu < 0.5 ? cu : 1.0 - cu ) * 1.3 );
+        float braid = smoothstep( 0.0, 0.18, rope ) * smoothstep( 1.0, 0.62, rope );
+        float rib = 0.5 + 0.5 * cos( cu * 12.566 );
+        float k = mod( floor( u ), 2.0 ) < 0.5 ? braid : rib * 0.6 + 0.2;
+        return mix( mix( c2, c, 0.35 ), c, k );
+    }
+    if ( outfit.y > 2.5 )
+    {
+        // Gingham: crossing bands, darker where they cross.
+        vec2 g = p * 13.0;
+        vec2 aa = fwidth( g ) + 1e-4;
+        float a = smoothstep( 0.5 - aa.x, 0.5 + aa.x, abs( fract( g.x ) - 0.5 ) * 2.0 );
+        float b = smoothstep( 0.5 - aa.y, 0.5 + aa.y, abs( fract( g.y ) - 0.5 ) * 2.0 );
+        return mix( c2, c, ( a + b ) * 0.5 );
+    }
     if ( outfit.y > 1.5 )
     {
         float u = p.x * 11.0 + p.y * 8.0, w = p.x * 11.0 - p.y * 8.0;
@@ -231,7 +258,7 @@ vec3 paintFace( vec3 c, out float ink )
 
     // Rosy cheeks, freckles.
     vec2 ck = ( vec2( abs( q.x ), q.y ) - vec2( 0.46, -0.30 ) ) / vec2( 0.10, 0.062 );
-    float blush = ( 1.0 - smoothstep( 0.2, 1.0, length( ck ) ) ) * ( 0.32 + 0.4 * expr1.w );
+    float blush = ( 1.0 - smoothstep( 0.2, 1.0, length( ck ) ) ) * ( 0.32 + 0.4 * expr1.w ) * face3.w;
     c = mix( c, c * vec3( 1.06, 0.70, 0.70 ) + vec3( 0.07, 0.0, 0.01 ), blush );
     if ( face.x > 0.5 )
     {
@@ -239,12 +266,41 @@ vec3 paintFace( vec3 c, out float ink )
         float dots = 1.0 - smoothstep( 0.16, 0.30, length( fract( fp ) - 0.5 ) );
         c = mix( c, c * vec3( 0.80, 0.62, 0.52 ), dots * step( length( fp ), 3.2 ) * step( hash( floor( fp ) ), 0.5 ) );
     }
+    float eyeX = 0.33 + 0.02 * face.y + face4.y;
+    if ( face4.x > 0.01 )
+    {
+        // Lines of a life of smiling: laugh lines beside the nose, crow's feet at the eyes' outer corners.
+        vec2 a = vec2( abs( q.x ), q.y );
+        float lw = 0.0065;
+        float laugh = sdArc( vec2( a.y + 0.30, a.x - 0.135 - 0.02 * expr1.x ) * vec2( 1.0, -1.0 ), 0.06, 0.018 ) - lw;
+        float crow = 1e3;
+        vec2 o = vec2( eyeX + 0.135 * face.y + 0.02, -0.11 );
+        for ( int i = 0; i < 3; ++i )
+        {
+            float an = ( float( i ) - 1.0 ) * 0.42;
+            crow = min( crow, sdSeg( a, o + vec2( cos( an ), sin( an ) ) * 0.012, o + vec2( cos( an ), sin( an ) ) * 0.05 ) - lw * 0.9 );
+        }
+        float wr = ( 1.0 - smoothstep( -aa, aa, min( laugh, crow ) ) ) * face4.x;
+        c = mix( c, c * vec3( 0.70, 0.54, 0.48 ), wr * 0.75 );
+    }
 
-    // The mouth: a line that smiles or frowns, open into a D, or a round "o".
+    // The mouth: a line that smiles or frowns, open into a D (the upper teeth showing), or a round "o"; by style wide,
+    // a ":3", a gap-toothed grin, a rosebud.
+    float style = floor( face3.y + 0.5 );
     vec2 mq = q - vec2( expr2.w * 0.04, -0.375 );
-    float mw = 0.088;
+    float mw = 0.088 * face3.x * ( style == 1.0 ? 1.35 : style == 4.0 ? 0.8 : 1.0 );
+    float lineW = style == 1.0 ? 0.0155 : style == 4.0 ? 0.0145 : 0.0125;
     float smile = expr1.x, open = expr1.y, rnd = expr1.z;
-    float mLine = 1.0 - smoothstep( -aa, aa, sdArc( mq, mw, -smile * 0.04 ) - 0.0125 );
+    float closedM = 1.0 - smoothstep( 0.04, 0.12, open );
+    float dLine = sdArc( mq, mw, -smile * 0.04 ) - lineW;
+    if ( style == 2.0 )
+    {
+        // ":3": two small arcs meeting under the nose.
+        float ck2 = -max( smile, 0.2 ) * 0.03;
+        float cat = min( sdArc( mq - vec2( 0.034, 0.0 ), 0.036, ck2 ), sdArc( mq + vec2( 0.034, 0.0 ), 0.036, ck2 ) ) - 0.011;
+        dLine = mix( dLine, cat, closedM );
+    }
+    float mLine = 1.0 - smoothstep( -aa, aa, dLine );
     float x = mq.x / ( mw * 1.08 );
     float upper = -smile * 0.010 * ( 1.0 - x * x ) + 0.004;
     float lower = upper - open * 0.12 * sqrt( max( 1.0 - x * x, 0.0 ) );
@@ -252,17 +308,32 @@ vec3 paintFace( vec3 c, out float ink )
     float mOpen = ( 1.0 - smoothstep( -aa, aa, dOpen ) ) * smoothstep( 0.04, 0.12, open );
     vec2 ro = vec2( 0.034, 0.042 ) * ( 0.6 + 0.6 * open );
     float mO = ( 1.0 - smoothstep( -aa, aa, ( length( mq / ro ) - 1.0 ) * ro.x ) ) * rnd;
-    vec3 lips = vec3( 0.40, 0.14, 0.13 );
+    vec3 lips = style == 4.0 ? vec3( 0.66, 0.24, 0.28 ) : vec3( 0.40, 0.14, 0.13 );
     vec3 inner = mix( vec3( 0.36, 0.10, 0.10 ), vec3( 0.92, 0.46, 0.50 ), smoothstep( lower + 0.04, lower + 0.01, mq.y ) );
+    // The upper teeth: a white band under the lip (a gap in the middle for the gap-toothed grin).
+    float teethH = min( 0.026, ( upper - lower ) * 0.42 );
+    float teeth = smoothstep( upper - teethH - aa, upper - teethH + aa, mq.y ) * smoothstep( 0.1, 0.25, open );
+    if ( style == 3.0 ) teeth *= smoothstep( 0.008, 0.008 + aa, abs( mq.x ) );
+    else teeth *= 1.0 - smoothstep( mw * 0.55, mw * 0.75, abs( mq.x ) );
+    inner = mix( inner, vec3( 0.98, 0.96, 0.92 ), teeth );
     float mMain = max( mLine, mOpen ) * ( 1.0 - rnd );
     c = mix( c, mix( lips, inner, mOpen ), mMain );
     c = mix( c, vec3( 0.30, 0.09, 0.09 ), mO );
     ink = max( ink, max( mMain, mO ) );
+    if ( face3.z > 0.5 )
+    {
+        // Dimples by the corners when smiling.
+        vec2 dq = vec2( abs( mq.x ) - mw * 1.18, mq.y - upper - 0.012 );
+        float dim = ( 1.0 - smoothstep( -aa, aa, sdArc( dq.yx, 0.016, 0.006 ) - 0.005 ) ) * smoothstep( 0.3, 0.75, smile );
+        c = mix( c, c * vec3( 0.74, 0.55, 0.50 ), dim * 0.8 );
+    }
 
     // The eyes: dark ovals with highlights; a line when closed; happy arcs; squeezed shut.
     float eyeOpen = clamp( expr0.x, 0.0, 1.25 ), shape = expr0.y;
-    vec2 r = vec2( 0.122, 0.155 * max( eyeOpen, 0.08 ) ) * face.y;
-    vec2 e = ( q - vec2( side * ( 0.33 + 0.02 * face.y ), -0.12 ) - look ) / face.y;
+    float eyeKind = floor( face.z + 0.5 );
+    vec2 rb = eyeKind == 1.0 ? vec2( 0.136, 0.146 ) : eyeKind == 2.0 ? vec2( 0.078, 0.088 ) : vec2( 0.122, 0.155 );
+    vec2 r = vec2( rb.x, rb.y * max( eyeOpen, 0.08 ) ) * face.y;
+    vec2 e = ( q - vec2( side * eyeX, -0.12 ) - look ) / face.y;
     r /= face.y;
     float aaE = aa / face.y;
     float fillOval = 1.0 - smoothstep( -aaE, aaE, ( length( e / r ) - 1.0 ) * min( r.x, r.y ) );
@@ -278,18 +349,50 @@ vec3 paintFace( vec3 c, out float ink )
     float plain = ( 1.0 - closed ) * ( 1.0 - max( w1, w2 ) );
     vec3 ec = mix( dark, cIris * 0.9 + 0.05, smoothstep( 0.1, -0.95, e.y / r.y ) * 0.65 * plain );
     float k = r.y / 0.155;
-    float hl = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( 0.040, 0.056 * k ) ) - 0.040 * min( k * 1.2, 1.0 ) );
-    float hl2 = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( -0.042, -0.072 * k ) ) - 0.018 * min( k * 1.2, 1.0 ) );
+    float kx = rb.x / 0.122;
+    float hl = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( 0.040 * kx, 0.056 * k ) ) - 0.040 * min( k * 1.2, 1.0 ) * min( kx * 1.15, 1.0 ) );
+    float hl2 = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( -0.042 * kx, -0.072 * k ) ) - 0.018 * min( k * 1.2, 1.0 ) );
     ec = mix( ec, vec3( 1.0 ), max( hl, hl2 * 0.9 ) * plain * fillOval );
-    c = mix( c, ec, eye );
-    ink = max( ink, eye );
+    // Sleepy lids: the top of an open eye under a lid of skin with a soft line.
+    float lidOn = step( 0.01, face.w ) * plain;
+    float lidY = r.y * ( 1.0 - 1.15 * face.w ) - 0.012 * ( e.x / r.x ) * ( e.x / r.x );
+    float under = smoothstep( lidY - aaE, lidY + aaE, e.y ) * lidOn;
+    float lidLine = ( 1.0 - smoothstep( -aaE, aaE, abs( e.y - lidY ) - 0.011 ) ) * ( 1.0 - smoothstep( r.x * 0.95, r.x * 1.12, abs( e.x ) ) ) * lidOn;
+    c = mix( c, ec, eye * ( 1.0 - under ) );
+    c = mix( c, c * vec3( 0.93, 0.86, 0.84 ), eye * under );
+    c = mix( c, dark, lidLine * 0.85 );
+    ink = max( ink, max( eye * ( 1.0 - under ), lidLine * 0.85 ) );
+    if ( face4.z > 0.5 )
+    {
+        // Lashes: two little flicks at the outer top corner.
+        float dl = 1e3;
+        for ( int i = 0; i < 2; ++i )
+        {
+            float an = 0.35 + 0.42 * float( i );
+            vec2 p0 = vec2( side * r.x * cos( an ), max( r.y, 0.02 ) * sin( an ) );
+            vec2 dir = normalize( vec2( side * ( 1.2 - 0.4 * float( i ) ), 1.0 ) );
+            dl = min( dl, sdSeg( e, p0, p0 + dir * 0.045 ) - 0.0105 );
+        }
+        float lash = ( 1.0 - smoothstep( -aaE, aaE, dl ) ) * ( 1.0 - max( w1, w2 ) ) * ( 1.0 - under );
+        c = mix( c, dark, lash );
+        ink = max( ink, lash );
+    }
 
     // The brows: short soft strokes, up when surprised, the inner ends up when worried (down when set on it).
     float raise = expr0.z + expr2.z * side, worry = expr0.w;
-    vec2 bc = vec2( side * 0.35, 0.115 + 0.04 * raise ) + look * 0.5;
-    float dB = sdSeg( q, bc + vec2( -side * 0.055, 0.034 * worry ), bc + vec2( side * 0.055, -0.014 * worry ) ) - 0.0165;
+    vec2 bc = vec2( side * ( eyeX + 0.02 ), 0.115 + 0.04 * raise + face4.w ) + look * 0.5;
+    // Along the brow: x' outwards; the inner end up when worried, the outer end by the tilt, an arch in the middle.
+    float L = 0.055 * face2.w;
+    vec2 bp = q - bc;
+    float xo = bp.x * side;
+    float yIn = 0.034 * worry, yOut = -0.014 * worry + 0.032 * face2.z;
+    float slope = ( yOut - yIn ) / ( 2.0 * L );
+    float xc = clamp( xo, -L, L );
+    float yl = ( yIn + yOut ) * 0.5 + slope * xc + 0.022 * face2.y * ( 1.0 - ( xc / L ) * ( xc / L ) );
+    float thick = 0.0165 * face2.x * ( 0.72 + 0.36 * ( 1.0 - ( xc / L ) * ( xc / L ) ) );
+    float dB = length( vec2( xo - xc, ( bp.y - yl ) / sqrt( 1.0 + slope * slope ) ) ) - thick;
     float brow = 1.0 - smoothstep( -aa, aa, dB );
-    c = mix( c, cHair * 0.62 + vec3( 0.04, 0.03, 0.02 ), brow );
+    c = mix( c, cBrow, brow );
     ink = max( ink, brow );
     return c;
 }
@@ -306,7 +409,14 @@ void main()
     {
         base = pattern( base, cTop2, objPos.xy, objPos.y );
         // A vest's V-neck shows the polo under it.
-        if ( outfit.x > 1.5 && objPos.z > vee.z && abs( objPos.x ) < ( objPos.y - vee.x ) * vee.y ) base = cTop2;
+        if ( outfit.x > 1.5 && outfit.x < 2.5 && objPos.z > vee.z && abs( objPos.x ) < ( objPos.y - vee.x ) * vee.y ) base = cTop2;
+        // A rain jacket's zip down the front.
+        if ( outfit.x > 2.5 && objPos.z > vee.z )
+        {
+            float zx = abs( objPos.x );
+            base = mix( base, cTop2, 1.0 - smoothstep( 0.005, 0.007, zx ) );
+            base = mix( base, base * 0.82, ( 1.0 - smoothstep( 0.0095, 0.0115, zx ) ) * smoothstep( 0.007, 0.0085, zx ) );
+        }
     }
     else if ( kind == 4.0 ) base = pattern( base, cTop2, objPos.xy, abs( objPos.x ) );
     else if ( kind == 5.0 ) base = mix( base, cTop, step( 0.5, fract( objPos.y * 26.0 ) ) * 0.4 );
@@ -341,6 +451,8 @@ void main()
     // A small cartoon highlight on hair.
     vec3 h = normalize( v + sunDir );
     if ( kind == 3.0 ) col += sunColor * smoothstep( 0.90, 0.95, dot( n, h ) ) * sh * 0.10;
+    // A rain jacket's sheen.
+    if ( outfit.x > 2.5 && ( kind == 1.0 || kind == 4.0 ) ) col += sunColor * smoothstep( 0.82, 0.92, dot( n, h ) ) * sh * 0.16;
     // The face's features: nearly flat, a touch of the light.
     col = mix( col, base * ( amb * 0.55 + sunColor * ( 0.40 + 0.12 * sh ) ), ink );
     vec3 haze = fogColor + sunColor * 0.12 * pow( max( dot( -v, sunDir ), 0.0 ), 6.0 );

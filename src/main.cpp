@@ -12,6 +12,7 @@
 #include "Config.h"
 #include "AudioTest.h"
 #include "Game.h"
+#include "IconPng.h"
 #include "Platform.h"
 #include "ShaderCheck.h"
 #include "Sim.h"
@@ -77,7 +78,7 @@ int main( int argc, char **argv )
     SetTraceLogLevel( launch.background() || onAndroid() ? LOG_INFO : LOG_WARNING );   // Android: the log is the only way to see inside
     // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
     const bool background = launch.background();
-    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench ? 0 : FLAG_VSYNC_HINT ) | ( onAndroid() ? 0 : FLAG_MSAA_4X_HINT ) |
+    SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench || launch.m_demoSpeed > 1 ? 0 : FLAG_VSYNC_HINT ) | ( onAndroid() ? 0 : FLAG_MSAA_4X_HINT ) |
                     ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
@@ -98,16 +99,22 @@ int main( int argc, char **argv )
     }
     SetWindowMinSize( 640, 400 );
     SetExitKey( KEY_NULL );
+    // The icon: the flag on the green (tools/make_icon.py draws it; the program file has it from res/).
+    Image icon = LoadImageFromMemory( ".png", IconPng, static_cast<int>( sizeof( IconPng ) ) );
+    if ( icon.data ) SetWindowIcon( icon );
+    UnloadImage( icon );
     if ( settings.m_fullscreen && !background && !onAndroid() ) ToggleBorderlessWindowed();
     SetTargetFPS( 0 );
 
+    int exitCode = 0;
     {
         Game game( settings, launch );
         game.init();
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
             const float dt = std::min( GetFrameTime(), 0.05f );
-            game.frame( dt );
+            for ( int k = 1; k < launch.m_demoSpeed && !game.wantsQuit(); ++k ) game.frame( dt, false );   // test runs: fast-forward
+            if ( !game.wantsQuit() ) game.frame( dt );
         }
         if ( !launch.m_width && !onAndroid() && !IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) )
         {
@@ -117,7 +124,8 @@ int main( int argc, char **argv )
         // Test runs never write the player's settings.
         if ( !launch.m_demo && !background ) saveSettings( settings );
         game.shutdown();
+        exitCode = game.exitCode();
     }
     CloseWindow();
-    return 0;
+    return exitCode;
 }

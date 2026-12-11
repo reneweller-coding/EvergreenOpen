@@ -124,7 +124,8 @@ the gamepad; the game's own code only gained a few additive lines in `Game.cpp` 
 | AIM | drag left/right on the scene = aim (0.7 rad per screen width, half while putting); big round **Schlag/Swing** button (a tap is the meter's click); club **+** (longer) / **-** (shorter), held = repeats; **Typ/Type** shot type; **Power**; **Blick/Look**; **pause**; the **spin pad**: drag the orange dot on the ball (it moves the impact point to the finger) |
 | SWING | a tap anywhere clicks the meter (on touch-down, no delay) |
 | flyover, flight, result, hole done | a tap goes on, a finger held skips / fast-forwards |
-| menus (title, options, scorecard, pause) | d-pad, OK, Back (the menus draw their own lines and `Ui` exposes no hit rectangles, so these are the fallback) |
+| menu pages with rows (`Menu::rowsTappable()`: main, setup, options, album, events ...) | only a Back button top left; the rows take taps themselves (mode `MENU_ROWS`) |
+| other menu screens (title, scorecard, how-to cards) | d-pad, OK, Back |
 | the computer plays (`--demo`) or a gamepad is in use on Android | nothing shown |
 
 Every control is a circle of at least 9 mm (usually 14-24 mm) inside the safe area; a finger counts 12 % outside the rim. Putting hides

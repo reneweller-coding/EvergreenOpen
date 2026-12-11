@@ -51,6 +51,8 @@ struct FigureBodyS
     float     m_bellyZ = 0.0f;   ///< the belly's middle (z, rest)
     float     m_arm = 0.05f;     ///< the arms' radius (with the sleeves)
     float     m_stripes = 12.0f; ///< stripes per metre on the top
+    int       m_sway[2] = { -1, -1 };   ///< free bones that sway (0 the ponytail, 1 the hat's bobble; -1 none)
+    Vector3   m_swayRoot[2]{};          ///< where each hangs from (rest space)
     int       m_triangles = 0;   ///< how many
 };
 

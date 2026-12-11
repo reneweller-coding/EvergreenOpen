@@ -69,6 +69,11 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
         add( ControlE::SWING, R - 12.0f * mm, B - 12.0f * mm, 12.0f );
         return out;
     }
+    if ( mode == TouchModeE::MENU_ROWS )
+    {
+        add( ControlE::BACK, L + 7.0f * mm, T + 7.0f * mm, 7.0f );   // top left: the pages' rows are centred or on the left below it
+        return out;
+    }
     if ( mode == TouchModeE::MENU )
     {
         const float cx = L + 18.0f * mm, cy = B - 20.0f * mm;

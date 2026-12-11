@@ -18,22 +18,62 @@ namespace
 {
 
 /**
- * @brief Lines the hole with rows of cherry trees on both sides.
+ * @brief Plants the orchard: loose rows of cherry trees along both sides, with gaps (sight lines to ponds, greens and
+ *        bridges) in which small groves stand instead.
  * @param[in,out] h      the hole
  * @param[in]     left   distance of the left row from the centre line (m)
  * @param[in]     right  distance of the right row from the centre line (m)
  * @param[in]     depth  how deep the planting is (m)
+ * @param[in]     skipL  bit i set: no row on the left beside segment i (waypoint i to i + 1)
+ * @param[in]     skipR  ... on the right
+ * @param[in]     autoGaps  also leave a gap here and there; false: unbroken rows (an avenue)
  */
-void orchard( HoleSpecS &h, float left, float right, float depth = 16.0f )
+void orchard( HoleSpecS &h, float left, float right, float depth = 11.0f, unsigned skipL = 0, unsigned skipR = 0, bool autoGaps = true )
 {
-    forestAlong( h, 1, left, 0, h.m_fairway.size() - 1, depth, 0.04f, 8.5f, 5.0f );
-    forestAlong( h, -1, right, 0, h.m_fairway.size() - 1, depth, 0.04f, 8.5f, 5.0f );
+    const size_t n = h.m_fairway.size();
+    for ( size_t i = 0; i + 1 < n; ++i )
+        for ( int side = 1; side >= -1; side -= 2 )
+        {
+            const bool   leftSide = side > 0;
+            unsigned     skip = leftSide ? skipL : skipR;
+            const bool   keep = i == 0 || i + 2 == n;   // the tee's and the green's own stretch stay planted
+            if ( autoGaps && !keep && ( ( i + h.m_seed / 10 + ( leftSide ? 0 : 1 ) ) % 3 ) == 1 ) skip |= 1u << i;
+            const float off = leftSide ? left : right;
+            if ( skip & ( 1u << i ) )
+            {
+                // A grove in the gap instead of the row.
+                const Vector2 a = h.m_fairway[i].m_pos, b = h.m_fairway[i + 1].m_pos;
+                Vector2       d = { b.x - a.x, b.y - a.y };
+                const float   l = std::sqrt( d.x * d.x + d.y * d.y );
+                d = { d.x / l, d.y / l };
+                const Vector2 m = { ( a.x + b.x ) * 0.5f + d.y * side * ( off + 9.0f ), ( a.y + b.y ) * 0.5f - d.x * side * ( off + 9.0f ) };
+                if ( !( skipL & skipR & ( 1u << i ) ) ) addTrees( h, m.x, m.y, 7.0f, 4, 0.0f, 9.0f );
+                continue;
+            }
+            forestAlong( h, static_cast<float>( side ), off, i, i + 1, depth, 0.04f, 8.5f, 8.5f );
+        }
 }
 
 /** @brief A clipped tree line like a hedge along part of one side. */
 void hedge( HoleSpecS &h, float side, float offset, size_t from, size_t to )
 {
     forestAlong( h, side, offset, from, to, 5.0f, 0.0f, 5.0f, 3.2f );
+}
+
+/** @brief Frames the green with blossom: a grove each side and a loose one behind, the front stays open. */
+void bloomGreen( HoleSpecS &h, float spread = 15.0f, float behind = 14.0f )
+{
+    const std::vector<FairwayPointS> &f = h.m_fairway;
+    Vector2     a = f.back().m_pos - f[f.size() - 2].m_pos;
+    const float l = std::sqrt( a.x * a.x + a.y * a.y );
+    a = { a.x / l, a.y / l };
+    const Vector2 left = { a.y, -a.x };
+    const Vector2 c = h.m_green.m_centre;
+    const Vector2 p1 = c + a * ( behind * 0.3f ) + left * spread, p2 = c + a * ( behind * 0.6f ) - left * ( spread + 1.0f ),
+                  p3 = c + a * ( behind + 6.0f ) + left * 2.0f;
+    addTrees( h, p1.x, p1.y, 4.0f, 3, 0.0f, 9.0f );
+    addTrees( h, p2.x, p2.y, 4.0f, 3, 0.0f, 9.0f );
+    addTrees( h, p3.x, p3.y, 6.0f, 4, 0.0f, 10.0f );
 }
 
 /** @return hole 1: a wide straight opener between two rows of blossom */
@@ -52,6 +92,10 @@ HoleSpecS bluetenauftakt()
     addHill( h, -36, 190, 30, 1.4f );
     addDecor( h, 30, 330, "birdhouse", 200 );
     h.m_wind = { 70, 2.0f, 0.2f };
+    bloomGreen( h );
+    hedge( h, 1, 20, 3, 5 );
+    addDecor( h, -30, 130, "picnic", 90 );
+    addTrees( h, -34, 250, 7, 4, 0.0f, 9 );
     return h;
 }
 
@@ -64,11 +108,12 @@ HoleSpecS spiegelteich()
     addPond( h, 24, 118, 13, 22, 10 );
     addBunker( h, -13, 152, 4.4f, 3.4f, -20 );
     addBunker( h, 0, 168, 5, 3.2f, 0 );
-    orchard( h, 24, 24, 14 );
+    orchard( h, 24, 24, 11, 0b110 );
     addDecor( h, 30, 150, "pond_bank", 90 );
     addDecor( h, 28, 100, "ducks" );
     addDecor( h, -22, 140, "bench", 100 );
     h.m_wind = { 250, 2.0f, 0.2f };
+    bloomGreen( h );
     return h;
 }
 
@@ -89,6 +134,8 @@ HoleSpecS bienensumm()
     addDecor( h, -60, 280, "squirrels" );
     addDecor( h, 20, 4, "birdhouse", 90 );
     h.m_wind = { 160, 2.5f, 0.25f };
+    bloomGreen( h );
+    addTrees( h, 26, 230, 6, 4, 0.0f, 9 );
     return h;
 }
 
@@ -99,7 +146,7 @@ HoleSpecS kirschallee()
                              { { 0, 0, 0, 6.0f }, { 0, 40, 0, 6.0f }, { 0, 75, 28, 5.8f }, { 0, 170, 28, 5.6f },
                                { 2, 280, 26, 6.0f }, { 0, 380, 26, 6.6f }, { -2, 455, 22, 6.8f }, { -2, 515, 0, 6.8f } }, 46.0f );
     shapeGreen( h, 9, 12, 0, 0.1f, 100, { 0, 2 }, { 0.006f, -0.012f }, { { { 3, 4 }, 6, 0.15f } } );
-    orchard( h, 21, 21, 18 );
+    orchard( h, 22, 22, 7, 0, 0, false );
     addBunker( h, -14, 300, 3.6f, 8, -5 );
     addBunker( h, 15, 312, 3.6f, 8, 5 );
     addBunker( h, -12, 480, 4.5f, 4, -15 );
@@ -110,6 +157,9 @@ HoleSpecS kirschallee()
     addDecor( h, 24, 220, "bench", 90 );
     addDecor( h, -26, 520, "birdhouse", 150 );
     h.m_wind = { 20, 3.0f, 0.3f };
+    bloomGreen( h );
+    addDecor( h, -24, 320, "picnic", 90 );
+    addTrees( h, 36, 150, 5, 3, 0.0f, 9 );
     return h;
 }
 
@@ -125,12 +175,15 @@ HoleSpecS brueckenbach()
     addBunker( h, -13, 332, 4.2f, 3.2f, -20 );
     addBunker( h, 14, 338, 4.2f, 3.2f, 20 );
     addBunker( h, 22, 200, 4, 9, 5 );
-    orchard( h, 26, 26 );
+    orchard( h, 26, 26, 11, 0b1100000, 0b1100000 );
     h.m_path = { { 14, 270 }, { 10, 294 }, { 12, 320 } };
     addDecor( h, 5, 294, "bridge", 90 );
     addDecor( h, 40, 292, "heron", 90 );
     addHill( h, -40, 100, 30, 1.2f );
     h.m_wind = { 200, 2.5f, 0.25f };
+    bloomGreen( h );
+    hedge( h, 1, 15, 4, 6 );
+    hedge( h, -1, 15, 4, 6 );
     return h;
 }
 
@@ -144,12 +197,13 @@ HoleSpecS rosaWolke()
     addBunker( h, 14, 168, 4.5f, 3.4f, 20 );
     addBunker( h, -6, 190, 5, 3.2f, -10 );
     addBunker( h, 8, 148, 3.4f, 3, 0 );
-    orchard( h, 24, 24, 14 );
+    orchard( h, 24, 24, 11, 0, 0b110 );
     addTrees( h, 30, 190, 10, 9, 0.0f, 9 );
     addTrees( h, -12, 210, 12, 10, 0.0f, 9 );
     addDecor( h, -38, 170, "pond_bank", 270 );
     addDecor( h, 22, 95, "picnic", 20 );
     h.m_wind = { 90, 3.0f, 0.3f };
+    bloomGreen( h );
     return h;
 }
 
@@ -171,6 +225,8 @@ HoleSpecS heckenwinkel()
     addDecor( h, 72, 320, "bench", 200 );
     addDecor( h, 28, 150, "squirrels" );
     h.m_wind = { 280, 3.0f, 0.3f };
+    bloomGreen( h );
+    hedge( h, -1, 17, 3, 5 );
     return h;
 }
 
@@ -190,6 +246,10 @@ HoleSpecS pfirsichhang()
     addDecor( h, -24, 330, "bench", 200 );
     addDecor( h, 30, 410, "birdhouse", 180 );
     h.m_wind = { 120, 3.5f, 0.35f };
+    bloomGreen( h );
+    addDecor( h, 28, 130, "picnic", 270 );
+    addTrees( h, 34, 300, 7, 4, 0.0f, 9 );
+    addTrees( h, -30, 180, 6, 4, 0.0f, 9 );
     return h;
 }
 
@@ -207,13 +267,14 @@ HoleSpecS schwanenschleife()
     addBunker( h, 22, 410, 4.5f, 8, 20 );
     addBunker( h, 24, 530, 4.4f, 3.4f, 20 );
     addBunker( h, 48, 508, 4, 3.4f, -30 );
-    orchard( h, 26, 26 );
+    orchard( h, 26, 26, 11, 0b11000, 0 );
     addHill( h, -50, 130, 30, 1.4f );
     addHill( h, 60, 440, 30, 1.2f );
     addDecor( h, 30, 270, "ducks" );
     addDecor( h, 14, 330, "pond_bank", 90 );
     addDecor( h, 2, 504, "heron", 270 );
     h.m_wind = { 220, 3.0f, 0.3f };
+    bloomGreen( h );
     return h;
 }
 
@@ -234,6 +295,9 @@ HoleSpecS apfelbluete()
     addHill( h, -44, 300, 30, 1.2f );
     addDecor( h, 24, 340, "picnic", 70 );
     h.m_wind = { 30, 2.5f, 0.25f };
+    bloomGreen( h );
+    addTrees( h, -38, 130, 7, 4, 0.0f, 9 );
+    hedge( h, 1, 17, 3, 5 );
     return h;
 }
 
@@ -249,12 +313,14 @@ HoleSpecS gaertnerpfad()
     addBunker( h, 28, 240, 4, 8, 10 );
     addBunker( h, 12, 400, 4.6f, 3.4f, 20 );
     flankBunker( h, -10, 10, 4.2f, 3.2f );
-    orchard( h, 25, 25 );
+    orchard( h, 25, 25, 11, 0, 0b100000 );
     pathAlong( h, 21, 0, 6 );
     addHill( h, -40, 150, 30, 1.4f );
     addDecor( h, -42, 395, "pond_bank", 270 );
     addDecor( h, 22, 100, "bench", 90 );
     h.m_wind = { 250, 3.0f, 0.3f };
+    bloomGreen( h );
+    hedge( h, -1, 17, 1, 3 );
     return h;
 }
 
@@ -268,11 +334,12 @@ HoleSpecS stegtuempel()
     addBunker( h, -14, 164, 4.4f, 3.4f, -20 );
     addBunker( h, 14, 168, 4.4f, 3.4f, 20 );
     addBunker( h, 0, 184, 5.5f, 3, 0 );
-    orchard( h, 26, 26, 14 );
+    orchard( h, 30, 30, 11, 0b110, 0b110 );
     addDecor( h, 20, 88, "pond_bank", 90 );
     addDecor( h, -18, 110, "ducks" );
     addDecor( h, -24, 20, "bench", 80 );
     h.m_wind = { 200, 2.5f, 0.25f };
+    bloomGreen( h );
     return h;
 }
 
@@ -290,13 +357,16 @@ HoleSpecS honigweg()
     addBunker( h, 20, 450, 4, 8, 10 );
     flankBunker( h, -10, -13, 4.4f, 3.3f );
     flankBunker( h, -6, 13, 4.4f, 3.3f );
-    orchard( h, 26, 26 );
+    orchard( h, 26, 26, 11, 0b1100000, 0b1100000 );
     addHill( h, 48, 150, 30, 1.4f );
     addHill( h, -50, 420, 30, 1.2f );
     addDecor( h, 6, 343, "bridge", 90 );
     addDecor( h, 44, 340, "heron", 90 );
     addDecor( h, 30, 470, "picnic", 150 );
     h.m_wind = { 150, 3.5f, 0.35f };
+    bloomGreen( h );
+    hedge( h, 1, 17, 4, 6 );
+    hedge( h, -1, 17, 4, 6 );
     return h;
 }
 
@@ -311,11 +381,13 @@ HoleSpecS windspiel()
     addBunker( h, -17, 316, 4, 3.4f, -20 );
     addBunker( h, 5, 304, 3.6f, 2.8f, 10 );
     addBunker( h, -2, 224, 4, 8, 0 );
-    orchard( h, 22, 22, 16 );
+    orchard( h, 22, 22, 11 );
     hedge( h, 1, 14, 2, 4 );
     addDecor( h, 12, 352, "pond_bank", 90 );
     addDecor( h, 26, 300, "birdhouse", 180 );
     h.m_wind = { 300, 4.0f, 0.4f };
+    bloomGreen( h );
+    addTrees( h, 26, 200, 6, 4, 0.0f, 9 );
     return h;
 }
 
@@ -330,13 +402,15 @@ HoleSpecS taubenschlag()
     addBunker( h, 12, 270, 4, 9, 25 );
     flankBunker( h, -9, 13, 4.4f, 3.2f );
     flankBunker( h, 8, -12, 4.4f, 3.2f );
-    orchard( h, 25, 25 );
+    orchard( h, 25, 25, 11, 0, 0b11000 );
     addHill( h, 40, 120, 30, 1.3f );
     addHill( h, -30, 380, 30, 1.2f );
     addDecor( h, -48, 280, "pond_bank", 180 );
     addDecor( h, -62, 222, "ducks" );
     addDecor( h, -100, 340, "birdhouse", 90 );
     h.m_wind = { 100, 3.0f, 0.3f };
+    bloomGreen( h );
+    hedge( h, 1, 17, 3, 5 );
     return h;
 }
 
@@ -350,11 +424,12 @@ HoleSpecS lilienteich()
     addPond( h, 24, 148, 8, 13, 10 );
     addBunker( h, -14, 152, 4.4f, 3.6f, -20 );
     addBunker( h, 0, 168, 5, 3, 0 );
-    orchard( h, 24, 24, 14 );
+    orchard( h, 30, 30, 11, 0b110, 0b110 );
     addDecor( h, -20, 120, "pond_bank", 270 );
     addDecor( h, 12, 108, "ducks" );
     addDecor( h, -22, 20, "bench", 80 );
     h.m_wind = { 70, 2.0f, 0.2f };
+    bloomGreen( h );
     return h;
 }
 
@@ -371,13 +446,16 @@ HoleSpecS mostmuehle()
     addBunker( h, 15, 408, 4.4f, 3.4f, 20 );
     addBunker( h, 22, 236, 4, 9, 5 );
     addBunker( h, -28, 300, 4, 8, -5 );
-    orchard( h, 25, 25 );
+    orchard( h, 25, 25, 11, 0b1100000, 0b1100000 );
     addHill( h, 40, 150, 30, 1.3f );
     addHill( h, -42, 60, 30, 1.2f );
     addDecor( h, 0, 358, "bridge", 90 );
     addDecor( h, 40, 366, "heron", 90 );
     addDecor( h, -30, 410, "bench", 160 );
     h.m_wind = { 210, 3.5f, 0.35f };
+    bloomGreen( h );
+    hedge( h, 1, 16, 4, 6 );
+    hedge( h, -1, 16, 4, 6 );
     return h;
 }
 
@@ -393,13 +471,14 @@ HoleSpecS bluetenregen()
     addBunker( h, -6, 418, 5.4f, 3, 0 );
     addBunker( h, 24, 238, 4, 9, 5 );
     addBunker( h, -22, 330, 4, 8, -5 );
-    orchard( h, 26, 26 );
+    orchard( h, 26, 26, 11, 0, 0b100000 );
     addHill( h, -44, 160, 30, 1.4f );
     addHill( h, 50, 360, 30, 1.2f );
     addDecor( h, -48, 410, "pond_bank", 270 );
     addDecor( h, 28, 420, "bench", 200 );
     addDecor( h, 34, 360, "picnic", 120 );
     h.m_wind = { 180, 3.5f, 0.35f };
+    bloomGreen( h );
     return h;
 }
 
@@ -424,6 +503,14 @@ CourseSpecS kirschgarten()
     c.m_holes = { bluetenauftakt(), spiegelteich(), bienensumm(),  kirschallee(),    brueckenbach(), rosaWolke(),
                   heckenwinkel(),   pfirsichhang(), schwanenschleife(), apfelbluete(), gaertnerpfad(), stegtuempel(),
                   honigweg(),       windspiel(),    taubenschlag(), lilienteich(),   mostmuehle(),   bluetenregen() };
+    // Ponds and brooks in shallow hollows with low banks: the water shows from the tee and the approach, not only from above.
+    for ( HoleSpecS &h : c.m_holes )
+        if ( !h.m_ponds.empty() || !h.m_streams.empty() )
+        {
+            h.m_banks = 0.02f;
+            if ( h.m_par == 3 ) h.m_tees[0].m_raise = 1.2f;   // a little height over the water
+            for ( PondS &p : h.m_ponds ) p.m_depth = std::min( p.m_depth, 1.4f );
+        }
     return c;
 }
 

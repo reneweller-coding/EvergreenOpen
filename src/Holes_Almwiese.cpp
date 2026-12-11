@@ -26,9 +26,11 @@ namespace
  */
 void alp( HoleSpecS &h, float left, float right, float wall = 7.0f )
 {
+    // Open meadow: only a thin, loose band of spruce and larch well out on both sides, so the flower meadows, the
+    // mountains and the valley stay in view; the dense woods start further out (out of bounds).
     const size_t last = h.m_fairway.size() - 1;
-    forestAlong( h, 1, left, 0, last, 32.0f, 0.92f, 20.0f, 8.0f );
-    forestAlong( h, -1, right, 0, last, 32.0f, 0.92f, 20.0f, 8.0f );
+    forestAlong( h, 1, left + 18.0f, 0, last, 12.0f, 0.65f, 19.0f, 17.0f );
+    forestAlong( h, -1, right + 18.0f, 0, last, 12.0f, 0.65f, 19.0f, 17.0f );
     const float z1 = h.m_fairway.back().m_pos.y;
     for ( float z = 40.0f; z < z1 + 60.0f; z += 130.0f )
     {
@@ -36,6 +38,29 @@ void alp( HoleSpecS &h, float left, float right, float wall = 7.0f )
         addHill( h, -150.0f, z + 60.0f, 80.0f, wall * 1.6f );
     }
     h.m_banks = 0.06f;
+    h.m_bounds = std::max( h.m_bounds, 66.0f );
+}
+
+/** @brief A lone larch or spruce. */
+void single( HoleSpecS &h, float x, float z, float height = 17.0f, float conifers = 0.3f )
+{
+    addTrees( h, x, z, 2.0f, 1, conifers, height );
+}
+
+/** @brief Frames the green with two small spruce groups at the sides and one behind, the front stays open. */
+void frameGreen( HoleSpecS &h, float spread = 18.0f, float behind = 16.0f )
+{
+    const std::vector<FairwayPointS> &f = h.m_fairway;
+    Vector2     a = f.back().m_pos - f[f.size() - 2].m_pos;
+    const float l = std::sqrt( a.x * a.x + a.y * a.y );
+    a = { a.x / l, a.y / l };
+    const Vector2 left = { a.y, -a.x };
+    const Vector2 c = h.m_green.m_centre;
+    const Vector2 p1 = c + a * ( behind * 0.4f ) + left * spread, p2 = c + a * ( behind * 0.7f ) - left * ( spread + 3.0f ),
+                  p3 = c + a * ( behind + 10.0f ) + left * 3.0f;
+    addTrees( h, p1.x, p1.y, 4.5f, 3, 0.7f, 15.0f );
+    addTrees( h, p2.x, p2.y, 4.5f, 3, 0.5f, 16.0f );
+    addTrees( h, p3.x, p3.y, 6.0f, 3, 0.8f, 18.0f );
 }
 
 /** @return hole 1: a wide, gently falling opener past the first hut */
@@ -44,7 +69,7 @@ HoleSpecS sennerweg()
     HoleSpecS h = startHole( "Sennerweg", "Herdsman's Way", 4, 501,
                              { { 0, 0, 0, 12.0f }, { 0, 40, 0, 12.0f }, { 0, 75, 40, 11.6f }, { 6, 170, 42, 10.2f },
                                { 4, 260, 40, 8.4f }, { 0, 322, 32, 7.2f }, { 0, 354, 0, 6.8f } } );
-    shapeGreen( h, 13, 14, 0, 0.1f, 30, { 2, 3 }, { 0.004f, -0.012f }, { { { 6, -4 }, 8, 0.16f } } );
+    shapeGreen( h, 15.5f, 11, 12, 0.2f, 30, { 2, 3 }, { 0.004f, -0.012f }, { { { 6, -4 }, 8, 0.16f }, { { -7, 3 }, 6, -0.12f } } );
     addBunker( h, -16, 340, 5, 3.6f, -15 );
     addBunker( h, 15, 346, 4.5f, 3.2f, 20 );
     addTrees( h, 46, 140, 10, 6, 0.9f, 18 );
@@ -53,9 +78,14 @@ HoleSpecS sennerweg()
     alp( h, 52, 52 );
     addHill( h, 36, 150, 30, 1.6f );
     pathAlong( h, -22, 0, 6 );
-    addDecor( h, 56, 100, "hut", 250 );
+    addDecor( h, 36, 108, "hut", 250 );
     addDecor( h, 40, 20, "sheep", 0 );
     h.m_wind = { 40, 2.5f, 0.25f };
+    addDecor( h, -32, 190, "sheep", 0 );
+    single( h, 28, 205 );
+    single( h, -34, 125, 15.0f, 0.1f );
+    addHill( h, -4, 372, 14, 1.2f );
+    frameGreen( h );
     return h;
 }
 
@@ -77,6 +107,11 @@ HoleSpecS gipfelstuermer()
     addDecor( h, 36, 470, "bench", 240 );
     addDecor( h, -30, 120, "marmot", 90 );
     h.m_wind = { 200, 3.5f, 0.35f };
+    addDecor( h, -34, 300, "hut", 90 );
+    addDecor( h, 30, 200, "sheep", 0 );
+    single( h, 30, 120 );
+    single( h, -32, 440, 16.0f, 0.1f );
+    frameGreen( h, 20.0f );
     return h;
 }
 
@@ -93,10 +128,13 @@ HoleSpecS absturz()
     addBunker( h, 2, 188, 7, 3.0f, 0, 0.5f );
     addTrees( h, -42, 90, 10, 7, 0.95f, 20 );
     addTrees( h, 40, 110, 10, 7, 0.95f, 20 );
-    addTrees( h, 0, 215, 16, 12, 0.95f, 22 );
+    addTrees( h, 0, 215, 10, 4, 0.5f, 20 );
     alp( h, 44, 44, 8.0f );
     addDecor( h, 22, 150, "bench", 260 );
     h.m_wind = { 120, 3.0f, 0.4f };
+    addDecor( h, -30, 125, "hut", 90 );
+    addDecor( h, 24, 70, "marmot", 250 );
+    frameGreen( h, 20.0f, 12.0f );
     return h;
 }
 
@@ -107,7 +145,7 @@ HoleSpecS bachquerung()
                              { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 2, 80, 38, 8.6f }, { -2, 180, 40, 7.4f },
                                { -8, 250, 34, 6.2f }, { -10, 288, 0, 5.8f }, { -8, 322, 26, 6.0f }, { -4, 360, 22, 6.6f },
                                { 0, 392, 0, 7.0f } } );
-    shapeGreen( h, 12, 13, 5, 0.12f, 60, { -2, 2 }, { 0.006f, -0.010f }, { { { 4, 3 }, 7, 0.14f } } );
+    shapeGreen( h, 10, 15, 5, 0.16f, 60, { -2, 2 }, { 0.006f, -0.010f }, { { { 3, 5 }, 7, 0.14f }, { { -3, -6 }, 6, -0.1f } } );
     h.m_streams = { { { { 75, 236 }, { 45, 254 }, { 12, 274 }, { -14, 287 }, { -45, 298 }, { -85, 312 } }, 5.0f, 0.9f } };
     addBunker( h, 16, 380, 5, 3.4f, 20 );
     addBunker( h, -16, 372, 4.5f, 3.2f, -20 );
@@ -121,6 +159,10 @@ HoleSpecS bachquerung()
     h.m_wind = { 150, 3.0f, 0.3f };
     h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
     h.m_roughness = 0.6f;
+    addDecor( h, -30, 330, "sheep", 0 );
+    single( h, 28, 160 );
+    single( h, -34, 90, 15.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -143,6 +185,10 @@ HoleSpecS huettenzeile()
     addDecor( h, -30, 205, "hut", 75 );
     addDecor( h, 70, 320, "picnic", 220 );
     h.m_wind = { 260, 3.0f, 0.3f };
+    addDecor( h, -26, 40, "sheep", 0 );
+    single( h, 30, 120 );
+    single( h, 6, 300, 15.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -164,6 +210,10 @@ HoleSpecS hangwaechter()
     addHill( h, 96, 330, 48, 8.0f );
     addDecor( h, 20, 250, "squirrels" );
     h.m_wind = { 90, 3.5f, 0.35f };
+    addDecor( h, -32, 70, "hut", 90 );
+    addDecor( h, 40, 140, "marmot", 250 );
+    single( h, -26, 260 );
+    frameGreen( h );
     return h;
 }
 
@@ -179,7 +229,7 @@ HoleSpecS murmeltierbau()
     addBunker( h, 0, 152, 5.5f, 2.8f, 0, 0.45f );
     addTrees( h, -40, 100, 10, 6, 0.9f, 18 );
     addTrees( h, 40, 140, 10, 6, 0.9f, 18 );
-    addTrees( h, 0, 215, 16, 11, 0.9f, 20 );
+    addTrees( h, 0, 210, 10, 4, 0.5f, 19 );
     alp( h, 46, 46 );
     addHill( h, -24, 90, 14, 1.2f );
     addHill( h, 22, 60, 12, 1.0f );
@@ -187,6 +237,8 @@ HoleSpecS murmeltierbau()
     addDecor( h, 30, 120, "marmot", 200 );
     addDecor( h, -26, 40, "marmot", 120 );
     h.m_wind = { 70, 2.5f, 0.25f };
+    single( h, -30, 150, 16.0f, 0.2f );
+    frameGreen( h, 20.0f );
     return h;
 }
 
@@ -213,6 +265,11 @@ HoleSpecS blumenmeer()
     h.m_wind = { 170, 3.5f, 0.35f };
     h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
     h.m_roughness = 0.6f;
+    addDecor( h, -34, 150, "sheep", 0 );
+    addDecor( h, -38, 215, "hut", 90 );
+    single( h, 30, 250 );
+    single( h, -34, 420, 15.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -235,6 +292,10 @@ HoleSpecS almglocken()
     addDecor( h, -34, 370, "bench", 100 );
     addDecor( h, 52, 372, "sheep", 0 );
     h.m_wind = { 20, 2.5f, 0.25f };
+    addDecor( h, -34, 220, "sheep", 0 );
+    single( h, 30, 120 );
+    single( h, -28, 300, 16.0f, 0.1f );
+    frameGreen( h, 20.0f );
     return h;
 }
 
@@ -256,6 +317,10 @@ HoleSpecS hochalm()
     addDecor( h, 30, 330, "sheep", 0 );
     addDecor( h, 14, 405, "birdhouse", 180 );
     h.m_wind = { 250, 4.0f, 0.4f };
+    addDecor( h, -34, 60, "hut", 90 );
+    single( h, 30, 190 );
+    single( h, -30, 300, 16.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -264,7 +329,7 @@ HoleSpecS bergseeauge()
 {
     HoleSpecS h = startHole( "Bergseeauge", "Tarn's Eye", 3, 601,
                              { { 0, 0, 0, 13.0f }, { 0, 60, 0, 12.6f }, { 0, 115, 0, 12.2f }, { 0, 152, 0, 12.4f } }, 58.0f );
-    h.m_tees[0].m_raise = 0.7f;
+    h.m_tees[0].m_raise = 1.6f;
     shapeGreen( h, 13, 11, 0, 0.22f, 130, { -2, 1 }, { 0.0f, -0.010f }, { { { 5, 2 }, 7, 0.16f }, { { -5, -3 }, 6, -0.12f } } );
     addPond( h, -6, 84, 30, 24, 15, 1.8f );
     addBunker( h, -14, 160, 5, 3.4f, -20 );
@@ -272,13 +337,18 @@ HoleSpecS bergseeauge()
     addBunker( h, 2, 176, 7, 2.8f, 0, 0.8f );
     addTrees( h, 48, 70, 10, 7, 0.95f, 20 );
     addTrees( h, -50, 110, 10, 7, 0.95f, 20 );
-    addTrees( h, 0, 205, 16, 12, 0.95f, 22 );
+    addTrees( h, 0, 205, 10, 4, 0.5f, 20 );
     alp( h, 50, 50, 9.0f );
     addHill( h, 0, 215, 40, 5.0f );
     addDecor( h, 30, 76, "ducks" );
     addDecor( h, -34, 60, "bench", 90 );
     addDecor( h, -32, 100, "pond_bank", 90 );
     h.m_wind = { 80, 2.0f, 0.3f };
+    h.m_banks = 0.03f;
+    h.m_ponds[0].m_depth = 1.0f;
+    addDecor( h, 44, 100, "hut", 250 );
+    addDecor( h, 36, 120, "sheep", 0 );
+    single( h, 34, 140, 16.0f, 0.1f );
     return h;
 }
 
@@ -299,6 +369,10 @@ HoleSpecS fichtengasse()
     alp( h, 38, 38, 8.0f );
     addDecor( h, 40, 230, "squirrels" );
     h.m_wind = { 300, 2.5f, 0.25f };
+    addDecor( h, 30, 120, "sheep", 0 );
+    addDecor( h, -20, 40, "hut", 90 );
+    single( h, 28, 300, 16.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -308,7 +382,7 @@ HoleSpecS lawinenhang()
     HoleSpecS h = startHole( "Lawinenhang", "Avalanche Slope", 4, 621,
                              { { 0, 0, 0, 0.0f }, { 0, 40, 0, 0.0f }, { 0, 80, 36, 1.0f }, { 3, 190, 38, 5.0f },
                                { 10, 300, 34, 10.0f }, { 12, 376, 28, 14.5f }, { 10, 418, 0, 16.5f } } );
-    shapeGreen( h, 12, 12, 10, 0.16f, 40, { -2, 2 }, { -0.006f, 0.012f }, { { { 4, 3 }, 7, 0.16f } } );
+    shapeGreen( h, 15, 10, 28, 0.2f, 40, { -2, 2 }, { -0.006f, 0.012f }, { { { 5, 2 }, 7, 0.16f }, { { -6, -3 }, 6, -0.1f } } );
     addBunker( h, -17, 408, 5, 3.6f, -15, 0.55f );
     addBunker( h, 24, 410, 5, 3.4f, 20, 0.55f );
     addBunker( h, -26, 290, 4, 8, -5, 0.55f );
@@ -319,6 +393,11 @@ HoleSpecS lawinenhang()
     addHill( h, 62, 360, 38, 3.0f );
     addDecor( h, 36, 426, "bench", 240 );
     h.m_wind = { 190, 4.0f, 0.4f };
+    addDecor( h, -36, 190, "hut", 90 );
+    addDecor( h, 32, 300, "marmot", 250 );
+    single( h, 28, 140 );
+    single( h, -30, 340, 16.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -342,6 +421,10 @@ HoleSpecS edelweiss()
     addDecor( h, -22, 470, "picnic", 120 );
     addDecor( h, 46, 80, "marmot", 250 );
     h.m_wind = { 130, 3.0f, 0.3f };
+    addDecor( h, 6, 300, "sheep", 0 );
+    addDecor( h, 44, 150, "hut", 250 );
+    single( h, 22, 400, 16.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -351,7 +434,7 @@ HoleSpecS wildbach()
     HoleSpecS h = startHole( "Wildbach", "Torrent", 4, 641,
                              { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 80, 36, 8.6f }, { -4, 170, 38, 7.6f },
                                { -6, 236, 30, 6.4f }, { -4, 272, 0, 5.6f }, { -4, 298, 24, 5.8f }, { -2, 334, 0, 6.3f } } );
-    shapeGreen( h, 11, 12, -5, 0.14f, 110, { 1, 1 }, { 0.006f, -0.012f }, { { { -4, 3 }, 6, 0.14f }, { { 4, -3 }, 6, -0.1f } } );
+    shapeGreen( h, 10, 13.5f, -5, 0.18f, 110, { 1, 1 }, { 0.006f, -0.012f }, { { { -4, 3 }, 6, 0.14f }, { { 4, -3 }, 6, -0.1f } } );
     h.m_streams = { { { { 78, 205 }, { 50, 232 }, { 20, 254 }, { -4, 268 }, { -35, 282 }, { -80, 296 } }, 6.0f, 1.0f } };
     addBunker( h, -14, 344, 4.5f, 3.4f, -20 );
     addBunker( h, 14, 340, 4.5f, 3.2f, 20 );
@@ -365,6 +448,9 @@ HoleSpecS wildbach()
     h.m_wind = { 220, 3.5f, 0.35f };
     h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
     h.m_roughness = 0.6f;
+    addDecor( h, -34, 110, "sheep", 0 );
+    single( h, 30, 150, 16.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -381,12 +467,14 @@ HoleSpecS gamsblick()
     addBunker( h, 0, 172, 7, 2.8f, 0, 0.8f );
     addTrees( h, -44, 90, 10, 6, 0.95f, 20 );
     addTrees( h, 44, 120, 10, 6, 0.95f, 20 );
-    addTrees( h, 0, 240, 16, 12, 0.95f, 22 );
+    addTrees( h, 0, 235, 10, 4, 0.5f, 20 );
     alp( h, 46, 46, 9.0f );
     addHill( h, 0, 118, 30, -1.5f );
     addDecor( h, 28, 190, "bench", 270 );
     addDecor( h, -34, 150, "marmot", 90 );
     h.m_wind = { 280, 4.0f, 0.4f };
+    addDecor( h, 30, 40, "hut", 250 );
+    frameGreen( h, 20.0f );
     return h;
 }
 
@@ -397,7 +485,7 @@ HoleSpecS talabfahrt()
                              { { 0, 0, 0, 28.0f }, { 0, 40, 0, 27.0f }, { 0, 80, 40, 24.0f }, { -6, 180, 42, 16.0f },
                                { -14, 280, 38, 9.0f }, { -10, 360, 30, 5.0f }, { -6, 420, 0, 4.0f } } );
     h.m_tees[0].m_raise = 0.6f;
-    shapeGreen( h, 13, 12, 5, 0.14f, 60, { 0, 2 }, { 0.0f, 0.006f }, { { { 5, 3 }, 7, 0.14f }, { { -5, -3 }, 6, -0.1f } } );
+    shapeGreen( h, 15, 10.5f, 20, 0.2f, 60, { 0, 2 }, { 0.0f, 0.006f }, { { { 6, 3 }, 7, 0.14f }, { { -6, -3 }, 6, -0.1f } } );
     addBunker( h, -20, 432, 5, 3.6f, -15, 0.9f );
     addBunker( h, 18, 434, 5, 3.4f, 15, 0.9f );
     addBunker( h, -26, 330, 4, 9, 0 );
@@ -407,6 +495,10 @@ HoleSpecS talabfahrt()
     alp( h, 54, 54, 8.0f );
     addDecor( h, 36, 300, "sheep", 0 );
     h.m_wind = { 20, 3.5f, 0.35f };
+    addDecor( h, -32, 120, "hut", 90 );
+    addDecor( h, 40, 380, "marmot", 250 );
+    single( h, 30, 200, 16.0f, 0.1f );
+    frameGreen( h );
     return h;
 }
 
@@ -434,6 +526,9 @@ HoleSpecS abendalm()
     h.m_wind = { 150, 3.0f, 0.3f };
     h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
     h.m_roughness = 0.6f;
+    addDecor( h, -30, 110, "sheep", 0 );
+    single( h, 30, 90 );
+    single( h, 0, 260, 15.0f, 0.1f );
     return h;
 }
 

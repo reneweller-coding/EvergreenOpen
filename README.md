@@ -1,37 +1,111 @@
 # Evergreen Open
 
-Ein gemütliches Arcade-Golfspiel: Drei-Klick-Schwung, warme Parklandschaften, freundliche Figuren. C++20 mit
-raylib 5.5, für Windows und Linux (Steam Deck), später Android. Der Plan steht in `docs/PLAN.md`, der Aufbau des Codes
-in `docs/ARCHITECTURE.md`.
+Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, sechs Plätze in warmen Landschaften, runde
+Spielzeugfiguren mit eigenen Outfits, Tiere am Wegesrand, Wetter, Turniere und Training. C++20 mit raylib 5.5, für
+Windows, Linux/Steam Deck und Android. Der Plan steht in `docs/PLAN.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`,
+die Plattformen in `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
-## Bauen und starten
+## Spielen
 
-    .\build.ps1 -Test -Run
+| Modus | Was |
+|---|---|
+| Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Wetter, Übungsrunde |
+| Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle sechs Plätze mit Punkten und Siegerehrung) |
+| Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesaufgabe |
+| Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur |
+| Album & Rekorde | Sammlung (Plätze und entdeckte Tiere), Erfolge, Rekorde und Statistik |
 
-oder von Hand:
+Die sechs Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
+Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling) – je 18 Löcher.
 
-    cmake --preset msvc
-    cmake --build --preset msvc --parallel 8
-    ctest --preset msvc
-    bin\msvc\Evergreen.exe
+Alles ist von Anfang an spielbar. Wer es lieber verdient: *Spielen → Freischalten durch Spielen* (oder unter
+*Turnier*) sperrt die Plätze 3–6 und die Figuren 5–8, bis die Evergreen Tour sie freischaltet; die Tour meldet ihre
+Freischaltungen in beiden Fällen.
+
+**Hilfen und Schwierigkeit:** *leicht / mittel / schwer* stellt das Treffer-Fenster, das Tempo des Balkens, Wind und
+Rough ein und setzt die Hilfen voreingestellt; jede Hilfe lässt sich unter *Optionen → Hilfen & Regeln* einzeln
+schalten: Schlägerwahl, Schlagart, Flugbahn-Vorschau (voll / Landekreis / aus), Wind in der Vorschau, Putt-Linie,
+Gefällegitter, Kraft-Marke, automatisch zielen, Zwei-Klick-Schwung, Zurücknahmen (Mulligans), geschenkte Putts,
+Aufnehmen bei dreifachem Par.
 
 ## Steuerung
 
-| Was | Tastatur/Maus | Gamepad |
-|---|---|---|
-| Zielen | Pfeil links/rechts | linker Stick |
-| Schläger | Pfeil hoch/runter, Mausrad | Steuerkreuz hoch/runter |
-| Schwung (Start, Kraft, Treffpunkt) | Leertaste, Enter, linke Maustaste | A |
-| Schlagart | Tab | X |
-| Treffpunkt am Ball (Spin) | W A S D | rechter Stick |
-| Power-Schlag | Q | RB |
-| Blick zum Landepunkt | C | Y |
-| Ball schneller rollen lassen | X (halten) | LB |
-| Pause / zurück | Esc | Start / B |
+| Was | Tastatur/Maus | Gamepad | Touch |
+|---|---|---|---|
+| Zielen | Pfeil links/rechts | linker Stick | über die Szene wischen |
+| Schläger | Pfeil hoch/runter, Mausrad | Steuerkreuz hoch/runter | **+** / **−** |
+| Schwung (Start, Kraft, Treffpunkt) | Leertaste, Enter, linke Maustaste | A | großer Knopf *Schlag*, dann tippen |
+| Schlagart | Tab | X | *Typ* |
+| Treffpunkt am Ball (Spin) | W A S D | rechter Stick | den Punkt auf dem Ball ziehen |
+| Power-Schlag | Q | RB | *Power* |
+| Blick zum Landepunkt; nach dem Schlag: Wiederholung | C | Y | *Blick* |
+| Schlag zurücknehmen | M | linken Stick drücken | Pause-Menü |
+| Überspringen / schneller | X (halten) | LB | Finger halten |
+| Fotomodus | F12 | Select/View | – |
+| Pause / zurück | Esc, P | Start / B | Pause-Knopf, Zurück-Taste |
+| Vollbild | F11, Alt+Enter | – | – |
 
-## Stand (Welle 0)
+Menüs gehen mit Tastatur, Gamepad, Maus und Fingertipp. Im Fotomodus: Pfeile/rechter Stick drehen, W A S D/linker
+Stick fahren, R/F hoch/runter, Mausrad oder −/= zoomt, T/Y schaltet die Tiefenschärfe, Leertaste/A speichert das Foto, Esc/F12 beendet.
 
-- Platz *Lindenhain* mit drei Löchern: Lindenteich (Par 3 über einen Teich), Waldknick (Par 4, Dogleg durch den
-  Wald), Bachlauf (Par 5 entlang eines Bachs).
-- Zwei Golfer (Ole, Tilda), drei Schwierigkeitsgrade, einzeln schaltbare Hilfen, Deutsch und Englisch.
-- Schnelle Runde mit Scorekarte, Demo (`--demo`), Prüfungen ohne Fenster (`--sim --check`).
+## Bauen
+
+Windows (Visual Studio 2026):
+
+    cmake --preset msvc
+    cmake --build --preset msvc --parallel 6
+    ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
+    bin\msvc\Evergreen.exe
+
+oder alles auf einmal: `.\build.ps1 -Test -Run`.
+
+Linux / Steam Deck (in WSL, Build-Ordner auf der WSL-Platte, siehe `docs/PLATFORMS.md`):
+
+    wsl -d Ubuntu-22.04 -- bash -c "mkdir -p ~/build/evergreen && cd ~/build/evergreen && \
+        cmake -S /mnt/g/Tools/Games/Golf -B . -DCMAKE_BUILD_TYPE=Release && make -j4"
+
+Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
+
+    .\tools\build_android.ps1                # bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
+
+Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`, README) und
+`dist/EvergreenOpen-<version>-windows-x64.zip`; `dist/` ist nicht im Git.
+
+## Wichtige Kommandozeilen-Optionen
+
+| Option | Bedeutung |
+|---|---|
+| `--lang de\|en`, `--size WxH`, `--windowed`, `--fullscreen`, `--graphics 0..2`, `--mute` | nur für diesen Start |
+| `--demo` | der Computer spielt Runden in Folge (mit `--players N` mehrere) |
+| `--play`, `--course N`, `--hole N`, `--holes 3\|9\|9b\|18`, `--no-intro`, `--weather N` | direkt in eine Runde |
+| `--settings-dir PFAD` | anderer Einstellungsordner (auch `EVERGREEN_SETTINGS_DIR`) |
+| `--sim --check [--suite NAME]` | die Prüfungen ohne Fenster |
+| `--shader-check [--glsl es\|desktop]` | alle Shader übersetzen und binden |
+| `--touch` | die Touch-Steuerung am PC (Maus = Finger) |
+| `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`) |
+| `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…`) |
+
+Testläufe mit `--screenshot`, `--quit-after` oder `--soak` öffnen ein verstecktes Fenster ohne Fokus und speichern keine
+Einstellungen. Alle Optionen: `docs/ARCHITECTURE.md`.
+
+## Wo liegt was
+
+- Einstellungen, Rekorde, Album: Windows `%APPDATA%\Evergreen\settings.ini`, Linux/Deck
+  `~/.config/evergreen/settings.ini`, Android im internen Speicher der App.
+- Fotos (Fotomodus): Unterordner `photos` im selben Ordner.
+
+## Grafik und Ton neu erzeugen
+
+- Icon (Windows, Fenster, Android): `python tools/make_icon.py`
+- Gemalte Detailtexturen: `python tools/make_textures.py` (lokaler Bildgenerator in WSL, siehe `docs/ARCHITECTURE.md`)
+- Steam-Bilder: im Arbeitsbaum der Grafik (`G:\Tools\Games\Golf-art\work\art`), Vorschauen in `docs/steam/`
+- Musik und Stimmen: `tools/make_music.py` und `tools/make_voices.py` (lokale Modelle; kommen mit dem Audio-Zweig),
+  die Klänge sind im Code synthetisiert (`--audio-test all --out work\audio`, `tools/audio_check.py`)
+
+## Herkunft und Lizenzen
+
+- **raylib 5.5** (zlib-Lizenz), mitgeliefert in `third_party/raylib` mit wenigen markierten Änderungen.
+- **Quaternius** Figuren und Bewegungsdaten (CC0), `assets/models/quaternius`.
+- **Barlow** Schrift (SIL Open Font License, `assets/fonts/Barlow-OFL.txt`).
+- Detailtexturen, Steam-Bilder, Musik und Stimmen: mit lokalen Modellen auf diesem Rechner erzeugt; Klänge,
+  Plätze, Figuren, Tiere und Landschaften sind im Code gebaut.

@@ -245,6 +245,11 @@ public:
     bool               replayBadge() const { return m_replay; }
     float              replayAge() const { return m_replayT - m_replayFrom; }
     float              slowAge() const { return m_slowAge; }
+    /**
+     * @return the HUD should keep quiet: a replay (or one about to start), a banner, slow motion or the photo mode is
+     *         on. Small pop-ups (toasts, discoveries) wait meanwhile; hudQuiet() gives the same to code without a Showcase.
+     */
+    bool               quiet() const;
 
 private:
     /** @brief A recorded moment of the shot. */
@@ -302,6 +307,7 @@ private:
     float   m_replayFov = 30.0f;
     int     m_replayStyle = 0;               ///< 0 the cup camera, 1 a side camera
     bool    m_replayGreat = false;           ///< this shot earned a replay
+    bool    m_resultShown = false;           ///< the result screen showed at the last update (quiet())
 
     // Banners and read-outs.
     BannerE     m_bannerKind = BannerE::NONE;
@@ -346,5 +352,11 @@ private:
     /** @brief The debug's banner parade. */
     void cycleBanners( float dt, bool aiming );
 };
+
+/**
+ * @return the presentation wants the HUD quiet this frame (Showcase::quiet() of the last update): toasts and other small
+ *         pop-ups hold back while a replay, a banner, slow motion or the photo mode is on
+ */
+bool hudQuiet();
 
 }   // namespace evergreen

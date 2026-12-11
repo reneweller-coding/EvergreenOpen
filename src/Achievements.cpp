@@ -7,6 +7,7 @@
 
 #include "Album.h"
 #include "Lang.h"
+#include "Showcase.h"
 
 #include <algorithm>
 #include <deque>
@@ -44,7 +45,16 @@ const AchievementS g_list[] = {
     { "tough_nut", "Harte Nuss", "Tough Nut", "Eine Runde auf „schwer“ beenden.", "Finish a round on hard." },
     { "good_listener", "Gut zugehört", "Good Listener", "Die kurze Anleitung durchlesen.", "Read the short how-to." },
     { "evening_round", "Abendrunde", "Evening Round", "Eine Runde in der Abendsonne beenden.", "Finish a round in the evening sun." },
-    { "record_hunter", "Rekordjäger", "Record Hunter", "5 persönliche Bestleistungen aufstellen.", "Set 5 personal bests." } };
+    { "record_hunter", "Rekordjäger", "Record Hunter", "5 persönliche Bestleistungen aufstellen.", "Set 5 personal bests." },
+    { "tour_event", "Auf Tour", "On Tour", "Ein Turnier der Evergreen Tour beenden.", "Finish an event of the Evergreen Tour." },
+    { "tour_win", "Pokal im Schrank", "Trophy Cabinet", "Ein Turnier gewinnen.", "Win a tournament." },
+    { "match_win", "Kopf an Kopf", "Head to Head", "Ein Lochspiel gewinnen.", "Win a match." },
+    { "tour_champion", "Evergreen-Champion", "Evergreen Champion", "Eine Saison der Evergreen Tour als Erster beenden.",
+      "Finish a season of the Evergreen Tour on top." },
+    { "practice", "Übung macht Spaß", "Practice Is Fun", "Eine Trainingseinheit beenden.", "Finish a practice session." },
+    { "putting_streak", "Heißer Putter", "Hot Putter", "Auf dem Putting-Grün fünf Putts nacheinander lochen.",
+      "Hole five putts in a row on the putting green." },
+    { "daily_done", "Tagwerk", "Day's Work", "Eine Tagesaufgabe spielen.", "Play a daily challenge." } };
 
 /** @brief A toast. */
 struct ToastS
@@ -132,7 +142,7 @@ void toastShow( const std::string &title, const std::string &sub, Color color )
 
 void toastsUpdate( float dt )
 {
-    if ( g_toasts.empty() ) return;
+    if ( g_toasts.empty() || hudQuiet() ) return;   // a replay, a banner, slow motion: the toast waits (Showcase.h)
     g_toasts.front().m_age += dt;
     if ( g_toasts.front().m_age > ToastTime ) g_toasts.pop_front();
 }
@@ -144,7 +154,7 @@ int toastsPending()
 
 void toastsDraw( const Ui &ui, bool bottom )
 {
-    if ( g_toasts.empty() ) return;
+    if ( g_toasts.empty() || hudQuiet() ) return;
     const ToastS &t = g_toasts.front();
     const float   W = static_cast<float>( GetScreenWidth() ), s = Ui::scale();
     const float   in = std::min( 1.0f, t.m_age / 0.3f ), out = std::min( 1.0f, ( ToastTime - t.m_age ) / 0.4f );

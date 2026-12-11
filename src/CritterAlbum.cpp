@@ -5,10 +5,13 @@
  */
 #include "CritterAlbum.h"
 
+#include "Achievements.h"
+#include "Album.h"
 #include "Critters.h"
 #include "GameHud.h"
 #include "Lang.h"
 #include "Voice.h"
+#include "Showcase.h"
 
 #include <algorithm>
 
@@ -33,6 +36,7 @@ void drawToast( const HudContextS &h )
 {
     const float age = static_cast<float>( GetTime() - g_toastAt );
     if ( age < 0.0f || age > 3.6f || !h.m_ui ) return;
+    if ( hudQuiet() ) { g_toastAt += GetFrameTime(); return; }   // waits while a replay, banner or slow motion shows (Showcase.h)
     const float a = std::min( std::min( age / 0.3f, ( 3.6f - age ) / 0.5f ), 1.0f );
     const float w = static_cast<float>( GetScreenWidth() ), s = Ui::scale();
     const float width = h.m_ui->width( g_toast, 26.0f * s ) + 60.0f * s, y = ( h.m_toastY > 0.0f ? h.m_toastY : 86.0f * s ) - ( 1.0f - a ) * 14.0f * s;
@@ -41,6 +45,18 @@ void drawToast( const HudContextS &h )
 }
 
 const HudRegistrarS g_hud( "critter_toast", 85, &drawToast );
+
+/**
+ * @param[in] i  a kind's index
+ * @return its entry in the menu's album (source "critters"; found = the settings counter critter:<id>, see albumFound())
+ */
+AlbumEntryS critterEntry( int i )
+{
+    const CritterAlbumEntryS e = critterAlbumEntry( i );
+    return { "critter:" + e.m_id, "Tiere", "Animals", e.m_nameDe, e.m_nameEn, e.m_descDe, e.m_descEn };
+}
+
+const AlbumRegistrarS g_critters( "critters", &critterAlbumCount, &critterEntry );   ///< the animals in Album -> Collection
 
 }   // namespace
 
@@ -76,6 +92,8 @@ void critterDiscover( CritterKindE k, SettingsS *s )
     float &v = s->m_stats[keyOf( k )];
     if ( v > 0.0f ) return;
     v = 1.0f;
+    s->m_discovered.insert( keyOf( k ) );   // the menu's album; the toast below is the only announcement
+    achievementsCheck();                     // all_animals
     const KindOpsS &o = kindOps( k );
     g_toast = std::string( L( "Entdeckt: ", "Discovered: " ) ) + L( o.m_nameDe, o.m_nameEn );
     g_toastAt = GetTime();

@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 
 namespace evergreen
 {
@@ -323,7 +324,7 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_rough = { 84, 132, 54, 255 }, p.m_semi = { 96, 148, 60, 255 }, p.m_forest = { 74, 96, 54, 255 }, p.m_bank = { 84, 110, 60, 255 };
         p.m_meadow[0] = { 100, 162, 58, 255 }, p.m_meadow[1] = { 122, 172, 66, 255 }, p.m_meadow[2] = { 140, 170, 74, 255 },
         p.m_meadow[3] = { 112, 156, 60, 255 };
-        p.m_wood = { 30, 66, 42, 255 };
+        p.m_wood = { 50, 90, 52, 255 };   // the slopes' spruce, painted: a soft green, not a dark wall
         p.m_backdrop = BackdropE::MOUNTAINS;
         p.m_ground.m_fairway = { 0.35f, 0.58f, 0.24f };
         p.m_ground.m_green = { 0.34f, 0.60f, 0.25f };
@@ -502,7 +503,7 @@ void Scenery::build( const Terrain &terrain, int quality )
             // in the mountains, the course's conifer share elsewhere.
             const float u2 = hash2( t.m_pos.z + 3.1f, t.m_pos.x - 7.7f );
             if ( m_look.m_theme == ThemeE::LINKS && u2 > 0.05f ) continue;
-            if ( m_look.m_theme == ThemeE::ALPINE && fbm( t.m_pos.x * 0.025f + 4.0f, t.m_pos.z * 0.025f ) < 0.5f ) continue;
+            if ( m_look.m_theme == ThemeE::ALPINE && ( fbm( t.m_pos.x * 0.025f + 4.0f, t.m_pos.z * 0.025f ) < 0.58f || u2 < 0.35f ) ) continue;   // sparse groups
             t.m_conifer = u2 < m_look.m_conifers;
             t.m_crown = t.m_height * ( t.m_conifer ? 0.22f : 0.32f );
         }
@@ -515,6 +516,9 @@ void Scenery::build( const Terrain &terrain, int quality )
         m_instances[proto].push_back( m );
     }
     buildPlants();
+    buildLods();
+    buildCells();
+    m_seaBox = m_sea.vertexCount > 0 ? GetMeshBoundingBox( m_sea ) : BoundingBox{};
 
     // The flag, the cup, the tee markers.
     MeshBuilder pole;
@@ -1039,7 +1043,8 @@ void Scenery::buildBackdrop( int quality )
             // Meadows and dark spruce up the slopes, then rock, then snow on the tops.
             const float rel = h - b.m_base, slope = 1.0f - nrm( x, z ).y;
             const float wobble = ( fbm( x * 0.004f, z * 0.004f ) - 0.5f ) * 260.0f;
-            c = mixColor( c, pal.m_wood, smooth01( ( rel - 120.0f - wobble * 0.5f ) / 80.0f ) * ( 1.0f - smooth01( ( rel - 520.0f - wobble ) / 80.0f ) ) * 0.85f );
+            c = mixColor( c, pal.m_wood, smooth01( ( rel - 120.0f - wobble * 0.5f ) / 80.0f ) * ( 1.0f - smooth01( ( rel - 520.0f - wobble ) / 80.0f ) ) * 0.6f *
+                                    ( 0.55f + 0.45f * smooth01( ( fbm( x * 0.006f + 7.0f, z * 0.006f ) - 0.4f ) / 0.2f ) ) );
             const Color rock = scaleColor( { 132, 132, 142, 255 }, 0.78f + 0.4f * fbm( x * 0.02f, z * 0.02f ) );
             c = mixColor( c, rock, clampf( smooth01( ( rel - 380.0f - wobble ) / 110.0f ) + smooth01( ( slope - 0.42f ) / 0.15f ) * smooth01( ( rel - 150.0f ) / 100.0f ), 0.0f, 1.0f ) );
             // Snow on the tops and in the gentler hollows high up; the steep faces stay rock (crisp contrast).
@@ -1086,7 +1091,9 @@ void Scenery::buildBackdrop( int quality )
             if ( b.m_level > -1e8f && gy < b.m_level + 1.8f ) continue;
             if ( mountains && ( gy - b.m_base > 480.0f || nrm( px, pz ).y < 0.6f ) ) continue;
             const float dens = fbm( px * 0.008f, pz * 0.008f );
-            if ( rng.uniform() > 0.85f * pal.m_backTrees * smooth01( ( dens - 0.25f ) / 0.25f ) * ( 1.0f - 0.5f * d / far ) ) continue;
+            // The mountains: spruce in sparse groups on the meadows, never a closed dark band along the horizon.
+            const float groups = mountains ? 0.4f * smooth01( ( dens - 0.52f ) / 0.12f ) : smooth01( ( dens - 0.25f ) / 0.25f );
+            if ( rng.uniform() > 0.85f * pal.m_backTrees * groups * ( 1.0f - 0.5f * d / far ) ) continue;
             const bool  conifer = rng.uniform() < m_look.m_conifers;
             const float h = rng.range( 13.0f, 22.0f ) * ( pal.m_pines ? 0.5f : 1.0f ), crown = h * ( conifer ? 0.22f : 0.32f );
             const bool  close = d < 60.0f;
@@ -1566,6 +1573,152 @@ void Scenery::buildPlants()
     m_lilies = lil.build();
 }
 
+void Scenery::buildLods()
+{
+    // The same trees from far away: the crowns of fewer, coarser blobs, the conifers of fewer, plainer tiers (about a
+    // quarter of the triangles). Their own random numbers: the near trees stay exactly as they were.
+    Rng            rng( 777 );
+    const PaletteS pal = paletteFor( m_look, m_mood );
+    const Color    bark = { 96, 74, 56, 255 }, barkTop = { 84, 66, 50, 255 };
+    for ( int v = 0; v < 3; ++v )
+    {
+        MeshBuilder mb;
+        if ( pal.m_cherries )
+        {
+            mb.frustum( { 0, 0, 0 }, 0.36f, 0.045f, 0.03f, 5, { 92, 66, 54, 255 }, { 80, 58, 48, 255 } );
+            broadCrown( mb, { 0, 0.6f, 0 }, 0.36f, pal.m_broadSquash[v], 5, pal.m_broadLo[v], pal.m_broadHi[v], rng, true );
+        }
+        else
+        {
+            mb.frustum( { 0, 0, 0 }, 0.55f, 0.04f, 0.022f, 5, bark, barkTop );
+            const float   radius = v == 2 ? 0.33f : 0.3f;
+            const float   squash = pal.m_broadSquash[v];
+            const Vector3 crown = { m_look.m_theme == ThemeE::LINKS ? 0.08f : 0.0f, ( v == 1 ? 0.66f : 0.62f ) - ( squash < 0.8f ? 0.08f : 0.0f ), 0 };
+            broadCrown( mb, crown, radius * 1.04f, squash, 5, pal.m_broadLo[v], pal.m_broadHi[v], rng, true );
+        }
+        m_lod[BROAD_A + v] = mb.build();
+    }
+    if ( !pal.m_pines )
+        for ( int v = 0; v < 2; ++v )
+        {
+            MeshBuilder mb;
+            mb.frustum( { 0, 0, 0 }, 0.3f, 0.028f, 0.02f, 5, bark, barkTop );
+            const int tiers = 4;
+            for ( int k = 0; k < tiers; ++k )
+            {
+                const float f = static_cast<float>( k ) / tiers;
+                const float y0 = 0.13f + f * 0.7f, hgt = 0.3f - f * 0.1f;
+                conTier( mb, y0, hgt, 0.25f * ( 1.0f - f * 0.75f ), 8, pal.m_conLo, pal.m_conHi, Color{ 22, 46, 30, 255 }, rng );
+            }
+            m_lod[CONIFER_A + v] = mb.build();
+        }
+    {
+        MeshBuilder mb;
+        mb.frustum( { 0, 0, 0 }, 0.62f, 0.03f, 0.015f, 5, { 236, 232, 222, 255 }, { 232, 228, 218, 255 } );
+        const Vector3 crown = { 0, 0.68f, 0 };
+        for ( int k = 0; k < 5; ++k )
+        {
+            const float   a = 2.0f * Pi * k / 5, rr = k == 0 ? 0.0f : 0.13f;
+            const Vector3 c = crown + Vector3{ std::cos( a ) * rr, k == 0 ? 0.08f : rng.range( -0.15f, 0.1f ), std::sin( a ) * rr };
+            blob( mb, c, k == 0 ? 0.14f : 0.11f, 1.35f, crown, 0.3f, pal.m_birchLo, pal.m_birchHi, rng, 4, 6 );
+        }
+        m_lod[BIRCH] = mb.build();
+    }
+    {
+        MeshBuilder mb;
+        mb.frustum( { 0, 0, 0 }, 0.55f, 0.04f, 0.022f, 5, bark, barkTop );
+        broadCrown( mb, { 0, 0.62f, 0 }, 0.31f, m_look.m_theme == ThemeE::LINKS ? 0.7f : 1.0f, 5, pal.m_accentLo, pal.m_accentHi, rng, true );
+        m_lod[ACCENT] = mb.build();
+    }
+    {
+        MeshBuilder   mb;
+        const Vector3 c = { 0, 0.45f, 0 };
+        blob( mb, c, 0.4f, 1.0f, c, 0.5f, pal.m_bushLo, pal.m_bushHi, rng, 4, 6 );
+        for ( int k = 0; k < 3; ++k )
+        {
+            const float a = 2.0f * Pi * k / 3 + 0.4f;
+            blob( mb, c + Vector3{ std::cos( a ) * 0.24f, -0.06f, std::sin( a ) * 0.24f }, 0.26f, 1.0f, c, 0.5f, pal.m_bushLo, pal.m_bushHi, rng, 3, 5 );
+        }
+        m_lod[BUSH] = mb.build();
+    }
+}
+
+void Scenery::buildCells()
+{
+    // Cells of 48 m over everything (the backdrop's woods too); the instance lists are emptied into them.
+    const float                 size = 48.0f;
+    std::map<long long, size_t> index;
+    m_cells.clear();
+    std::vector<Vector3>        lo, hi;
+    for ( int k = 0; k < PROTO_COUNT; ++k )
+    {
+        if ( k == TUFT || k == FLOWERS || k == HEATHER ) continue;   // those live in m_tufts
+        for ( const Matrix &m : m_instances[k] )
+        {
+            const long long ix = static_cast<long long>( std::floor( m.m12 / size ) ), iz = static_cast<long long>( std::floor( m.m14 / size ) );
+            const long long key = ( ix + 100000 ) * 1000003LL + ( iz + 100000 );
+            auto            it = index.find( key );
+            size_t          c = 0;
+            if ( it == index.end() )
+            {
+                c = m_cells.size();
+                index[key] = c;
+                m_cells.emplace_back();
+                lo.push_back( { 1e9f, 1e9f, 1e9f } );
+                hi.push_back( { -1e9f, -1e9f, -1e9f } );
+            }
+            else
+                c = it->second;
+            m_cells[c].m_at[k].push_back( m );
+            // The tree's extent: its foot, its height (the scale's y column) and its crown's width.
+            const float h = Vector3Length( { m.m4, m.m5, m.m6 } ), w = Vector3Length( { m.m0, m.m1, m.m2 } ) * 0.6f;
+            lo[c] = Vector3Min( lo[c], { m.m12 - w, m.m13, m.m14 - w } );
+            hi[c] = Vector3Max( hi[c], { m.m12 + w, m.m13 + h, m.m14 + w } );
+        }
+        m_instances[k].clear();
+    }
+    for ( size_t c = 0; c < m_cells.size(); ++c )
+    {
+        m_cells[c].m_centre = ( lo[c] + hi[c] ) * 0.5f;
+        m_cells[c].m_radius = Vector3Distance( lo[c], hi[c] ) * 0.5f;
+    }
+}
+
+void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const
+{
+    // Far versions from a distance that follows the quality (the Steam Deck and phones: sooner).
+    const float lod = m_quality >= 2 ? 140.0f : m_quality == 1 ? 95.0f : 65.0f;
+    for ( int k = 0; k < PROTO_COUNT; ++k ) m_drawNear[k].clear(), m_drawFar[k].clear();
+    for ( const TreeCellS &c : m_cells )
+    {
+        if ( !r.inView( c.m_centre, c.m_radius ) ) continue;
+        const float d = Vector3Distance( eye, c.m_centre );
+        for ( int k = 0; k < PROTO_COUNT; ++k )
+        {
+            if ( c.m_at[k].empty() ) continue;
+            if ( shadow && ( k == REED || k == BROAD_FAR || k == CONIFER_FAR || k == BLOSSOM_FAR || k == HEDGE ) ) continue;
+            const bool hasLod = m_lod[k].vertexCount > 0;
+            if ( !hasLod || ( !allFar && d + c.m_radius < lod ) )
+            {
+                m_drawNear[k].insert( m_drawNear[k].end(), c.m_at[k].begin(), c.m_at[k].end() );
+                continue;
+            }
+            if ( allFar || d - c.m_radius > lod )
+            {
+                m_drawFar[k].insert( m_drawFar[k].end(), c.m_at[k].begin(), c.m_at[k].end() );
+                continue;
+            }
+            for ( const Matrix &m : c.m_at[k] )
+                ( Vector3Distance( eye, { m.m12, m.m13, m.m14 } ) < lod ? m_drawNear[k] : m_drawFar[k] ).push_back( m );
+        }
+    }
+    for ( int k = 0; k < PROTO_COUNT; ++k )
+    {
+        r.drawInstanced( m_trees[k], LitModeE::FOLIAGE, m_drawNear[k].data(), static_cast<int>( m_drawNear[k].size() ) );
+        r.drawInstanced( m_lod[k], LitModeE::FOLIAGE, m_drawFar[k].data(), static_cast<int>( m_drawFar[k].size() ) );
+    }
+}
+
 void Scenery::unload()
 {
     if ( !m_ready ) return;
@@ -1577,9 +1730,12 @@ void Scenery::unload()
     for ( int k = 0; k < PROTO_COUNT; ++k )
     {
         if ( m_trees[k].vertexCount > 0 ) UnloadMesh( m_trees[k] );
+        if ( m_lod[k].vertexCount > 0 ) UnloadMesh( m_lod[k] );
         m_trees[k] = {};
+        m_lod[k] = {};
         m_instances[k].clear();
     }
+    m_cells.clear();
     if ( m_mask.id > 0 ) UnloadTexture( m_mask );
     m_mask = {};
     m_water = m_backdrop = m_pole = m_flag = m_cup = m_marker = m_village = m_lilies = m_props = m_sea = {};
@@ -1591,7 +1747,7 @@ void Scenery::unload()
 void Scenery::draw( Renderer &r, const Camera3D &camera ) const
 {
     if ( !m_ready ) return;
-    const Vector3 fwd = Vector3Normalize( camera.target - camera.position );
+    const bool mirror = r.inReflection();
     if ( !r.inShadowPass() )
     {
         r.setGroundLook( paletteFor( m_look, m_mood ).m_ground );
@@ -1600,34 +1756,35 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
         r.setGround( m_mask, m_terrain->gridMin(), m_terrain->cell(), g.m_centre, { std::sin( sa ), std::cos( sa ) }, m_terrain->heightRange().x );
         for ( const ChunkS &c : m_chunks )
         {
-            // Skip a chunk wholly behind the camera.
+            // Only the chunks in view.
             const Vector3 centre = ( c.m_box.min + c.m_box.max ) * 0.5f;
             const float   radius = Vector3Length( c.m_box.max - c.m_box.min ) * 0.5f;
-            if ( Vector3DotProduct( centre - camera.position, fwd ) < -radius ) continue;
+            if ( !r.inView( centre, radius ) ) continue;
             r.draw( c.m_mesh, LitModeE::GROUND );
         }
         r.draw( m_backdrop, LitModeE::TERRAIN );
         r.draw( m_village, LitModeE::PLAIN );
         r.draw( m_props, LitModeE::PLAIN );
-        r.draw( m_cup, LitModeE::PLAIN, m_cupAt );
-        for ( const Matrix &m : m_markers ) r.draw( m_marker, LitModeE::PLAIN, m );
-        r.draw( m_lilies, LitModeE::PLAIN );
+        if ( !mirror )
+        {
+            // Small things the water's mirror would not show (the lilies lie on the water, cut by its plane anyway).
+            r.draw( m_cup, LitModeE::PLAIN, m_cupAt );
+            for ( const Matrix &m : m_markers ) r.draw( m_marker, LitModeE::PLAIN, m );
+            r.draw( m_lilies, LitModeE::PLAIN );
+        }
     }
-    for ( int k = 0; k < PROTO_COUNT; ++k )
+    // The trees (culled by cells, far ones in their far versions; the mirror takes the far versions throughout).
+    drawTrees( r, camera.position, r.inShadowPass(), mirror );
+    if ( !r.inShadowPass() && !mirror )
     {
-        if ( r.inShadowPass() && ( k == TUFT || k == REED || k == BROAD_FAR || k == CONIFER_FAR || k == BLOSSOM_FAR || k == FLOWERS || k == HEATHER || k == HEDGE ) )
-            continue;
-        r.drawInstanced( m_trees[k], LitModeE::FOLIAGE, m_instances[k].data(), static_cast<int>( m_instances[k].size() ) );
-    }
-    if ( !r.inShadowPass() && !r.inReflection() )
-    {
-        const float   reach = m_quality >= 2 ? 75.0f : 45.0f;
+        // Grass tufts, flowers and heather near the camera (less far on medium; none on low).
+        const float   reach = m_quality >= 2 ? 75.0f : 40.0f;
         const Vector2 eye = { camera.position.x, camera.position.z };
         for ( const TuftCellS &c : m_tufts )
         {
             if ( Vector2Distance( c.m_centre, eye ) > reach + 12.0f ) continue;
-            const Vector2 to = c.m_centre - eye;
-            if ( Vector2Length( to ) > 24.0f && Vector2DotProduct( Vector2Normalize( to ), Vector2Normalize( { fwd.x, fwd.z } ) ) < 0.2f ) continue;
+            const float y = m_terrain->heightAt( c.m_centre.x, c.m_centre.y );
+            if ( !r.inView( { c.m_centre.x, y, c.m_centre.y }, 16.0f ) ) continue;
             r.drawInstanced( m_trees[TUFT], LitModeE::FOLIAGE, c.m_at.data(), static_cast<int>( c.m_at.size() ) );
             r.drawInstanced( m_trees[FLOWERS], LitModeE::FOLIAGE, c.m_flowers.data(), static_cast<int>( c.m_flowers.size() ) );
             r.drawInstanced( m_trees[HEATHER], LitModeE::FOLIAGE, c.m_heather.data(), static_cast<int>( c.m_heather.size() ) );
@@ -1645,19 +1802,26 @@ void Scenery::reflect( Renderer &r, const Camera3D &camera, const LightS &light,
     const Vector3 fwd = Vector3Normalize( camera.target - camera.position );
     const Vector2 eye = { camera.position.x, camera.position.z };
     const Vector2 look = eye + Vector2Normalize( { fwd.x, fwd.z } ) * 60.0f;
-    float best = 0.0f, level = 0.0f;
-    auto  consider = [&]( float lv, Vector2 centre, float area, float reach )
+    float       best = 0.0f, level = 0.0f;
+    const float aspect = static_cast<float>( std::max( 1, GetRenderWidth() ) ) / static_cast<float>( std::max( 1, GetRenderHeight() ) );
+    auto        consider = [&]( float lv, Vector2 centre, float area, float reach, float radius )
     {
         if ( camera.position.y < lv + 0.2f ) return;
         const Vector2 to = centre - eye;
         const float   d = Vector2Length( to );
-        if ( d > reach ) return;
-        if ( d > 30.0f && Vector2DotProduct( to / d, Vector2Normalize( { fwd.x, fwd.z } ) ) < 0.2f ) return;
+        if ( d > reach + radius ) return;
+        // Only water that is in the picture: the mirror pass is the costliest part of a frame.
+        if ( !Renderer::sphereInView( camera, aspect, { centre.x, lv, centre.y }, radius ) ) return;
         const float score = std::sqrt( area ) / ( 30.0f + Vector2Distance( centre, look ) );
         if ( score > best ) best = score, level = lv;
     };
-    for ( const PoolS &p : m_pools ) consider( p.m_level, p.m_centre, p.m_area, 420.0f );
-    if ( m_seaLevel > -1e8f ) consider( m_seaLevel, look, 900.0f, 1e9f );
+    for ( const PoolS &p : m_pools ) consider( p.m_level, p.m_centre, p.m_area, 320.0f, std::sqrt( p.m_area / Pi ) * 1.3f + 2.0f );
+    if ( m_seaLevel > -1e8f && m_sea.vertexCount > 0 )
+    {
+        // The sea: its nearest point within reach and in the picture.
+        const Vector2 nearest = { clampf( eye.x, m_seaBox.min.x, m_seaBox.max.x ), clampf( eye.y, m_seaBox.min.z, m_seaBox.max.z ) };
+        if ( Vector2Distance( nearest, eye ) < 260.0f ) consider( m_seaLevel, Vector2Lerp( nearest, look, 0.3f ), 900.0f, 1e9f, 220.0f );
+    }
     if ( best <= 0.0f ) return;
     r.reflectionPass( camera, light, time, wind, level, [&]( const Camera3D &mirrored ) { draw( r, mirrored ); } );
 }

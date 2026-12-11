@@ -8,9 +8,12 @@
 #include "Achievements.h"
 #include "Album.h"
 #include "Characters.h"
+#include "Career.h"
 #include "Course.h"
+#include "Events.h"
 #include "Lang.h"
 #include "MenuUtil.h"
+#include "Weather.h"
 
 #include <raylib.h>
 
@@ -38,10 +41,17 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "options", PageE::OPTIONS, 0 },       { "assists", PageE::OPT_ASSISTS, 0 },
                   { "display", PageE::OPT_DISPLAY, 0 },   { "sound", PageE::OPT_SOUND, 0 },
                   { "controls", PageE::OPT_CONTROLS, 0 }, { "pause", PageE::PAUSE, 0 },
-                  { "card", PageE::CARD, 0 },             { "tutorial", PageE::TUTORIAL, 0 } };
+                  { "card", PageE::CARD, 0 },             { "tutorial", PageE::TUTORIAL, 0 },
+                  { "career", PageE::CAREER, 0 },         { "tourney", PageE::TOURNEY_SETUP, 0 },
+                  { "match", PageE::MATCH_SETUP, 0 },     { "standings", PageE::STANDINGS, 0 },
+                  { "prizes", PageE::PRIZES, 0 },         { "prizesmatch", PageE::PRIZES, 1 },
+                  { "trainingdone", PageE::TRAINING_DONE, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
+            if ( e.m_page == PageE::PRIZES ) eventSampleResults( e.m_tab == 1 ? EventKindE::MATCH : EventKindE::TOURNAMENT );
+            if ( e.m_page == PageE::TRAINING_DONE ) eventSampleResults( EventKindE::TRAINING );
+            if ( e.m_page == PageE::PRIZES ) return e.m_page;
             if ( tab ) *tab = e.m_tab;
             return e.m_page;
         }
@@ -55,6 +65,13 @@ void Menu::open( PageE page )
     m_pageTime = 0.0f;
     m_confirmQuit = false;
     if ( page == PageE::TUTORIAL ) m_tutorial = 0;
+}
+
+void Menu::openStack( const std::vector<PageE> &pages )
+{
+    m_stack.clear();
+    for ( PageE p : pages ) push( p );
+    if ( m_stack.empty() ) m_stack.push_back( PageE::MAIN );
 }
 
 void Menu::startTutorial()
@@ -191,11 +208,16 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     {
         const int courses = std::max( 1, courseCount() ), chars = std::max( 1, characterCount() );
         st.m_course = std::clamp( st.m_course, 0, courses - 1 );
+        if ( !courseUnlocked( st, st.m_course ) ) st.m_course = 0;   // locked courses wait for the tour (or the option below)
         st.m_mode = std::clamp( st.m_mode, 0, std::max( 0, gameModeCount() - 1 ) );
         add( L( "Platz", "Course" ), courseName( course( st.m_course ) ),
              [&]( int d )
              {
-                 st.m_course = cyc( st.m_course, d, courses );
+                 for ( int k = 0; k < courses; ++k )
+                 {
+                     st.m_course = cyc( st.m_course, d, courses );
+                     if ( courseUnlocked( st, st.m_course ) ) break;
+                 }
                  out.m_changed |= CH_COURSE;
              },
              true, L( "Jeder Platz hat seine eigene Stimmung.", "Every course has a mood of its own." ) );
@@ -211,11 +233,38 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              L( "Bis zu vier Spieler an einem Gerät, reihum.", "Up to four players on one device, taking turns." ) );
         for ( int p = 0; p < st.m_players; ++p )
         {
+            if ( !characterUnlocked( st, st.m_playerChar[p] ) ) st.m_playerChar[p] = p;
             const int c = std::clamp( st.m_playerChar[p], 0, chars - 1 );
             const int i = add( TextFormat( L( "Spieler %d", "Player %d" ), p + 1 ), character( c ).m_name,
-                               [&st, p, chars]( int d ) { st.m_playerChar[p] = cyc( st.m_playerChar[p], d, chars ); }, true,
+                               [&st, p, chars]( int d )
+                               {
+                                   for ( int k = 0; k < chars; ++k )
+                                   {
+                                       st.m_playerChar[p] = cyc( st.m_playerChar[p], d, chars );
+                                       if ( characterUnlocked( st, st.m_playerChar[p] ) ) break;
+                                   }
+                                   for ( int q = std::max( 1, p ); q < 4; ++q ) st.m_playerOutfit[q] = -1;   // automatic again
+                               },
+                               true,
                                L( character( c ).m_blurbDe.c_str(), character( c ).m_blurbEn.c_str() ) );
             r[i].m_chip = character( c ).m_shirt;
+            const int o = playerOutfit( st.m_playerChar, st.m_playerOutfit, p ), n = outfitCount( c );
+            if ( n > 1 )
+            {
+                const int k = add( std::string( "      " ) + L( "Outfit", "Outfit" ), outfitName( c, o, language() == LangE::DE ),
+                                   [&st, p, c, o, n]( int d )
+                                   {
+                                       const int next = cyc( o, d == 0 ? 1 : d, n );
+                                       if ( p == 0 )
+                                       {
+                                           setCharacterOutfit( c, next );
+                                           st.m_outfits[character( c ).m_id] = next;
+                                       }
+                                       else st.m_playerOutfit[p] = next;
+                                   },
+                                   true, L( "Zwei Spieler mit derselben Figur tragen verschiedene Outfits.", "Two players with the same character wear different outfits." ) );
+                r[k].m_chip = dressed( character( c ), o ).m_shirt;
+            }
         }
         add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],
              [&]( int d )
@@ -233,8 +282,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_COURSE;
              },
              true, L( "Das Licht auf dem Platz.", "The light on the course." ) );
+        add( L( "Wetter", "Weather" ), weatherName( st.m_weather ),
+             [&]( int d ) { st.m_weather = cyc( st.m_weather + 1, d, weatherCount() + 1 ) - 1; }, true,
+             L( "Regen macht die Grüns langsamer, eine steife Brise die Böen stärker.", "Rain slows the greens, a stiff breeze makes the gusts stronger." ) );
         add( L( "Übungsrunde", "Practice round" ), onOff( st.m_practice ), [&]( int ) { st.m_practice = !st.m_practice; }, true,
              L( "Zählt nicht für Rekorde; ein Loch darf neu begonnen werden.", "Does not count for records; a hole may be restarted." ) );
+        add( L( "Freischalten durch Spielen", "Unlock by playing" ), onOff( !unlockAll( st ) ), [&]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
+             L( "An: Plätze 3–6 und Figuren 5–8 schaltet die Evergreen Tour frei. Aus: alles sofort.",
+                "On: the Evergreen Tour unlocks courses 3–6 and characters 5–8. Off: everything right away." ) );
         const int s = add( L( "Los geht's!", "Let's go!" ), "", [&]( int ) { out.m_event = MenuEventE::START_ROUND; } );
         r[s].m_center = true;
         r[s].m_primary = true;
@@ -246,18 +301,41 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         for ( int i = 0; i < characterCount(); ++i )
         {
             const CharacterS &c = character( i );
-            const int         k = add( c.m_name, st.m_playerChar[0] == i ? L( "gewählt", "chosen" ) : "",
-                                       [&st, i]( int )
-                                       {
-                                           st.m_playerChar[0] = i;
-                                           st.m_character = i;
-                                       } );
+            const bool        open = characterUnlocked( st, i );
+            const int         n = outfitCount( i ), o = characterOutfit( i );
+            std::string       value = !open ? L( "gesperrt", "locked" ) : n > 1 ? outfitName( i, o, language() == LangE::DE ) : "";
+            if ( open && st.m_playerChar[0] == i ) value = std::string( L( "gewählt", "chosen" ) ) + ( value.empty() ? "" : " · " + value );
+            const int k = add( c.m_name, value,
+                               [&st, i, open, n, o]( int d )
+                               {
+                                   if ( !open ) return;
+                                   if ( d != 0 && n > 1 )   // left/right: the outfit
+                                   {
+                                       const int next = cyc( o, d, n );
+                                       setCharacterOutfit( i, next );
+                                       st.m_outfits[character( i ).m_id] = next;
+                                       return;
+                                   }
+                                   st.m_playerChar[0] = i;
+                                   st.m_character = i;
+                               },
+                               open && n > 1,
+                               open && n > 1 ? L( "Links/Rechts: Outfit wechseln · Bestätigen: diese Figur spielen", "Left/right: change outfit · Confirm: play this character" )
+                                             : "" );
             r[k].m_chip = c.m_shirt;
         }
         back();
         break;
     }
     case PageE::ALBUM: r = albumRows( env ); break;
+    case PageE::TOURNAMENT:
+    case PageE::TRAINING:
+    case PageE::CAREER:
+    case PageE::TOURNEY_SETUP:
+    case PageE::MATCH_SETUP:
+    case PageE::STANDINGS:
+    case PageE::PRIZES:
+    case PageE::TRAINING_DONE: r = eventRows( env, out ); break;
     case PageE::OPTIONS:
     {
         add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
@@ -297,7 +375,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Kraft-Marke", "Power mark" ), onOff( a.m_powerMark ), [&]( int ) { a.m_powerMark = !a.m_powerMark; }, true,
              L( "Eine Marke auf dem Balken für die passende Kraft.", "A mark on the meter for the right power." ) );
         add( L( "Automatisch zielen", "Auto aim" ), onOff( a.m_autoAim ), [&]( int ) { a.m_autoAim = !a.m_autoAim; }, true,
-             L( "Zielt zu Beginn auf Fairway oder Fahne.", "Starts aimed at the fairway or the pin." ) );
+             L( "Zielt zu Beginn auf die beste Linie, mit passendem Schläger.", "Starts aimed along the best line, with a fitting club." ) );
         add( L( "Zwei-Klick-Schwung", "Two-click swing" ), onOff( a.m_twoClick ), [&]( int ) { a.m_twoClick = !a.m_twoClick; }, true,
              L( "Nur die Kraft zählt; die Präzision läuft von selbst.", "Only the power counts; accuracy takes care of itself." ) );
         head( L( "Regeln", "Rules" ) );
@@ -337,6 +415,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_GRAPHICS;
              },
              true, L( "Niedriger ist flüssiger auf schwachen Geräten.", "Lower is smoother on weaker devices." ) );
+        add( L( "Überflug am Lochbeginn", "Flyover at each hole" ), onOff( st.m_flyover ), [&]( int ) { st.m_flyover = !st.m_flyover; }, true,
+             L( "Die Kamera fliegt vom Grün zurück zum Abschlag.", "The camera flies from the green back to the tee." ) );
         add( L( "FPS anzeigen", "Show FPS" ), onOff( st.m_showFps ), [&]( int ) { st.m_showFps = !st.m_showFps; }, true );
         add( L( "Farbenblind-Palette", "Colour-blind palette" ), onOff( st.m_colorBlind ),
              [&]( int )
@@ -367,6 +447,20 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_VOLUME;
              },
              true );
+        auto level = [&]( const char *label, float &vol, const char *hint )
+        {
+            const int k = add( label, TextFormat( "%d %%", static_cast<int>( std::round( vol * 100.0f ) ) ),
+                               [&vol, &out]( int d )
+                               {
+                                   vol = std::clamp( vol + 0.1f * ( d == 0 ? 1 : d ), 0.0f, 1.0f );
+                                   out.m_changed |= CH_VOLUME;
+                               },
+                               true, hint );
+            r[k].m_bar = vol;
+        };
+        level( L( "Musik-Lautstärke", "Music volume" ), st.m_musicVolume, L( "Die Melodien auf dem Platz und im Menü.", "The tunes on the course and in the menu." ) );
+        level( L( "Effekte", "Effects" ), st.m_effectsVolume, L( "Schläge, Aufsetzer, Applaus und Menü.", "Shots, bounces, applause and the menu." ) );
+        level( L( "Umgebung", "Ambience" ), st.m_ambienceVolume, L( "Vögel, Wind und Wasser.", "Birds, wind and water." ) );
         add( L( "Stimmen", "Voices" ), onOff( st.m_voices ),
              [&]( int )
              {
@@ -374,6 +468,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_VOLUME;
              },
              true, L( "Die Ansagerin und die Golfer sprechen.", "The announcer and the golfers speak." ) );
+        level( L( "Stimmen-Lautstärke", "Voice volume" ), st.m_voiceVolume, L( "Ansagerin und Golfer.", "The announcer and the golfers." ) );
+        add( L( "Musik-Quelle", "Music source" ), st.m_musicSynth ? L( "Synthese", "Synthesized" ) : L( "Komponiert", "Composed" ),
+             [&]( int )
+             {
+                 st.m_musicSynth = !st.m_musicSynth;
+                 out.m_changed |= CH_VOLUME;
+             },
+             true, L( "Komponierte Stücke oder die Klangsynthese des Spiels.", "Composed pieces or the game's own synthesized score." ) );
         back();
         break;
     }
@@ -390,6 +492,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                       { "Tab", "Tab", "X", "Schlagart", "Shot type" },
                                       { "Q", "Q", "RB", "Power-Schlag", "Power shot" },
                                       { "C", "C", "Y", "Blick zum Ziel", "Look ahead" },
+                                      { "C (nach dem Schlag)", "C (after the shot)", "Y", "Wiederholung ansehen", "Watch the replay" },
+                                      { "F12", "F12", "Select", "Fotomodus", "Photo mode" },
                                       { "M", "M", "linker Stick drücken", "Schlag zurücknehmen", "Take the shot back" },
                                       { "X (halten)", "X (hold)", "LB", "Überspringen / schneller", "Skip / faster" },
                                       { "Esc, P", "Esc, P", "Start", "Pause", "Pause" },
@@ -398,7 +502,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         {
             RowS row;
             row.m_label = L( l.m_what, l.m_whatEn );
-            row.m_value = std::string( L( l.m_keyDe, l.m_keyEn ) ) + ( l.m_pad[0] ? std::string( "  ·  " ) + l.m_pad : "" );
+            const std::string pad = l.m_pad;   // the pad column in English: the sticks' names
+            const char       *padShown = language() == LangE::DE ? l.m_pad
+                                         : pad == "linker Stick"         ? "left stick"
+                                         : pad == "rechter Stick"        ? "right stick"
+                                         : pad == "Steuerkreuz"          ? "d-pad"
+                                         : pad == "linker Stick drücken" ? "left stick click"
+                                                                         : l.m_pad;
+            row.m_value = std::string( L( l.m_keyDe, l.m_keyEn ) ) + ( l.m_pad[0] ? std::string( "  ·  " ) + padShown : "" );
             row.m_selectable = false;
             r.push_back( row );
         }
@@ -442,22 +553,30 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     {
     case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 168 ), S( 500 ), S( 8 * 52 + 28 ) };
     case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
-    case PageE::CHARACTERS: return { x0, S( 40 ), S( 330 ), H - S( 120 ) };
+    case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };
     case PageE::ALBUM: return { x0, S( 100 ), S( 470 ), H - S( 180 ) };
     case PageE::OPTIONS: return { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) };
     case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
-    case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 7 * 52 + 28 ) };
-    case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 160 ), S( 680 ), S( 3 * 52 + 28 ) };
-    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 60 ), S( 920 ), S( 12 * 44 + 28 ) };
+    case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 8 * 52 + 28 ) };
+    case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) };
+    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), S( 14 * 44 + 28 ) };
     case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 190 ), S( 600 ), S( 7 * 52 + 28 ) };
-    default: return { 0, 0, 0, 0 };
+    default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }
+}
+
+bool Menu::rowsTappable() const
+{
+    return listArea( MenuEnvS{} ).width > 0.0f;
 }
 
 float Menu::rowHeight() const
 {
     const PageE pg = page();
-    return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM ? S( 44 ) : S( 52 );
+    return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
+                   pg == PageE::TRAINING
+               ? S( 44 )
+               : S( 52 );
 }
 
 bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle area, float rowH, MenuOutS &out )
@@ -577,7 +696,7 @@ MenuOutS Menu::update( const MenuEnvS &env )
         if ( m_stack.empty() ) out.m_event = MenuEventE::RESUME;
         return out;
     }
-    if ( pg == PageE::CARD || pg == PageE::TOURNAMENT || pg == PageE::TRAINING )
+    if ( pg == PageE::CARD )
     {
         if ( m_pageTime > 0.2f && ( in.pressed( ActionE::SWING ) || in.pressed( ActionE::BACK ) ) )
         {

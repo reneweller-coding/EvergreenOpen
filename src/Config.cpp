@@ -157,6 +157,10 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_out = next();
         else if ( a == "--debug" )
             o.m_debug = true;
+        else if ( a == "--demo-speed" )
+            o.m_demoSpeed = std::max( 1, nextI() );
+        else if ( a == "--soak" )
+            o.m_soak = o.m_demo = true;
         else if ( a == "--bench" )
             o.m_bench = true;
         else if ( a == "--graphics" )
@@ -181,6 +185,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_chip = true;
         else if ( a == "--react" )
             o.m_react = nextI();
+        else if ( a == "--outfit" )
+            o.m_outfit = nextI();
         else if ( a == "--page" )
             o.m_page = next();
         else if ( a == "--players" )
@@ -189,6 +195,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_show = next();
         else if ( a == "--cam" )
             o.m_cam = next();
+        else if ( a == "--weather" )
+            o.m_weather = nextI();
         else if ( a == "--scorecard" )
             o.m_scorecard = true;
         else if ( a == "--size" )
@@ -254,6 +262,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
         if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 3 );
+        if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
         if ( key == "practice" ) s.m_practice = v != 0.0f;
         if ( key == "tutorial_seen" ) s.m_tutorialSeen = v != 0.0f;
         if ( key.compare( 0, 11, "player_char" ) == 0 && key.size() == 12 && key[11] >= '0' && key[11] <= '3' )
@@ -262,6 +271,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "assist_stroke_limit" ) s.m_assists.m_strokeLimit = v != 0.0f;
         if ( key.compare( 0, 4, "ach:" ) == 0 ) s.m_achieved.insert( key.substr( 4 ) );
         if ( key.compare( 0, 5, "disc:" ) == 0 ) s.m_discovered.insert( key.substr( 5 ) );
+        if ( key.compare( 0, 7, "outfit:" ) == 0 ) s.m_outfits[key.substr( 7 )] = std::max( 0, n );
         AssistsS &as = s.m_assists;
         if ( key == "assist_auto_club" ) as.m_autoClub = v != 0.0f;
         if ( key == "assist_auto_type" ) as.m_autoShotType = v != 0.0f;
@@ -315,12 +325,14 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "players=" << s.m_players << "\n";
     for ( int i = 0; i < 4; ++i ) out << "player_char" << i << "=" << s.m_playerChar[i] << "\n";
     out << "tee_mood=" << s.m_teeMood << "\n";
+    out << "weather=" << s.m_weather << "\n";
     out << "practice=" << ( s.m_practice ? 1 : 0 ) << "\n";
     out << "tutorial_seen=" << ( s.m_tutorialSeen ? 1 : 0 ) << "\n";
     out << "assist_gimmies=" << ( s.m_assists.m_gimmies ? 1 : 0 ) << "\n";
     out << "assist_stroke_limit=" << ( s.m_assists.m_strokeLimit ? 1 : 0 ) << "\n";
     for ( const std::string &id : s.m_achieved ) out << "ach:" << id << "=1\n";
     for ( const std::string &id : s.m_discovered ) out << "disc:" << id << "=1\n";
+    for ( const auto &[id, o] : s.m_outfits ) out << "outfit:" << id << "=" << o << "\n";
     const AssistsS &as = s.m_assists;
     out << "assist_auto_club=" << ( as.m_autoClub ? 1 : 0 ) << "\n";
     out << "assist_auto_type=" << ( as.m_autoShotType ? 1 : 0 ) << "\n";

@@ -79,7 +79,10 @@ AlbumEntryS albumEntry( int i )
 bool albumFound( const std::string &id )
 {
     const SettingsS *s = achievementsSettings();
-    return s && s->m_discovered.count( id ) > 0;
+    if ( !s ) return false;
+    if ( s->m_discovered.count( id ) > 0 ) return true;
+    const auto it = s->m_stats.find( id );   // older saves: animals were only counted as critter:<id>
+    return it != s->m_stats.end() && it->second > 0.0f;
 }
 
 bool albumDiscover( const std::string &id )
