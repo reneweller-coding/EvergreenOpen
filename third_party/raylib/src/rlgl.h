@@ -1884,7 +1884,7 @@ void rlActiveDrawBuffers(int count)
         else
         {
             unsigned int buffers[8] = {
-#if defined(GRAPHICS_API_OPENGL_ES3)
+#if 0 && defined(GRAPHICS_API_OPENGL_ES3)   // Evergreen: GLES 3 has glDrawBuffers() in the core, the EXT one is ES 2 only
                 GL_COLOR_ATTACHMENT0_EXT,
                 GL_COLOR_ATTACHMENT1_EXT,
                 GL_COLOR_ATTACHMENT2_EXT,
@@ -1905,7 +1905,7 @@ void rlActiveDrawBuffers(int count)
 #endif
             };
 
-#if defined(GRAPHICS_API_OPENGL_ES3)
+#if 0 && defined(GRAPHICS_API_OPENGL_ES3)   // Evergreen: GLES 3 has glDrawBuffers() in the core, the EXT one is ES 2 only
             glDrawBuffersEXT(count, buffers);
 #else
             glDrawBuffers(count, buffers);
@@ -4364,7 +4364,17 @@ void rlSetUniformMatrices(int locIndex, const Matrix *matrices, int count)
 #elif defined(GRAPHICS_API_OPENGL_ES2)
     // WARNING: WebGL does not support Matrix transpose ("true" parameter)
     // REF: https://developer.mozilla.org/en-US/docs/Web/API/WebGLRenderingContext/uniformMatrix
-    glUniformMatrix4fv(locIndex, count, false, (const float *)matrices);
+    // Evergreen: transpose on the CPU so that ES draws exactly what the desktop path draws (its "true" above)
+    float *transposed = (float *)RL_MALLOC((size_t)count*16*sizeof(float));
+    if (transposed != NULL)
+    {
+        const float *src = (const float *)matrices;
+        for (int m = 0; m < count; m++)
+            for (int r = 0; r < 4; r++)
+                for (int c = 0; c < 4; c++) transposed[m*16 + c*4 + r] = src[m*16 + r*4 + c];
+        glUniformMatrix4fv(locIndex, count, false, transposed);
+        RL_FREE(transposed);
+    }
 #endif
 }
 
