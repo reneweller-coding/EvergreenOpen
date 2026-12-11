@@ -80,6 +80,9 @@ struct SettingsS
     int   m_mode = 0;                    ///< the game mode chosen last
     float m_volume = 0.8f;               ///< master volume 0..1
     bool  m_music = true;                ///< menu music
+    float m_musicVolume = 0.8f;          ///< the mixer: music 0..1 (times the master volume)
+    float m_effectsVolume = 1.0f;        ///< the mixer: shots, bounces, reactions, UI 0..1
+    float m_ambienceVolume = 1.0f;       ///< the mixer: birds, wind, water 0..1
     bool  m_fullscreen = false;          ///< display mode
     int   m_windowWidth = 1280;          ///< window size
     int   m_windowHeight = 800;          ///< window size
@@ -136,6 +139,8 @@ struct LaunchS
     float       m_shotEvery = 0.0f;     ///< --shot-every S: from --shot-at on a picture every S seconds (name_NNN.png)
     std::string m_screenshot;           ///< --screenshot file.png
     bool        m_mute = false;         ///< --mute
+    std::string m_audioTest;            ///< --audio-test NAME|all: render sounds, ambiences, music to WAV files (see AudioTest.h)
+    std::string m_out;                  ///< --out DIR: where --audio-test writes
     bool        m_debug = false;        ///< --debug: positions and numbers on the screen
     bool        m_bench = false;        ///< --bench: frame times printed at the end
     int         m_graphics = -1;        ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
