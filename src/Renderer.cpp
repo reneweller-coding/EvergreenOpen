@@ -211,6 +211,13 @@ LightS lightFor( MoodE mood, const CourseLookS &look )
         l.m_skyAmbient = l.m_skyAmbient * ( 1.0f + 0.85f * k );
         l.m_groundAmbient = l.m_groundAmbient * ( 1.0f + 0.6f * k );
     }
+    if ( look.m_theme == ThemeE::AUTUMN )
+    {
+        // Under the trees the low sun leaves the fairways in long shade: a warm, fuller sky and ground light keeps them
+        // readable and cosy (the sun still throws its long golden shadows).
+        l.m_skyAmbient = { l.m_skyAmbient.x * 1.6f, l.m_skyAmbient.y * 1.4f, l.m_skyAmbient.z * 1.12f };
+        l.m_groundAmbient = { l.m_groundAmbient.x * 2.0f, l.m_groundAmbient.y * 1.7f, l.m_groundAmbient.z * 1.3f };
+    }
     l.m_zenith = tinted( l.m_zenith, look.m_skyTint );
     l.m_horizon = tinted( l.m_horizon, look.m_skyTint );
     l.m_fogColor = mix3( l.m_fogColor, tinted( l.m_fogColor, look.m_skyTint ), 0.5f );
