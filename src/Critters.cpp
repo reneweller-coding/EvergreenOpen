@@ -53,7 +53,7 @@ const KindOpsS g_ops[static_cast<int>( CritterKindE::COUNT )] = {
     EVERGREEN_OPS( "swan", "Schwan", "Swan", "Gleitet stolz über das Wasser.", "Glides proudly over the water.", 1.0f, 3.2f, 0.4f,
                    Swan ),
     EVERGREEN_OPS( "mole", "Maulwurf", "Mole", "Schaut aus seinem Hügel und klatscht nach einem guten Schlag.",
-                   "Peeks out of its hill and claps after a good shot.", 1.4f, 1.1f, 0.15f, Mole ),
+                   "Peeks out of its hill and claps after a good shot.", 1.4f, 1.6f, 0.35f, Mole ),
     EVERGREEN_OPS( "rabbit", "Hase", "Rabbit", "Mümmelt im Rough und macht Männchen, wenn etwas geschieht.",
                    "Nibbles in the rough and sits up when something happens.", 1.2f, 1.8f, 0.14f, Rabbit ),
     EVERGREEN_OPS( "hedgehog", "Igel", "Hedgehog", "Schnüffelt langsam umher und rollt sich bei Gefahr ein.",
@@ -739,7 +739,7 @@ private:
                 {
                     const float x = p.m_pos.x + ( k == 0 ? 0.0f : std::sin( k * 2.1f ) * 1.1f ), z = p.m_pos.z + ( k == 0 ? 0.0f : std::cos( k * 2.1f ) * 1.1f );
                     if ( !m_w.swimmable( x, z, p.m_pos.y ) ) continue;
-                    const float r = 0.42f + 0.06f * k;
+                    const float r = 0.24f + 0.04f * k;
                     statics.frustum( { x, p.m_pos.y + 0.012f, z }, 0.014f, r, r * 0.97f, 14, { 76, 150, 74, 255 }, { 100, 176, 84, 255 }, true );
                     if ( k == 2 ) blob( statics, { x + 0.1f, p.m_pos.y + 0.04f, z }, { 0.07f, 0.04f, 0.07f }, { 255, 170, 196, 255 }, { 240, 120, 160, 255 }, 8, 4 );
                 }

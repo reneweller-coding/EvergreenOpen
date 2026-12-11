@@ -94,11 +94,11 @@ void buildMammal( ModelS &m, const MammalP &p )
             blob( mb, { 0, A * ( 1.0f - std::cos( a ) ), -A * std::sin( a ) }, { r * 0.85f, r, r }, mixColor( p.m_tailC, { 245, 215, 170, 255 }, t * 0.5f ), p.m_tailC, 8, 5 );
         }
     if ( p.m_tail == 3 )
-        for ( int k = 0; k < 6; ++k )
-        {
-            const float t = k / 5.0f;
-            blob( mb, { 0, t * tl * 0.28f, -t * tl * 0.9f }, { 0.016f * ( 1.2f - 0.7f * t ), 0.016f * ( 1.2f - 0.7f * t ), tl * 0.1f }, p.m_tailC, 6, 4 );
-        }
+    {
+        mb.tube( {}, { 0, tl * 0.25f, -tl * 0.9f }, 0.014f, 6, p.m_tailC );
+        blob( mb, { 0, tl * 0.25f, -tl * 0.9f }, { 0.012f, 0.012f, 0.014f }, p.m_tailC, 6, 4 );
+        blob( mb, {}, { 0.018f, 0.018f, 0.018f }, p.m_tailC, 6, 4 );
+    }
     m.add( BODY, mb, { 0, p.m_body.y * 0.25f, -p.m_body.z * 0.9f } );
     // legs
     for ( int i = 0; i < 4; ++i )
@@ -123,10 +123,10 @@ void buildMammal( ModelS &m, const MammalP &p )
 }
 
 /** @brief Poses the mammal from the critter's state (the rest rig is in place). */
-void poseMammal( CritterS &c, const MammalP &p, bool hop, float walkRate = 1.0f )
+void poseMammal( CritterS &c, const MammalP &p, bool hop, float walkRate = 1.0f, float sitK = 1.0f )
 {
     NodeS     *n = c.m_pose;
-    const float sit = c.m_sit, phi = sit * 1.05f, k = c.m_airK;
+    const float sit = c.m_sit * sitK, phi = sit * 1.05f, k = c.m_airK;
     float       bodyY = p.bodyY(), pitch = 0.0f;
     if ( hop )
     {
@@ -743,7 +743,7 @@ void updateDachshundI( CritterS &c, float dt, WorldS &w )
         else headIdle( c, dt, 0.35f );
     }
     settle( c, w );
-    poseMammal( c, P, false, 1.0f );
+    poseMammal( c, P, false, 1.0f, 0.5f );
     NodeS *n = c.m_pose;
     // the tail wags: faster when glad
     const float glad = w.m_cheer > 0.0f || c.m_state == DG_SPIN ? 1.0f : 0.0f;
@@ -803,7 +803,7 @@ enum MoleStateE : int { ML_HIDE = 0, ML_PEEK, ML_UP, ML_CLAP, ML_JUMP, ML_SAD };
 
 void buildMoleI( ModelS &m )
 {
-    const Color fur = { 74, 64, 74, 255 }, furLow = { 52, 44, 54, 255 }, pink = { 244, 170, 170, 255 };
+    const Color fur = { 104, 92, 108, 255 }, furLow = { 70, 60, 76, 255 }, pink = { 244, 170, 170, 255 };
     MeshBuilder mb;
     blob( mb, {}, { 0.075f, 0.1f, 0.07f }, fur, furLow, 12, 8 );
     m.add( -1, mb, { 0, 0, 0 } );

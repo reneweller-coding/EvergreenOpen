@@ -266,7 +266,7 @@ void buildBird( ModelS &m, int v )
 {
     const bool swan = v == 3, drake = v == 1, chick = v == 2;
     Color      body = swan ? Color{ 248, 246, 240, 255 } : chick ? Color{ 252, 216, 92, 255 } : drake ? Color{ 150, 150, 152, 255 } : Color{ 176, 134, 92, 255 };
-    Color      belly = swan ? Color{ 232, 232, 230, 255 } : chick ? Color{ 255, 236, 150, 255 } : drake ? Color{ 214, 208, 200, 255 } : Color{ 214, 184, 142, 255 };
+    Color      belly = swan ? Color{ 196, 206, 218, 255 } : chick ? Color{ 255, 236, 150, 255 } : drake ? Color{ 214, 208, 200, 255 } : Color{ 214, 184, 142, 255 };
     Color      head = swan ? Color{ 248, 246, 240, 255 } : chick ? Color{ 252, 220, 100, 255 } : drake ? Color{ 40, 128, 84, 255 } : Color{ 164, 124, 86, 255 };
     const Color beak = swan ? Color{ 250, 140, 60, 255 } : Color{ 255, 170, 50, 255 };
     const float S = swan ? 1.5f : 1.0f;
@@ -280,14 +280,14 @@ void buildBird( ModelS &m, int v )
     {
         mb = MeshBuilder();
         if ( swan || i == 0 )
-            blob( mb, { 0, nl * 0.5f, 0 }, { swan ? 0.028f : 0.036f, swan ? nl * 0.62f : 0.035f, swan ? 0.028f : 0.036f }, swan ? head : head, 8, 5 );
+            blob( mb, { 0, nl * 0.5f, 0 }, { swan ? 0.038f : 0.036f, swan ? nl * 0.72f : 0.035f, swan ? 0.038f : 0.036f }, head, mixColor( head, { 210, 220, 230, 255 }, 0.3f ), 10, 6 );
         if ( drake && !swan && i == 0 ) blob( mb, { 0, 0.0f, 0.0f }, { 0.04f, 0.012f, 0.04f }, { 250, 250, 246, 255 }, 8, 3 );   // the white collar
         const Vector3 pos = i == 0 ? Vector3{ 0, ( swan ? 0.1f : 0.06f ) * S, ( swan ? 0.17f : 0.1f ) * S } : Vector3{ 0, swan ? nl * 1.05f : 0.0f, 0 };
         m.add( i == 0 ? DB_BODY : DB_N1 + i - 1, mb, pos );
     }
     // the head
     mb = MeshBuilder();
-    const float hr = swan ? 0.034f : chick ? 0.05f : 0.042f;
+    const float hr = swan ? 0.042f : chick ? 0.05f : 0.042f;
     blob( mb, { 0, hr * 0.5f, hr * 0.2f }, { hr * 0.95f, hr, hr * 1.1f }, head, mixColor( head, belly, 0.4f ), 10, 6 );
     blob( mb, { 0, hr * 0.2f, hr * 1.35f }, { hr * 0.5f, hr * 0.28f, hr * ( swan ? 1.1f : 1.0f ) }, beak, { 240, 130, 50, 255 }, 8, 4 );
     if ( swan ) blob( mb, { 0, hr * 0.4f, hr * 0.98f }, { hr * 0.36f, hr * 0.16f, hr * 0.28f }, { 40, 34, 34, 255 }, 6, 3 );   // the swan's black mask
