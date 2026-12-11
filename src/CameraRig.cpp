@@ -23,13 +23,14 @@ namespace
 float inTrees( const Terrain &terrain, Vector3 p )
 {
     static thread_local std::vector<int> near;
-    terrain.treesNear( p.x, p.z, 14.0f, near );
+    terrain.treesNear( p.x, p.z, 22.0f, near );
     float top = 0.0f;
     for ( int i : near )
     {
+        // The drawn crown reaches further than the physical one (Scenery's blobs): about 1.7 times its radius.
         const TreeS &t = terrain.trees()[i];
         const float  d = Vector2Distance( { p.x, p.z }, { t.m_pos.x, t.m_pos.z } );
-        if ( d < t.m_crown + 2.0f && p.y < t.m_pos.y + t.m_height + 1.5f ) top = std::max( top, t.m_pos.y + t.m_height + 2.0f );
+        if ( d < t.m_crown * 1.7f + 1.5f && p.y < t.m_pos.y + t.m_height + 1.5f ) top = std::max( top, t.m_pos.y + t.m_height + 2.0f );
     }
     return top;
 }
@@ -150,6 +151,9 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     {
         m_pos = approach3( m_pos, pos, rate, dt );
         m_target = approach3( m_target, target, rate * 1.5f, dt );
+        // The smoothed path may cut through a crown on its way: lift it over.
+        if ( mode == CamModeE::FLIGHT || mode == CamModeE::LANDING || mode == CamModeE::AIM || mode == CamModeE::FLYOVER )
+            m_pos.y = std::max( m_pos.y, inTrees( terrain, m_pos ) );
         m_fov = approach( m_fov, fov, 3.0f, dt );
     }
     m_cam.position = m_pos;

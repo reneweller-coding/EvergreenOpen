@@ -1108,7 +1108,7 @@ void Game::drawSlopeGrid()
     auto          at = [&]( float x, float z ) { return Vector3{ x, m_terrain.heightAt( x, z ) + 0.015f, z }; };
     // The lines as soft ribbons along the rows and columns (each run over the green in one piece).
     for ( int axis = 0; axis < 2; ++axis )
-        for ( float u = 0.0f; u <= 2.0f * reach; u += step )
+        for ( float u = 0.0f; u <= 2.0f * reach; u += step * 2.0f )   // every second metre: calmer
         {
             std::vector<Vector3> run;
             for ( float v = 0.0f; v <= 2.0f * reach + 0.01f; v += 0.5f )
@@ -1117,11 +1117,11 @@ void Game::drawSlopeGrid()
                 if ( onGreen( x, z ) ) run.push_back( at( x, z ) );
                 else if ( !run.empty() )
                 {
-                    m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 60 } );
+                    m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 42 } );
                     run.clear();
                 }
             }
-            m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 60 } );
+            m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 42 } );
         }
     // Dots wandering downhill: the faster, the steeper.
     std::vector<Vector3> dots;
