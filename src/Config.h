@@ -83,6 +83,9 @@ struct SettingsS
     float m_musicVolume = 0.8f;          ///< the mixer: music 0..1 (times the master volume)
     float m_effectsVolume = 1.0f;        ///< the mixer: shots, bounces, reactions, UI 0..1
     float m_ambienceVolume = 1.0f;       ///< the mixer: birds, wind, water 0..1
+    bool  m_voices = true;               ///< the announcer and the golfers speak
+    float m_voiceVolume = 1.0f;          ///< the mixer: the spoken lines 0..1
+    bool  m_musicSynth = false;          ///< always the synthesized music, not the generated pieces
     bool  m_fullscreen = false;          ///< display mode
     int   m_windowWidth = 1280;          ///< window size
     int   m_windowHeight = 800;          ///< window size

@@ -367,6 +367,13 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_VOLUME;
              },
              true );
+        add( L( "Stimmen", "Voices" ), onOff( st.m_voices ),
+             [&]( int )
+             {
+                 st.m_voices = !st.m_voices;
+                 out.m_changed |= CH_VOLUME;
+             },
+             true, L( "Die Ansagerin und die Golfer sprechen.", "The announcer and the golfers speak." ) );
         back();
         break;
     }

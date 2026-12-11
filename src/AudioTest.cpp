@@ -1,17 +1,25 @@
 /**
  * @file AudioTest.cpp
- * @brief --audio-test: every sound, every ambience (20 s) and every piece of music (a full loop) as a WAV file.
+ * @brief --audio-test: every sound, every ambience (20 s) and every piece of music (a full loop) as a WAV file; the
+ *        generated music and the spoken lines listed with their numbers; the voice queue's rules run offline.
  * @author Rene Weller
  */
 #include "AudioTest.h"
 
 #include "Ambience.h"
 #include "Audio.h"
+#include "Config.h"
+#include "Lang.h"
 #include "Music.h"
 #include "Sfx.h"
+#include "Voice.h"
+
+#include <raylib.h>
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <map>
 #include <thread>
 #include <cstdio>
 #include <filesystem>
@@ -55,6 +63,155 @@ bool emit( const std::filesystem::path &dir, const std::string &name, const Ster
 bool wanted( const std::string &what, const std::string &name, const char *group )
 {
     return what == "all" || what == group || name.rfind( what, 0 ) == 0;
+}
+
+/** @return dBFS of an RMS or peak value */
+double db( double v )
+{
+    return 20.0 * std::log10( std::max( v, 1e-9 ) );
+}
+
+/** @return a file's size in bytes (0 when missing) */
+uintmax_t fileSize( const std::string &rel )
+{
+    std::error_code ec;
+    const uintmax_t n = std::filesystem::file_size( assetsDir() + "/" + rel, ec );
+    return ec ? 0 : n;
+}
+
+/**
+ * @brief The generated music: per piece its length, rate, level, peak and how its loop meets itself (the step from the
+ *        last frame to the first against the piece's own steps), as the game's decoder (stb_vorbis) reads it; and 20 s
+ *        around the loop's seam as a WAV for the ear (gen_<cue>_seam.wav).
+ * @return the problems found
+ */
+int listGeneratedMusic( const std::filesystem::path &dir, int &count )
+{
+    int       failed = 0;
+    uintmax_t total = 0;
+    for ( int c = 0; c < musicCueCount(); ++c )
+    {
+        const std::string  rel = std::string( "music/" ) + musicCueName( c ) + ".ogg";
+        std::vector<float> l, r;
+        int                rate = 0, ch = 0;
+        if ( !loadOgg( rel, l, r, rate, ch ) )
+        {
+            std::printf( "gen %-10s (no file: the synthesized score plays)\n", musicCueName( c ) );
+            continue;
+        }
+        const uintmax_t size = fileSize( rel );
+        total += size;
+        double sum = 0.0, peak = 0.0, mono = 0.0;
+        for ( size_t i = 0; i < l.size(); ++i )
+        {
+            sum += 0.5 * ( l[i] * l[i] + r[i] * r[i] );
+            mono += 0.25 * ( l[i] + r[i] ) * ( l[i] + r[i] );
+            peak = std::max( { peak, static_cast<double>( std::fabs( l[i] ) ), static_cast<double>( std::fabs( r[i] ) ) } );
+        }
+        const double rms = std::sqrt( sum / std::max<size_t>( 1, l.size() ) ), monoRms = std::sqrt( mono / std::max<size_t>( 1, l.size() ) );
+        // The seam: the jump from the last frame to the first against the 99th percentile of the piece's own steps.
+        std::vector<float> steps;
+        for ( size_t i = 1; i < std::min<size_t>( l.size(), 200000 ); ++i ) steps.push_back( std::fabs( l[i] - l[i - 1] ) );
+        std::sort( steps.begin(), steps.end() );
+        const double ordinary = steps.empty() ? 0.0 : steps[steps.size() * 99 / 100];
+        const double seam = std::max( std::fabs( l.front() - l.back() ), std::fabs( r.front() - r.back() ) );
+        const bool   loops = c != 8;   // the fanfare plays once
+        const bool   ok = rate == Rate && peak < 1.0 && ( !loops || seam <= std::max( 0.02, 4.0 * ordinary ) );
+        std::printf( "gen %-10s %6.1f s %5d Hz %d ch %6.0f KB  rms %6.1f dB  peak %5.1f dB  mono %+4.1f dB%s%s\n", musicCueName( c ),
+                     static_cast<double>( l.size() ) / rate, rate, ch, size / 1024.0, db( rms ), db( peak ), db( monoRms ) - db( rms ),
+                     loops ? TextFormat( "  seam step %.4f (steps %.4f)", seam, ordinary ) : "", ok ? "" : "  PROBLEM" );
+        failed += ok ? 0 : 1;
+        if ( loops && rate == Rate )
+        {
+            // 10 s before the end and 10 s from the start: what the player hears at the wrap.
+            const size_t half = std::min<size_t>( l.size() / 2, static_cast<size_t>( 10 * Rate ) );
+            Stereo       s;
+            s.resize( 2 * half );
+            for ( size_t i = 0; i < half; ++i )
+            {
+                s.m_l[i] = l[l.size() - half + i], s.m_r[i] = r[r.size() - half + i];
+                s.m_l[half + i] = l[i], s.m_r[half + i] = r[i];
+            }
+            failed += emit( dir, std::string( "gen_" ) + musicCueName( c ) + "_seam", s ) ? 0 : 1;
+        }
+        ++count;
+    }
+    std::printf( "generated music: %.1f MB\n", total / 1e6 );
+    // The synthesized pieces' level, to compare (the engine plays both at one gain).
+    for ( PieceE p : { PieceE::TITLE, PieceE::PARKLAND, PieceE::ALPINE } )
+    {
+        const Stereo s = renderPiece( p, 1u );
+        std::printf( "synth %-10s rms %6.1f dB  peak %5.1f dB\n", pieceName( p ), db( s.rms() ), db( s.peak() ) );
+    }
+    return failed;
+}
+
+/**
+ * @brief The spoken lines: per language and speaker how many files and seconds, every listed file there, the longest
+ *        and shortest, the size; and the voice queue's rules with a made-up clock.
+ * @return the problems found
+ */
+int listVoices( int &count )
+{
+    int          failed = 0;
+    std::string  report;
+    const int    broken = voiceSelfTest( report );
+    std::printf( "voice queue (offline, a made-up clock):\n%s", report.c_str() );
+    failed += broken;
+    std::string list;
+    const std::string path = assetsDir() + "/voice/voices.txt";
+    if ( char *text = FileExists( path.c_str() ) ? LoadFileText( path.c_str() ) : nullptr )
+    {
+        list = text;
+        UnloadFileText( text );
+    }
+    VoiceCatalogue cat;
+    std::printf( "voice list: %d categories (%s)\n", cat.parse( list ), path.c_str() );
+    struct TallyS
+    {
+        int    m_files = 0, m_missing = 0;
+        double m_seconds = 0.0, m_min = 1e9, m_max = 0.0;
+        std::string m_minName, m_maxName;
+        uintmax_t   m_bytes = 0;
+    };
+    std::map<std::string, TallyS> tally;
+    uintmax_t                     total = 0;
+    for ( const auto &e : cat.all() )
+    {
+        const std::string lang = e.first.substr( 0, 2 );
+        const size_t      sp = e.first.find( ' ', 3 );
+        const std::string who = e.first.substr( 3, sp - 3 ), category = e.first.substr( sp + 1 );
+        TallyS           &t = tally[lang + " " + who];
+        for ( int v = 1; v <= e.second; ++v )
+        {
+            const VoiceLineS   line{ who, category, v, lang == "en" ? 1 : 0, VoicePrioE::COMMENT };
+            std::vector<float> l, r;
+            int                rate = 0, ch = 0;
+            if ( !loadOgg( voiceFile( line ), l, r, rate, ch ) )
+            {
+                ++t.m_missing;
+                std::printf( "  MISSING %s\n", voiceFile( line ).c_str() );
+                continue;
+            }
+            const double sec = static_cast<double>( l.size() ) / rate;
+            ++t.m_files;
+            t.m_seconds += sec;
+            t.m_bytes += fileSize( voiceFile( line ) );
+            if ( sec < t.m_min ) t.m_min = sec, t.m_minName = category + "_" + std::to_string( v );
+            if ( sec > t.m_max ) t.m_max = sec, t.m_maxName = category + "_" + std::to_string( v );
+        }
+    }
+    for ( const auto &t : tally )
+    {
+        std::printf( "voice %-12s %4d files %6.1f s %6.0f KB  shortest %.2f s (%s)  longest %.2f s (%s)%s\n", t.first.c_str(), t.second.m_files,
+                     t.second.m_seconds, t.second.m_bytes / 1024.0, t.second.m_min, t.second.m_minName.c_str(), t.second.m_max, t.second.m_maxName.c_str(),
+                     t.second.m_missing ? TextFormat( "  %d MISSING", t.second.m_missing ) : "" );
+        total += t.second.m_bytes;
+        count += t.second.m_files;
+        failed += t.second.m_missing;
+    }
+    std::printf( "voices: %.2f MB\n", total / 1e6 );
+    return failed;
 }
 
 }   // namespace
@@ -111,7 +268,7 @@ int runAudioTest( const std::string &what, const std::string &outDir )
     // The instruments, single notes, to check their tuning (tools/audio_check.py).
     if ( what == "all" || what.rfind( "tune", 0 ) == 0 )
     {
-        Rng rng( 5u );
+        synth::Rng rng( 5u );
         for ( int midi : { 45, 57, 69, 81 } )
         {
             const float hz = midiHz( static_cast<float>( midi ) );
@@ -152,6 +309,9 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         failed += emit( dir, name, renderPiece( piece, 1u ) ) ? 0 : 1;
         ++count;
     }
+    // The generated music and the voices: numbers (and the seams as short WAVs).
+    if ( what == "all" || what.rfind( "gen", 0 ) == 0 ) failed += listGeneratedMusic( dir, count );
+    if ( what == "all" || what.rfind( "voice", 0 ) == 0 ) failed += listVoices( count );
     // The engine itself, pulled without a device: one-shots, a scene, the music crossfading, the mixer.
     if ( what == "all" || what.rfind( "engine", 0 ) == 0 )
     {
@@ -162,11 +322,13 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         std::this_thread::sleep_for( std::chrono::seconds( 4 ) );   // the worker renders the title theme
         Stereo           mix;
         std::vector<float> block( 1024 * 2 );
-        auto             run = [&]( float seconds )
+        auto             run = [&]( float seconds, bool paced = false )
         {
             const size_t frames = static_cast<size_t>( seconds * Rate ) / 1024 * 1024;
             for ( size_t done = 0; done < frames; done += 1024 )
             {
+                // The voice's queue runs on the wall clock: with a voice the mix is pulled at the speed it plays.
+                if ( paced ) std::this_thread::sleep_for( std::chrono::microseconds( 1024 * 1000000 / Rate ) );
                 const auto b0 = std::chrono::steady_clock::now();
                 audio.pull( block.data(), 1024 );
                 slowBlockMs = std::max( slowBlockMs, std::chrono::duration<double, std::milli>( std::chrono::steady_clock::now() - b0 ).count() );
@@ -193,6 +355,24 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         audio.setMusic( MusicE::ROUND_SOFT );
         audio.playScore( 5, 4 );
         run( 5.0f );
+        // The voice over the soft bed: a hole's call, a shot that ends close to the pin, a birdie; then in English.
+        audio.setVoice( true, 1.0f );
+        voiceHole( 7, 3 );
+        run( 3.5f, true );
+        VoiceShotS shot;
+        shot.m_lie = SurfaceE::PUTTING_GREEN, shot.m_toPin = 1.1f, shot.m_strokes = 1, shot.m_par = 3, shot.m_golfer = "mats";
+        voiceShotEnded( shot );
+        run( 4.0f, true );
+        shot.m_outcome = OutcomeE::HOLED, shot.m_strokes = 2, shot.m_putt = true, shot.m_holedPutt = 1.1f;
+        audio.playScore( 2, 3 );
+        voiceShotEnded( shot );
+        run( 5.0f, true );
+        setLanguage( LangE::EN );
+        voiceRoundEnd( -1, 9 );
+        audio.setMusic( MusicE::RESULTS );
+        std::this_thread::sleep_for( std::chrono::seconds( 2 ) );
+        run( 6.0f, true );
+        setLanguage( LangE::DE );
         audio.shutdown();
         failed += emit( dir, "engine_mix", mix ) ? 0 : 1;
         ++count;

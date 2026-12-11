@@ -34,10 +34,11 @@ SPEC = os.path.join(ROOT, "tools", "music.json")
 AUDIOGEN = r"G:\Tools\PythonSkripts\AudioGenerator"
 RATE = 44100         # the engine's rate (src/Synth.h): the stream needs no resampling at run time
 
-# The synthesized pieces measure about -21 LUFS (tools/make_music.py --check prints both); the generated ones sit
-# there too, so the engine's levels (ROUND 0.85, ROUND_SOFT 0.28 of the music volume) keep their balance.
-LUFS = {"title": -20.0, "results": -21.5, "fanfare": -18.0}
-LUFS_DEFAULT = -21.0
+# The synthesized pieces measure about -20.4 LUFS (the title -19.9, the fanfare -15.9; Evergreen --audio-test music);
+# the generated ones sit there too, so the engine's levels (ROUND 0.85, ROUND_SOFT 0.28 of the music volume) keep
+# their balance with the effects (hits -15 .. -18, jingles -16 .. -19).
+LUFS = {"title": -20.0, "results": -21.0, "fanfare": -16.5}
+LUFS_DEFAULT = -20.5
 PEAK_DB = -1.0
 QUALITY = 3          # OGG Vorbis ~110 kbit/s stereo: all the music in ~15 MB
 FORCE = False

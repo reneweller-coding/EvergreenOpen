@@ -44,8 +44,8 @@ WORK = os.path.join(ROOT, "work", "voice")
 OUT = os.path.join(ROOT, "assets", "voice")
 LANGS = {"de": "German", "en": "English"}
 
-VOICE_LUFS = -18.0   # a step over the effects' jingles and the gallery (about -20), under a hit's crack
-GOLFER_LUFS = -19.0  # the golfers' little exclamations a touch under the announcer
+VOICE_LUFS = -17.0   # about the jingles (-16 .. -19) and the hits (-15 .. -18): it carries over the music
+GOLFER_LUFS = -18.0  # the golfers' little exclamations a touch under the announcer
 QUALITY = 2          # OGG Vorbis, mono 24 kHz: ~40 kbit/s
 PEAK_DB = -2.0       # before encoding (Vorbis overshoots by up to a decibel)
 BATCH = 16           # lines per generation (sorted by length, so a batch ends together)
