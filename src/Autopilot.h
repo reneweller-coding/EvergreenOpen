@@ -1,8 +1,10 @@
 /**
  * @file Autopilot.h
  * @brief The computer golfer: plans a shot by flying candidate shots through the real physics (clubs, aim, power,
- *        types), values where they end, picks the best, and swings it with skill-dependent errors. Used by --demo,
- *        the sim checks, and later by the rivals.
+ *        types), values where they end, picks the one that forgives its own errors best, and swings it with
+ *        human-like errors: distance and direction scatter by club, lie and skill, putting reads that miss some of
+ *        the break, now and then a fluffed shot, and a little nervousness under pressure. Used by --demo, the sim
+ *        checks, the rivals (tournament, match play) and the auto-aim assist (a skill-1 pilot plans without errors).
  * @author Rene Weller
  */
 #pragma once
@@ -22,6 +24,38 @@ struct ShotPlanS
     SurfaceE   m_restLie = SurfaceE::ROUGH;   ///< ... on what
 };
 
+/** @brief The calibrated skill levels (balance suite: an 18-hole round's average against par). */
+enum class SkillLevelE : int
+{
+    BEGINNER = 0,   ///< about +14 .. +20
+    CLUB,           ///< about +6 .. +10
+    GOOD,           ///< about -1 .. +3
+    PRO,            ///< about -6 .. -3
+    COUNT           ///< how many
+};
+
+/**
+ * @param[in] level  a level
+ * @return its skill 0..1 (calibrated by the balance suite)
+ */
+float skillOf( SkillLevelE level );
+
+/**
+ * @param[in] level  a level
+ * @return its name (German or English by the language)
+ */
+const char *skillLevelName( SkillLevelE level );
+
+/** @brief How a computer golfer's game leans (the rivals' styles); 1 is neutral everywhere. */
+struct PlayStyleS
+{
+    float m_fullShots = 1.0f;   ///< factor on the scatter of full shots
+    float m_shortGame = 1.0f;   ///< factor on the scatter of chips, pitches and sand shots
+    float m_putting = 1.0f;     ///< factor on the putting errors (pace, line, read)
+    float m_mistakes = 1.0f;    ///< factor on the chance of a fluffed shot
+    float m_streaky = 0.0f;     ///< 0..1: how much the form swings from hole to hole
+};
+
 /**
  * @brief How many strokes it takes, on average, to hole out from a point (the planner's yardstick).
  * @param[in] terrain  the hole
@@ -36,13 +70,28 @@ class Autopilot
 public:
     /**
      * @brief Creates one.
-     * @param[in] skill  0 a beginner .. 1 a master (errors shrink, the wind is read better)
+     * @param[in] skill  0 a beginner .. 1 a master (errors shrink, the wind is read better; 1 makes none)
      * @param[in] seed   its errors
      */
     explicit Autopilot( float skill = 0.65f, unsigned seed = 1 );
 
     /**
-     * @brief Plans the next shot.
+     * @brief Sets the style (default: neutral).
+     * @param[in] style  the style
+     */
+    void setStyle( const PlayStyleS &style ) { m_style = style; }
+
+    /**
+     * @brief Sets the pressure of the moment (the last holes of a close contest).
+     * @param[in] pressure  0 relaxed .. 1 the deciding putt
+     */
+    void setPressure( float pressure ) { m_pressure = clampf( pressure, 0.0f, 1.0f ); }
+
+    /** @brief A new hole begins: a streaky golfer's form moves on. */
+    void beginHole();
+
+    /**
+     * @brief Plans the next shot (with this golfer's misreads on the green).
      * @param[in] play    the hole as it stands
      * @param[in] golfer  the character
      * @return the plan
@@ -52,20 +101,57 @@ public:
     /**
      * @brief Swings a plan: the power and the timing with this golfer's errors.
      * @param[in] plan    the plan
-     * @param[in] window  the meter's half window
+     * @param[in] window  the meter's half window (unused: the computer's errors come from its skill)
      * @return the swing
      */
     SwingResultS swing( const ShotPlanS &plan, float window );
 
     /** @return the skill */
     float skill() const { return m_skill; }
+    /** @return the form factor on the errors (1 neutral) */
+    float form() const { return m_form; }
 
 private:
-    float m_skill;   ///< 0..1
-    Rng   m_rng;     ///< errors
+    float      m_skill;             ///< 0..1
+    Rng        m_rng;               ///< errors
+    PlayStyleS m_style;             ///< leanings
+    float      m_pressure = 0.0f;   ///< 0..1
+    float      m_formLog = 0.0f;    ///< the streak's random walk (log of the form)
+    float      m_form = 1.0f;       ///< factor on the errors this hole
+    SurfaceE   m_lastLie = SurfaceE::TEE;   ///< the lie of the last planned shot (for the swing's errors)
+    float      m_lastDist = 0.0f;           ///< its distance to the pin
+    float      m_lastAccuracy = 0.5f;       ///< the golfer's accuracy stat
+    float      m_lastPutting = 0.5f;        ///< the golfer's putting stat
 
     /** @brief Flies a candidate and values its end. */
     float evaluate( const HolePlay &play, const CharacterS &golfer, const ShotSetupS &s, float power, ShotPlanS *out ) const;
+    /** @return the factor of this moment on every error (form, pressure) */
+    float errorScale() const;
+    /** @return the direction error's spread (meter windows) for a shot */
+    float directionSigma( const ShotSetupS &s, SurfaceE lie ) const;
+    /** @return the power's relative spread for a shot */
+    float powerSigma( const ShotSetupS &s, SurfaceE lie, float distance ) const;
 };
+
+/** @brief What a computer golfer did on a hole, a little more than the card says (for the balance table). */
+struct PilotHoleS
+{
+    HoleScoreS m_score;            ///< the card's cell
+    bool       m_stuck = false;    ///< a shot never came to rest (a bug)
+    int        m_shots = 0;        ///< shots struck
+};
+
+/**
+ * @brief Plays a whole hole with a computer golfer, without a window (sims, the rivals' rounds).
+ * @param[in]     terrain    the hole
+ * @param[in,out] pilot      the golfer's mind (its form moves on: beginHole() is called)
+ * @param[in]     golfer     the character
+ * @param[in]     seed       the hole's wind and deflections
+ * @param[in]     windScale  the difficulty's wind factor
+ * @param[in]     limit      strokes at which the hole is picked up (0: three times par)
+ * @return what happened
+ */
+PilotHoleS pilotPlayHole( const Terrain &terrain, Autopilot &pilot, const CharacterS &golfer, unsigned seed, float windScale = 1.0f,
+                          int limit = 0 );
 
 }   // namespace evergreen
