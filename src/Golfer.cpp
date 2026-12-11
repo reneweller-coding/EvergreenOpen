@@ -920,12 +920,6 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         }
         if ( !moved ) break;
     }
-    if ( getenv( "EVG_DEBUG" ) )
-        TraceLog( LOG_INFO, "SOLVE p %.2f shL %.2f %.2f %.2f shR %.2f %.2f %.2f handL %.2f %.2f %.2f elbowL %.2f %.2f %.2f head %.2f %.2f %.2f r %.2f armL %.2f target %.2f %.2f %.2f",
-                  pose.m_phase, P[upL].translation.x, P[upL].translation.y, P[upL].translation.z, P[upR].translation.x, P[upR].translation.y,
-                  P[upR].translation.z, P[hL].translation.x, P[hL].translation.y, P[hL].translation.z, P[loL].translation.x, P[loL].translation.y,
-                  P[loL].translation.z, headC.x, headC.y, headC.z, headR, armL, ( mid + ( k.m_hands - mid0 ) * reach ).x, ( mid + ( k.m_hands - mid0 ) * reach ).y,
-                  ( mid + ( k.m_hands - mid0 ) * reach ).z );
     // Hands: the lead round the grip; the trail round it too, or as the standing pose has it.
     setHand( m, P, true, dir * 0.85f + face * 0.2f, face * -1.0f, 1.0f, 1.0f );
     if ( standW < 0.5f ) setHand( m, P, false, dir * 0.85f - face * 0.2f, face, 1.0f, 1.0f );
@@ -950,7 +944,6 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         m_head = butt + dir * m_clubLen;
     }
     m.skin( P, fc.m_rest, m_bones );
-    if ( getenv( "EVG_TPOSE" ) ) m.skin( fc.m_rest, fc.m_rest, m_bones );
 }
 
 Vector3 Golfer::ballOffset( float lie, bool putt )
@@ -1094,7 +1087,7 @@ void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) 
     const Vector4 expr[3] = { { e.m_open, e.m_shape, e.m_browUp, e.m_worry },
                               { e.m_smile, e.m_mouthOpen, e.m_round, e.m_blush },
                               { e.m_lookX, e.m_lookY, e.m_browAsym, e.m_mouthSide } };
-    const Vector4 face = { fig.m_freckles ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f };
+    const Vector4 face = { fig.m_freckles ? 1.0f : 0.0f, fig.m_eyes, 0.0f, 0.0f };
     for ( const Shader *sh : { &m_skinShader, &m_rigidShader } )
     {
         for ( int i = 0; i < 4; ++i ) SetShaderValue( *sh, GetShaderLocation( *sh, names[i] ), &cols[i], SHADER_UNIFORM_VEC3 );
@@ -1133,7 +1126,6 @@ void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) 
         drawRigid( m_heads[m_kind], clubHead, outline * 0.6f );
     };
     drawAll( 0.0f );
-    if ( getenv( "EVG_NO_OUTLINE" ) ) return;
     // The outline: the back faces, pushed out.
     rlDrawRenderBatchActive();
     rlSetCullFace( RL_CULL_FACE_FRONT );

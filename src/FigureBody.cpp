@@ -171,7 +171,7 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         if ( polo || vest )
         {
             const Color        cc = polo ? top2 : top2;
-            const int          cols = 24, rows = 5;
+            const int          cols = 18, rows = 5;
             std::vector<VtxS>  gv;
             const float        gap = 0.34f;
             for ( int i = 0; i < rows; ++i )
@@ -180,7 +180,7 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                     const float ph = gap + ( 2.0f * Pi - 2.0f * gap ) * j / ( cols - 1 );
                     const float front = std::pow( std::max( std::cos( ph ), 0.0f ), 3.0f );
                     // Up the stand, over the fold, down and out to the points.
-                    const float rr[rows] = { 0.96f, 1.02f, 1.08f, 1.24f, 1.36f + 0.16f * front };
+                    const float rr[rows] = { 0.96f, 1.02f, 1.07f, 1.20f, 1.30f + 0.12f * front };
                     const float yy[rows] = { -0.012f, 0.020f, 0.028f, 0.006f, -0.012f - 0.026f * front };
                     VtxS v;
                     v.m_p = nc + Vector3{ std::sin( ph ) * rn * rr[i], yy[i], std::cos( ph ) * beanZ( 1.0f ) * 1.05f * rr[i] };
@@ -216,8 +216,8 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         const int nk = B.m_neck, hd = B.m_head;
         tube( sb, neck, 0.0f, neck.length() * 0.7f, [&]( float ) { return 0.05f * bw; },
               [&]( float s ) { return w2( nk, hd, ( s - 0.03f ) / 0.05f ); }, skin, PLAIN, EndE::OPEN, EndE::OPEN, 12 );
-        ellipsoid( sb, hb.m_centre, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, hb.m_radii.x, hb.m_radii.y, hb.m_radii.z, w1( hd ), skin, FACE, 1.0f, 20,
-                   32 );
+        ellipsoid( sb, hb.m_centre, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, hb.m_radii.x, hb.m_radii.y, hb.m_radii.z, w1( hd ), skin, FACE, 1.0f, 18,
+                   30 );
         // Small round ears, a button nose.
         for ( int s = 0; s < 2; ++s )
         {
@@ -318,17 +318,18 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         }
         default: hb.m_hair = 1.0f; break;
         }
-        if ( f.m_beard )
+        if ( f.m_beard > 0.0f )
         {
+            const float k = clampf( f.m_beard, 0.0f, 1.0f );
             // A round, soft beard from ear to ear, below the mouth; a little moustache over it.
             shell(
                 sb, hb,
                 [&]( float ph )
                 {
                     const float c = std::cos( ph );
-                    return c >= 0.0f ? lerpf( 1.28f, 1.06f, std::pow( c, 0.8f ) ) : lerpf( 1.28f, 0.7f, std::pow( -c, 1.0f ) );
+                    return c >= 0.0f ? lerpf( lerpf( 0.9f, 1.28f, k ), lerpf( 0.82f, 1.06f, k ), std::pow( c, 0.8f ) ) : lerpf( lerpf( 0.9f, 1.28f, k ), 0.6f, std::pow( -c, 1.0f ) );
                 },
-                [&]( float th, float ph ) { return 1.04f + 0.16f * fwd( ph ) * ( 1.0f - sstep( 0.2f, 1.05f, th ) ) + 0.02f * fwd( ph ); }, w1( hd ), hairC,
+                [&]( float th, float ph ) { return 1.04f + ( 0.06f + 0.10f * k ) * fwd( ph ) * ( 1.0f - sstep( 0.2f, 1.05f, th ) ) + 0.02f * fwd( ph ); }, w1( hd ), hairC,
                 HAIR, true );
             for ( int s = 0; s < 2; ++s )
             {

@@ -136,7 +136,7 @@ void addGlasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone )
         const Vector3 up = Vector3Normalize( Vector3CrossProduct( n, side ) * sx );
         // The rim: a ring of small rings.
         std::vector<RingS> rs;
-        const int          n0 = 20;
+        const int          n0 = 16;
         for ( int i = 0; i <= n0; ++i )
         {
             const float   a = 2.0f * Pi * i / n0;
@@ -147,7 +147,7 @@ void addGlasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone )
             r.m_rx = r.m_ry = tr, r.m_w = w1( bone ), r.m_col = frame, r.m_line = 0.4f;
             rs.push_back( r );
         }
-        loft( sb, rs, 6 );
+        loft( sb, rs, 5 );
         inner[s] = c - side * rr;
         outer[s] = c + side * rr;
         const PathS temple( { outer[s], onFace( h, sx * 1.30f, FaceEyeV + 0.04f, 1.01f ), onFace( h, sx * 1.62f, FaceEyeV + 0.02f, 0.98f ) } );

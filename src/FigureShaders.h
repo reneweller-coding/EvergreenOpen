@@ -90,7 +90,7 @@ void main()
  *        y pattern, z legwear, w stripes per metre; vee: a vest's V (the point's height, slope, front); headC, headR: the
  *        head's ball (rest space); expr0: eyes open, eye shape (0 oval, 1 happy arcs, 2 squeezed), brows up, brows
  *        worried; expr1: smile (-1 .. 1), mouth open, mouth round, blush; expr2: look x, look y, brow asymmetry, mouth
- *        to the side; face.x freckles.
+ *        to the side; face: x freckles, y the eyes' size.
  */
 inline const char *FigureFs = R"(
 in vec3 fragPos;
@@ -252,23 +252,25 @@ vec3 paintFace( vec3 c, out float ink )
 
     // The eyes: dark ovals with highlights; a line when closed; happy arcs; squeezed shut.
     float eyeOpen = clamp( expr0.x, 0.0, 1.25 ), shape = expr0.y;
-    vec2 r = vec2( 0.122, 0.155 * max( eyeOpen, 0.08 ) );
-    vec2 e = q - vec2( side * 0.35, -0.12 ) - look;
-    float fillOval = 1.0 - smoothstep( -aa, aa, ( length( e / r ) - 1.0 ) * min( r.x, r.y ) );
-    float lid = 1.0 - smoothstep( -aa, aa, sdArc( e + vec2( 0.0, 0.01 ), 0.105, -0.03 ) - 0.014 );
+    vec2 r = vec2( 0.122, 0.155 * max( eyeOpen, 0.08 ) ) * face.y;
+    vec2 e = ( q - vec2( side * ( 0.33 + 0.02 * face.y ), -0.12 ) - look ) / face.y;
+    r /= face.y;
+    float aaE = aa / face.y;
+    float fillOval = 1.0 - smoothstep( -aaE, aaE, ( length( e / r ) - 1.0 ) * min( r.x, r.y ) );
+    float lid = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.01 ), 0.105, -0.03 ) - 0.014 );
     float closed = 1.0 - smoothstep( 0.12, 0.30, eyeOpen );
     float m0 = mix( fillOval, lid, closed );
-    float m1 = 1.0 - smoothstep( -aa, aa, sdArc( e + vec2( 0.0, 0.04 ), 0.115, 0.075 ) - 0.021 );
+    float m1 = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.04 ), 0.115, 0.075 ) - 0.021 );
     vec2 apex = vec2( -side * 0.05, 0.0 );
-    float m2 = 1.0 - smoothstep( -aa, aa, min( sdSeg( e, apex, vec2( side * 0.07, 0.065 ) ), sdSeg( e, apex, vec2( side * 0.07, -0.065 ) ) ) - 0.019 );
+    float m2 = 1.0 - smoothstep( -aaE, aaE, min( sdSeg( e, apex, vec2( side * 0.07, 0.065 ) ), sdSeg( e, apex, vec2( side * 0.07, -0.065 ) ) ) - 0.019 );
     float w1 = clamp( shape, 0.0, 1.0 ), w2 = clamp( shape - 1.0, 0.0, 1.0 );
     float eye = mix( mix( m0, m1, w1 ), m2, w2 );
     vec3 dark = vec3( 0.08, 0.06, 0.07 ) + cIris * 0.10;
     float plain = ( 1.0 - closed ) * ( 1.0 - max( w1, w2 ) );
     vec3 ec = mix( dark, cIris * 0.9 + 0.05, smoothstep( 0.1, -0.95, e.y / r.y ) * 0.65 * plain );
     float k = r.y / 0.155;
-    float hl = 1.0 - smoothstep( -aa, aa, length( e - vec2( 0.040, 0.056 * k ) ) - 0.040 * min( k * 1.2, 1.0 ) );
-    float hl2 = 1.0 - smoothstep( -aa, aa, length( e - vec2( -0.042, -0.072 * k ) ) - 0.018 * min( k * 1.2, 1.0 ) );
+    float hl = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( 0.040, 0.056 * k ) ) - 0.040 * min( k * 1.2, 1.0 ) );
+    float hl2 = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( -0.042, -0.072 * k ) ) - 0.018 * min( k * 1.2, 1.0 ) );
     ec = mix( ec, vec3( 1.0 ), max( hl, hl2 * 0.9 ) * plain * fillOval );
     c = mix( c, ec, eye );
     ink = max( ink, eye );

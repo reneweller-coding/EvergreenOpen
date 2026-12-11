@@ -69,7 +69,7 @@ struct FigureS
     float     m_build = 1.0f;     ///< the torso's and limbs' girth (round > 1)
     float     m_belly = 0.0f;     ///< 0..1: a round tummy
     HairE     m_hair = HairE::PARTED;            ///< hair style
-    bool      m_beard = false;                   ///< a beard
+    float     m_beard = 0.0f;                    ///< a beard: 0 none .. 1 a full one from ear to ear
     Color     m_hairColor = { 92, 62, 40, 255 };  ///< hair, brows, beard
     HeadwearE m_headwear = HeadwearE::CAP;       ///< on the head
     Color     m_headwear2 = { 250, 250, 250, 255 }; ///< second colour of the headwear (bobble, peak, band)
@@ -82,6 +82,7 @@ struct FigureS
     Color     m_iris = { 92, 64, 40, 255 };       ///< the eyes
     bool      m_glasses = false;                 ///< round glasses
     bool      m_freckles = false;                ///< freckles on the cheeks
+    float     m_eyes = 1.0f;                     ///< the eyes' size
 };
 
 /** @brief A golfer. */
