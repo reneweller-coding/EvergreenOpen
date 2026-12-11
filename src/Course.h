@@ -138,6 +138,7 @@ struct HoleSpecS
     int                        m_par = 4;         ///< par
     std::vector<TeeS>          m_tees;            ///< tee boxes (the first is played)
     std::vector<FairwayPointS> m_fairway;         ///< the centre line from the tee to the green (heights too)
+    std::vector<std::vector<FairwayPointS>> m_altFairways;   ///< more fairway strips (split fairways): their widths count, their heights do not
     GreenS                     m_green;           ///< the green
     std::vector<BunkerS>       m_bunkers;         ///< bunkers
     std::vector<PondS>         m_ponds;           ///< ponds
@@ -163,6 +164,19 @@ enum class MoodE : int
     EVENING = 3      ///< low golden sun, pink horizon
 };
 
+/** @brief The look of a course, for the graphics (palette tints are multipliers; 1 leaves the default). */
+struct CourseLookS
+{
+    Color m_grassTint = { 255, 255, 255, 255 };    ///< multiplies the grass colours
+    Color m_foliageTint = { 255, 255, 255, 255 }; ///< multiplies the trees' leaves
+    Color m_skyTint = { 255, 255, 255, 255 };     ///< multiplies the sky
+    Color m_waterTint = { 255, 255, 255, 255 };   ///< multiplies the water
+    float m_conifers = 0.25f;                      ///< the share of conifers in the course's woods (0..1)
+    float m_mist = 0.0f;                           ///< ground mist, 0 none .. 1 thick
+    float m_leafFall = 0.0f;                       ///< falling leaves or petals, 0 .. 1
+    float m_sunHeight = 0.5f;                      ///< 0 low .. 1 high (overrides the mood's when >= 0; < 0 unused)
+};
+
 /** @brief A course. */
 struct CourseSpecS
 {
@@ -172,6 +186,7 @@ struct CourseSpecS
     std::string            m_blurbDe;                   ///< a line about it (German)
     std::string            m_blurbEn;                   ///< ... (English)
     MoodE                  m_mood = MoodE::AFTERNOON;   ///< light
+    CourseLookS            m_look;                      ///< palette, tree mix, mist for the graphics
     int                    m_order = 0;                 ///< sorts the registry (0 first)
     std::vector<HoleSpecS> m_holes;                     ///< the holes
 };

@@ -10,6 +10,10 @@
 #include "Sim.h"
 
 #include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
 
 namespace evergreen
 {
@@ -53,12 +57,76 @@ int playHole( const Terrain &t, float skill, unsigned seed, SimLog &log, bool tr
     return play.finished() && play.holed() ? play.strokes() : play.pickupAt();
 }
 
+/** @brief One row of the report table. */
+struct RowS
+{
+    std::string m_name;   ///< the hole's name
+    int         m_par;    ///< its par
+    float       m_len;    ///< its length (m)
+    float       m_avg;    ///< the computer's average
+    int         m_worst;  ///< its worst
+};
+
+/**
+ * @brief The checks on how the hole sits in its terrain and on what stands where.
+ * @param[in,out] log  the log
+ * @param[in]     t    the built hole
+ */
+void layoutChecks( SimLog &log, const Terrain &t )
+{
+    const HoleSpecS &h = t.hole();
+    // Everything that is played lies well inside the grid and inside the out-of-bounds line.
+    const Vector2 lo = t.gridMin(), hi = t.gridMax();
+    bool          inside = true;
+    auto          within = [&]( Vector2 p, float r ) { return p.x - r > lo.x + 20.0f && p.x + r < hi.x - 20.0f && p.y - r > lo.y + 20.0f && p.y + r < hi.y - 20.0f; };
+    for ( const FairwayPointS &f : h.m_fairway ) inside = inside && within( f.m_pos, 0.0f );
+    for ( const std::vector<FairwayPointS> &alt : h.m_altFairways )
+        for ( const FairwayPointS &f : alt ) inside = inside && within( f.m_pos, 0.0f );
+    inside = inside && within( h.m_green.m_centre, std::max( h.m_green.m_radii.x, h.m_green.m_radii.y ) );
+    for ( const BunkerS &b : h.m_bunkers ) inside = inside && within( b.m_centre, std::max( b.m_radii.x, b.m_radii.y ) );
+    for ( const PondS &p : h.m_ponds ) inside = inside && within( p.m_centre, std::max( p.m_radii.x, p.m_radii.y ) );
+    log.check( inside, "the hole fits inside its terrain with a margin" );
+    // The green, the tee and the bunkers are not out of bounds.
+    bool          inBounds = t.surfaceAt( t.tee().x, t.tee().z ) != SurfaceE::OB;
+    const Vector2 gc = h.m_green.m_centre;
+    const float   gr = std::max( h.m_green.m_radii.x, h.m_green.m_radii.y ) + 3.0f;
+    for ( float a = 0.0f; a < 6.3f; a += 0.4f )
+        inBounds = inBounds && t.surfaceAt( gc.x + gr * std::cos( a ), gc.y + gr * std::sin( a ) ) != SurfaceE::OB;
+    for ( const BunkerS &b : h.m_bunkers ) inBounds = inBounds && t.surfaceAt( b.m_centre.x, b.m_centre.y ) != SurfaceE::OB;
+    log.check( inBounds, "tee, green and bunkers are inside the out-of-bounds line" );
+    // No tree on the fairway, the green, a tee, in a bunker or in the water, none close to the tee or the pin.
+    int onPlay = 0, nearTee = 0;
+    for ( const TreeS &tr : t.trees() )
+    {
+        const SurfaceE s = t.surfaceAt( tr.m_pos.x, tr.m_pos.z );
+        if ( s == SurfaceE::FAIRWAY || s == SurfaceE::PUTTING_GREEN || s == SurfaceE::FRINGE || s == SurfaceE::TEE ||
+             s == SurfaceE::BUNKER || s == SurfaceE::WATER )
+            ++onPlay;
+        if ( Vector2Distance( { tr.m_pos.x, tr.m_pos.z }, { t.tee().x, t.tee().z } ) < 8.0f ||
+             Vector2Distance( { tr.m_pos.x, tr.m_pos.z }, { t.pin().x, t.pin().z } ) < 12.0f )
+            ++nearTee;
+    }
+    log.check( onPlay == 0 && nearTee == 0, "no trees on the fairway, green, tee, sand or water (%d), none by the tee or pin (%d)", onPlay, nearTee );
+    // Decor spots lie on dry ground, except the ones that belong to water.
+    int wet = 0;
+    for ( const DecorSpotS &d : h.m_decor )
+    {
+        const bool waterKind = d.m_kind == "ducks" || d.m_kind == "pond_bank" || d.m_kind == "heron" || d.m_kind == "bridge";
+        const SurfaceE s = t.surfaceAt( d.m_pos.x, d.m_pos.y );
+        if ( !waterKind && ( s == SurfaceE::WATER || s == SurfaceE::OB || s == SurfaceE::BUNKER ) ) ++wet;
+    }
+    log.check( wet == 0, "decor spots stand on dry ground (%d do not)", wet );
+}
+
 void holesSuite( SimLog &log, unsigned seed )
 {
     for ( int ci = 0; ci < courseCount(); ++ci )
     {
         const CourseSpecS &c = course( ci );
         log.info( "course %s: %d holes", c.m_nameEn.c_str(), static_cast<int>( c.m_holes.size() ) );
+        std::vector<RowS> rows;
+        int               parSum = 0;
+        float             lenSum = 0.0f;
         for ( size_t hi = 0; hi < c.m_holes.size(); ++hi )
         {
             const HoleSpecS &h = c.m_holes[hi];
@@ -117,7 +185,17 @@ void holesSuite( SimLog &log, unsigned seed )
             const float avg = static_cast<float>( sum ) / rounds;
             log.check( avg <= h.m_par + 2.0f, "the computer averages %.2f on this par %d (worst %d)", avg, h.m_par, worst );
             log.check( picked == 0, "the computer always holes out (%d picked up)", picked );
+            layoutChecks( log, t );
+            rows.push_back( { h.m_nameEn, h.m_par, holeLength( h ), avg, worst } );
+            parSum += h.m_par;
+            lenSum += holeLength( h );
         }
+        std::printf( "\n  %s: hole, name, par, length, computer's average (worst)\n", c.m_nameEn.c_str() );
+        for ( size_t i = 0; i < rows.size(); ++i )
+            std::printf( "  %2d  %-18s par %d  %4.0f m  %.2f (%d)\n", static_cast<int>( i + 1 ), rows[i].m_name.c_str(), rows[i].m_par,
+                         rows[i].m_len, rows[i].m_avg, rows[i].m_worst );
+        std::printf( "  total par %d, %.0f m over %d holes\n\n", parSum, lenSum, static_cast<int>( rows.size() ) );
+        if ( c.m_holes.size() == 18 ) log.check( parSum >= 70 && parSum <= 72, "an 18-hole course has par 70 to 72 (%d)", parSum );
     }
 }
 

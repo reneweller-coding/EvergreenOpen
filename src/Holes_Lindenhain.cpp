@@ -10,6 +10,7 @@
  * @author Rene Weller
  */
 #include "Course.h"
+#include "HoleBuild.h"
 
 namespace evergreen
 {
@@ -134,6 +135,345 @@ HoleSpecS bachlauf()
     return h;
 }
 
+/** @return hole 1: a gentle opener, a wide straight meadow with a few bunkers */
+HoleSpecS morgenwiese()
+{
+    HoleSpecS h = startHole( "Morgenwiese", "Morning Meadow", 4, 101,
+                             { { 0, 0, 0, 3.0f }, { 0, 40, 0, 2.9f }, { 0, 72, 36, 2.7f }, { 4, 170, 40, 2.1f },
+                               { 4, 260, 38, 1.6f }, { 2, 300, 24, 1.3f }, { 2, 330, 0, 1.2f } } );
+    shapeGreen( h, 13, 14, 0, 0.06f, 20, { 2, 3 }, { 0.004f, -0.010f }, { { { 6, -4 }, 8, 0.14f } } );
+    addBunker( h, -13, 314, 5, 3.5f, -15 );
+    addBunker( h, 16, 322, 4.5f, 3.2f, 20 );
+    addTrees( h, -34, 150, 12, 7, 0.1f, 16 );
+    addTrees( h, 36, 225, 12, 6, 0.1f, 15 );
+    forestAlong( h, 1, 44, 0, 6, 28, 0.2f );
+    forestAlong( h, -1, 44, 0, 6, 28, 0.2f );
+    addHill( h, -30, 90, 30, 1.2f );
+    addHill( h, 34, 280, 30, 1.5f );
+    pathAlong( h, -17, 0, 6 );
+    addDecor( h, 40, 120, "squirrels" );
+    addDecor( h, 14, 340, "birdhouse", 180 );
+    h.m_wind = { 20, 2.0f, 0.2f };
+    return h;
+}
+
+/** @return hole 5: an uphill par 4, the green on a rise behind bunkers */
+HoleSpecS huegelblick()
+{
+    HoleSpecS h = startHole( "Hügelblick", "Hilltop View", 4, 131,
+                             { { 0, 0, 0, 0.5f }, { 0, 35, 0, 1.5f }, { 0, 72, 34, 3.0f }, { -3, 170, 34, 6.0f },
+                               { -6, 260, 32, 9.5f }, { -8, 320, 24, 13.0f }, { -8, 358, 0, 14.0f } } );
+    shapeGreen( h, 14, 12, -10, 0.14f, 100, { -2, 2 }, { 0.006f, -0.014f },
+                { { { 7, 3 }, 8, 0.16f }, { { -6, -5 }, 6, -0.10f } } );
+    addBunker( h, -20, 342, 6, 3.6f, -20 );
+    addBunker( h, 8, 340, 5.5f, 3.4f, 20 );
+    addBunker( h, -8, 376, 7, 3.0f, 0 );
+    addTrees( h, 32, 120, 14, 8, 0.2f, 16 );
+    addTrees( h, -38, 200, 12, 7, 0.4f, 15 );
+    forestAlong( h, 1, 42, 0, 6, 28, 0.3f );
+    forestAlong( h, -1, 42, 0, 6, 28, 0.3f );
+    addHill( h, -8, 410, 34, 3.0f );
+    pathAlong( h, 18, 0, 6 );
+    addDecor( h, 24, 340, "bench", 270 );
+    addDecor( h, -40, 250, "squirrels" );
+    h.m_wind = { 160, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 6: a left dogleg between old oaks, a dense group guards the inside corner */
+HoleSpecS eichenallee()
+{
+    HoleSpecS h = startHole( "Eichenallee", "Oak Avenue", 4, 149,
+                             { { 0, 0, 0, 2.5f }, { 0, 40, 0, 2.6f }, { 0, 75, 30, 2.8f }, { 4, 150, 32, 3.2f },
+                               { 18, 225, 30, 3.6f }, { 50, 285, 28, 3.8f }, { 88, 330, 24, 4.0f }, { 112, 350, 0, 4.1f } } );
+    shapeGreen( h, 12, 15, 50, 0.16f, 60, { 3, 2 }, { -0.008f, -0.010f }, { { { -4, 5 }, 7, 0.16f }, { { 5, -6 }, 6, -0.12f } } );
+    addBunker( h, 94, 346, 6, 3.5f, 45 );
+    addBunker( h, 120, 332, 4.5f, 3.2f, 60 );
+    addBunker( h, 26, 262, 4.5f, 9, -20 );
+    addTrees( h, 62, 318, 16, 14, 0.1f, 20 );
+    addTrees( h, -22, 120, 10, 5, 0.2f, 18 );
+    forestAlong( h, 1, 40, 0, 7, 30, 0.2f, 20 );
+    forestAlong( h, -1, 38, 0, 7, 30, 0.2f, 20 );
+    addHill( h, 20, 120, 30, 1.8f );
+    pathAlong( h, -20, 0, 7 );
+    addDecor( h, 28, 160, "squirrels" );
+    h.m_wind = { 250, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 7: a short par 3 into a clearing in the forest */
+HoleSpecS lichtung()
+{
+    HoleSpecS h = startHole( "Kleine Lichtung", "Little Clearing", 3, 163,
+                             { { 0, 0, 0, 6.0f }, { 0, 40, 0, 5.0f }, { 0, 90, 14, 4.0f }, { 0, 125, 0, 3.5f } }, 42.0f );
+    h.m_tees[0].m_raise = 0.8f;
+    shapeGreen( h, 12, 11, 0, 0.12f, 140, { -1, 2 }, { 0.010f, -0.010f }, { { { 4, 3 }, 7, 0.14f } } );
+    addBunker( h, -13, 118, 4.5f, 3.2f, -20 );
+    addBunker( h, 12, 134, 4.5f, 3.2f, 30 );
+    addTrees( h, -30, 125, 11, 10, 0.2f, 20 );
+    addTrees( h, 32, 128, 11, 10, 0.2f, 20 );
+    addTrees( h, 0, 165, 16, 14, 0.2f, 20 );
+    forestAlong( h, 1, 22, 0, 3, 34, 0.25f, 19 );
+    forestAlong( h, -1, 22, 0, 3, 34, 0.25f, 19 );
+    addHill( h, 28, 40, 24, 1.0f );
+    addDecor( h, -22, 100, "birdhouse", 90 );
+    addDecor( h, 20, 108, "picnic", 200 );
+    h.m_wind = { 90, 1.5f, 0.2f };
+    return h;
+}
+
+/** @return hole 8: a wide par 5 through a meadow valley with a small pond left */
+HoleSpecS storchenwiese()
+{
+    HoleSpecS h = startHole( "Storchenwiese", "Stork Meadow", 5, 173,
+                             { { 0, 0, 0, 2.0f }, { 0, 40, 0, 2.0f }, { 0, 75, 36, 2.2f }, { 10, 180, 40, 2.0f },
+                               { 5, 290, 38, 1.8f }, { -8, 390, 34, 1.9f }, { -10, 450, 24, 2.0f }, { -10, 490, 0, 2.2f } } );
+    shapeGreen( h, 13, 12, 8, 0.1f, 200, { 2, -2 }, { -0.006f, -0.012f }, { { { -5, 4 }, 7, 0.18f } } );
+    addPond( h, 48, 285, 16, 10, 20 );
+    addBunker( h, 30, 228, 4.5f, 9, 5 );
+    addBunker( h, -24, 336, 4.5f, 8, -5 );
+    addBunker( h, -26, 484, 6, 3.6f, -15 );
+    addBunker( h, 8, 482, 5, 3.4f, 20 );
+    addTrees( h, 40, 120, 14, 7, 0.1f, 15 );
+    addTrees( h, -42, 200, 14, 7, 0.1f, 15 );
+    forestAlong( h, 1, 46, 0, 7, 28, 0.2f );
+    forestAlong( h, -1, 46, 0, 7, 28, 0.2f );
+    addHill( h, -34, 120, 34, 1.6f );
+    addDecor( h, 36, 290, "heron", 90 );
+    addDecor( h, 42, 276, "ducks" );
+    addDecor( h, 8, 502, "birdhouse", 180 );
+    h.m_wind = { 200, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 9: the way home, a gentle right dogleg, a pond on the green's left */
+HoleSpecS heimkehr()
+{
+    HoleSpecS h = startHole( "Heimkehr", "Homecoming", 4, 187,
+                             { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 75, 30, 3.0f }, { -5, 170, 32, 3.5f },
+                               { -25, 265, 30, 4.0f }, { -55, 335, 26, 4.4f }, { -72, 388, 0, 4.6f } } );
+    shapeGreen( h, 12, 13, -35, 0.15f, 30, { -3, 1 }, { -0.010f, -0.010f }, { { { 4, 4 }, 7, 0.16f } } );
+    addPond( h, -44, 392, 10, 7, -30 );
+    addBunker( h, -88, 376, 5, 4, -30 );
+    addBunker( h, -66, 360, 4, 3, 0 );
+    addBunker( h, 8, 222, 4.5f, 9, 10 );
+    addTrees( h, 34, 160, 12, 7, 0.2f, 16 );
+    addTrees( h, -48, 230, 12, 7, 0.2f, 16 );
+    forestAlong( h, 1, 42, 0, 6, 30, 0.25f );
+    forestAlong( h, -1, 40, 0, 6, 30, 0.25f );
+    addHill( h, 30, 300, 30, 2.0f );
+    pathAlong( h, 20, 0, 6 );
+    addDecor( h, -34, 378, "pond_bank", 90 );
+    addDecor( h, -60, 410, "bench", 180 );
+    h.m_wind = { 300, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 10: from a high tee down into the valley */
+HoleSpecS talwaerts()
+{
+    HoleSpecS h = startHole( "Talwärts", "Down the Valley", 4, 197,
+                             { { 0, 0, 0, 18.0f }, { 0, 35, 0, 17.0f }, { 0, 80, 36, 13.0f }, { 3, 170, 36, 6.5f },
+                               { 4, 260, 34, 3.5f }, { 2, 330, 28, 3.0f }, { 0, 375, 0, 2.8f } } );
+    h.m_tees[0].m_raise = 0.6f;
+    shapeGreen( h, 13, 13, 0, 0.1f, 80, { 1, 2 }, { 0.004f, 0.006f }, { { { -6, -3 }, 7, 0.14f } } );
+    addBunker( h, -22, 215, 4.5f, 9, -5 );
+    addBunker( h, -14, 366, 5, 3.4f, -20 );
+    addBunker( h, 15, 364, 5, 3.4f, 25 );
+    addTrees( h, 36, 150, 12, 7, 0.1f, 15 );
+    addTrees( h, -40, 290, 12, 7, 0.1f, 15 );
+    forestAlong( h, 1, 42, 0, 6, 28, 0.2f );
+    forestAlong( h, -1, 42, 0, 6, 28, 0.2f );
+    addHill( h, 0, -35, 34, 3.5f );
+    addDecor( h, 40, 100, "squirrels" );
+    addDecor( h, 20, 385, "birdhouse", 180 );
+    h.m_wind = { 180, 3.5f, 0.3f };
+    return h;
+}
+
+/** @return hole 11: a short par 4; the brave cut the corner over a pond, the others follow the fairway round it */
+HoleSpecS teichhuepfer()
+{
+    HoleSpecS h = startHole( "Teichhüpfer", "Pond Hopper", 4, 211,
+                             { { 0, 0, 0, 4.0f }, { 0, 40, 0, 4.0f }, { 0, 85, 30, 3.8f }, { 8, 140, 28, 3.4f },
+                               { 40, 195, 26, 3.0f }, { 66, 228, 22, 2.8f }, { 82, 250, 0, 2.8f } }, 52.0f );
+    shapeGreen( h, 10, 10, 40, 0.14f, 60, { 1, 1 }, { -0.010f, -0.008f }, { { { 3, -3 }, 6, 0.12f } } );
+    addPond( h, 50, 126, 17, 32, -25 );
+    addBunker( h, 66, 262, 5, 3.4f, 40 );
+    addBunker( h, 92, 238, 4.5f, 3.2f, 30 );
+    addBunker( h, 62, 232, 3.5f, 2.8f, 10 );
+    addTrees( h, 100, 270, 12, 8, 0.2f, 16 );
+    addTrees( h, -30, 160, 12, 6, 0.2f, 16 );
+    forestAlong( h, 1, 36, 0, 6, 28, 0.25f );
+    forestAlong( h, -1, 40, 0, 6, 28, 0.25f );
+    addHill( h, -28, 60, 28, 1.4f );
+    addDecor( h, 30, 100, "ducks" );
+    addDecor( h, 24, 160, "pond_bank", 90 );
+    h.m_wind = { 120, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 12: a par 3 up to a green on a birch knoll */
+HoleSpecS birkenkuppe()
+{
+    HoleSpecS h = startHole( "Birkenkuppe", "Birch Knoll", 3, 227,
+                             { { 0, 0, 0, 3.0f }, { 0, 60, 0, 2.5f }, { 0, 118, 16, 3.0f }, { 0, 170, 0, 4.2f } }, 48.0f );
+    shapeGreen( h, 12, 12, 15, 0.14f, 20, { 1, 2 }, { 0.004f, -0.004f }, { { { 4, -2 }, 7, 0.14f }, { { -5, 5 }, 6, -0.10f } } );
+    addHill( h, 0, 172, 34, 1.8f );
+    addBunker( h, -12, 154, 5, 3.4f, -20 );
+    addBunker( h, 14, 156, 5, 3.4f, 20 );
+    addBunker( h, 0, 190, 6, 3, 0 );
+    addTrees( h, 36, 120, 12, 9, 0.0f, 14 );
+    addTrees( h, -38, 150, 12, 9, 0.0f, 14 );
+    forestAlong( h, 1, 36, 0, 3, 28, 0.1f, 15 );
+    forestAlong( h, -1, 36, 0, 3, 28, 0.1f, 15 );
+    addDecor( h, 24, 160, "bench", 250 );
+    addDecor( h, -26, 80, "birdhouse", 90 );
+    h.m_wind = { 60, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 13: a left dogleg through hazel woods */
+HoleSpecS haselknick()
+{
+    HoleSpecS h = startHole( "Haselknick", "Hazel Bend", 4, 239,
+                             { { 0, 0, 0, 4.0f }, { 0, 40, 0, 4.0f }, { 0, 80, 28, 4.2f }, { -3, 170, 30, 4.6f },
+                               { 10, 240, 28, 5.0f }, { 45, 300, 26, 5.4f }, { 85, 335, 24, 5.5f }, { 118, 355, 0, 5.4f } } );
+    shapeGreen( h, 12, 12, 55, 0.18f, 130, { 2, -1 }, { -0.012f, -0.008f }, { { { -5, 4 }, 7, 0.18f }, { { 5, 5 }, 6, -0.12f } } );
+    addBunker( h, -14, 262, 4, 8, -20 );
+    flankBunker( h, -10, -15, 5, 3.4f );
+    flankBunker( h, -12, 15, 4.5f, 3.2f );
+    flankBunker( h, 16, 2, 6, 3 );
+    addTrees( h, 52, 330, 14, 10, 0.1f, 19 );
+    forestAlong( h, 1, 34, 0, 7, 30, 0.1f, 18 );
+    forestAlong( h, -1, 34, 0, 7, 30, 0.1f, 18 );
+    addHill( h, 40, 150, 30, 2.2f );
+    pathAlong( h, -22, 0, 7 );
+    addDecor( h, 20, 120, "squirrels" );
+    h.m_wind = { 220, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 14: along a brook on the right that crosses in front of the green; a footbridge leads over */
+HoleSpecS stegAmBach()
+{
+    HoleSpecS h = startHole( "Steg am Bach", "Footbridge Brook", 4, 251,
+                             { { 0, 0, 0, 4.0f }, { 0, 40, 0, 4.0f }, { 0, 80, 30, 3.6f }, { 5, 180, 32, 3.0f },
+                               { 0, 280, 30, 2.4f }, { -2, 340, 26, 1.9f }, { -3, 396, 0, 2.0f } } );
+    shapeGreen( h, 12, 13, 0, 0.12f, 50, { 2, 3 }, { 0.006f, -0.010f }, { { { 5, 0 }, 7, 0.15f } } );
+    h.m_streams = { { { { -52, -20 }, { -34, 120 }, { -30, 200 }, { -32, 280 }, { -22, 330 }, { 10, 362 }, { 50, 372 }, { 100, 372 } }, 5.5f, 0.9f } };
+    addBunker( h, 18, 240, 4.5f, 9, 5 );
+    addBunker( h, -16, 390, 5, 3.6f, -20 );
+    addBunker( h, 17, 384, 5, 3.4f, 20 );
+    addTrees( h, 42, 120, 12, 6, 0.2f, 16 );
+    addTrees( h, -48, 320, 10, 5, 0.1f, 16 );
+    forestAlong( h, 1, 42, 0, 6, 28, 0.3f );
+    forestAlong( h, -1, 56, 0, 6, 28, 0.3f );
+    h.m_path = { { 14, 6 }, { 20, 100 }, { 22, 200 }, { 22, 300 }, { 28, 350 }, { 30, 368 }, { 30, 400 } };
+    addHill( h, 34, 250, 30, 1.6f );
+    addDecor( h, 30, 368, "bridge", 90 );
+    addDecor( h, -36, 200, "heron", 270 );
+    h.m_wind = { 90, 3.0f, 0.3f };
+    return h;
+}
+
+/** @return hole 15: a long par 3 with a small pond front left and four bunkers */
+HoleSpecS langerAtem()
+{
+    HoleSpecS h = startHole( "Langer Atem", "Long Breath", 3, 263,
+                             { { 0, 0, 0, 6.0f }, { 0, 70, 0, 4.5f }, { 0, 150, 18, 3.0f }, { 0, 205, 0, 2.8f } }, 50.0f );
+    h.m_tees[0].m_raise = 0.7f;
+    shapeGreen( h, 15, 12, 0, 0.12f, 160, { 2, 2 }, { -0.006f, -0.012f }, { { { -6, 2 }, 8, 0.18f }, { { 7, -4 }, 6, -0.12f } } );
+    addPond( h, 30, 170, 10, 14, 10 );
+    addBunker( h, -18, 196, 6, 4, -20 );
+    addBunker( h, 18, 214, 5, 3.4f, 20 );
+    addBunker( h, -8, 226, 6, 3, 0 );
+    addBunker( h, -26, 160, 4, 6, -10 );
+    addTrees( h, -38, 120, 12, 9, 0.2f, 17 );
+    addTrees( h, 40, 220, 12, 8, 0.2f, 17 );
+    forestAlong( h, 1, 36, 0, 3, 30, 0.3f );
+    forestAlong( h, -1, 36, 0, 3, 30, 0.3f );
+    addHill( h, 0, 60, 30, 1.2f );
+    addDecor( h, 36, 176, "ducks" );
+    h.m_wind = { 20, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 16: a long par 5 with a split fairway round a wood; the left strip is shorter, the right one safer */
+HoleSpecS zweiWege()
+{
+    HoleSpecS h = startHole( "Zwei Wege", "Two Ways", 5, 271,
+                             { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 80, 30, 3.2f }, { -8, 150, 30, 3.6f },
+                               { -34, 210, 24, 4.0f }, { -34, 280, 24, 4.2f }, { -8, 345, 30, 4.4f }, { 0, 410, 30, 4.4f },
+                               { 0, 480, 24, 4.2f }, { 0, 530, 0, 4.0f } } );
+    h.m_altFairways = { { { { -8, 150 }, 30, 3.6f }, { { 30, 205 }, 24, 3.8f }, { { 30, 280 }, 24, 4.2f }, { { -8, 345 }, 30, 4.4f } } };
+    shapeGreen( h, 13, 13, -5, 0.1f, 90, { 1, -2 }, { 0.008f, -0.012f }, { { { -5, 3 }, 7, 0.16f } } );
+    addTrees( h, -2, 245, 16, 22, 0.3f, 20 );
+    addBunker( h, -1, 200, 3.5f, 8, 0 );
+    addBunker( h, -2, 290, 3.5f, 8, 0 );
+    addBunker( h, -16, 516, 6, 3.6f, -20 );
+    addBunker( h, 16, 522, 5, 3.4f, 20 );
+    addBunker( h, 22, 400, 4, 8, 5 );
+    forestAlong( h, 1, 56, 0, 9, 28, 0.3f );
+    forestAlong( h, -1, 56, 0, 9, 28, 0.3f );
+    addHill( h, 50, 340, 30, 2.0f );
+    addHill( h, -60, 120, 30, 1.6f );
+    addDecor( h, -2, 250, "squirrels" );
+    addDecor( h, 8, 545, "birdhouse", 180 );
+    h.m_bounds = 70.0f;
+    h.m_wind = { 150, 3.5f, 0.35f };
+    return h;
+}
+
+/** @return hole 17: the longest par 4, between tall oaks, with a sloping green */
+HoleSpecS eichgrund()
+{
+    HoleSpecS h = startHole( "Eichgrund", "Oak Hollow", 4, 281,
+                             { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 85, 28, 3.4f }, { -5, 190, 28, 3.8f },
+                               { -14, 290, 26, 4.2f }, { -14, 370, 24, 4.5f }, { -8, 420, 0, 4.6f } }, 48.0f );
+    shapeGreen( h, 11, 13, -15, 0.16f, 110, { -2, 2 }, { 0.010f, -0.012f }, { { { 4, 3 }, 7, 0.14f }, { { -5, -4 }, 6, -0.10f } } );
+    addPond( h, 14, 400, 9, 7, 10 );
+    addBunker( h, -26, 410, 5, 3.6f, -20 );
+    addBunker( h, -2, 402, 4, 3, 0 );
+    addBunker( h, 8, 232, 4, 8, 5 );
+    addBunker( h, -32, 330, 4, 8, -5 );
+    addTrees( h, 30, 150, 12, 8, 0.1f, 22 );
+    addTrees( h, -42, 240, 10, 6, 0.1f, 22 );
+    forestAlong( h, 1, 32, 0, 6, 30, 0.1f, 21 );
+    forestAlong( h, -1, 32, 0, 6, 30, 0.1f, 21 );
+    addHill( h, 30, 330, 30, 1.8f );
+    pathAlong( h, 17, 0, 6 );
+    addDecor( h, 20, 200, "squirrels" );
+    h.m_wind = { 250, 3.5f, 0.4f };
+    return h;
+}
+
+/** @return hole 18: the finale, a par 5 reachable in two over a pond that guards the green's left and front */
+HoleSpecS schlussakkord()
+{
+    HoleSpecS h = startHole( "Schlussakkord", "Grand Finale", 5, 293,
+                             { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 80, 32, 3.0f }, { 0, 180, 34, 2.6f },
+                               { 6, 280, 32, 2.3f }, { 10, 360, 28, 2.0f }, { 2, 420, 22, 2.0f }, { -4, 455, 14, 2.0f },
+                               { 6, 484, 0, 2.2f } } );
+    shapeGreen( h, 13, 12, 10, 0.14f, 150, { -2, 0 }, { -0.006f, -0.014f }, { { { 5, 4 }, 7, 0.16f }, { { -6, -3 }, 6, -0.10f } } );
+    addPond( h, 28, 452, 20, 11, 15, 1.8f );
+    addBunker( h, -14, 466, 5, 4, -20 );
+    addBunker( h, -6, 502, 6, 3.4f, 0 );
+    addBunker( h, 24, 494, 4.5f, 3.2f, 25 );
+    addBunker( h, -22, 330, 4.5f, 9, -5 );
+    addBunker( h, 28, 250, 4.5f, 9, 5 );
+    addTrees( h, 40, 130, 14, 7, 0.1f, 17 );
+    addTrees( h, -42, 200, 14, 7, 0.1f, 17 );
+    forestAlong( h, 1, 44, 0, 8, 30, 0.2f );
+    forestAlong( h, -1, 44, 0, 8, 30, 0.2f );
+    addHill( h, -40, 400, 30, 1.8f );
+    addDecor( h, 40, 462, "ducks" );
+    addDecor( h, 46, 440, "pond_bank", 90 );
+    addDecor( h, -26, 490, "bench", 120 );
+    h.m_wind = { 190, 4.0f, 0.4f };
+    return h;
+}
+
 /** @return the course */
 CourseSpecS lindenhain()
 {
@@ -145,7 +485,9 @@ CourseSpecS lindenhain()
     c.m_blurbEn = "Parkland with old lime trees, ponds and a brook";
     c.m_mood = MoodE::AFTERNOON;
     c.m_order = 0;
-    c.m_holes = { lindenteich(), waldknick(), bachlauf() };
+    c.m_holes = { morgenwiese(), lindenteich(), waldknick(), bachlauf(), huegelblick(), eichenallee(),
+                  lichtung(),    storchenwiese(), heimkehr(),     talwaerts(), teichhuepfer(), birkenkuppe(),
+                  haselknick(),  stegAmBach(),    langerAtem(),   zweiWege(),  eichgrund(),    schlussakkord() };
     return c;
 }
 

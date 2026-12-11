@@ -211,6 +211,23 @@ void Terrain::build( const HoleSpecS &hole )
     for ( const CentreS &c : m_centre ) line.push_back( c.m_pos );
     const std::vector<Vector2> path = densify( hole.m_path, 2.0f );
     std::vector<std::vector<Vector2>> forests;
+    std::vector<std::vector<Vector2>> altLines;   // split fairways: further strips (centre line, width)
+    std::vector<std::vector<float>>   altWidths;
+    for ( const std::vector<FairwayPointS> &alt : hole.m_altFairways )
+    {
+        std::vector<Vector2> ctl;
+        for ( const FairwayPointS &q : alt ) ctl.push_back( q.m_pos );
+        std::vector<float> par;
+        altLines.push_back( densify( ctl, 2.0f, &par ) );
+        std::vector<float> ws;
+        for ( float f : par )
+        {
+            const int   seg = std::max( 0, std::min( static_cast<int>( f ), static_cast<int>( alt.size() ) - 2 ) );
+            const float t = f - seg;
+            ws.push_back( lerpf( alt[seg].m_width, alt[seg + 1].m_width, smooth01( t ) ) );
+        }
+        altWidths.push_back( ws );
+    }
     for ( const ForestEdgeS &f : hole.m_forests ) forests.push_back( densify( f.m_path, 2.0f ) );
     for ( int j = 0; j < m_cnz; ++j )
         for ( int i = 0; i < m_cnx; ++i )
@@ -224,6 +241,13 @@ void Terrain::build( const HoleSpecS &hole )
             c.m_height = lerpf( a.m_height, b.m_height, n.m_t );
             const float w = lerpf( a.m_width, b.m_width, n.m_t );
             c.m_edge = w > 1.0f ? n.m_dist - w * 0.5f : n.m_dist + 30.0f;
+            for ( size_t k = 0; k < altLines.size(); ++k )
+            {
+                const NearestS an = nearestOn( altLines[k], p );
+                const float    aw = lerpf( altWidths[k][an.m_seg], altWidths[k][std::min( an.m_seg + 1, static_cast<int>( altLines[k].size() ) - 1 )], an.m_t );
+                if ( an.m_dist < c.m_dist ) c.m_dist = an.m_dist;
+                if ( aw > 1.0f ) c.m_edge = std::min( c.m_edge, an.m_dist - aw * 0.5f );
+            }
             if ( !path.empty() ) c.m_path = nearestOn( path, p ).m_dist;
             for ( size_t f = 0; f < forests.size(); ++f )
             {
