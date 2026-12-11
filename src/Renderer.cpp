@@ -88,7 +88,8 @@ LightS lightFor( MoodE mood )
         break;
     case MoodE::MIDDAY:
         l.m_sunDir = { -0.25f, 0.85f, 0.45f };
-        l.m_sunColor = { 1.15f, 1.10f, 1.0f };
+        l.m_sunColor = { 1.0f, 0.97f, 0.9f };
+        l.m_skyAmbient = { 0.40f, 0.47f, 0.58f };
         l.m_grade = { 1.0f, 1.0f, 0.98f };
         break;
     case MoodE::EVENING:

@@ -12,6 +12,7 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 #include <cstdio>
 
@@ -144,19 +145,22 @@ void Game::loadHole()
 {
     const CourseSpecS &c = course( m_round.m_course );
     if ( c.m_holes.empty() ) return;
+    // EVERGREEN_MOOD=0..3 overrides the course's mood (to look at the light of every mood).
+    const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
+    const MoodE mood = moodEnv ? static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) ) : c.m_mood;
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     if ( idx != m_loadedHole )
     {
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( c.m_holes[idx] );
-        m_scenery.setMood( c.m_mood );
+        m_scenery.setMood( mood );
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
         m_minimap = makeMinimap( m_terrain );
         for ( auto &d : m_decor ) d->loadHole( m_terrain );
         m_loadedHole = idx;
     }
-    m_light = lightFor( c.m_mood );
+    m_light = lightFor( mood );
     m_play.start( m_terrain, m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u, difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
     const bool water = !m_terrain.hole().m_ponds.empty() || !m_terrain.hole().m_streams.empty();
