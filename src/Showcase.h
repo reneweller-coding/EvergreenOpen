@@ -228,6 +228,8 @@ public:
         float m_toGo = 0.0f;      ///< m to the pin
         float m_age = 0.0f;       ///< seconds since the shot
         bool  m_holed = false;    ///< in the cup
+        float m_along = 0.0f;     ///< where it lies against the pin along the line of play: m past it (negative: short)
+        float m_right = 0.0f;     ///< m to the right of the line to the pin (negative: left)
     };
     const ReadoutS    &readout() const { return m_readout; }
     /** @brief A marker in the world with its label (projected each frame). */

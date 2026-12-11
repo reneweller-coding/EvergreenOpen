@@ -4,8 +4,8 @@
  *
  * Adding a HUD element: in any .cpp, write a function `void draw( const HudContextS &h )` and register it with a static
  * HudRegistrarS( "id", order, &draw ). Elements draw in their order (lower first). The built-in ones are in
- * GameHud.cpp: hole panel (10), wind (20), shot panel (30), impact point (40), swing meter (50), minimap (60),
- * banner (80), hints (90).
+ * GameHud.cpp: pin beacon (8), hole panel (10), wind (20), aim offset (26), edge arrow (28), shot panel (30), impact
+ * point (40), swing meter (50), minimap (60), banner (80), hints (90).
  *
  * @author Rene Weller
  */
@@ -73,6 +73,10 @@ struct HudContextS
     bool              m_canReplay = false;     ///< a replay can be started now
     float             m_toastY = 0.0f;         ///< where toasts in the round go (pixels from the top; drawHud sets it)
     bool              m_photo = false;         ///< the photo mode is on (no HUD)
+    Vector2           m_pinScreen{};           ///< where the pin's foot shows (HUD pixels; valid when m_pinInView)
+    bool              m_pinInView = false;     ///< the pin is in front of the camera and inside the picture
+    Vector2           m_pinDir{ 1.0f, 0.0f };  ///< the screen direction from the picture's middle towards the pin (unit)
+    float             m_pinCamDist = 0.0f;     ///< camera to pin (m)
 };
 
 /** @brief A HUD element. */

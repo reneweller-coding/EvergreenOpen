@@ -411,6 +411,8 @@ void Game::beginShot()
         m_plan = ap->plan( m_play, g );
         m_setup = m_plan.m_setup;
     }
+    else if ( m_launch.m_aimOffset != 0.0f )
+        m_setup.m_aim += m_launch.m_aimOffset * DegToRad;   // --aim-offset: the pin is out of the picture
     clubChanged();
     if ( ap ) m_aiSwing = ap->swing( m_plan, m_meter.window() );
     placeGolfer();
@@ -441,6 +443,21 @@ void Game::clubChanged()
                           ? recommendedPower( m_setup, g, lie, d )
                           : -1.0f;
     m_meter.arm( window, diff.m_meterTime, m_settings.m_assists.m_twoClick && !m_demo, rec );
+    m_previewDirty = true;
+}
+
+void Game::aimAtPin()
+{
+    const AssistsS &as = m_settings.m_assists;
+    const Vector3   ball = m_play.ballPos(), pin = m_terrain.pin();
+    m_setup.m_aim = std::atan2( pin.x - ball.x, pin.z - ball.z );
+    if ( as.m_autoAim || as.m_windAim )
+    {
+        // The planned line: the one an error-free computer golfer would play, wind included.
+        Autopilot         helper( 1.0f, 1u );
+        const ShotPlanS   p = helper.plan( m_play, golfer() );
+        m_setup.m_aim = p.m_setup.m_aim;
+    }
     m_previewDirty = true;
 }
 
@@ -482,7 +499,8 @@ void Game::updatePreview()
     SwingResultS      sw;
     const float       carry = nominalCarry( m_setup, g, lie );
     sw.m_power = ( putt || carry > d ) ? recommendedPower( m_setup, g, lie, d ) : 1.0f;
-    if ( !putt && m_meter.state() == SwingMeter::StateE::FALLING ) sw.m_power = m_meter.power();
+    if ( !putt && ( m_meter.state() == SwingMeter::StateE::FALLING || m_meter.state() == SwingMeter::StateE::RISING ) )
+        sw.m_power = std::max( m_meter.power(), 0.02f );   // while it rises the ring follows the marker
     const BallLaunchS l = computeLaunch( m_setup, sw, g, lie );
     BallS             b;
     launchBall( b, m_play.ballPos(), l.m_vel, l.m_spin );
@@ -505,6 +523,12 @@ void Game::updatePreview()
     }
     m_preview.push_back( b.m_pos );
     if ( m_previewLand == 0 ) m_previewLand = m_preview.size() - 1;
+}
+
+void Game::updatePreviewFocus()
+{
+    if ( m_meter.state() != SwingMeter::StateE::RISING && !m_preview.empty() )
+        m_aimFocus = m_preview[std::min( m_previewLand, m_preview.size() - 1 )];
 }
 
 void Game::strike()
@@ -1041,6 +1065,13 @@ void Game::updateAim( float dt )
     }
     const bool   putt = m_setup.m_type == ShotTypeE::PUTT;
     const float  rate = putt ? 0.22f : 0.45f;
+    if ( m_in.pressed( ActionE::AIM_PIN ) ) aimAtPin();
+    if ( m_launch.m_meterPower >= 0.0f && m_screenTime > 0.8f )
+    {
+        // --meter P: straight into the swing, the marker held at P (screenshots of the scale).
+        m_screen = ScreenE::SWING;
+        return;
+    }
     if ( std::fabs( m_in.m_aim ) > 0.0f )
     {
         m_setup.m_aim -= m_in.m_aim * rate * dt;
@@ -1099,7 +1130,11 @@ void Game::updateAim( float dt )
 void Game::updateSwing( float dt )
 {
     m_play.update( dt, nullptr );
-    m_meter.update( dt * ( !m_demo && computerTurn() && m_in.down( ActionE::SKIP ) ? 2.0f : 1.0f ) );
+    if ( m_launch.m_meterPower >= 0.0f )
+        m_meter.hold( m_launch.m_meterPower, m_launch.m_meterFalling );   // --meter P
+    else
+        m_meter.update( dt * ( !m_demo && computerTurn() && m_in.down( ActionE::SKIP ) ? 2.0f : 1.0f ) );
+    if ( m_meter.state() == SwingMeter::StateE::RISING ) m_previewDirty = true;   // the landing ring travels with the marker
     if ( computerTurn() )
     {
         if ( m_meter.state() == SwingMeter::StateE::RISING && m_meter.marker() >= m_aiSwing.m_power - 1e-3f ) m_meter.click();
@@ -1206,7 +1241,8 @@ void Game::updateCamera( float dt )
     in.m_ball = m_play.ballPos();
     in.m_ballVel = m_play.ball().m_vel;
     in.m_aimDir = { std::sin( m_setup.m_aim ), 0.0f, std::cos( m_setup.m_aim ) };
-    in.m_focus = !m_preview.empty() ? m_preview[std::min( m_previewLand, m_preview.size() - 1 )] : m_terrain.pin();
+    updatePreviewFocus();
+    in.m_focus = !m_preview.empty() ? m_aimFocus : m_terrain.pin();
     if ( m_setup.m_type == ShotTypeE::PUTT ) in.m_focus = m_terrain.pin();
     if ( m_look && !m_preview.empty() ) in.m_focus = m_preview.back();
     in.m_landing = m_landing;
@@ -1289,6 +1325,24 @@ void Game::draw()
     h.m_cameraYaw = std::atan2( cam.target.x - cam.position.x, cam.target.z - cam.position.z );
     h.m_ball = m_play.ballPos();
     h.m_pin = m_terrain.pin();
+    {
+        // Where the pin shows: in front of the camera and inside the picture, or which way to turn for it.
+        const Vector3 fwd = Vector3Normalize( cam.target - cam.position );
+        const Vector3 right = Vector3Normalize( Vector3CrossProduct( fwd, { 0, 1, 0 } ) );
+        const Vector3 upv = Vector3CrossProduct( right, fwd );
+        const Vector3 v = h.m_pin - cam.position;
+        h.m_pinCamDist = Vector3Length( v );
+        const bool    ahead = Vector3DotProduct( v, fwd ) > 0.5f;
+        Vector2       dir = { Vector3DotProduct( v, right ), -Vector3DotProduct( v, upv ) };
+        if ( !ahead && std::fabs( dir.x ) < 1.0f ) dir = { 1.0f, 0.0f };
+        h.m_pinDir = Vector2Normalize( dir );
+        if ( ahead )
+        {
+            const Vector2 p = GetWorldToScreen( h.m_pin, cam );
+            h.m_pinScreen = { p.x - safe.m_left, p.y - safe.m_top };
+            h.m_pinInView = h.m_pinScreen.x > 0.0f && h.m_pinScreen.x < Ui::viewW() && h.m_pinScreen.y > 0.0f && h.m_pinScreen.y < Ui::viewH();
+        }
+    }
     h.m_powerShots = m_powerShots;
     h.m_aiming = m_screen == ScreenE::AIM;
     h.m_swinging = m_screen == ScreenE::SWING;
@@ -1433,6 +1487,7 @@ void Game::drawScene()
     }
     if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
+    if ( m_screen == ScreenE::AIM && m_settings.m_assists.m_guideLine && !m_show.photo() && !m_launch.m_closeup && !computerTurn() ) drawGuideLine();
     if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_setup.m_type == ShotTypeE::PUTT && m_settings.m_assists.m_slopeGrid )
         drawSlopeGrid();
     // A short, fading trail behind the ball (not near the camera, where it would be a band across the screen).
@@ -1504,6 +1559,27 @@ void Game::drawPreview()
         m_renderer.drawGroundRing( l, r, w * 2.2f, { 255, 236, 190, 70 }, height );
         m_renderer.drawGroundRing( l, r, w, { 255, 244, 214, 235 }, height );
         dot( l + Vector3{ 0, 0.05f, 0 }, 0.08f, { 255, 240, 200, 255 } );
+    }
+}
+
+void Game::drawGuideLine()
+{
+    // Dashes of soft warm white lying on the ground from the ball to the pin, following the terrain.
+    const Vector3 a = m_play.ballPos(), b = m_terrain.pin();
+    const float   total = std::sqrt( ( b.x - a.x ) * ( b.x - a.x ) + ( b.z - a.z ) * ( b.z - a.z ) );
+    if ( total < 3.0f ) return;
+    const Vector2 d = { ( b.x - a.x ) / total, ( b.z - a.z ) / total };
+    const float   dash = 2.4f, gap = 2.2f, step = 0.6f;
+    for ( float s = 1.5f; s < total - 1.0f; s += dash + gap )
+    {
+        std::vector<Vector3> pts;
+        const float          e = std::min( s + dash, total - 1.0f );
+        for ( float t = s; t <= e + 0.01f; t += step )
+        {
+            const float x = a.x + d.x * t, z = a.z + d.y * t;
+            pts.push_back( { x, m_terrain.heightAt( x, z ) + 0.07f, z } );
+        }
+        if ( pts.size() >= 2 ) m_renderer.drawRibbon( pts.data(), static_cast<int>( pts.size() ), 0.07f, { 255, 246, 176, 205 }, 0.0042f );
     }
 }
 

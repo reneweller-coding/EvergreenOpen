@@ -38,6 +38,7 @@ ActionE actionOf( ControlE c )
     case ControlE::SHOT_TYPE: return ActionE::SHOT_TYPE;
     case ControlE::POWER: return ActionE::POWER_SHOT;
     case ControlE::LOOK: return ActionE::LOOK;
+    case ControlE::PIN: return ActionE::AIM_PIN;
     case ControlE::PAUSE: return ActionE::PAUSE;
     case ControlE::LEFT: return ActionE::AIM_LEFT;
     case ControlE::RIGHT: return ActionE::AIM_RIGHT;
@@ -97,6 +98,7 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     const float y1 = std::max( height * 0.33f, T + 9.0f * mm );
     add( ControlE::CLUB_LONGER, L + 7.0f * mm, y1, 7.0f );
     add( ControlE::CLUB_SHORTER, L + 7.0f * mm, y1 + 16.0f * mm, 7.0f );
+    add( ControlE::PIN, std::max( R - 68.0f * mm, L + 20.0f * mm ), T + 5.0f * mm, 5.0f );
     if ( !putt ) add( ControlE::SPIN, L + 32.0f * mm, y1 + 8.0f * mm, 11.0f );
     add( ControlE::PAUSE, R - 29.0f * mm, T + 5.0f * mm, 5.0f );
     add( ControlE::LOOK, R - 42.0f * mm, T + 5.0f * mm, 5.0f );
@@ -289,6 +291,14 @@ void Touch::draw( const Ui &ui ) const
         case ControlE::SHOT_TYPE: label( L( "Typ", "Type" ), r * 0.58f ); break;
         case ControlE::POWER: label( "Power", r * 0.48f ); break;
         case ControlE::LOOK: label( L( "Blick", "Look" ), r * 0.5f ); break;
+        case ControlE::PIN:
+        {
+            // A flag on a pole, drawn (the font has no such glyph).
+            const Vector2 p = c.m_centre;
+            DrawLineEx( { p.x - r * 0.2f, p.y + r * 0.45f }, { p.x - r * 0.2f, p.y - r * 0.5f }, r * 0.09f, ink );
+            DrawTriangle( { p.x - r * 0.2f, p.y - r * 0.5f }, { p.x - r * 0.2f, p.y - r * 0.02f }, { p.x + r * 0.42f, p.y - r * 0.26f }, { 222, 98, 86, 255 } );
+            break;
+        }
         case ControlE::PAUSE:
         {
             const float bw = r * 0.22f, bh = r * 0.8f;

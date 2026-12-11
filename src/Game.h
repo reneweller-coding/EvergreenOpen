@@ -139,7 +139,8 @@ private:
     std::vector<Vector3> m_preview;            ///< the preview's path
     size_t       m_previewLand = 0;            ///< where in it the ball first lands
     bool         m_previewDirty = true;
-    std::vector<Vector3> m_trail;              ///< the ball's recent path in flight
+    Vector3      m_aimFocus{};                 ///< the aim camera's focus (the preview's landing, kept still while the marker rises)
+    std::vector<Vector3> m_trail;             ///< the ball's recent path in flight
     Vector3      m_landing{};                  ///< where the struck ball will come down
     bool         m_landingCam = false;
     float        m_resultTimer = 0.0f;
@@ -165,6 +166,8 @@ private:
     void beginShot();
     /** @brief Recomputes the trajectory preview. */
     void updatePreview();
+    /** @brief Keeps the aim camera's focus where the preview lands, except while the marker rises. */
+    void updatePreviewFocus();
     /** @brief The swing is over: hits the ball. */
     void strike();
     /** @brief A shot ended. */
@@ -175,6 +178,8 @@ private:
     void placeGolfer();
     /** @brief The club changed: type, range, preview. */
     void clubChanged();
+    /** @brief Turns the aim back to the pin (or, with the aim assists, to the planned line). */
+    void aimAtPin();
     /** @return the character in use */
     const CharacterS &golfer() const;
     /** @return a player's golfer (a match's rival wears their own look) */
@@ -197,6 +202,8 @@ private:
     void drawScene();
     void drawPreview();
     void drawSlopeGrid();
+    /** @brief The dashed guide line on the ground from the ball to the pin (aiming only). */
+    void drawGuideLine();
     void drawOtherBalls( const Camera3D &cam );
 
     // Hot seat, menus, records.

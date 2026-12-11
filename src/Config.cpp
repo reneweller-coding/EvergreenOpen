@@ -70,6 +70,8 @@ AssistsS assistsFor( int difficulty )
         a.m_slopeGrid = false;
         a.m_powerMark = false;
         a.m_autoAim = false;
+        a.m_guideLine = false;
+        a.m_aimOffset = false;
         break;
     default:   // medium
         a.m_puttLine = false;
@@ -205,6 +207,12 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_cam = next();
         else if ( a == "--weather" )
             o.m_weather = nextI();
+        else if ( a == "--aim-offset" )
+            o.m_aimOffset = nextF();
+        else if ( a == "--meter" )
+            o.m_meterPower = nextF();
+        else if ( a == "--meter-set" )
+            o.m_meterFalling = true;
         else if ( a == "--scorecard" )
             o.m_scorecard = true;
         else if ( a == "--size" )
@@ -299,6 +307,10 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "assist_power_mark" ) as.m_powerMark = v != 0.0f;
         if ( key == "assist_auto_aim" ) as.m_autoAim = v != 0.0f;
         if ( key == "assist_mulligans" ) as.m_mulligans = std::clamp( n, 0, 9 );
+        if ( key == "assist_pin_beacon" ) as.m_pinBeacon = v != 0.0f;
+        if ( key == "assist_edge_arrow" ) as.m_edgeArrow = v != 0.0f;
+        if ( key == "assist_guide_line" ) as.m_guideLine = v != 0.0f;
+        if ( key == "assist_aim_offset" ) as.m_aimOffset = v != 0.0f;
         if ( key == "assist_two_click" ) as.m_twoClick = v != 0.0f;
         if ( key.compare( 0, 5, "best:" ) == 0 ) s.m_best[key.substr( 5 )] = n;
         if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
@@ -362,6 +374,10 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "assist_power_mark=" << ( as.m_powerMark ? 1 : 0 ) << "\n";
     out << "assist_auto_aim=" << ( as.m_autoAim ? 1 : 0 ) << "\n";
     out << "assist_mulligans=" << as.m_mulligans << "\n";
+    out << "assist_pin_beacon=" << ( as.m_pinBeacon ? 1 : 0 ) << "\n";
+    out << "assist_edge_arrow=" << ( as.m_edgeArrow ? 1 : 0 ) << "\n";
+    out << "assist_guide_line=" << ( as.m_guideLine ? 1 : 0 ) << "\n";
+    out << "assist_aim_offset=" << ( as.m_aimOffset ? 1 : 0 ) << "\n";
     out << "assist_two_click=" << ( as.m_twoClick ? 1 : 0 ) << "\n";
     for ( const auto &[key, value] : s.m_best ) out << "best:" << key << "=" << value << "\n";
     for ( const auto &[key, value] : s.m_stats ) out << "stat:" << key << "=" << value << "\n";

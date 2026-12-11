@@ -374,6 +374,16 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              L( "Wandernde Punkte zeigen das Gefälle des Grüns.", "Wandering dots show the green's slope." ) );
         add( L( "Kraft-Marke", "Power mark" ), onOff( a.m_powerMark ), [&]( int ) { a.m_powerMark = !a.m_powerMark; }, true,
              L( "Eine Marke auf dem Balken für die passende Kraft.", "A mark on the meter for the right power." ) );
+        add( L( "Fahnen-Leuchtturm", "Pin beacon" ), onOff( a.m_pinBeacon ), [&]( int ) { a.m_pinBeacon = !a.m_pinBeacon; }, true,
+             L( "Ein Lichtstrahl mit Fahne und Entfernung über dem Loch, auch hinter Bäumen und Hügeln.",
+                "A light column with a flag and the distance over the hole, even behind trees and hills." ) );
+        add( L( "Fahnen-Pfeil am Rand", "Pin edge arrow" ), onOff( a.m_edgeArrow ), [&]( int ) { a.m_edgeArrow = !a.m_edgeArrow; }, true,
+             L( "Ein Pfeil am Bildrand zeigt, wohin du drehen musst, wenn die Fahne nicht im Bild ist.",
+                "An arrow at the screen's edge shows where to turn when the pin is out of view." ) );
+        add( L( "Hilfslinie zur Fahne", "Guide line to the pin" ), onOff( a.m_guideLine ), [&]( int ) { a.m_guideLine = !a.m_guideLine; }, true,
+             L( "Eine gestrichelte Linie auf dem Boden vom Ball zur Fahne.", "A dashed line on the ground from the ball to the pin." ) );
+        add( L( "Zielabweichung", "Aim offset" ), onOff( a.m_aimOffset ), [&]( int ) { a.m_aimOffset = !a.m_aimOffset; }, true,
+             L( "Zeigt, wie weit dein Ziel links oder rechts an der Fahne vorbeigeht.", "Shows how far your aim passes left or right of the pin." ) );
         add( L( "Automatisch zielen", "Auto aim" ), onOff( a.m_autoAim ), [&]( int ) { a.m_autoAim = !a.m_autoAim; }, true,
              L( "Zielt zu Beginn auf die beste Linie, mit passendem Schläger.", "Starts aimed along the best line, with a fitting club." ) );
         add( L( "Zwei-Klick-Schwung", "Two-click swing" ), onOff( a.m_twoClick ), [&]( int ) { a.m_twoClick = !a.m_twoClick; }, true,

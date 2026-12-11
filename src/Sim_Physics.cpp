@@ -242,6 +242,47 @@ void physicsSuite( SimLog &log, unsigned seed )
         log.check( into < down, "into the wind it takes more club (%s against %s downwind)", club( into ).m_short, club( down ).m_short );
     }
     {
+        // The meter's metre scale: the carry it promises for a power is what the ball does (flat, calm, a perfect strike).
+        int bad = 0, n = 0;
+        for ( int ci : { 0, 7, putterIndex() - 2 } )
+            for ( float power : { 0.4f, 0.7f, 1.0f } )
+            {
+                ShotSetupS s;
+                s.m_club = ci;
+                SwingResultS sw;
+                sw.m_power = power;
+                const BallS  b = flyFlat( computeLaunch( s, sw, averageCharacter(), SurfaceE::FAIRWAY ) );
+                const float  flown = Vector3Length( { b.m_landing.x, 0, b.m_landing.z } );
+                const float  said = distanceAtPower( s, averageCharacter(), SurfaceE::FAIRWAY, power );
+                const bool   fits = std::fabs( flown - said ) <= 0.03f * said;
+                bad += fits ? 0 : 1;
+                ++n;
+                log.check( fits, "meter scale %-3s at %.0f %%: says %.1f m, flies %.1f m", club( ci ).m_short, power * 100.0f, said, flown );
+            }
+        log.check( bad == 0, "the meter's metres match the flown carry within 3 %% (%d of %d off)", bad, n );
+        // A putt rolls what the scale says.
+        ShotSetupS pu;
+        pu.m_club = putterIndex();
+        pu.m_type = ShotTypeE::PUTT;
+        pu.m_puttRange = 10.0f;
+        log.check( std::fabs( distanceAtPower( pu, averageCharacter(), SurfaceE::PUTTING_GREEN, 0.5f ) - 5.0f ) < 1e-3f, "a putt scale: half of 10 m is 5 m" );
+    }
+    {
+        // Left and right: the offset against the pin along the line of play.
+        const PinOffsetS shortRight = pinOffset( { 0, 0, 0 }, { 0, 0, 100 }, { -5, 0, 90 } );
+        const PinOffsetS longLeft = pinOffset( { 0, 0, 0 }, { 0, 0, 100 }, { 5, 0, 110 } );
+        const PinOffsetS facingX = pinOffset( { 0, 0, 0 }, { 100, 0, 0 }, { 90, 0, 5 } );
+        log.check( shortRight.m_right > 4.9f && shortRight.m_along < -9.9f, "facing +z, -x is right and the ball is short (%.1f, %.1f)", shortRight.m_right, shortRight.m_along );
+        log.check( longLeft.m_right < -4.9f && longLeft.m_along > 9.9f, "facing +z, +x is left and the ball is long (%.1f, %.1f)", longLeft.m_right, longLeft.m_along );
+        log.check( facingX.m_right > 4.9f && facingX.m_along < -9.9f, "facing +x, +z is right (%.1f, %.1f)", facingX.m_right, facingX.m_along );
+        // The aim read-out: turning the aim like the left key (the aim grows) puts the line left of the pin.
+        const float      aim = 0.1f;
+        const PinOffsetS turnedLeft = pinOffset( { 0, 0, 0 }, { 0, 0, 100 }, Vector3{ std::sin( aim ), 0.0f, std::cos( aim ) } * 100.0f );
+        const PinOffsetS turnedRight = pinOffset( { 0, 0, 0 }, { 0, 0, 100 }, Vector3{ std::sin( -aim ), 0.0f, std::cos( -aim ) } * 100.0f );
+        log.check( turnedLeft.m_right < -9.0f && turnedRight.m_right > 9.0f, "the aim read-out: left of the pin is negative (%.1f), right positive (%.1f)",
+                   turnedLeft.m_right, turnedRight.m_right );
+    }
+    {
         // The meter: a click at the line is perfect, an early one hooks, no third click is a miss; two clicks do it alone.
         SwingMeter m;
         m.arm( 0.06f, 1.0f, false, 0.7f );

@@ -310,6 +310,9 @@ float Showcase::shotEnded( OutcomeE o, const HolePlay &play )
     m_readout.m_flying = false;
     m_readout.m_holed = o == OutcomeE::HOLED;
     m_readout.m_toGo = play.distanceToPin();
+    const PinOffsetS off = pinOffset( m_facts.m_origin, play.terrain().pin(), play.ballPos() );
+    m_readout.m_along = off.m_along;
+    m_readout.m_right = off.m_right;
     if ( o == OutcomeE::REST && !m_frames.empty() ) m_readout.m_total = dist2( m_facts.m_origin, m_frames.back().m_pos );
     if ( o == OutcomeE::WATER || o == OutcomeE::OB ) m_readout.m_show = false;
     m_vignetteTarget = o == OutcomeE::HOLED ? 1.0f : 0.45f;

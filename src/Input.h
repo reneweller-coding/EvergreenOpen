@@ -4,9 +4,9 @@
  *        (Android, later) fills the same struct.
  *
  * Keyboard: arrows aim (left/right) and choose the club (up/down); Space, Enter or the left mouse button is the swing
- * click; W A S D move the impact point; Tab changes the shot type; Q the power shot; C looks ahead; M takes the last shot back (a mulligan); Esc back.
+ * click; W A S D move the impact point; Tab changes the shot type; Q the power shot; C looks ahead; F turns the aim back to the pin; M takes the last shot back (a mulligan); Esc back.
  * Gamepad: left stick aims, d-pad up/down the club, A the click, right stick the impact point, X the shot type, RB the
- * power shot, Y looks ahead, B back, Start pause, left stick press takes a shot back.
+ * power shot, Y looks ahead, B back, Start pause, left stick press takes a shot back, right stick press aims at the pin.
  *
  * @author Rene Weller
  */
@@ -34,6 +34,7 @@ enum class ActionE : int
     PAUSE,         ///< pause
     SKIP,          ///< skip a flyover, a ball's roll
     TAKE_BACK,     ///< a mulligan: take the last shot back
+    AIM_PIN,       ///< turn the aim back to the pin (or the assisted line)
     COUNT          ///< how many
 };
 

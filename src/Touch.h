@@ -65,6 +65,7 @@ enum class ControlE : int
     LOOK,
     PAUSE,
     SPIN,        ///< the spin pad
+    PIN,         ///< aim at the pin
     UP,          ///< menu d-pad
     DOWN,
     LEFT,

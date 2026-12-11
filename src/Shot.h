@@ -128,6 +128,33 @@ float puttRangeFor( float distance );
  */
 float recommendedPower( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float distance );
 
+/**
+ * @brief The metres the meter's scale shows at a power: what the ball carries (a putt: rolls) on flat ground without
+ *        wind from a perfect strike (the same number the preview and the recommended power use).
+ * @param[in] setup   the setup
+ * @param[in] golfer  the character
+ * @param[in] lie     the lie
+ * @param[in] power   0..1 of the meter
+ * @return metres
+ */
+float distanceAtPower( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float power );
+
+/** @brief Where a point lies against the pin, seen along the line of play. */
+struct PinOffsetS
+{
+    float m_along = 0.0f;   ///< m past the pin (positive: long, negative: short)
+    float m_right = 0.0f;   ///< m to the right of the pin (negative: left), looking from the origin to the pin
+};
+
+/**
+ * @brief The point's place against the pin along the line from where the shot began to the pin.
+ * @param[in] origin  where the shot is played from
+ * @param[in] pin     the pin
+ * @param[in] point   the ball, or where the aim line crosses the pin's distance
+ * @return the offset (right is the golfer's right: the world's -x when facing +z)
+ */
+PinOffsetS pinOffset( Vector3 origin, Vector3 pin, Vector3 point );
+
 /** @brief The swing meter. */
 class SwingMeter
 {
@@ -158,6 +185,13 @@ public:
      * @param[in] dt  seconds
      */
     void update( float dt );
+
+    /**
+     * @brief Holds the marker still (test runs: --meter).
+     * @param[in] power  where
+     * @param[in] set    the power is set (the marker falls) instead of rising
+     */
+    void hold( float power, bool set );
 
     /** @return the state */
     StateE state() const { return m_state; }

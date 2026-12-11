@@ -22,6 +22,13 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
 
 ## Bekannte Schwächen
 
+- **Schwungbalken-Weiten und Fahnenhilfen (neu):** die Meterskala, die Fahnenmarke, die Live-Zahl, das Ergebnis unter den
+  Weiten, Leuchtturm, Randpfeil, Hilfslinie, Zielabweichung und die Taste F sind nur per Screenshot (1280x800, 1280x720,
+  `--touch`) und Sim-Prüfung (Skala gegen geflogene Weite, Vorzeichen links/rechts) geprüft, nicht von Hand. Die Skala
+  gilt eben und ohne Wind (wie die Vorschau); am Hang oder im Wind landet der Ball woanders. Auf Doglegs zeigt die
+  Zielabweichung die geplante Linie (Auto-Zielen) weit links/rechts der Fahne. Mit Touch liegt der Randpfeil links
+  zwischen den Schläger-Knöpfen; Alt-Einstellungen ohne die neuen Schlüssel behalten auf *schwer* Hilfslinie und
+  Zielabweichung an. Der Fahnen-Knopf der Touch-Ebene und die neue Taste in der Steuerungsseite sind nie angetippt worden.
 - **Wasser vom Abschlag** kaum zu sehen, wenn Bäume davor stehen (die Minikarte zeigt es).
 - **Goldbuche:** Annäherungen sind heller und wärmer (mehr Himmels-/Bodenlicht, wärmeres Fairway); nach Standbildern beurteilt, nicht im Spiel.
 - **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.

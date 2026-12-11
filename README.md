@@ -25,8 +25,21 @@ Freischaltungen in beiden Fällen.
 **Hilfen und Schwierigkeit:** *leicht / mittel / schwer* stellt das Treffer-Fenster, das Tempo des Balkens, Wind und
 Rough ein und setzt die Hilfen voreingestellt; jede Hilfe lässt sich unter *Optionen → Hilfen & Regeln* einzeln
 schalten: Schlägerwahl, Schlagart, Flugbahn-Vorschau (voll / Landekreis / aus), Wind in der Vorschau, Putt-Linie,
-Gefällegitter, Kraft-Marke, automatisch zielen, Zwei-Klick-Schwung, Zurücknahmen (Mulligans), geschenkte Putts,
+Gefällegitter, Kraft-Marke, Fahnen-Leuchtturm, Fahnen-Pfeil am Rand, Hilfslinie zur Fahne, Zielabweichung,
+automatisch zielen, Zwei-Klick-Schwung, Zurücknahmen (Mulligans), geschenkte Putts,
 Aufnehmen bei dreifachem Par.
+
+**Der Schwungbalken sagt dir die Weite:** unter dem Balken stehen Meter (bei Viertel, Dreiviertel und voller Kraft; beim
+Putten die Rolllänge), eine Fahne auf dem Balken zeigt die Kraft, die bis zur Fahne reicht (Kraft-Marke; reicht der
+Schläger nicht, sitzt sie am rechten Ende mit „Volle Kraft · noch X m bis zur Fahne“). Beim Steigen zeigt eine große
+Zahl, wie weit der Ball so ginge (grün im Ziel, orange „zu weit“, blaugrau „zu kurz“), der Landekreis in der Szene
+wandert mit; nach dem Kraft-Klick bleibt sie mit dem Unterschied zur Fahne stehen. Nach dem Schlag steht unter den
+Weiten, wo der Ball zur Fahne liegt („12 m zu kurz, 4 m rechts“).
+**Die Fahne ist immer zu finden:** Fahnen-Leuchtturm (Lichtstrahl mit Fahne und Entfernung, auch hinter Bäumen),
+Fahnen-Pfeil am Bildrand, wenn die Fahne nicht im Bild ist, gestrichelte Hilfslinie vom Ball zur Fahne,
+Zielabweichung („Ziel: 9 m rechts der Fahne“) und die Taste **F** (rechter Stick drücken, Fahnen-Knopf), die das Ziel auf
+die Fahne – mit den Zielhilfen auf die geplante Linie – zurückdreht. Auf *schwer* bleiben Leuchtturm und Pfeil an,
+Hilfslinie, Zielabweichung und Kraft-Marke aus.
 
 ## Steuerung
 
@@ -39,6 +52,7 @@ Aufnehmen bei dreifachem Par.
 | Treffpunkt am Ball (Spin) | W A S D | rechter Stick | den Punkt auf dem Ball ziehen |
 | Power-Schlag | Q | RB | *Power* |
 | Blick zum Landepunkt; nach dem Schlag: Wiederholung | C | Y | *Blick* |
+| Auf die Fahne zielen (oder die geplante Linie) | F | rechten Stick drücken | Fahnen-Knopf oben |
 | Schlag zurücknehmen | M | linken Stick drücken | Pause-Menü |
 | Überspringen / schneller | X (halten) | LB | Finger halten |
 | Fotomodus | F12 | Select/View | – |
@@ -85,6 +99,8 @@ Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`,
 | `--sim --check [--suite NAME]` | die Prüfungen ohne Fenster |
 | `--shader-check [--glsl es\|desktop]` | alle Shader übersetzen und binden |
 | `--touch` | die Touch-Steuerung am PC (Maus = Finger) |
+| `--aim-offset GRAD` | das Ziel jedes Schlags um GRAD von der Fahne weggedreht (Screenshots der Fahnenhilfen) |
+| `--meter P [--meter-set]` | der Balken bei Kraft P (0..1) angehalten; mit `--meter-set` ist die Kraft gesetzt |
 | `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`) |
 | `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…`) |
 

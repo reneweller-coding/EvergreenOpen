@@ -65,6 +65,13 @@ bool quiet( const HudContextS &h )
     return h.m_intro >= 0.0f || ( h.m_show && h.m_show->replaying() );
 }
 
+/** @return the aim read-out shows under the wind panel (the note and the toasts move down for it) */
+bool aimOffsetShown( const HudContextS &h )
+{
+    return h.m_settings && h.m_settings->m_assists.m_aimOffset && h.m_hole && ( h.m_aiming || h.m_swinging ) && !h.m_demo && !quiet( h ) &&
+           h.m_distance > 2.0f;
+}
+
 /** @return an elastic pop 0 -> 1 with a small overshoot */
 float pop( float t )
 {
@@ -159,8 +166,9 @@ void noteBar( const HudContextS &h )
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW();
     const float w = std::min( W - S( 60 ), ui.width( h.m_note, S( 24 ) ) + S( 60 ) );
-    ui.panel( { W * 0.5f - w * 0.5f, S( 126 ), w, S( 46 ) }, { 255, 244, 214, 235 } );
-    ui.text( h.m_note, W * 0.5f, S( 135 ), S( 24 ), Ink, AlignE::CENTER, false );
+    const float y = S( aimOffsetShown( h ) ? 164 : 126 );
+    ui.panel( { W * 0.5f - w * 0.5f, y, w, S( 46 ) }, { 255, 244, 214, 235 } );
+    ui.text( h.m_note, W * 0.5f, y + S( 9 ), S( 24 ), Ink, AlignE::CENTER, false );
 }
 
 // ------------------------------------------------------------------------------------------------ the wind
@@ -316,10 +324,16 @@ void shotPanel( const HudContextS &h )
     ui.text( clubName( h.m_setup->m_club ), x + S( 64 ), y + S( 10 ) + ( S( 32 ) - nameSize ) * 0.5f, nameSize, Ink, AlignE::LEFT, false );
     ui.text( shotTypeName( h.m_setup->m_type ), x + S( 284 ), y + S( 18 ), S( 22 ), Leaf, AlignE::RIGHT, false );
     const bool putt = h.m_setup->m_type == ShotTypeE::PUTT;
-    ui.text( TextFormat( putt ? L( "Reichweite %.0f m", "Range %.0f m" ) : L( "Weite ~%.0f m", "Carry ~%.0f m" ), h.m_carry ),
-             x + S( 16 ), y + S( 52 ), S( 22 ), Ink, AlignE::LEFT, false );
-    ui.text( TextFormat( L( "Fahne %s m", "Pin %s m" ), number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() ),
-             x + S( 284 ), y + S( 52 ), S( 22 ), Ink, AlignE::RIGHT, false );
+    {
+        // What the club can do and where the pin is, each named so that neither can be taken for the other.
+        const std::string reach = TextFormat( putt ? L( "Putt bis %s m", "Putt up to %s m" ) : L( "Schläger bis %s m", "Club up to %s m" ),
+                                              number( h.m_carry, h.m_carry < 10.0f ? 1 : 0 ).c_str() );
+        const std::string pin = TextFormat( L( "Fahne %s m", "Pin %s m" ), number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
+        float             size = S( 22 );
+        while ( size > S( 16 ) && ui.width( reach, size ) + ui.width( pin, size ) > S( 262 ) ) size -= S( 1 );
+        ui.text( reach, x + S( 16 ), y + S( 52 ) + ( S( 22 ) - size ) * 0.5f, size, Ink, AlignE::LEFT, false );
+        ui.text( pin, x + S( 284 ), y + S( 52 ) + ( S( 22 ) - size ) * 0.5f, size, Ink, AlignE::RIGHT, false );
+    }
     // The height to the pin: an arrow and the metres.
     const float dz = h.m_pin.y - h.m_ball.y;
     if ( std::fabs( dz ) >= ( putt ? 0.15f : 1.0f ) )
@@ -371,10 +385,23 @@ void swingMeter( const HudContextS &h )
     if ( !h.m_aiming && !h.m_swinging && after > 0.9f ) return;
     const float       slide = after < 99.0f ? smooth01( ( after - 0.6f ) / 0.3f ) : 0.0f;
     const float       W = Ui::viewW(), H = Ui::viewH();
-    const float       bw = S( 560 ), bh = S( 34 ), x0 = W * 0.5f - bw * 0.5f, y = H - S( 108 ) + slide * S( 140 );
+    // Right of the spin ball (it sits at the shot panel's side), as wide as the screen allows.
+    const float       x0 = std::max( W * 0.5f - S( 260 ) + S( 54 ), S( 430 ) );
+    const float       bw = std::min( S( 520 ), W - S( 24 ) - S( 14 ) - ( h.m_touch ? S( 300 ) : 0.0f ) - x0 ), bh = S( 34 ), y = H - S( 108 ) + slide * S( 140 );
     const float       lo = -0.3f, hi = 1.0f;
     auto              X = [&]( float v ) { return x0 + ( v - lo ) / ( hi - lo ) * bw; };
-    h.m_ui->panel( { x0 - S( 14 ), y - S( 16 ), bw + S( 28 ), bh + S( 48 ) }, Paper );
+    // What the scale says: metres for a power, from the club, the shot, the lie and the golfer (the same numbers as the
+    // preview and the power mark); the pin's place on it.
+    const float       full = h.m_carry;
+    auto              metres = [&]( float v ) { return std::string( TextFormat( "%s m", number( v, v < 10.0f ? 1 : 0 ).c_str() ) ); };
+    const bool        mark = h.m_settings && h.m_settings->m_assists.m_powerMark && full > 0.1f;
+    const bool        out = mark && h.m_distance > full + 0.4f;   // the club cannot reach the pin
+    const float       rec = out ? 1.0f : clampf( h.m_distance / std::max( full, 0.1f ), 0.0f, 1.0f );
+    const float       top = S( out ? 92 : 70 );
+    h.m_ui->panel( { x0 - S( 14 ), y - top, bw + S( 28 ), bh + top + S( 34 ) }, Paper );
+    if ( out )
+        h.m_ui->text( TextFormat( L( "Volle Kraft · noch %s m bis zur Fahne", "Full power · %s m left to the pin" ), number( h.m_distance - full, 0 ).c_str() ),
+                      x0, y - S( 84 ), S( 18 ), Soft, AlignE::LEFT, false );
     // The bar: a soft gradient from the impact line to full power, ticks every quarter.
     DrawRectangleRounded( { x0, y, bw, bh }, 0.4f, 8, { 236, 228, 214, 255 } );
     DrawRectangleGradientH( static_cast<int>( X( 0.0f ) ), static_cast<int>( y + S( 4 ) ), static_cast<int>( X( 1.0f ) - X( 0.0f ) ),
@@ -389,30 +416,75 @@ void swingMeter( const HudContextS &h )
                           fade( { 255, 236, 150, 255 }, 0.25f + 0.25f * glow ) );
     DrawRectangleRec( { X( -w * 0.25f ), y - S( 3 ), X( w * 0.25f ) - X( -w * 0.25f ), bh + S( 6 ) }, Sun );
     DrawRectangleRec( { X( 0.0f ) - S( 1 ), y - S( 6 ), S( 2 ), bh + S( 12 ) }, { 255, 255, 255, 230 } );
-    // The recommended power (assist): a blue mark with a line through the bar.
-    if ( m.recommend() >= 0.0f && h.m_settings && h.m_settings->m_assists.m_powerMark )
+    // The recommended power (assist): the target zone as a soft band, the pin as a flag on a pole with its distance.
+    if ( mark )
     {
-        const float rx = X( m.recommend() );
-        DrawRectangleRec( { rx - S( 1 ), y, S( 2 ), bh }, fade( Sky, 0.7f ) );
-        DrawTriangle( { rx, y - S( 1 ) }, { rx - S( 9 ), y - S( 15 ) }, { rx + S( 9 ), y - S( 15 ) }, Sky );
+        const float x1 = X( std::max( rec - 0.04f, 0.0f ) ), x2 = X( std::min( rec + 0.04f, 1.0f ) );
+        DrawRectangleRec( { x1, y - S( 2 ), x2 - x1, bh + S( 4 ) }, { 255, 255, 255, 105 } );
+        DrawRectangleRec( { x1, y - S( 2 ), S( 1.5f ), bh + S( 4 ) }, { 255, 255, 255, 190 } );
+        DrawRectangleRec( { x2 - S( 1.5f ), y - S( 2 ), S( 1.5f ), bh + S( 4 ) }, { 255, 255, 255, 190 } );
     }
     // The power set.
     if ( m.state() == SwingMeter::StateE::FALLING || m.state() == SwingMeter::StateE::DONE )
         DrawRectangleRec( { X( m.power() ) - S( 2 ), y - S( 6 ), S( 4 ), bh + S( 12 ) }, Berry );
+    if ( mark )
+    {
+        const float   rx = X( rec );
+        const float   dirn = rx > X( 1.0f ) - S( 90 ) ? -1.0f : 1.0f;   // the cloth flies towards the free side
+        const float   ph = bh + S( 34 );
+        const Vector2 foot = { rx, y + bh + S( 2 ) }, tip = { rx, y + bh + S( 2 ) - ph };
+        DrawLineEx( foot, tip, S( 5 ), { 255, 255, 255, 235 } );
+        DrawLineEx( foot, tip, S( 2.5f ), { 84, 72, 62, 255 } );
+        const float   cw = S( 24 ), chh = S( 15 );
+        const Vector2 a = { tip.x, tip.y - S( 1 ) }, b = { tip.x, tip.y + chh }, c = { tip.x + dirn * cw, tip.y + chh * 0.5f };
+        DrawTriangle( a, b, c, Berry );
+        DrawTriangle( a, c, b, Berry );
+        DrawLineEx( a, c, S( 1.5f ), { 150, 50, 44, 255 } );
+        DrawLineEx( b, c, S( 1.5f ), { 150, 50, 44, 255 } );
+        const std::string lbl = out ? std::string( "+" ) : metres( h.m_distance );
+        const float       lsz = S( out ? 26 : 18 ), lw = h.m_ui->width( lbl, lsz );
+        h.m_ui->text( lbl, dirn > 0.0f ? tip.x + cw + S( 6 ) : tip.x - cw - S( 6 ) - lw, tip.y - S( out ? 5 : 1 ), lsz, out ? Berry : Ink, AlignE::LEFT, false );
+    }
     // The marker.
     if ( m.state() != SwingMeter::StateE::IDLE )
     {
         const float mx = X( m.marker() );
         DrawRectangleRounded( { mx - S( 4 ), y - S( 9 ), S( 8 ), bh + S( 18 ) }, 0.5f, 4, Ink );
     }
-    h.m_ui->text( TextFormat( "%d%%", static_cast<int>( std::round( m.power() * 100.0f ) ) ), X( 1.0f ), y + bh + S( 4 ), S( 18 ), Soft,
-                  AlignE::RIGHT, false );
+    // The scale: metres at the quarters and, large, at full power.
+    for ( float q : { 0.25f, 0.5f, 0.75f } ) h.m_ui->text( metres( full * q ), X( q ), y + bh + S( 6 ), S( 17 ), Soft, AlignE::CENTER, false );
+    h.m_ui->text( metres( full ), X( 1.0f ) + S( 4 ), y + bh + S( 3 ), S( 22 ), Ink, AlignE::RIGHT, false );
+    // The live read-out: where the ball would go at this power, following the marker; frozen at the power set, with the
+    // distance to the pin.
+    if ( m.state() == SwingMeter::StateE::RISING || m.state() == SwingMeter::StateE::FALLING || m.state() == SwingMeter::StateE::DONE )
+    {
+        const bool  rising = m.state() == SwingMeter::StateE::RISING;
+        const float p = rising ? m.marker() : m.power();
+        const float dist = full * clampf( p, 0.0f, 1.0f );
+        const float over = dist - h.m_distance;   // positive: too far
+        Color       tint = Ink;
+        std::string small;
+        if ( mark )
+        {
+            const bool inside = std::fabs( over ) <= 0.04f * full || ( out && p >= 0.96f );
+            if ( inside ) tint = { 60, 146, 66, 255 };
+            else if ( over > 0.0f ) tint = { 214, 108, 36, 255 };
+            else tint = { 96, 124, 156, 255 };
+            if ( rising ) small = inside ? "" : over > 0.0f ? L( "zu weit", "too far" ) : L( "zu kurz", "too short" );
+            else small = TextFormat( "%s%s m", over < 0.0f ? "-" : "+", number( std::fabs( over ), std::fabs( over ) < 10.0f ? 1 : 0 ).c_str() );
+        }
+        const std::string big = metres( dist );
+        const float       bigW = h.m_ui->width( big, S( 32 ) ), smallW = small.empty() ? 0.0f : h.m_ui->width( small, S( 18 ) ) + S( 8 );
+        const float       gx = clampf( X( p ) - ( bigW + smallW ) * 0.5f, x0, x0 + bw - bigW - smallW );
+        h.m_ui->text( big, gx, y - S( 66 ), S( 32 ), tint, AlignE::LEFT, false );
+        if ( !small.empty() ) h.m_ui->text( small, gx + bigW + S( 8 ), y - S( 56 ), S( 18 ), tint, AlignE::LEFT, false );
+    }
     // The perfect flash: a burst of light from the window and rays.
     if ( after < 0.9f && h.m_show && h.m_show->tagPerfect() )
     {
         const float   k = 1.0f - after / 0.9f;
         const Vector2 c = { X( 0.0f ), y + bh * 0.5f };
-        DrawRectangleRounded( { x0 - S( 14 ), y - S( 16 ), bw + S( 28 ), bh + S( 48 ) }, 0.3f, 8, fade( { 255, 244, 200, 255 }, 0.55f * k * k ) );
+        DrawRectangleRounded( { x0 - S( 14 ), y - top, bw + S( 28 ), bh + top + S( 34 ) }, 0.3f, 8, fade( { 255, 244, 200, 255 }, 0.55f * k * k ) );
         for ( int r = 0; r < 10; ++r )
         {
             const float   a = r * 0.628f + after * 1.5f;
@@ -472,7 +544,7 @@ void shotTag( const HudContextS &h )
     const float in = pop( age / 0.45f ), a = 1.0f - smooth01( ( age - 1.9f ) / 0.5f );
     const float size = S( s.tagPerfect() ? 40 : 32 ) * ( 0.6f + 0.4f * in );
     const float tw = ui.width( s.tagText(), size );
-    const float cy = H - S( 190 ) - S( 20 ) * smooth01( age / 0.4f );
+    const float cy = H - S( 214 ) - S( 20 ) * smooth01( age / 0.4f );
     const Rectangle r = { W * 0.5f - tw * 0.5f - S( 26 ), cy - size * 0.62f, tw + S( 52 ), size * 1.3f };
     const Color base = s.tagColor();
     pill( r, fade( { 255, 250, 240, 236 }, a ), fade( base, a ) );
@@ -527,19 +599,35 @@ void readout( const HudContextS &h )
         if ( r.m_landed ) items.push_back( { L( "Gesamt", "Total" ), TextFormat( "%.0f m", r.m_total ), !r.m_rest } );
         if ( r.m_rest ) items.push_back( { L( "noch", "to go" ), TextFormat( "%s m", number( r.m_toGo, r.m_toGo < 20.0f ? 1 : 0 ).c_str() ), true } );
     }
+    // Where it lies against the pin along the line of play, once it has come to rest.
+    std::string caption;
+    if ( r.m_rest && !r.m_holed )
+    {
+        const bool  fine = r.m_toGo < 20.0f;   // on the green: metres with decimals
+        const float lim = fine ? 0.25f : 1.5f;
+        auto        m = [&]( float v ) { return number( std::fabs( v ), fine ? 1 : 0 ); };
+        if ( std::fabs( r.m_along ) >= lim )
+            caption = TextFormat( r.m_along < 0.0f ? L( "%s m zu kurz", "%s m short" ) : L( "%s m zu lang", "%s m long" ), m( r.m_along ).c_str() );
+        if ( std::fabs( r.m_right ) >= lim )
+        {
+            const std::string side = TextFormat( r.m_right > 0.0f ? L( "%s m rechts", "%s m right" ) : L( "%s m links", "%s m left" ), m( r.m_right ).c_str() );
+            caption = caption.empty() ? side : caption + ", " + side;
+        }
+    }
     // A lower third at the bottom right: label over value, side by side.
-    const float cw = S( 120 ), ch = S( 70 );
-    const float w = cw * items.size() + S( 16 );
+    const float cw = S( 120 ), extra = caption.empty() ? 0.0f : S( 30 ), ch = S( 70 ) + extra;
+    const float w = std::max( cw * items.size() + S( 16 ), caption.empty() ? 0.0f : ui.width( caption, S( 20 ) ) + S( 36 ) );
     const float x = W - S( 24 ) - w, y = H - S( 30 ) - ch - S( 16 );
     ui.panel( { x, y, w, ch + S( 16 ) }, fade( { 34, 52, 40, 200 }, a ) );
     DrawRectangleRec( { x + S( 10 ), y, w - S( 20 ), S( 4 ) }, fade( { 140, 214, 120, 255 }, a ) );
+    if ( !caption.empty() ) ui.text( caption, x + w * 0.5f, y + S( 78 ), S( 20 ), fade( { 255, 232, 170, 255 }, a ), AlignE::CENTER, false );
     for ( size_t i = 0; i < items.size(); ++i )
     {
-        const float cx = x + S( 8 ) + cw * ( i + 0.5f );
+        const float cx = x + ( w - cw * items.size() ) * 0.5f + cw * ( i + 0.5f );
         ui.text( items[i].m_label, cx, y + S( 12 ), S( 18 ), fade( { 200, 220, 196, 255 }, a ), AlignE::CENTER, false );
         ui.text( items[i].m_value, cx, y + S( 34 ), S( items[i].m_main ? 34 : 28 ), fade( items[i].m_main ? Color{ 255, 244, 214, 255 } : Color{ 236, 236, 228, 255 }, a ),
                  AlignE::CENTER, false );
-        if ( i > 0 ) DrawRectangleRec( { x + S( 8 ) + cw * i - S( 1 ), y + S( 16 ), S( 2 ), ch - S( 14 ) }, fade( { 255, 255, 255, 60 }, a ) );
+        if ( i > 0 ) DrawRectangleRec( { x + ( w - cw * items.size() ) * 0.5f + cw * i - S( 1 ), y + S( 16 ), S( 2 ), S( 56 ) }, fade( { 255, 255, 255, 60 }, a ) );
     }
 }
 
@@ -751,10 +839,10 @@ void hints( const HudContextS &h )
     else if ( h.m_swinging )
         t = h.m_gamepad ? L( "A: Kraft, dann Treffpunkt", "A: power, then accuracy" ) : L( "Leertaste: Kraft, dann Treffpunkt", "Space: power, then accuracy" );
     else
-        t = h.m_gamepad ? L( "Stick zielen · Steuerkreuz Schläger · X Schlagart · rechter Stick Spin · RB Power · A Schwung",
-                             "Stick aim · D-pad club · X shot type · right stick spin · RB power · A swing" )
-                        : L( "Pfeile zielen/Schläger · Tab Schlagart · WASD Spin · Q Power · C Blick · F12 Foto · Leertaste Schwung",
-                             "Arrows aim/club · Tab shot type · WASD spin · Q power · C look · F12 photo · Space swing" );
+        t = h.m_gamepad ? L( "Stick zielen · Steuerkreuz Schläger · R3 Fahne · X Schlagart · rechter Stick Spin · RB Power · A Schwung",
+                             "Stick aim · D-pad club · R3 pin · X shot type · right stick spin · RB power · A swing" )
+                        : L( "Pfeile zielen/Schläger · F Fahne · Tab Schlagart · WASD Spin · Q Power · C Blick · F12 Foto · Leertaste Schwung",
+                             "Arrows aim/club · F pin · Tab shot type · WASD spin · Q power · C look · F12 photo · Space swing" );
     if ( h.m_aiming && h.m_canTakeBack )
         t += std::string( "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
                                                      : TextFormat( L( "M Schlag zurück (%d)", "M take back (%d)" ), h.m_mulligansLeft ) );
@@ -783,6 +871,135 @@ void photoHelp( const HudContextS &h )
     }
 }
 
+// ------------------------------------------------------------------------------------------------ the pin
+
+/** @brief A flag on a pole, drawn (the font has no such glyph); the pole stands on foot, size is its height. */
+void flagIcon( Vector2 foot, float size, float a, float dirn = 1.0f )
+{
+    const Vector2 tip = { foot.x, foot.y - size };
+    DrawLineEx( foot, tip, std::max( 2.0f, size * 0.1f ), fade( { 84, 72, 62, 255 }, a ) );
+    const Vector2 p0 = { tip.x, tip.y }, p1 = { tip.x, tip.y + size * 0.5f }, p2 = { tip.x + dirn * size * 0.62f, tip.y + size * 0.25f };
+    DrawTriangle( p0, p1, p2, fade( Berry, a ) );
+    DrawTriangle( p0, p2, p1, fade( Berry, a ) );
+}
+
+/** @return a pill's width for a flag and a distance */
+float pinPillWidth( const HudContextS &h, const std::string &t, float size )
+{
+    return S( 34 ) + h.m_ui->width( t, size );
+}
+
+/** @brief A pill with a flag icon and a distance: the pin's label. */
+void pinPill( const HudContextS &h, Rectangle r, const std::string &t, float size, float a )
+{
+    h.m_ui->panel( r, fade( Paper, a ) );
+    flagIcon( { r.x + S( 16 ), r.y + r.height - S( 7 ) }, r.height - S( 14 ), a );
+    h.m_ui->text( t, r.x + S( 28 ), r.y + ( r.height - size ) * 0.5f - S( 1 ), size, fade( Ink, a ), AlignE::LEFT, false );
+}
+
+/** @return the pin helpers show: aiming, not a replay or the flyover, not the computer's turn */
+bool pinHelpersOn( const HudContextS &h )
+{
+    return h.m_settings && h.m_hole && ( h.m_aiming || h.m_swinging ) && !h.m_demo && !quiet( h );
+}
+
+/** @brief The pin beacon: a slim soft column of light over the hole with a flag and the distance, seen through trees and hills. */
+void pinBeacon( const HudContextS &h )
+{
+    if ( !pinHelpersOn( h ) || !h.m_settings->m_assists.m_pinBeacon || !h.m_pinInView || h.m_lie == SurfaceE::PUTTING_GREEN ) return;
+    const float a = smooth01( ( h.m_pinCamDist - 40.0f ) / 20.0f );   // gone when the pin is near anyway
+    if ( a <= 0.0f ) return;
+    const float W = Ui::viewW();
+    const Vector2 p = h.m_pinScreen;
+    // The column stands on the pin's foot and rises as far as the panels at the top leave room.
+    const float topY = std::min( std::max( p.y - S( 150 ), S( 244 ) ), p.y - S( 44 ) );
+    const float len = p.y - topY;
+    for ( int k = 0; k < 3; ++k )
+    {
+        const float w = S( k == 0 ? 16 : k == 1 ? 8 : 3 );
+        const unsigned char base = k == 0 ? 36 : k == 1 ? 70 : 210;
+        DrawRectangleGradientV( static_cast<int>( p.x - w * 0.5f ), static_cast<int>( topY ), std::max( 1, static_cast<int>( w ) ), static_cast<int>( len ),
+                                fade( { 255, 244, 190, static_cast<unsigned char>( base * 0.35f ) }, a ), fade( { 255, 244, 190, base }, a ) );
+    }
+    DrawCircleGradient( static_cast<int>( p.x ), static_cast<int>( p.y ), S( 16 ), fade( { 255, 244, 190, 140 }, a ), fade( { 255, 244, 190, 0 }, a ) );
+    // The flag at its top and the distance beside it.
+    const std::string t = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
+    const float       size = S( 19 ), pw = pinPillWidth( h, t, size ) + S( 20 ), ph = S( 34 );
+    const bool        left = p.x + pw + S( 20 ) > W;
+    pinPill( h, { left ? p.x - pw - S( 6 ) : p.x + S( 6 ), topY - ph * 0.5f, pw, ph }, t, size, a );
+    flagIcon( { p.x, topY + S( 2 ) }, S( 30 ), a, left ? -1.0f : 1.0f );
+}
+
+/** @brief The edge arrow: the pin is out of the picture (or behind the camera), an arrow at the edge points the way. */
+void edgeArrow( const HudContextS &h )
+{
+    if ( !pinHelpersOn( h ) || !h.m_settings->m_assists.m_edgeArrow || h.m_pinInView ) return;
+    const float W = Ui::viewW(), H = Ui::viewH();
+    // Where it may sit: clear of the hole panel, the wind, the minimap and the weather, the shot panel and the meter.
+    const float left = S( 40 ), right = W - S( 40 ), top = S( 232 ), bottom = H - S( 236 );
+    const Vector2 c = { ( left + right ) * 0.5f, ( top + bottom ) * 0.5f };
+    const Vector2 d = h.m_pinDir;
+    const float   tx = std::fabs( d.x ) > 1e-3f ? ( ( right - left ) * 0.5f ) / std::fabs( d.x ) : 1e9f;
+    const float   ty = std::fabs( d.y ) > 1e-3f ? ( ( bottom - top ) * 0.5f ) / std::fabs( d.y ) : 1e9f;
+    Vector2       p = c + d * std::min( tx, ty );
+    if ( p.x > W - S( 80 ) )
+    {
+        p.y = std::max( p.y, S( 444 ) );   // not under the minimap and the weather
+        if ( h.m_touch ) p = { W - S( 330 ), top };   // the swing button fills the right edge there
+    }
+    p.x = clampf( p.x, left, right );
+    p.y = clampf( p.y, top, bottom );
+    const float t = static_cast<float>( GetTime() );
+    p = p + d * ( std::sin( t * 4.0f ) * S( 3 ) );   // a gentle nudge in its direction
+    // The arrow: a rounded triangle pointing at the pin.
+    const Vector2 n = { -d.y, d.x };
+    const Vector2 tip = p + d * S( 18 ), b = p - d * S( 8 );
+    const Vector2 l = b + n * S( 15 ), r = b - n * S( 15 );
+    DrawTriangle( tip + d * S( 3 ), l - n * S( 1 ) - d * S( 2 ), r + n * S( 1 ) - d * S( 2 ), { 255, 255, 255, 230 } );
+    DrawTriangle( tip + d * S( 3 ), r + n * S( 1 ) - d * S( 2 ), l - n * S( 1 ) - d * S( 2 ), { 255, 255, 255, 230 } );
+    DrawTriangle( tip, l, r, Berry );
+    DrawTriangle( tip, r, l, Berry );
+    // The label inside of it: a flag and the distance.
+    const std::string txt = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
+    const float       size = S( 20 ), pw = pinPillWidth( h, txt, size ) + S( 20 ), ph = S( 36 );
+    const float       off = S( 22 ) + std::fabs( d.x ) * pw * 0.5f + std::fabs( d.y ) * ph * 0.5f;
+    Vector2           q = p - d * off;
+    q.x = clampf( q.x, pw * 0.5f + S( 6 ), W - pw * 0.5f - S( 6 ) );
+    pinPill( h, { q.x - pw * 0.5f, q.y - ph * 0.5f, pw, ph }, txt, size, 1.0f );
+}
+
+/** @brief The aim read-out: how far the aim line passes left or right of the pin, with a little picture of it. */
+void aimOffsetLine( const HudContextS &h )
+{
+    if ( !aimOffsetShown( h ) ) return;
+    const Ui   &ui = *h.m_ui;
+    const float W = Ui::viewW();
+    // Where the aim line is at the pin's distance.
+    const Vector3 aim = { std::sin( h.m_aim ), 0.0f, std::cos( h.m_aim ) };
+    const float   dist = Vector2Distance( { h.m_ball.x, h.m_ball.z }, { h.m_pin.x, h.m_pin.z } );
+    const PinOffsetS off = pinOffset( h.m_ball, h.m_pin, h.m_ball + aim * dist );
+    const float   side = off.m_right;
+    const bool    onPin = std::fabs( side ) < 1.0f;
+    const std::string n = number( std::fabs( side ), std::fabs( side ) < 10.0f ? 1 : 0 );
+    const std::string text = onPin ? std::string( L( "Ziel: genau auf die Fahne", "Aim: right on the pin" ) )
+                                   : std::string( TextFormat( side > 0.0f ? L( "Ziel: %s m rechts der Fahne", "Aim: %s m right of the pin" )
+                                                                          : L( "Ziel: %s m links der Fahne", "Aim: %s m left of the pin" ),
+                                                              n.c_str() ) );
+    const float size = S( 20 ), tw = ui.width( text, size ), pw = tw + S( 84 ), ph = S( 36 );
+    const Rectangle r = { W * 0.5f - pw * 0.5f, S( 124 ), pw, ph };
+    ui.panel( r, Paper );
+    // The picture: a ruler with the flag in its middle and a tick where the aim passes.
+    const float   cx = r.x + S( 36 ), by = r.y + ph - S( 9 );
+    DrawLineEx( { cx - S( 22 ), by }, { cx + S( 22 ), by }, S( 2 ), { 150, 140, 128, 255 } );
+    flagIcon( { cx, by }, S( 20 ), 1.0f );
+    const float   k = clampf( side / std::max( 8.0f, dist * 0.12f ), -1.0f, 1.0f );
+    const Color   tick = onPin ? Color{ 60, 146, 66, 255 } : Color{ 214, 108, 36, 255 };
+    const Vector2 tp = { cx + k * S( 20 ), by };
+    DrawTriangle( { tp.x, tp.y + S( 1 ) }, { tp.x + S( 5 ), tp.y + S( 8 ) }, { tp.x - S( 5 ), tp.y + S( 8 ) }, tick );
+    DrawTriangle( { tp.x, tp.y + S( 1 ) }, { tp.x - S( 5 ), tp.y + S( 8 ) }, { tp.x + S( 5 ), tp.y + S( 8 ) }, tick );
+    ui.text( text, r.x + S( 68 ), r.y + ( ph - size ) * 0.5f - S( 1 ), size, onPin ? Color{ 52, 124, 56, 255 } : Ink, AlignE::LEFT, false );
+}
+
 /** @brief The weather under the minimap: its name, and how it plays when it matters (wet greens, gusts). */
 void weatherLine( const HudContextS &h )
 {
@@ -808,6 +1025,9 @@ void weatherLine( const HudContextS &h )
         ui.text( how[i], r.x + r.width - S( 14 ), r.y + S( 28 ) + S( 21 ) * static_cast<float>( i ), S( 17 ), Soft, AlignE::RIGHT, false );
 }
 
+const HudRegistrarS g_beacon( "beacon", 8, &pinBeacon );     ///< built-in
+const HudRegistrarS g_offset( "aimoffset", 26, &aimOffsetLine ); ///< built-in
+const HudRegistrarS g_edge( "edgearrow", 28, &edgeArrow );   ///< built-in
 const HudRegistrarS g_hole( "hole", 10, &holePanel );        ///< built-in
 const HudRegistrarS g_weather( "weather", 22, &weatherLine ); ///< built-in
 const HudRegistrarS g_intro( "intro", 12, &introPlate );     ///< built-in
@@ -845,7 +1065,8 @@ void drawHud( const HudContextS &h0 )
         return;
     }
     // Toasts in the round go under the wind panel (and under a standing note), never over the gauges.
-    if ( h.m_toastY <= 0.0f ) h.m_toastY = S( !h.m_note.empty() && ( h.m_aiming || h.m_swinging ) ? 182 : 128 );
+    if ( h.m_toastY <= 0.0f )
+        h.m_toastY = S( !h.m_note.empty() && ( h.m_aiming || h.m_swinging ) ? ( aimOffsetShown( h ) ? 220 : 182 ) : aimOffsetShown( h ) ? 166 : 128 );
     for ( const ElementS &e : elements() ) e.m_fn( h );
 }
 

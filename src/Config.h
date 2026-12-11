@@ -48,6 +48,10 @@ struct AssistsS
     bool     m_twoClick = false;         ///< the swing needs two clicks: power, then the accuracy is automatic
     bool     m_gimmies = false;          ///< putts inside half a metre are given
     bool     m_strokeLimit = true;       ///< a hole is picked up at three times par (kindly)
+    bool     m_pinBeacon = true;         ///< a light column and flag over the hole, seen through trees and hills
+    bool     m_edgeArrow = true;         ///< an arrow at the screen's edge pointing to the pin when it is out of view
+    bool     m_guideLine = true;         ///< a dashed line on the ground from the ball to the pin while aiming
+    bool     m_aimOffset = true;         ///< a read-out of how far the aim passes left or right of the pin
 };
 
 /** @brief What a difficulty changes besides the assists. */
@@ -173,6 +177,9 @@ struct LaunchS
     std::string m_show;                 ///< --show slowmo,replay,banners,fx,photo: force presentation moments (Showcase.h)
     std::string m_cam;                  ///< --cam follow|landing|side|green: every long shot with that camera
     int         m_weather = -1;         ///< --weather N: the round's weather (WeatherE), this run only
+    float       m_aimOffset = 0.0f;     ///< --aim-offset DEG: every shot's aim turned this many degrees from the pin (tests, screenshots)
+    float       m_meterPower = -1.0f;   ///< --meter P: the meter held rising at power P 0..1 (screenshots of the scale)
+    bool        m_meterFalling = false; ///< --meter-set: with --meter, the power is set (the marker falls)
 
     /** @return a run that must stay in the background (hidden, unfocused window; fixed time steps) */
     int         m_demoSpeed = 1;        ///< --demo-speed N: N fixed 1/60 s steps per drawn frame (test runs; no vsync)

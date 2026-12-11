@@ -113,6 +113,22 @@ float nominalCarry( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE 
            ( setup.m_powerShot ? 1.1f : 1.0f );
 }
 
+float distanceAtPower( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float power )
+{
+    return nominalCarry( setup, golfer, lie ) * clampf( power, 0.0f, 1.0f );
+}
+
+PinOffsetS pinOffset( Vector3 origin, Vector3 pin, Vector3 point )
+{
+    float dx = pin.x - origin.x, dz = pin.z - origin.z;
+    const float len = std::sqrt( dx * dx + dz * dz );
+    if ( len > 1e-4f ) dx /= len, dz /= len;
+    else dx = 0.0f, dz = 1.0f;
+    const float rx = -dz, rz = dx;   // facing +z, the right is -x
+    const float ox = point.x - pin.x, oz = point.z - pin.z;
+    return { ox * dx + oz * dz, ox * rx + oz * rz };
+}
+
 float meterWindow( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, const DifficultyS &diff )
 {
     const bool  putt = setup.m_type == ShotTypeE::PUTT;
@@ -173,6 +189,13 @@ void SwingMeter::arm( float window, float riseTime, bool twoClick, float recomme
     m_recommend = recommend;
     m_time = 0.0f;
     m_result = SwingResultS{};
+}
+
+void SwingMeter::hold( float power, bool set )
+{
+    m_power = clampf( power, 0.02f, 1.0f );
+    m_state = set ? StateE::FALLING : StateE::RISING;
+    m_marker = set ? m_power * 0.6f : m_power;
 }
 
 void SwingMeter::click()
