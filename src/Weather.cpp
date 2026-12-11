@@ -280,7 +280,7 @@ LightS weatherLight( const LightS &base )
             l.m_horizon = mix3( l.m_horizon, { 1.0f, 0.66f, 0.54f }, clampf( p * 0.4f + 0.05f, 0.0f, 0.25f ) );
             break;
         }
-        if ( n.m_weather == WeatherE::GOLDEN_HOUR ) elev = std::min( elev, std::max( 9.0f * DegToRad, elev * 0.55f ) );
+        if ( n.m_weather == WeatherE::GOLDEN_HOUR ) elev = std::min( elev, std::max( 11.0f * DegToRad, elev * 0.55f ) );
         elev = clampf( elev, 7.0f * DegToRad, 72.0f * DegToRad );
         const float   turn = p * 22.0f * DegToRad;
         const Vector2 h0 = Vector2Normalize( { d.x, d.z } );
@@ -346,7 +346,9 @@ LightS weatherLight( const LightS &base )
         l.m_sunColor = mix3( l.m_sunColor, { 1.52f, 1.0f, 0.62f }, 0.7f );
         l.m_horizon = mix3( l.m_horizon, { 1.0f, 0.74f, 0.52f }, 0.5f );
         l.m_fogColor = mix3( l.m_fogColor, { 0.94f, 0.80f, 0.64f }, 0.45f );
-        l.m_skyAmbient = mix3( l.m_skyAmbient, l.m_skyAmbient * Vector3{ 1.08f, 0.98f, 0.9f }, 0.6f );
+        // Warm light in the shade too: a low sun must never leave the ground dull.
+        l.m_skyAmbient = l.m_skyAmbient * Vector3{ 1.22f, 1.12f, 1.0f };
+        l.m_groundAmbient = l.m_groundAmbient * 1.2f;
         l.m_grade = { 1.07f, 0.99f, 0.89f };
         l.m_bloom = std::max( l.m_bloom, 1.35f );
         l.m_clouds = std::clamp( l.m_clouds, 0.3f, 0.45f );

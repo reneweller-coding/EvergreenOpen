@@ -636,8 +636,12 @@ void main()
         // The far bank mirrored: a band of dark woods along the horizon, with crowns, lit by the sun.
         float az = atan( r.z, r.x );
         float tree = 0.035 + 0.035 * noise( vec2( az * 9.0, 0.0 ) ) + 0.02 * noise( vec2( az * 31.0, 3.0 ) );
-        float wood = 1.0 - smoothstep( tree - 0.02, tree + 0.01, r.y + ( wn.x + wn.z ) * 0.04 );
-        if ( !sea ) sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * 0.85 );
+        // Without the real mirror (medium, low) the band is read off a calm surface with a soft edge: the ripples
+        // would break it into stripes.
+        bool painted = reflectInfo.x < 0.5;
+        float ry = painted ? reflect( -v, vec3( 0.0, 1.0, 0.0 ) ).y + ( wn.x + wn.z ) * 0.008 : r.y + ( wn.x + wn.z ) * 0.04;
+        float wood = painted ? 1.0 - smoothstep( tree - 0.05, tree + 0.04, ry ) : 1.0 - smoothstep( tree - 0.02, tree + 0.01, ry );
+        if ( !sea ) sky = mix( sky, vec3( 0.15, 0.25, 0.12 ) * ( skyAmbient + sunColor * 0.5 ), wood * ( painted ? 0.6 : 0.85 ) );
         if ( reflectInfo.x > 0.5 && abs( fragPos.y - reflectInfo.y ) < 0.08 )
         {
             // The real mirror (high quality): the trees, the banks and the sky turned over, rippled a little.
