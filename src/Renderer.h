@@ -24,7 +24,8 @@ enum class LitModeE : int
     WATER = 4,     ///< water (blended)
     UNLIT = 5,     ///< markers, the preview
     CLOTH = 6,     ///< the flag
-    DECAL = 7      ///< a soft dark disc (blended)
+    DECAL = 7,     ///< a soft dark disc (blended)
+    GROUND = 8     ///< the hole's ground: masks from setGround(), baked tree shade (Scenery)
 };
 
 /** @brief The light of a scene. */
@@ -42,6 +43,8 @@ struct LightS
     float   m_wind = 0.3f;                              ///< how much the trees sway
     float   m_cloudShadow = 0.25f;                      ///< drifting cloud shadows on the ground
     Vector3 m_grade = { 1.03f, 1.0f, 0.95f };           ///< the final colour grade (warm)
+    float   m_mist = 0.0f;                              ///< low mist in the hollows (morning), 0..1
+    float   m_bloom = 1.0f;                             ///< bloom strength
 };
 
 /**
@@ -128,6 +131,58 @@ public:
      */
     void setOutfit( Color shirt, Color trousers, Color shoes, Color skin );
 
+    /** @return the quality level (0 low, 1 medium, 2 high) */
+    int quality() const { return m_quality; }
+
+    /**
+     * @brief The hole's ground masks for LitModeE::GROUND (bound until changed; Scenery calls it).
+     * @param[in] mask         RGBA: fairway/tee, green (1) / fringe (0.5), sand, path; texel centres on the grid
+     * @param[in] origin       world x, z of texel (0, 0)'s centre
+     * @param[in] cell         metres per texel
+     * @param[in] greenCentre  the green's middle (x, z)
+     * @param[in] stripeDir    its mowing direction (x, z, unit)
+     * @param[in] lowest       the hole's lowest ground (where the mist lies)
+     */
+    void setGround( const Texture2D &mask, Vector2 origin, float cell, Vector2 greenCentre, Vector2 stripeDir, float lowest );
+
+    /**
+     * @brief A soft, unlit ribbon through points that faces the camera (blended; inside begin()/end()).
+     * @param[in] points  the line
+     * @param[in] count   how many points
+     * @param[in] width   metres (scaled up with distance by grow per metre)
+     * @param[in] color   colour and alpha
+     * @param[in] grow    extra width per metre from the camera
+     * @param[in] fadeIn  alpha factor at the first point (rising to 1 at the last)
+     */
+    void drawRibbon( const Vector3 *points, int count, float width, Color color, float grow = 0.0f, float fadeIn = 1.0f );
+
+    /**
+     * @brief A soft ring lying on the ground (blended; inside begin()/end()).
+     * @param[in] centre  middle
+     * @param[in] radius  metres
+     * @param[in] width   band width (m)
+     * @param[in] color   colour and alpha
+     * @param[in] height  the ground's height at x, z
+     */
+    void drawGroundRing( Vector3 centre, float radius, float width, Color color, const std::function<float( float, float )> &height );
+
+    /**
+     * @brief A soft round dot facing the camera (blended; inside begin()/end()).
+     * @param[in] p       where
+     * @param[in] radius  metres
+     * @param[in] color   colour and alpha
+     */
+    void drawSoftDot( Vector3 p, float radius, Color color );
+
+    /**
+     * @brief Many soft dots in one go (blended; inside begin()/end()).
+     * @param[in] points  where
+     * @param[in] colors  one colour each
+     * @param[in] count   how many
+     * @param[in] radius  metres
+     */
+    void drawSoftDots( const Vector3 *points, const Color *colors, int count, float radius );
+
     /** @return the camera of this frame */
     Vector3 cameraPosition() const { return m_camPos; }
 
@@ -155,6 +210,11 @@ private:
     bool            m_toTarget = false;
     Vector3         m_grade = { 1, 1, 1 };
     Vector3         m_fog = {};
+    int             m_quality = 2;
+    float           m_bloom = 1.0f;
+    Texture2D       m_groundMask = {};
+    float           m_mistBase = 0.0f;
+    Texture2D       m_softLine = {}, m_softDot = {};
 
     /** @brief (Re)makes the shadow map. */
     void makeShadowMap( int size );

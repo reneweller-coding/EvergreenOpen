@@ -12,6 +12,7 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 #include <cstdio>
 
@@ -150,11 +151,15 @@ void Game::loadHole()
 {
     const CourseSpecS &c = course( m_round.m_course );
     if ( c.m_holes.empty() ) return;
+    // EVERGREEN_MOOD=0..3 overrides the course's mood (to look at the light of every mood).
+    const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
+    const MoodE mood = moodEnv ? static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) ) : c.m_mood;
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( c.m_holes[idx] );
+        m_scenery.setMood( mood );
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
         m_minimap = makeMinimap( m_terrain );
@@ -162,7 +167,7 @@ void Game::loadHole()
         m_loadedHole = idx;
         m_loadedCourse = m_round.m_course;
     }
-    m_light = lightFor( c.m_mood );
+    m_light = lightFor( mood );
     m_play.start( m_terrain, m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u, difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
     const bool water = !m_terrain.hole().m_ponds.empty() || !m_terrain.hole().m_streams.empty();
@@ -990,14 +995,14 @@ void Game::drawScene()
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_setup.m_type == ShotTypeE::PUTT && m_settings.m_assists.m_slopeGrid )
         drawSlopeGrid();
-    // A short, fading trail behind the ball (not near the camera, where it would be a line across the screen).
+    // A short, fading trail behind the ball (not near the camera, where it would be a band across the screen).
     if ( m_trail.size() > 1 && m_screen == ScreenE::FLIGHT && m_setup.m_type != ShotTypeE::PUTT )
-        for ( size_t i = std::max<size_t>( 1, m_trail.size() > 45 ? m_trail.size() - 45 : 1 ); i < m_trail.size(); ++i )
-        {
-            if ( Vector3Distance( m_trail[i - 1], cam.position ) < 12.0f ) continue;
-            const float fade = static_cast<float>( i - ( m_trail.size() > 45 ? m_trail.size() - 45 : 0 ) ) / 45.0f;
-            DrawLine3D( m_trail[i - 1], m_trail[i], { 255, 255, 255, static_cast<unsigned char>( 220 * clampf( fade, 0.0f, 1.0f ) ) } );
-        }
+    {
+        std::vector<Vector3> tr;
+        for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
+            if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
+        m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.05f, { 255, 255, 255, 170 }, 0.004f, 0.0f );
+    }
     m_scenery.drawWater( m_renderer );
     m_renderer.end();
 }
@@ -1011,47 +1016,51 @@ void Game::drawPreview()
     auto            dot = [&]( Vector3 p, float r, Color c )
     {
         const float s = clampf( Vector3Distance( cam.position, p ) / 25.0f, 0.4f, 6.0f );
-        DrawSphereEx( p, r * s, 4, 6, c );
+        m_renderer.drawSoftDot( p, r * s * 1.8f, c );
     };
     if ( putt )
     {
-        // The putt line: the first stretch of the roll.
-        float walked = 0.0f;
-        for ( size_t i = 1; i < m_preview.size() && walked < 2.5f; ++i )
+        // The putt line: the first stretch of the roll, a soft ribbon on the grass.
+        std::vector<Vector3> line;
+        float                walked = 0.0f;
+        for ( size_t i = 0; i < m_preview.size() && walked < 2.5f; ++i )
         {
-            walked += Vector3Distance( m_preview[i - 1], m_preview[i] );
-            DrawLine3D( m_preview[i - 1] + Vector3{ 0, 0.02f, 0 }, m_preview[i] + Vector3{ 0, 0.02f, 0 }, { 255, 255, 255, 220 } );
+            if ( i > 0 ) walked += Vector3Distance( m_preview[i - 1], m_preview[i] );
+            line.push_back( m_preview[i] + Vector3{ 0, 0.02f, 0 } );
         }
+        m_renderer.drawRibbon( line.data(), static_cast<int>( line.size() ), 0.05f, { 255, 255, 255, 200 } );
         return;
     }
     if ( mode == PreviewE::FULL )
     {
-        float walked = 0.0f;
+        // The flight as a row of soft beads, the roll after landing as a warm ribbon.
+        std::vector<Vector3> beads;
+        float                walked = 0.0f;
         for ( size_t i = 1; i < m_previewLand && i < m_preview.size(); ++i )
         {
             walked += Vector3Distance( m_preview[i - 1], m_preview[i] );
             if ( walked > 4.0f )
             {
                 walked = 0.0f;
-                dot( m_preview[i], 0.06f, { 255, 252, 240, 230 } );
+                beads.push_back( m_preview[i] );
             }
         }
-        for ( size_t i = m_previewLand + 1; i < m_preview.size(); ++i )
-            DrawLine3D( m_preview[i - 1] + Vector3{ 0, 0.05f, 0 }, m_preview[i] + Vector3{ 0, 0.05f, 0 }, { 255, 230, 160, 220 } );
+        // Each bead about the same size on the screen.
+        for ( const Vector3 &b : beads )
+            m_renderer.drawSoftDot( b, 0.05f + Vector3Distance( cam.position, b ) * 0.0045f, { 255, 252, 240, 200 } );
+        std::vector<Vector3> roll;
+        for ( size_t i = m_previewLand; i < m_preview.size(); ++i ) roll.push_back( m_preview[i] + Vector3{ 0, 0.05f, 0 } );
+        m_renderer.drawRibbon( roll.data(), static_cast<int>( roll.size() ), 0.08f, { 255, 226, 150, 220 }, 0.004f );
         dot( m_preview.back() + Vector3{ 0, 0.05f, 0 }, 0.08f, { 255, 220, 130, 255 } );
     }
     if ( mode != PreviewE::OFF )
     {
         const Vector3 l = m_preview[std::min( m_previewLand, m_preview.size() - 1 )];
         const float   r = 2.0f + Vector3Distance( m_play.ballPos(), l ) * 0.02f;
-        for ( int k = 0; k < 32; ++k )
-        {
-            const float   a0 = 2.0f * Pi * k / 32, a1 = 2.0f * Pi * ( k + 1 ) / 32;
-            const Vector3 p0 = { l.x + std::cos( a0 ) * r, 0, l.z + std::sin( a0 ) * r };
-            const Vector3 p1 = { l.x + std::cos( a1 ) * r, 0, l.z + std::sin( a1 ) * r };
-            DrawLine3D( { p0.x, m_terrain.heightAt( p0.x, p0.z ) + 0.08f, p0.z }, { p1.x, m_terrain.heightAt( p1.x, p1.z ) + 0.08f, p1.z },
-                        { 255, 240, 200, 255 } );
-        }
+        const float   w = clampf( 0.25f + Vector3Distance( cam.position, l ) * 0.004f, 0.25f, 1.6f );
+        auto          height = [&]( float x, float z ) { return m_terrain.heightAt( x, z ); };
+        m_renderer.drawGroundRing( l, r, w * 2.2f, { 255, 236, 190, 70 }, height );
+        m_renderer.drawGroundRing( l, r, w, { 255, 244, 214, 235 }, height );
         dot( l + Vector3{ 0, 0.05f, 0 }, 0.08f, { 255, 240, 200, 255 } );
     }
 }
@@ -1063,16 +1072,33 @@ void Game::drawSlopeGrid()
     const Vector3 mid = Vector3Lerp( a, b, 0.5f );
     const float   reach = std::min( 14.0f, Vector3Distance( a, b ) * 0.5f + 5.0f );
     const float   step = 1.0f;
-    for ( float z = std::floor( mid.z - reach ); z <= mid.z + reach; z += step )
-        for ( float x = std::floor( mid.x - reach ); x <= mid.x + reach; x += step )
+    const float   x0 = std::floor( mid.x - reach ), z0 = std::floor( mid.z - reach );
+    auto          onGreen = [&]( float x, float z ) { return m_terrain.surfaceAt( x, z ) == SurfaceE::PUTTING_GREEN; };
+    auto          at = [&]( float x, float z ) { return Vector3{ x, m_terrain.heightAt( x, z ) + 0.015f, z }; };
+    // The lines as soft ribbons along the rows and columns (each run over the green in one piece).
+    for ( int axis = 0; axis < 2; ++axis )
+        for ( float u = 0.0f; u <= 2.0f * reach; u += step )
         {
-            if ( m_terrain.surfaceAt( x, z ) != SurfaceE::PUTTING_GREEN ) continue;
-            const float h = m_terrain.heightAt( x, z ) + 0.015f;
-            const Color line = { 255, 255, 255, 70 };
-            if ( m_terrain.surfaceAt( x + step, z ) == SurfaceE::PUTTING_GREEN )
-                DrawLine3D( { x, h, z }, { x + step, m_terrain.heightAt( x + step, z ) + 0.015f, z }, line );
-            if ( m_terrain.surfaceAt( x, z + step ) == SurfaceE::PUTTING_GREEN )
-                DrawLine3D( { x, h, z }, { x, m_terrain.heightAt( x, z + step ) + 0.015f, z + step }, line );
+            std::vector<Vector3> run;
+            for ( float v = 0.0f; v <= 2.0f * reach + 0.01f; v += 0.5f )
+            {
+                const float x = axis == 0 ? x0 + v : x0 + u, z = axis == 0 ? z0 + u : z0 + v;
+                if ( onGreen( x, z ) ) run.push_back( at( x, z ) );
+                else if ( !run.empty() )
+                {
+                    m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 60 } );
+                    run.clear();
+                }
+            }
+            m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 60 } );
+        }
+    // Dots wandering downhill: the faster, the steeper.
+    std::vector<Vector3> dots;
+    std::vector<Color>   cols;
+    for ( float z = z0; z <= mid.z + reach; z += step )
+        for ( float x = x0; x <= mid.x + reach; x += step )
+        {
+            if ( !onGreen( x, z ) ) continue;
             const Vector3 n = m_terrain.normalAt( x, z );
             const Vector2 down = { n.x, n.z };
             const float   slope = Vector2Length( down ) / n.y;
@@ -1080,9 +1106,11 @@ void Game::drawSlopeGrid()
             const Vector2 d = Vector2Normalize( down );
             const float   t = std::fmod( m_time * ( 0.25f + slope * 18.0f ) + std::fmod( x * 0.37f + z * 0.71f, 1.0f ), 1.0f );
             const Vector2 p = Vector2{ x, z } + d * ( t * step * 0.9f );
-            const Color   c = slope > 0.025f ? Color{ 255, 190, 140, 230 } : slope > 0.012f ? Color{ 255, 240, 190, 220 } : Color{ 235, 250, 255, 200 };
-            DrawCube( { p.x, m_terrain.heightAt( p.x, p.y ) + 0.02f, p.y }, 0.04f, 0.015f, 0.04f, c );
+            const unsigned char al = static_cast<unsigned char>( 230.0f * std::sin( t * Pi ) );
+            dots.push_back( { p.x, m_terrain.heightAt( p.x, p.y ) + 0.03f, p.y } );
+            cols.push_back( slope > 0.025f ? Color{ 255, 190, 140, al } : slope > 0.012f ? Color{ 255, 240, 190, al } : Color{ 235, 250, 255, al } );
         }
+    m_renderer.drawSoftDots( dots.data(), cols.data(), static_cast<int>( dots.size() ), 0.045f );
 }
 
 void Game::drawMenu()
