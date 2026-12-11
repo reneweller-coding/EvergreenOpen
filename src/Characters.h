@@ -55,21 +55,21 @@ enum class LegwearE : int
 };
 
 /**
- * @brief How a golfer looks: the comic proportions on the shared skeleton and the outfit. The scales are factors on
- *        the base body (1: as modelled); "length" scales a bone along itself, "girth" across.
+ * @brief How a golfer looks: a round toy figure (FigureBody.h) on the shared skeleton, its joints moved to these
+ *        proportions ("length" factors on the skeleton's bones, "girth" across), and the outfit.
  */
 struct FigureS
 {
-    float     m_head = 1.5f;      ///< the head's size
-    float     m_hands = 1.3f;     ///< the hands' size
-    float     m_feet = 1.2f;      ///< the feet's (shoes') size
-    float     m_legs = 0.80f;     ///< the legs' length
-    float     m_arms = 1.15f;     ///< the arms' length
-    float     m_torso = 0.92f;    ///< the spine's length
-    float     m_build = 1.12f;    ///< the torso's and limbs' girth (sturdy > 1)
+    float     m_head = 1.0f;      ///< the head's size (1: a ball of 0.2 m radius)
+    float     m_hands = 1.0f;     ///< the mittens' size
+    float     m_feet = 0.9f;      ///< the shoes' size
+    float     m_legs = 0.46f;     ///< the legs' length (on the skeleton's)
+    float     m_arms = 0.76f;     ///< the arms' length
+    float     m_torso = 0.68f;    ///< the spine's length
+    float     m_build = 1.0f;     ///< the torso's and limbs' girth (round > 1)
     float     m_belly = 0.0f;     ///< 0..1: a round tummy
     HairE     m_hair = HairE::PARTED;            ///< hair style
-    bool      m_beard = false;                   ///< a beard
+    float     m_beard = 0.0f;                    ///< a beard: 0 none .. 1 a full one from ear to ear
     Color     m_hairColor = { 92, 62, 40, 255 };  ///< hair, brows, beard
     HeadwearE m_headwear = HeadwearE::CAP;       ///< on the head
     Color     m_headwear2 = { 250, 250, 250, 255 }; ///< second colour of the headwear (bobble, peak, band)
@@ -82,6 +82,7 @@ struct FigureS
     Color     m_iris = { 92, 64, 40, 255 };       ///< the eyes
     bool      m_glasses = false;                 ///< round glasses
     bool      m_freckles = false;                ///< freckles on the cheeks
+    float     m_eyes = 1.0f;                     ///< the eyes' size
 };
 
 /** @brief A golfer. */
