@@ -154,6 +154,15 @@ public:
     void setScene( ThemeE theme, MoodE mood, float wind, float pond, float stream );
 
     /**
+     * @brief The weather's sound (call it every frame; the levels glide): rain patter, quieter birds, livelier wind.
+     * @param[in] rain     0..1 how hard it rains
+     * @param[in] drizzle  a fine drizzle rather than a shower
+     * @param[in] breeze   0..1 breezy weather
+     * @param[in] rainbow  0..1 a rainbow shows (the birds return)
+     */
+    void setWeather( float rain, bool drizzle, float breeze, float rainbow );
+
+    /**
      * @brief The ball rolling (call it every frame while the ball moves; 0 stops it).
      * @param[in] speed  0..1 (0 at rest, 1 about 12 m/s)
      * @param[in] lie    the ground under the ball

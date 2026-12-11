@@ -307,6 +307,7 @@ PaletteS paletteFor( const CourseLookS &look, MoodE mood )
         p.m_farLo = { 140, 76, 26, 255 }, p.m_farHi = { 226, 156, 58, 255 };
         p.m_bushLo = { 120, 66, 30, 255 }, p.m_bushHi = { 196, 136, 56, 255 };
         p.m_rough = { 116, 128, 56, 255 }, p.m_semi = { 112, 144, 58, 255 }, p.m_forest = { 112, 88, 50, 255 }, p.m_bank = { 100, 104, 58, 255 };
+        p.m_ground.m_fairway = { 0.42f, 0.56f, 0.22f };   // a warmer, lighter mown grass: it reads in the long shade
         p.m_tuftLo = { 90, 98, 44, 255 }, p.m_tuftHi = { 196, 176, 96, 255 };
         p.m_meadow[0] = { 124, 140, 62, 255 }, p.m_meadow[1] = { 146, 150, 70, 255 }, p.m_meadow[2] = { 172, 148, 82, 255 },
         p.m_meadow[3] = { 150, 110, 70, 255 };

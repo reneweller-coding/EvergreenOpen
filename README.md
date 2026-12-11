@@ -68,6 +68,9 @@ Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
 
     .\tools\build_android.ps1                # bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
 
+Die Version (`<version>`, jetzt 0.2.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
+`EVERGREEN_VERSION` im Code (klein auf dem Titelbild). Der Android-Manifest-Eintrag `versionName` ist davon getrennt und von Hand zu pflegen.
+
 Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`, README) und
 `dist/EvergreenOpen-<version>-windows-x64.zip`; `dist/` ist nicht im Git.
 

@@ -101,6 +101,12 @@ struct WeatherHudS
     bool        m_rainbow = false;  ///< a rainbow shows
 };
 
+/** @param[in] clock  seconds into a summer-rain round's shower cycle (170 s) @return the rain 0..1 then (for the sound test) */
+float showerRainAt( float clock );
+
+/** @param[in] clock  as showerRainAt() @return the rainbow 0..1 then */
+float showerBowAt( float clock );
+
 /** @return the weather for the HUD (the round's weather; m_weather 0 and empty strings before any round) */
 WeatherHudS weatherHud();
 

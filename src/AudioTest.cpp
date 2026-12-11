@@ -13,6 +13,7 @@
 #include "Music.h"
 #include "Sfx.h"
 #include "Voice.h"
+#include "Weather.h"
 
 #include <raylib.h>
 
@@ -257,6 +258,47 @@ int runAudioTest( const std::string &what, const std::string &outDir )
             failed += emit( dir, name, Ambience::render( sceneFor( t, m ), 20.0f, 3u + static_cast<uint32_t>( t ) ) ) ? 0 : 1;
             ++count;
         }
+    // The weather: a whole summer shower (the 170 s cycle: patter following the rain, a few drops after it, birds back with
+    // the rainbow), a steady drizzle, and breezy wind against calm.
+    {
+        const AmbienceSceneS base = sceneFor( 0, 2 );   // parkland, afternoon
+        if ( wanted( what, "amb_rain_shower", "amb" ) )
+        {
+            failed += emit( dir, "amb_rain_shower",
+                            Ambience::renderWeather( base, 170.0f, 21u,
+                                                     []( float t, AmbienceSceneS &s )
+                                                     {
+                                                         s.m_rain = showerRainAt( t + 10.0f );
+                                                         s.m_bow = showerBowAt( t + 10.0f );
+                                                     } ) )
+                          ? 0
+                          : 1;
+            ++count;
+        }
+        if ( wanted( what, "amb_rain_drizzle", "amb" ) )
+        {
+            AmbienceSceneS s = sceneFor( 3, 2 );   // autumn
+            s.m_rain = 0.45f;
+            s.m_drizzle = true;
+            failed += emit( dir, "amb_rain_drizzle", Ambience::render( s, 20.0f, 22u ) ) ? 0 : 1;
+            ++count;
+        }
+        if ( wanted( what, "amb_rain_heavy", "amb" ) )
+        {
+            AmbienceSceneS s = base;
+            s.m_rain = 0.8f;
+            failed += emit( dir, "amb_rain_heavy", Ambience::render( s, 20.0f, 23u ) ) ? 0 : 1;
+            ++count;
+        }
+        if ( wanted( what, "amb_breezy", "amb" ) )
+        {
+            AmbienceSceneS s = sceneFor( 0, 2 );
+            s.m_wind = 0.8f;
+            s.m_breeze = 0.9f;
+            failed += emit( dir, "amb_breezy", Ambience::render( s, 20.0f, 24u ) ) ? 0 : 1;
+            ++count;
+        }
+    }
     // The creatures, three events each.
     for ( int i = 0; i < Ambience::speciesCount(); ++i )
     {

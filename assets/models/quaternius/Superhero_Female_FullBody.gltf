@@ -1321,9 +1321,6 @@
    "doubleSided": true,
    "name": "MI_Hair_2",
    "pbrMetallicRoughness": {
-    "baseColorTexture": {
-     "index": 1
-    },
     "metallicFactor": 0,
     "roughnessFactor": 0.8227272629737854
    }
@@ -1359,11 +1356,7 @@
       "POSITION": 0,
       "NORMAL": 1,
       "TEXCOORD_0": 2,
-      "TEXCOORD_1": 3,
-      "TEXCOORD_2": 4,
-      "TEXCOORD_3": 5,
       "COLOR_0": 6,
-      "COLOR_1": 7,
       "JOINTS_0": 8,
       "WEIGHTS_0": 9
      },
@@ -1380,11 +1373,7 @@
       "POSITION": 12,
       "NORMAL": 13,
       "TEXCOORD_0": 14,
-      "TEXCOORD_1": 15,
-      "TEXCOORD_2": 16,
-      "TEXCOORD_3": 17,
       "COLOR_0": 18,
-      "COLOR_1": 19,
       "JOINTS_0": 20,
       "WEIGHTS_0": 21
      },
@@ -1401,13 +1390,7 @@
       "POSITION": 23,
       "NORMAL": 24,
       "TEXCOORD_0": 25,
-      "TEXCOORD_1": 26,
-      "TEXCOORD_2": 27,
-      "TEXCOORD_3": 28,
-      "TEXCOORD_4": 29,
       "COLOR_0": 30,
-      "COLOR_1": 31,
-      "COLOR_2": 32,
       "JOINTS_0": 33,
       "WEIGHTS_0": 34
      },

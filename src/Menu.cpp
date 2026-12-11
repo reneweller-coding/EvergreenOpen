@@ -481,38 +481,30 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     }
     case PageE::OPT_CONTROLS:
     {
-        struct Line
+        for ( int i = 0; i < static_cast<int>( ActionE::COUNT ); ++i )
         {
-            const char *m_keyDe, *m_keyEn, *m_pad, *m_what, *m_whatEn;
-        };
-        static const Line lines[] = { { "Links / Rechts", "Left / Right", "linker Stick", "Zielen / Menü links-rechts", "Aim / menu left-right" },
-                                      { "Hoch / Runter, Mausrad", "Up / Down, wheel", "Steuerkreuz", "Schläger / Menü auf-ab", "Club / menu up-down" },
-                                      { "Leertaste, Enter, Klick", "Space, Enter, click", "A", "Schwung-Klick / bestätigen", "Swing click / confirm" },
-                                      { "W A S D", "W A S D", "rechter Stick", "Treffpunkt (Spin)", "Impact point (spin)" },
-                                      { "Tab", "Tab", "X", "Schlagart", "Shot type" },
-                                      { "Q", "Q", "RB", "Power-Schlag", "Power shot" },
-                                      { "C", "C", "Y", "Blick zum Ziel", "Look ahead" },
-                                      { "C (nach dem Schlag)", "C (after the shot)", "Y", "Wiederholung ansehen", "Watch the replay" },
-                                      { "F12", "F12", "Select", "Fotomodus", "Photo mode" },
-                                      { "M", "M", "linker Stick drücken", "Schlag zurücknehmen", "Take the shot back" },
-                                      { "X (halten)", "X (hold)", "LB", "Überspringen / schneller", "Skip / faster" },
-                                      { "Esc, P", "Esc, P", "Start", "Pause", "Pause" },
-                                      { "F11", "F11", "", "Vollbild", "Fullscreen" } };
-        for ( const Line &l : lines )
-        {
-            RowS row;
-            row.m_label = L( l.m_what, l.m_whatEn );
-            const std::string pad = l.m_pad;   // the pad column in English: the sticks' names
-            const char       *padShown = language() == LangE::DE ? l.m_pad
-                                         : pad == "linker Stick"         ? "left stick"
-                                         : pad == "rechter Stick"        ? "right stick"
-                                         : pad == "Steuerkreuz"          ? "d-pad"
-                                         : pad == "linker Stick drücken" ? "left stick click"
-                                                                         : l.m_pad;
-            row.m_value = std::string( L( l.m_keyDe, l.m_keyEn ) ) + ( l.m_pad[0] ? std::string( "  ·  " ) + padShown : "" );
-            row.m_selectable = false;
-            r.push_back( row );
+            const ActionE act = static_cast<ActionE>( i );
+            std::string   val = m_capture == i ? L( "Taste drücken …", "Press a key …" ) : keyName( st.m_bind.m_key[i] );
+            if ( m_capture != i && st.m_bind.m_pad[i] > 0 ) val += "  ·  " + padName( st.m_bind.m_pad[i] );
+            const int row = add( actionName( act ), val,
+                                 [this, i]( int )
+                                 {
+                                     m_capture = i;
+                                     m_notice.clear();
+                                     while ( GetKeyPressed() != 0 ) {}   // the Enter that opened it
+                                 } );
+            r[row].m_hint = m_capture == i ? L( "Taste oder Pad-Knopf drücken · Esc bricht ab", "Press a key or a pad button · Esc cancels" )
+                            : !m_notice.empty() ? m_notice
+                                                : L( "Eingabe: neu belegen (Tastatur oder Gamepad, je nachdem was du drückst).", "Enter: rebind (keyboard or gamepad, whatever you press)." );
         }
+        const int rd = add( L( "Standard wiederherstellen", "Restore defaults" ), "",
+                            [this, &st]( int )
+                            {
+                                st.m_bind = defaultBindings();
+                                m_notice = L( "Standard-Belegung wiederhergestellt.", "Default bindings restored." );
+                            } );
+        r[rd].m_center = true;
+        r[rd].m_hint = L( "Fest: W A S D Treffpunkt, F11 Vollbild, F12 Foto, Esc/Eingabe im Menü, Maus.", "Fixed: W A S D impact point, F11 fullscreen, F12 photo, Esc/Enter in menus, mouse." );
         back();
         break;
     }
@@ -659,10 +651,61 @@ bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle are
     return false;
 }
 
+bool Menu::captureUpdate( const MenuEnvS &env, MenuOutS &out )
+{
+    SettingsS &st = *env.m_settings;
+    auto       done = [&]( const std::string &what )
+    {
+        m_notice = what;
+        m_capture = -1;
+        out.m_chosen = true;
+    };
+    if ( IsKeyPressed( KEY_ESCAPE ) )
+    {
+        while ( GetKeyPressed() != 0 ) {}
+        done( L( "Abgebrochen.", "Cancelled." ) );
+        return true;
+    }
+    const ActionE act = static_cast<ActionE>( m_capture );
+    for ( int k = GetKeyPressed(); k != 0; k = GetKeyPressed() )
+    {
+        const int old = st.m_bind.m_key[m_capture];
+        int       other = -1;
+        for ( int i = 0; i < static_cast<int>( ActionE::COUNT ); ++i )
+            if ( i != m_capture && st.m_bind.m_key[i] == k ) other = i;
+        if ( !bindKey( st.m_bind, act, k ) )
+        {
+            m_notice = L( "Diese Taste ist fest vergeben.", "That key is reserved." );
+            continue;
+        }
+        done( other >= 0 ? std::string( L( "Getauscht mit: ", "Swapped with: " ) ) + actionName( static_cast<ActionE>( other ) ) + " (" + keyName( old ) + ")"
+                         : std::string( L( "Belegt: ", "Bound: " ) ) + keyName( k ) );
+        return true;
+    }
+    for ( int p = 0; p < 4; ++p )
+    {
+        if ( !IsGamepadAvailable( p ) ) continue;
+        for ( int b = 1; b <= GAMEPAD_BUTTON_RIGHT_THUMB; ++b )
+            if ( IsGamepadButtonPressed( p, b ) )
+            {
+                int other = -1;
+                for ( int i = 0; i < static_cast<int>( ActionE::COUNT ); ++i )
+                    if ( i != m_capture && st.m_bind.m_pad[i] == b ) other = i;
+                bindPad( st.m_bind, act, b );
+                done( other >= 0 ? std::string( L( "Getauscht mit: ", "Swapped with: " ) ) + actionName( static_cast<ActionE>( other ) )
+                                 : std::string( L( "Belegt: ", "Bound: " ) ) + padName( b ) );
+                return true;
+            }
+    }
+    return true;
+}
+
 MenuOutS Menu::update( const MenuEnvS &env )
 {
     MenuOutS out;
     if ( m_stack.empty() ) return out;
+    if ( m_capture >= 0 && page() == PageE::OPT_CONTROLS && captureUpdate( env, out ) ) return out;
+    m_capture = -1;
     m_pageTime += 1.0f / 60.0f;
     const InputS &in = *env.m_in;
     const PageE   pg = page();

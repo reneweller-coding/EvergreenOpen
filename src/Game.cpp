@@ -863,6 +863,7 @@ void Game::frame( float realDt, bool render )
     m_screenTime += dt;
     m_bannerAge += dt;
     if ( m_launch.m_bench ) m_frameTimes.push_back( realDt );
+    m_input.setBindings( m_settings.m_bind );
     m_in = m_input.read( dt );
     {   // The touch layer (Touch.h) adds the fingers to the input; the computer's demo needs no controls.
         TouchViewS tv;
@@ -1183,6 +1184,11 @@ void Game::updateFlight( float dt )
         }
         default: break;
         }
+    }
+    {
+        const WeatherHudS wh = weatherHud();
+        m_audio.setWeather( wh.m_rain, wh.m_weather == static_cast<int>( WeatherE::DRIZZLE ), clampf( static_cast<float>( wh.m_gustPercent ) / 100.0f, 0.0f, 1.0f ),
+                            wh.m_rainbow ? 1.0f : 0.0f );
     }
     m_audio.setRoll( m_play.ball().m_phase == BallPhaseE::ROLL ? Vector3Length( m_play.ball().m_vel ) / 12.0f : 0.0f, m_play.lie() );
     m_trail.push_back( m_play.ballPos() );
