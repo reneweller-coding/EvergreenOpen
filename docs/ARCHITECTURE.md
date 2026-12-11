@@ -189,6 +189,7 @@ window width, meter speed, wind and rough factors and the rivals' skill. Mulliga
 | `--show slowmo,replay,banners,fx,photo` | force presentation moments for screenshots: slow motion from the first bounce, a replay after every shot, every banner in turn while aiming (use `--play`), effects in front of the camera, the photo mode |
 | `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
+| `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
 
 Runs with `--screenshot` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
 same command gives the same picture) and never save settings.
@@ -265,6 +266,26 @@ To judge a landscape on any course, two environment variables override the cours
 
 `tools/theme_shots.sh PREFIX [HOLE] ["COURSES"]` takes tee, flight, approach and green shots of every course (hidden
 windows), `tools/sheet.py OUT.png IN...` puts shots on a contact sheet.
+
+## Weather and the time of day
+
+`src/Weather.*`: one `WeatherE` per round (clear, fair clouds, breezy, summer rain, morning mist, golden hour, drizzle -
+drizzle only on AUTUMN/ALPINE courses, mist only chosen in the morning, golden hour never at midday), picked by
+`chooseWeather( theme, mood, seed )` with weights per landscape, or wished for: `SettingsS::m_weather` (settings key
+`weather`, -1 = as the course likes; a menu row can list `weatherCount()` entries named by `weatherName( i )`, -1 included),
+`--weather N`, env `EVERGREEN_WEATHER`. `Game::loadHole()` calls `weatherForHole()` (stores it in `RoundS::m_weather`)
+before the hole's light and wind are made. Over a round the sun moves within the mood (or the tee time): a little west,
+higher in the morning, lower in the afternoon and evening, hole 1 to 18.
+
+- Look: `Renderer` turns every frame's light into `weatherLight( light )` (clouds, veiled sun under a light grey sky,
+  drifting mist banks that lift from hole to hole, a low golden sun, the rainbow in the sky shader opposite the sun,
+  wet sheen on mown grass, rain rings on ponds). `Effects.cpp` (`WeatherLayer`) draws the rain streaks and splashes and
+  sends seeds/fluff and leaves along the wind; grass tufts lean and flutter with it (`InstVs`).
+- Play: `activeConditions()` (`ConditionsS`): rain 1.25x rolling resistance and 0.86x bounce on grass (drizzle 1.12 /
+  0.93) through the marked weather hook in `Ball.cpp`; breezy 1.2x wind and 1.7x gusts in `Wind::reset()`. All 1 in
+  clear weather and in the sims. `weatherHud()` (`WeatherHudS`) gives the HUD the name, a condition line and the numbers.
+- Presentation: `Showcase::quiet()` / `hudQuiet()` is true during replays, banners, slow motion and the photo mode;
+  toasts and the critter discoveries wait meanwhile.
 
 ## Painted detail and the water's mirror
 
