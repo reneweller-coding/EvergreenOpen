@@ -42,12 +42,6 @@ const QuadP &squirrelP()
     return p;
 }
 
-/** @brief The squirrel's ear tufts. */
-void squirrelHead( Sculpt &s, const QuadP &p )
-{
-    (void)s, (void)p;
-}
-
 enum SquirrelStateE : int { SQ_SIT = 0, SQ_HOP, SQ_DASH, SQ_CLIMB, SQ_HIDE, SQ_DESCEND };
 
 /** @return the base of a tree (where the squirrel stands at it) */
@@ -86,7 +80,7 @@ int pickTree( CritterS &c, const WorldS &w, float minD, float maxD, bool away, V
 void buildSquirrelI( ModelS &m )
 {
     const QuadP &p = squirrelP();
-    buildQuad( m, p, &squirrelHead );
+    buildQuad( m, p );
     // the nut (held in the fore paws when sitting)
     Sculpt s;
     s.ellipsoid( {}, { 0.016f, 0.019f, 0.016f }, { 176, 118, 66, 255 } );

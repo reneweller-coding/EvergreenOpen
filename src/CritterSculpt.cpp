@@ -265,7 +265,7 @@ void Sculpt::build( MeshBuilder &mb, int cells, Vector3 at, float yaw ) const
     const Vector3 size = hi - lo;
     const float   longest = std::max( { size.x, size.y, size.z } );
     float         h = longest / static_cast<float>( std::max( cells, 6 ) );
-    h = std::min( h, std::max( thin * 0.75f, longest / 72.0f ) );   // thin things get finer cells (within reason)
+    h = std::min( h, std::max( thin * 0.75f, longest / ( static_cast<float>( std::max( cells, 6 ) ) * 1.5f ) ) );   // thin things get finer cells (within reason)
     lo = lo - Vector3{ h * 1.5f, h * 1.5f, h * 1.5f };
     hi = hi + Vector3{ h * 1.5f, h * 1.5f, h * 1.5f };
     const int nx = std::min( 96, static_cast<int>( std::ceil( ( hi.x - lo.x ) / h ) ) + 1 );

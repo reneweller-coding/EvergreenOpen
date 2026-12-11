@@ -981,7 +981,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
             Vector2       d = { c.x - tr.m_pos.x, c.y - tr.m_pos.z };
             const float   dl = std::max( std::hypot( d.x, d.y ), 0.01f );
             d = { d.x / dl, d.y / dl };
-            const float r = tr.m_trunk + 0.75f, y = tr.m_pos.y + std::clamp( tr.m_height * 0.25f, 2.0f, 3.2f );   // on a branch, under the crown
+            const float r = tr.m_trunk + 1.0f, y = tr.m_pos.y + std::clamp( tr.m_height * 0.25f, 2.0f, 3.2f );   // on a branch, under the crown
             const int   k = add( CritterKindE::OWL, { tr.m_pos.x + d.x * r, y, tr.m_pos.z + d.y * r }, 0, 0.0f );
             v[static_cast<size_t>( k )].m_yaw = yawOf( d.x, d.y );
             v[static_cast<size_t>( k )].m_tree = i;
@@ -992,7 +992,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
             {
                 const TreeS &tr = trees[static_cast<size_t>( i )];
                 if ( tr.m_conifer || t.fairwayEdgeAt( tr.m_pos.x, tr.m_pos.z ) < 3.0f ) continue;
-                const int k = add( CritterKindE::OWL, { tr.m_pos.x + tr.m_trunk + 0.75f, tr.m_pos.y + std::clamp( tr.m_height * 0.25f, 2.0f, 3.2f ), tr.m_pos.z }, 0, 0.0f );
+                const int k = add( CritterKindE::OWL, { tr.m_pos.x + tr.m_trunk + 1.0f, tr.m_pos.y + std::clamp( tr.m_height * 0.25f, 2.0f, 3.2f ), tr.m_pos.z }, 0, 0.0f );
                 v[static_cast<size_t>( k )].m_yaw = Pi * 0.5f;
                 v[static_cast<size_t>( k )].m_tree = i;
             }
@@ -1091,12 +1091,7 @@ public:
         unloadHole();
         if ( !m_built )
         {
-            for ( int k = 0; k < static_cast<int>( CritterKindE::COUNT ); ++k ) kindOps( static_cast<CritterKindE>( k ) ).m_build( m_models[k] );
-            buildDuckVariant( m_variants[0], 1 );
-            buildDuckVariant( m_variants[1], 2 );
-            buildCritterVariant( m_variants[2], CritterKindE::SHEEP, 1 );
-            buildCritterVariant( m_variants[3], CritterKindE::DEER, 1 );
-            m_disc = makeShadowDisc();
+            m_disc = makeShadowDisc();   // the kinds' models are sculpted when a hole first needs them
             m_built = true;
         }
         m_terrain = &t;
@@ -1270,7 +1265,12 @@ private:
         {
             addStatic( statics, p );
             CritterS c = makeCritter( p, m_w );
-            c.m_model = &m_models[static_cast<int>( p.m_kind )];
+            ModelS  &base = m_models[static_cast<int>( p.m_kind )];
+            if ( base.m_nodes.empty() ) kindOps( p.m_kind ).m_build( base );
+            if ( p.m_kind == CritterKindE::DUCK && p.m_variant > 0 && m_variants[p.m_variant - 1].m_nodes.empty() ) buildDuckVariant( m_variants[p.m_variant - 1], p.m_variant );
+            if ( p.m_kind == CritterKindE::SHEEP && p.m_variant == 1 && m_variants[2].m_nodes.empty() ) buildCritterVariant( m_variants[2], CritterKindE::SHEEP, 1 );
+            if ( p.m_kind == CritterKindE::DEER && p.m_variant == 1 && m_variants[3].m_nodes.empty() ) buildCritterVariant( m_variants[3], CritterKindE::DEER, 1 );
+            c.m_model = &base;
             if ( p.m_kind == CritterKindE::DUCK && p.m_variant > 0 ) c.m_model = &m_variants[p.m_variant - 1];
             if ( p.m_kind == CritterKindE::DUCK && p.m_variant == 2 ) c.m_scale *= 0.5f;
             if ( p.m_kind == CritterKindE::SHEEP && p.m_variant == 1 ) c.m_model = &m_variants[2], c.m_scale *= 0.62f;
@@ -1329,7 +1329,7 @@ private:
             s.cone( a, b, 0.11f, 0.045f, { 120, 86, 62, 255 }, 0.0f );
             const Vector3 tip = b + Vector3{ std::sin( p.m_yaw ) * 0.3f, 0.2f, std::cos( p.m_yaw ) * 0.3f };
             s.cone( b, tip, 0.04f, 0.02f, { 120, 86, 62, 255 }, 0.02f );
-            for ( int k = 0; k < 3; ++k ) s.ellipsoid( tip + Vector3{ 0.06f * k - 0.06f, 0.04f * k, 0.05f * ( k - 1 ) }, { 0.08f, 0.04f, 0.06f }, { 110, 170, 80, 255 }, 0.02f );
+            for ( int k = 0; k < 3; ++k ) s.ellipsoid( tip + Vector3{ 0.04f * k - 0.04f, 0.03f * k, 0.04f * ( k - 1 ) }, { 0.05f, 0.025f, 0.04f }, { 110, 170, 80, 255 }, 0.015f );
             s.build( mb, 40 );
         }
         if ( p.m_kind == CritterKindE::GULL && p.m_variant == 1 )

@@ -24,7 +24,8 @@ struct BirdShapeS
 {
     Sculpt  body, n1, n2, head, tail, wing[2], leg[2], shin[2];
     Vector3 n1At{}, n2At{}, headAt{}, tailAt{}, wingAt{}, legAt{}, shinAt{};
-    Vector3 eyeAt{};
+    Vector3 eyeAt{};                 ///< roughly where the eye is: it is put onto the head's surface
+    Vector3 headC{}, headR{};        ///< the head's ellipsoid (for the eyes)
     float   eyeR = 0.01f, eyeYaw = 0.5f;
     Color   iris = { 30, 22, 22, 255 };
     float   bodyY = 0.05f;
@@ -49,7 +50,15 @@ void addBird( ModelS &m, BirdShapeS &b )
     }
     for ( int s = 0; s < 2; ++s ) m.add( B_BODY, b.leg[s], { ( s == 0 ? 1.0f : -1.0f ) * b.legAt.x, b.legAt.y, b.legAt.z }, {}, 16 );
     for ( int s = 0; s < 2; ++s ) m.add( B_LEGL + s, b.shin[s], b.shinAt, {}, 16 );
-    m.eyes( B_HEAD, b.eyeAt, b.eyeR, b.eyeYaw, b.iris );
+    Vector3 eye = b.eyeAt;
+    if ( b.headR.x > 0.0f )
+    {
+        const Vector3 d = Vector3Normalize( { ( eye.x - b.headC.x ) / b.headR.x, ( eye.y - b.headC.y ) / b.headR.y, ( eye.z - b.headC.z ) / b.headR.z } );
+        const Vector3 n = Vector3Normalize( { d.x / b.headR.x, d.y / b.headR.y, d.z / b.headR.z } );
+        eye = Vector3{ b.headC.x + d.x * b.headR.x, b.headC.y + d.y * b.headR.y, b.headC.z + d.z * b.headR.z } - n * ( b.eyeR * 0.3f );
+        b.eyeYaw = std::atan2( n.x, n.z );
+    }
+    m.eyes( B_HEAD, eye, b.eyeR, b.eyeYaw, b.iris );
 }
 
 /** @brief A wing: a soft, flattened leaf along -z from the shoulder, with lighter bars or dark tips painted on. */
@@ -81,7 +90,7 @@ void buildSparrowI( ModelS &m )
     BirdShapeS  b;
     b.body.ellipsoid( {}, { 0.03f, 0.03f, 0.038f }, back, 0.0f );
     b.body.ellipsoid( { 0.0f, -0.004f, 0.012f }, { 0.027f, 0.027f, 0.028f }, back, 0.02f );
-    b.body.paint( { 0.0f, -0.018f, 0.01f }, { 0.026f, 0.026f, 0.034f }, belly, 0.45f );
+    b.body.paint( { 0.0f, -0.016f, 0.014f }, { 0.028f, 0.028f, 0.034f }, belly, 0.4f );
     b.body.paint( { 0.0f, 0.03f, -0.005f }, { 0.012f, 0.01f, 0.03f }, scaleColor( back, 0.85f ), 0.5f );
     b.n1At = { 0.0f, 0.022f, 0.02f };
     b.n2At = {};
@@ -92,7 +101,8 @@ void buildSparrowI( ModelS &m )
     for ( float sd : { 1.0f, -1.0f } ) b.head.paint( { sd * 0.022f, 0.002f, 0.012f }, { 0.012f, 0.012f, 0.014f }, { 252, 246, 236, 255 }, 0.4f );   // white cheeks
     b.head.paint( { 0.0f, -0.012f, 0.02f }, { 0.012f, 0.012f, 0.012f }, { 62, 50, 48, 255 }, 0.35f );   // the little black bib
     for ( float sd : { 1.0f, -1.0f } ) b.head.paint( { sd * 0.021f, 0.0f, 0.018f }, { 0.007f, 0.005f, 0.006f }, { 255, 150, 140, 140 }, 0.5f );
-    b.eyeAt = { 0.017f, 0.017f, 0.019f }, b.eyeR = 0.0068f, b.eyeYaw = 0.55f;
+    b.eyeAt = { 0.017f, 0.02f, 0.02f }, b.eyeR = 0.0085f, b.eyeYaw = 0.55f;
+    b.headC = { 0.0f, 0.012f, 0.006f }, b.headR = { 0.028f, 0.027f, 0.027f };
     b.tailAt = { 0.0f, 0.004f, -0.034f }, b.tailRot = { -0.2f, 0.0f, 0.0f };
     b.tail.ellipsoid( { 0.0f, 0.0f, -0.022f }, { 0.016f, 0.005f, 0.028f }, { 136, 92, 60, 255 }, 0.0f );
     for ( int s = 0; s < 2; ++s ) wingShape( b.wing[s], s == 0 ? 1.0f : -1.0f, 0.05f, 0.018f, 0.006f, { 156, 100, 62, 255 }, { 112, 76, 50, 255 }, { 250, 236, 210, 255 } );
@@ -382,6 +392,7 @@ void buildBird( ModelS &m, int v )
     }
     for ( float sd : { 1.0f, -1.0f } ) b.head.paint( { sd * hr * 0.75f, hr * 0.35f, hr * 0.55f }, { hr * 0.25f, hr * 0.18f, hr * 0.25f }, { 255, 140, 130, 110 }, 0.5f );
     b.eyeAt = { hr * 0.62f, hr * 0.78f, hr * 0.68f }, b.eyeR = chick ? hr * 0.22f : hr * 0.18f, b.eyeYaw = 0.6f;
+    b.headC = { 0.0f, hr * 0.55f, hr * 0.15f }, b.headR = { hr * 0.92f, hr, hr * 1.05f };
     // tail, wings
     b.tailAt = { 0.0f, br.y * 0.45f, -br.z * 0.9f };
     b.tailRot = { -0.6f, 0.0f, 0.0f };
@@ -598,6 +609,7 @@ void buildHeronI( ModelS &m )
     b.head.paint( { 0.0f, 0.038f, -0.004f }, { 0.03f, 0.008f, 0.03f }, dark, 0.4f );   // the black crest stripe
     b.head.cone( { 0.0f, 0.035f, -0.015f }, { 0.0f, 0.02f, -0.07f }, 0.005f, 0.002f, dark, 0.004f );   // the plume
     b.eyeAt = { 0.021f, 0.027f, 0.03f }, b.eyeR = 0.0095f, b.eyeYaw = 0.6f, b.iris = { 60, 46, 30, 255 };
+    b.headC = { 0.0f, 0.018f, 0.012f }, b.headR = { 0.032f, 0.032f, 0.038f };
     b.tailAt = { 0.0f, -0.03f, -0.12f }, b.tailRot = { 0.3f, 0.0f, 0.0f };
     b.tail.ellipsoid( { 0.0f, 0.0f, -0.03f }, { 0.04f, 0.012f, 0.045f }, grey, 0.0f );
     for ( int s = 0; s < 2; ++s ) wingShape( b.wing[s], s == 0 ? 1.0f : -1.0f, 0.2f, 0.06f, 0.012f, grey, dark, { 0, 0, 0, 0 } );
@@ -820,7 +832,8 @@ void buildGullI( ModelS &m )
     b.head.cone( { 0.0f, 0.01f, 0.038f }, { 0.0f, 0.004f, 0.07f }, 0.009f, 0.004f, beak, 0.004f );
     b.head.paint( { 0.0f, 0.004f, 0.064f }, { 0.006f, 0.006f, 0.006f }, { 236, 70, 60, 255 }, 0.3f );   // the red spot
     for ( float sd : { 1.0f, -1.0f } ) b.head.paint( { sd * 0.026f, 0.004f, 0.022f }, { 0.009f, 0.006f, 0.008f }, { 255, 160, 150, 110 }, 0.5f );
-    b.eyeAt = { 0.021f, 0.022f, 0.022f }, b.eyeR = 0.0075f, b.eyeYaw = 0.6f;
+    b.eyeAt = { 0.021f, 0.022f, 0.022f }, b.eyeR = 0.009f, b.eyeYaw = 0.6f;
+    b.headC = { 0.0f, 0.016f, 0.01f }, b.headR = { 0.033f, 0.032f, 0.036f };
     b.tailAt = { 0.0f, 0.01f, -0.085f }, b.tailRot = { -0.15f, 0.0f, 0.0f };
     b.tail.ellipsoid( { 0.0f, 0.0f, -0.025f }, { 0.028f, 0.008f, 0.035f }, white, 0.0f );
     for ( int s = 0; s < 2; ++s ) wingShape( b.wing[s], s == 0 ? 1.0f : -1.0f, 0.15f, 0.034f, 0.006f, grey, black, { 0, 0, 0, 0 } );
@@ -993,6 +1006,7 @@ void buildOwlI( ModelS &m )
     }
     b.head.cone( { 0.0f, 0.03f, 0.048f }, { 0.0f, 0.016f, 0.062f }, 0.008f, 0.003f, { 240, 180, 80, 255 }, 0.004f );
     b.eyeAt = { 0.022f, 0.04f, 0.046f }, b.eyeR = 0.014f, b.eyeYaw = 0.3f, b.iris = { 40, 28, 20, 255 };
+    b.headC = { 0.0f, 0.035f, 0.0f }, b.headR = { 0.066f, 0.056f, 0.058f };
     b.tailAt = { 0.0f, -0.06f, -0.04f }, b.tailRot = { 0.6f, 0.0f, 0.0f };
     b.tail.ellipsoid( { 0.0f, -0.02f, 0.0f }, { 0.025f, 0.03f, 0.01f }, dark, 0.0f );
     for ( int s = 0; s < 2; ++s ) wingShape( b.wing[s], s == 0 ? 1.0f : -1.0f, 0.08f, 0.05f, 0.012f, fur, dark, { 236, 210, 170, 255 } );
