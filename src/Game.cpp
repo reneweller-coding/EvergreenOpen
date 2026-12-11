@@ -6,9 +6,13 @@
 #include "Game.h"
 #include "Critters.h"
 
+#include "Achievements.h"
+#include "Album.h"
 #include "Clubs.h"
 #include "Lang.h"
 #include "MeshBuilder.h"
+#include "Records.h"
+#include "Scorecard.h"
 
 #include <rlgl.h>
 
@@ -47,9 +51,19 @@ Game::Game( SettingsS &settings, const LaunchS &launch )
 {
 }
 
+int Game::characterOf( int p ) const
+{
+    return std::clamp( m_round.m_character[std::clamp( p, 0, 3 )], 0, std::max( 0, characterCount() - 1 ) );
+}
+
 const CharacterS &Game::golfer() const
 {
-    return character( m_settings.m_character );
+    if ( m_screen == ScreenE::TITLE )
+    {
+        const int pv = m_menuUi.previewCharacter();
+        if ( pv >= 0 ) return character( pv );
+    }
+    return character( characterOf( m_player ) );
 }
 
 void Game::init()
@@ -63,13 +77,20 @@ void Game::init()
         m_settings.m_difficulty = std::clamp( m_launch.m_difficulty, 0, 2 );
         m_settings.m_assists = assistsFor( m_settings.m_difficulty );
     }
-    if ( m_launch.m_character >= 0 ) m_settings.m_character = m_launch.m_character;
-    m_settings.m_character = std::clamp( m_settings.m_character, 0, std::max( 0, characterCount() - 1 ) );
+    if ( m_launch.m_character >= 0 ) m_settings.m_playerChar[0] = m_launch.m_character;
+    if ( m_launch.m_players > 0 ) m_settings.m_players = m_launch.m_players;
+    for ( int &c : m_settings.m_playerChar ) c = std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
+    m_settings.m_character = m_settings.m_playerChar[0];
+    achievementsBind( &m_settings );
     setColorBlind( m_settings.m_colorBlind );
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
     m_ui.init();
-    if ( !m_launch.m_mute && m_audio.init() ) m_audio.setVolume( m_settings.m_volume );
+    if ( !m_launch.m_mute && m_audio.init() )
+    {
+        m_audio.setVolume( m_settings.m_volume );
+        m_audio.setMixer( m_settings.m_music ? m_settings.m_musicVolume : 0.0f, m_settings.m_effectsVolume, m_settings.m_ambienceVolume );
+    }
     m_golfer.load( assetsDir() );
     critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
     m_decor = makeDecorLayers();
@@ -89,7 +110,9 @@ void Game::init()
         m_discMesh = mb.build();
     }
     m_demo = m_launch.m_demo;
-    if ( m_demo || m_launch.m_play )
+    if ( !m_launch.m_page.empty() )
+        preparePage();
+    else if ( m_demo || m_launch.m_play )
         startRound();
     else
     {
@@ -97,7 +120,8 @@ void Game::init()
         m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
         loadHole();
         m_screen = ScreenE::TITLE;
-        m_audio.setMusic( MusicE::TITLE );
+        m_menuUi.open( PageE::TITLE );
+        m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
     }
 }
 
@@ -138,17 +162,68 @@ void Game::startRound()
         const int          found = gameModeIndex( hs == "3" ? "quick" : hs == "9" ? "front9" : hs == "9b" ? "back9" : "full18" );
         if ( found >= 0 ) mode = found;
     }
-    m_round = gameMode( mode ).m_setup( m_launch.m_course >= 0 ? m_launch.m_course : m_settings.m_course );
+    if ( m_tutorialRun ) mode = gameModeIndex( "quick" ) >= 0 ? gameModeIndex( "quick" ) : mode;
+    const int courseIdx = m_launch.m_course >= 0 ? m_launch.m_course : m_settings.m_course;
+    m_round = gameMode( mode ).m_setup( courseIdx );
     if ( m_launch.m_hole > 1 )
     {
         const int skip = std::min( m_launch.m_hole - 1, static_cast<int>( m_round.m_holes.size() ) - 1 );
         m_round.m_holes.erase( m_round.m_holes.begin(), m_round.m_holes.begin() + skip );
     }
-    m_round.m_mulligans = m_settings.m_assists.m_mulligans;
+    m_round.m_players = m_tutorialRun ? 1 : std::clamp( m_demo ? std::max( 1, m_launch.m_players ) : m_settings.m_players, 1, 4 );
+    for ( int p = 0; p < 4; ++p )
+        m_round.m_character[p] = std::clamp( m_settings.m_playerChar[p], 0, std::max( 0, characterCount() - 1 ) );
+    m_round.m_practice = m_settings.m_practice || m_tutorialRun;
+    m_round.begin( m_settings.m_assists.m_mulligans );
+    for ( int &n : m_powerLeft ) n = 3;
     m_powerShots = 3;
-    m_audio.setMusic( MusicE::NONE );
+    m_player = 0;
+    m_note.clear();
+    m_tutorialPending = !m_demo && !m_settings.m_tutorialSeen && m_launch.m_screenshot.empty() && !m_launch.m_play;
+    if ( m_tutorialRun ) m_tutorialPending = true;
+    m_audio.setMusic( MusicE::ROUND_SOFT );
+    m_menuUi.close();
     m_screen = ScreenE::INTRO;
     loadHole();
+}
+
+MoodE Game::moodFor( const CourseSpecS &c ) const
+{
+    const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
+    if ( moodEnv ) return static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) );
+    if ( m_settings.m_teeMood >= 0 ) return static_cast<MoodE>( std::clamp( m_settings.m_teeMood, 0, 3 ) );
+    return c.m_mood;
+}
+
+bool Game::recording() const
+{
+    return !m_demo && m_launch.m_screenshot.empty() && !m_round.m_practice && !m_tutorialRun;
+}
+
+void Game::beginHolePlayers()
+{
+    const int n = std::clamp( m_round.m_players, 1, 4 );
+    for ( int p = 0; p < n; ++p )
+    {
+        m_plays[p] = m_play;
+        m_plays[p].setStrokeLimit( m_settings.m_assists.m_strokeLimit ? 0 : 60 );
+    }
+    m_player = m_round.m_honour[0];
+    m_play = m_plays[m_player];
+    m_powerShots = m_powerLeft[m_player];
+    m_note.clear();
+}
+
+void Game::selectPlayer( int p )
+{
+    if ( p == m_player ) return;
+    m_plays[m_player] = m_play;
+    m_powerLeft[m_player] = m_powerShots;
+    const float t = m_play.windTime();
+    m_player = p;
+    m_play = m_plays[p];
+    m_play.setWindTime( t );
+    m_powerShots = m_powerLeft[p];
 }
 
 void Game::loadHole()
@@ -156,14 +231,14 @@ void Game::loadHole()
     const CourseSpecS &c = course( m_round.m_course );
     if ( c.m_holes.empty() ) return;
     // EVERGREEN_MOOD=0..3 overrides the course's mood (to look at the light of every mood).
-    const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
-    const MoodE mood = moodEnv ? static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) ) : c.m_mood;
+    const MoodE mood = moodFor( c );
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( c.m_holes[idx] );
         m_scenery.setMood( mood );
+        m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
         m_minimap = makeMinimap( m_terrain );
@@ -171,11 +246,11 @@ void Game::loadHole()
         m_loadedHole = idx;
         m_loadedCourse = m_round.m_course;
     }
-    m_light = lightFor( mood );
+    m_light = lightFor( mood, m_scenery.look() );
     m_play.start( m_terrain, m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u, difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
-    const bool water = !m_terrain.hole().m_ponds.empty() || !m_terrain.hole().m_streams.empty();
-    m_audio.setAmbience( 0.7f, clampf( Vector3Length( m_play.wind().mean() ) / 7.0f, 0.15f, 1.0f ), water ? 0.35f : 0.0f );
+    m_audio.setScene( c.m_look.m_theme, mood, clampf( Vector3Length( m_play.wind().mean() ) / 7.0f, 0.15f, 1.0f ),
+                      m_terrain.hole().m_ponds.empty() ? 0.0f : 0.35f, m_terrain.hole().m_streams.empty() ? 0.0f : 0.45f );
     if ( m_launch.m_start == "approach" )
     {
         const float len = m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along;
@@ -195,6 +270,7 @@ void Game::loadHole()
             }
         }
     }
+    beginHolePlayers();
     m_holeLoaded = true;
     DecorEventS e{ DecorEventE::HOLE_START, m_terrain.tee() };
     for ( auto &d : m_decor ) d->onEvent( e );
@@ -207,6 +283,8 @@ void Game::loadHole()
     else
     {
         m_screen = ScreenE::INTRO;
+        m_audio.setMusic( MusicE::ROUND_SOFT );
+        m_audio.play( SoundE::STING_HOLE );
         say( TextFormat( L( "Loch %d · %s", "Hole %d · %s" ), idx + 1, holeName( m_terrain.hole() ) ),
              TextFormat( "Par %d · %.0f m", m_terrain.hole().m_par, holeLength( m_terrain.hole() ) ), Calm );
     }
@@ -219,6 +297,13 @@ float Game::targetDistance() const
 
 void Game::beginShot()
 {
+    if ( m_settings.m_assists.m_gimmies && !m_demo && m_screen != ScreenE::TITLE && m_play.gimmeAvailable( 0.5f ) )
+    {
+        m_play.giveGimmie();
+        achievementUnlock( "gimme" );
+        shotEnded( OutcomeE::HOLED );
+        return;
+    }
     const AssistsS  &as = m_settings.m_assists;
     const SurfaceE   lie = m_play.lie();
     const float      d = m_play.distanceToPin();
@@ -269,6 +354,14 @@ void Game::beginShot()
     placeGolfer();
     m_screen = ScreenE::AIM;
     m_screenTime = 0.0f;
+    if ( m_round.m_players > 1 && !m_demo )
+        say( TextFormat( m_play.onTee() ? L( "%s hat die Ehre", "%s has the honour" ) : L( "%s ist dran", "%s to play" ), golfer().m_name.c_str() ), "",
+             golfer().m_shirt );
+    if ( m_tutorialPending && m_play.onTee() )
+    {
+        m_tutorialPending = false;
+        openMenuOver( PageE::TUTORIAL );
+    }
 }
 
 void Game::clubChanged()
@@ -358,14 +451,14 @@ void Game::strike()
     const SwingResultS r = m_meter.result();
     const BallLaunchS  l = computeLaunch( m_setup, r, g, lie );
     if ( m_setup.m_powerShot ) m_powerShots = std::max( 0, m_powerShots - 1 );
+    m_note.clear();
     m_play.hit( l );
+    if ( r.m_perfect && recording() ) m_settings.count( "perfects" );
+    if ( r.m_perfect ) rumble( 0.35f, 0.14f );
     const ClubS &c = club( m_setup.m_club );
-    m_audio.play( SoundE::SWING, r.m_power );
-    m_audio.play( c.m_kind == ClubKindE::PUTTER ? SoundE::HIT_PUTT : c.m_kind == ClubKindE::WOOD ? SoundE::HIT_WOOD : SoundE::HIT_IRON,
-                  0.4f + 0.6f * r.m_power );
+    m_audio.playImpact( c.m_kind, lie, r.m_power, r.m_perfect && m_setup.m_type != ShotTypeE::PUTT );
     if ( r.m_perfect && m_setup.m_type != ShotTypeE::PUTT )
     {
-        m_audio.play( SoundE::PERFECT );
         say( L( "Perfekt!", "Perfect!" ), "", Gold );
     }
     else if ( r.m_missed )
@@ -389,7 +482,7 @@ void Game::strike()
 void Game::shotEnded( OutcomeE o )
 {
     m_outcome = o;
-    m_resultTimer = 1.8f;
+    m_resultTimer = 2.4f;   // long enough for the golfer's reaction to read
     const SurfaceE lie = m_play.lie();
     const float    d = m_play.distanceToPin();
     const int      par = m_terrain.hole().m_par;
@@ -398,9 +491,13 @@ void Game::shotEnded( OutcomeE o )
     case OutcomeE::HOLED:
     {
         const int s = m_play.strokes();
-        say( scoreName( s, par ), s <= par ? L( "Wunderschön!", "Beautiful!" ) : L( "Eingelocht – gut gemacht.", "In the hole – well done." ),
+        say( m_play.gimmie() ? L( "Geschenkt!", "Gimme!" ) : scoreName( s, par ),
+             m_play.gimmie() ? L( "Der Putt war so gut wie drin.", "That putt was as good as in." )
+             : s <= par      ? L( "Wunderschön!", "Beautiful!" )
+                             : L( "Eingelocht – gut gemacht.", "In the hole – well done." ),
              s < par ? Gold : s == par ? Friendly : Calm );
-        if ( s <= par ) m_audio.play( SoundE::CHEER );
+        rumble( 0.5f, 0.3f );
+        m_audio.playScore( s, par );
         m_react = 1.0f;
         m_pose.m_reaction = s < par ? ReactionE::HOP : s == par ? ReactionE::FIST : ReactionE::NOD;
         m_resultTimer = 2.6f;
@@ -410,18 +507,21 @@ void Game::shotEnded( OutcomeE o )
     }
     case OutcomeE::WATER:
         say( L( "Platsch!", "Splash!" ), L( "Ein Strafschlag – der Ball liegt am Ufer bereit.", "One penalty stroke – your ball waits on the bank." ), Calm );
+        m_note = L( "Wasser: 1 Strafschlag, Drop hier", "Water: 1 penalty stroke, drop here" );
         m_audio.play( SoundE::AWW );
         m_react = -1.0f;
         m_pose.m_reaction = ReactionE::FOREHEAD;
         break;
     case OutcomeE::OB:
         say( L( "Im Aus", "Out of bounds" ), L( "Ein Strafschlag, noch einmal von dort.", "One penalty stroke, again from there." ), Calm );
+        m_note = L( "Aus: 1 Strafschlag, noch einmal von dort", "Out of bounds: 1 penalty stroke, play again from there" );
         m_audio.play( SoundE::AWW );
         m_react = -1.0f;
         m_pose.m_reaction = ReactionE::FOREHEAD;
         break;
     case OutcomeE::PICKUP:
-        say( L( "Aufgenommen", "Picked up" ), L( "Weiter geht's zum nächsten Loch.", "On to the next hole." ), Calm );
+        say( L( "Aufgenommen", "Picked up" ),
+             L( "Dreifaches Par – das passiert den Besten. Weiter geht's!", "Triple par – it happens to the best. On we go!" ), Calm );
         m_react = -0.5f;
         m_pose.m_reaction = ReactionE::SHRUG;
         break;
@@ -459,24 +559,186 @@ void Game::shotEnded( OutcomeE o )
 
 void Game::finishHole()
 {
-    const int strokes = m_play.strokes();
-    m_round.m_strokes.push_back( strokes );
     const CourseSpecS &c = course( m_round.m_course );
-    const std::string key = "hole:" + c.m_id + ":" + std::to_string( m_loadedHole + 1 );
-    if ( !m_demo && m_launch.m_screenshot.empty() )
+    const int          holeIdx = m_loadedHole;
+    unsigned           flags = REC_NONE;
+    for ( int p = 0; p < m_round.m_players; ++p )
     {
-        auto it = m_settings.m_best.find( key );
-        if ( it == m_settings.m_best.end() || strokes < it->second ) m_settings.m_best[key] = strokes;
-        m_settings.count( "holes" );
-        m_settings.count( "strokes", static_cast<float>( strokes ) );
+        const HoleScoreS score = holeScoreOf( m_plays[p] );
+        m_round.m_card[p].push_back( score );
+        if ( recording() ) flags |= recordHole( m_settings, c, holeIdx, score );
     }
+    m_round.updateHonour();
     ++m_round.m_current;
+    m_note.clear();
+    if ( flags & REC_ACE ) toastShow( L( "Ein Ass!", "A hole in one!" ), L( "Das vergisst man nicht.", "You won't forget this one." ), { 246, 186, 72, 255 } );
+    else if ( flags & REC_HOLE ) toastShow( L( "Neue Bestleistung", "New best" ), L( "Auf diesem Loch noch nie besser.", "Never better on this hole." ), { 140, 214, 120, 255 } );
+    else if ( flags & REC_DRIVE ) toastShow( L( "Weitester Abschlag", "Longest drive" ), L( "Neuer Rekord auf diesem Platz.", "A new record on this course." ), { 140, 214, 120, 255 } );
+    else if ( flags & REC_PUTT ) toastShow( L( "Längster Putt", "Longest putt" ), L( "Neuer Rekord auf diesem Platz.", "A new record on this course." ), { 140, 214, 120, 255 } );
     m_screen = ScreenE::HOLE_DONE;
     m_screenTime = 0.0f;
+    m_audio.setMusic( MusicE::ROUND );
     if ( m_launch.m_scorecard )
     {
         m_screen = ScreenE::SCORECARD;
-        m_audio.setMusic( MusicE::TITLE );
+    }
+}
+
+void Game::advanceAfterHole()
+{
+    if ( m_round.over() )
+    {
+        m_screen = ScreenE::SCORECARD;
+        m_screenTime = 0.0f;
+        m_audio.setMusic( m_settings.m_music ? MusicE::ROUND : MusicE::NONE );
+        if ( !m_demo ) m_audio.play( SoundE::FANFARE_ROUND );
+        if ( recording() )
+            for ( int p = 0; p < m_round.m_players; ++p )
+                if ( recordRound( m_settings, m_round, p ) & REC_ROUND )
+                    toastShow( L( "Neue Bestrunde", "New best round" ), L( "Schöner als je zuvor auf diesem Platz.", "Lovelier than ever on this course." ),
+                               { 140, 214, 120, 255 } );
+    }
+    else
+        loadHole();
+}
+
+void Game::endTurn()
+{
+    m_plays[m_player] = m_play;
+    std::vector<TurnS> turns( static_cast<size_t>( m_round.m_players ) );
+    for ( int p = 0; p < m_round.m_players; ++p ) turns[p] = { m_plays[p].finished(), m_plays[p].strokes(), m_plays[p].distanceToPin() };
+    const int next = nextToPlay( turns, m_round.m_honour );
+    if ( next < 0 )
+    {
+        finishHole();
+        return;
+    }
+    const bool changed = next != m_player;
+    selectPlayer( next );
+    beginShot();
+    if ( changed ) m_camera.snap();
+}
+
+bool Game::canTakeBack() const
+{
+    return !m_demo && m_round.m_mulligans[m_player] > 0 && m_play.canTakeBack() && ( m_screen == ScreenE::AIM || m_screen == ScreenE::PAUSE || m_screen == ScreenE::RESULT );
+}
+
+void Game::doTakeBack()
+{
+    if ( !canTakeBack() ) return;
+    --m_round.m_mulligans[m_player];
+    m_play.takeBack();
+    m_plays[m_player] = m_play;
+    m_note.clear();
+    m_audio.play( SoundE::MENU_SELECT );
+    achievementUnlock( "second_chance" );
+    say( L( "Noch einmal!", "Once more!" ), L( "Der Schlag wurde zurückgenommen.", "The shot was taken back." ), Friendly );
+    beginShot();
+    m_camera.snap();
+}
+
+void Game::rumble( float strength, float seconds ) const
+{
+    if ( !m_settings.m_vibration || !m_in.m_gamepad || m_launch.background() ) return;
+    for ( int i = 0; i < 4; ++i )
+        if ( IsGamepadAvailable( i ) )
+        {
+            SetGamepadVibration( i, strength, strength * 0.6f, seconds );
+            break;
+        }
+}
+
+MenuEnvS Game::menuEnv()
+{
+    MenuEnvS e;
+    e.m_settings = &m_settings;
+    e.m_ui = &m_ui;
+    e.m_in = &m_in;
+    e.m_round = &m_round;
+    e.m_minimap = &m_minimap;
+    e.m_inRound = m_screen != ScreenE::TITLE;
+    e.m_canTakeBack = canTakeBack();
+    e.m_mulligansLeft = m_round.m_mulligans[m_player];
+    e.m_time = m_time;
+    return e;
+}
+
+void Game::openMenuOver( PageE page )
+{
+    m_paused = m_screen;
+    m_screen = ScreenE::PAUSE;
+    m_menuUi.open( page );
+}
+
+void Game::refreshBackdrop()
+{
+    m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
+    m_loadedHole = -1;
+    loadHole();
+    m_screen = ScreenE::TITLE;
+}
+
+void Game::returnToMenu()
+{
+    m_demo = false;
+    m_tutorialRun = false;
+    m_player = 0;
+    m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
+    m_loadedHole = -1;
+    loadHole();
+    m_screen = ScreenE::TITLE;
+    m_menuUi.open( PageE::MAIN );
+    m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
+}
+
+void Game::handleMenu( const MenuOutS &o )
+{
+    if ( o.m_moved ) m_audio.play( SoundE::MENU_MOVE );
+    if ( o.m_chosen ) m_audio.play( SoundE::MENU_SELECT );
+    if ( o.m_changed & CH_GRAPHICS ) m_renderer.setQuality( m_settings.m_graphics );
+    if ( o.m_changed & CH_VOLUME )
+    {
+        m_audio.setVolume( m_settings.m_volume );
+        if ( m_screen == ScreenE::TITLE ) m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
+    }
+    if ( o.m_changed & CH_COLORBLIND ) setColorBlind( m_settings.m_colorBlind );
+    if ( ( o.m_changed & CH_FULLSCREEN ) && !m_launch.background() )
+        if ( m_settings.m_fullscreen != IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) ) ToggleBorderlessWindowed();
+    if ( ( o.m_changed & CH_COURSE ) && m_screen == ScreenE::TITLE ) refreshBackdrop();
+    switch ( o.m_event )
+    {
+    case MenuEventE::START_ROUND:
+        m_tutorialRun = false;
+        startRound();
+        break;
+    case MenuEventE::START_TUTORIAL:
+        m_tutorialRun = true;
+        startRound();
+        break;
+    case MenuEventE::RESUME:
+        m_menuUi.close();
+        m_screen = m_paused;
+        break;
+    case MenuEventE::TAKE_BACK:
+        m_menuUi.close();
+        m_screen = m_paused;
+        doTakeBack();
+        break;
+    case MenuEventE::RESTART_HOLE:
+        m_menuUi.close();
+        m_screen = ScreenE::INTRO;
+        m_loadedHole = -1;
+        loadHole();
+        if ( m_screen == ScreenE::INTRO )
+        {
+            beginShot();
+            m_camera.snap();
+        }
+        break;
+    case MenuEventE::QUIT_TO_MENU: returnToMenu(); break;
+    case MenuEventE::QUIT_GAME: m_quit = true; break;
+    default: break;
     }
 }
 
@@ -500,11 +762,11 @@ void Game::frame( float realDt )
         m_touch.update( m_in, dt, tv );
     }
     if ( m_in.m_fullscreen ) ToggleBorderlessWindowed();
+    toastsUpdate( dt );
 
     switch ( m_screen )
     {
-    case ScreenE::TITLE: updateTitle(); break;
-    case ScreenE::OPTIONS: updateOptions(); break;
+    case ScreenE::TITLE: handleMenu( m_menuUi.update( menuEnv() ) ); break;
     case ScreenE::INTRO:
         if ( m_screenTime > IntroTime || m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) )
         {
@@ -516,77 +778,46 @@ void Game::frame( float realDt )
     case ScreenE::SWING: updateSwing( dt ); break;
     case ScreenE::FLIGHT: updateFlight( dt ); break;
     case ScreenE::RESULT:
+        if ( m_in.pressed( ActionE::TAKE_BACK ) && canTakeBack() )
+        {
+            doTakeBack();
+            break;
+        }
         m_resultTimer -= dt * ( m_in.down( ActionE::SKIP ) || m_in.pressed( ActionE::SWING ) ? 4.0f : 1.0f );
         m_play.update( dt, nullptr );
         m_follow += dt;
         m_pose.m_phase = m_outcome == OutcomeE::NONE ? m_pose.m_phase : std::min( 3.0f, 2.0f + m_follow / 0.9f );
-        if ( m_resultTimer <= 0.0f )
-        {
-            if ( m_play.finished() )
-                finishHole();
-            else
-                beginShot();
-        }
+        if ( m_resultTimer <= 0.0f ) endTurn();
         break;
     case ScreenE::HOLE_DONE:
-        if ( m_screenTime > 1.2f || m_in.pressed( ActionE::SWING ) )
-        {
-            if ( m_round.over() )
-            {
-                m_screen = ScreenE::SCORECARD;
-                m_screenTime = 0.0f;
-                m_audio.setMusic( MusicE::TITLE );
-                if ( !m_demo && m_launch.m_screenshot.empty() )
-                {
-                    const std::string key = "course:" + course( m_round.m_course ).m_id + ":" + std::to_string( m_round.m_holes.size() );
-                    auto it = m_settings.m_best.find( key );
-                    if ( it == m_settings.m_best.end() || m_round.total() < it->second ) m_settings.m_best[key] = m_round.total();
-                }
-            }
-            else
-                loadHole();
-        }
+    {
+        const bool skip = m_screenTime > 0.5f && ( m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) );
+        const float wait = m_demo ? 1.2f : m_round.over() ? 1.8f : 6.0f;
+        if ( m_screenTime > wait || ( skip && ( !m_demo || m_screenTime > 1.2f ) ) ) advanceAfterHole();
         break;
+    }
     case ScreenE::SCORECARD:
         if ( ( m_demo && m_screenTime > 8.0f && !m_launch.m_scorecard ) )
             startRound();
-        else if ( !m_demo && m_screenTime > 0.5f && ( m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::BACK ) ) )
-        {
-            m_screen = ScreenE::TITLE;
-            m_menu = 0;
-            m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
-            loadHole();
-            m_screen = ScreenE::TITLE;
-        }
+        else if ( !m_demo && m_screenTime > 0.6f && ( m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::BACK ) ) && m_launch.m_page.empty() )
+            returnToMenu();
         break;
-    case ScreenE::PAUSE:
-        if ( m_in.pressed( ActionE::CLUB_UP ) || m_in.pressed( ActionE::CLUB_DOWN ) ) m_menu = 1 - m_menu, m_audio.play( SoundE::MENU_MOVE );
-        if ( m_in.pressed( ActionE::BACK ) || m_in.pressed( ActionE::PAUSE ) ) m_screen = m_paused;
-        else if ( m_in.pressed( ActionE::SWING ) )
-        {
-            m_audio.play( SoundE::MENU_SELECT );
-            if ( m_menu == 0 )
-                m_screen = m_paused;
-            else
-            {
-                m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
-                m_screen = ScreenE::TITLE;
-                loadHole();
-                m_screen = ScreenE::TITLE;
-                m_menu = 0;
-                m_audio.setMusic( MusicE::TITLE );
-            }
-        }
-        break;
+    case ScreenE::PAUSE: handleMenu( m_menuUi.update( menuEnv() ) ); break;
     }
 
     // The golfer and the critters move on.
     if ( m_holeLoaded )
     {
-        if ( ( m_screen == ScreenE::RESULT && m_screenTime > 0.7f ) || m_screen == ScreenE::HOLE_DONE || m_launch.m_react >= 0 )
+        if ( ( m_screen == ScreenE::RESULT && m_screenTime > 0.4f ) || m_screen == ScreenE::HOLE_DONE || m_launch.m_react >= 0 )
             m_pose.m_react = approach( m_pose.m_react, m_launch.m_react >= 0 ? 1.0f : m_react, 5.0f, dt );
         else
             m_pose.m_react = approach( m_pose.m_react, 0.0f, 6.0f, dt );
+        if ( m_screen == ScreenE::TITLE && m_menuUi.previewCharacter() >= 0 )
+        {
+            m_pose.m_phase = 0.0f;
+            m_pose.m_putt = false;
+            m_pose.m_react = 0.0f;
+        }
         m_golfer.update( m_pose, golfer(), dt );
         DecorContextS ctx;
         ctx.m_terrain = &m_terrain;
@@ -605,95 +836,6 @@ void Game::frame( float realDt )
     if ( m_previewDirty && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) ) updatePreview();
     draw();
     if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
-}
-
-void Game::updateTitle()
-{
-    const int items = 7;
-    if ( m_in.pressed( ActionE::CLUB_UP ) ) m_menu = ( m_menu + items - 1 ) % items, m_audio.play( SoundE::MENU_MOVE );
-    if ( m_in.pressed( ActionE::CLUB_DOWN ) ) m_menu = ( m_menu + 1 ) % items, m_audio.play( SoundE::MENU_MOVE );
-    const int step = m_in.pressed( ActionE::AIM_LEFT ) ? -1 : m_in.pressed( ActionE::AIM_RIGHT ) ? 1 : 0;
-    const bool ok = m_in.pressed( ActionE::SWING );
-    if ( step != 0 || ok ) m_audio.play( SoundE::MENU_SELECT );
-    switch ( m_menu )
-    {
-    case 0:
-        if ( step != 0 ) m_settings.m_mode = ( m_settings.m_mode + gameModeCount() + step ) % std::max( 1, gameModeCount() );
-        if ( ok ) startRound();
-        break;
-    case 1:   // the course: the title shows its first hole behind the menu
-        if ( step != 0 || ok )
-        {
-            m_settings.m_course = ( m_settings.m_course + courseCount() + ( step != 0 ? step : 1 ) ) % std::max( 1, courseCount() );
-            m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
-            loadHole();
-        }
-        break;
-    case 2:
-        if ( step != 0 || ok )
-            m_settings.m_character = ( m_settings.m_character + characterCount() + ( step != 0 ? step : 1 ) ) % std::max( 1, characterCount() );
-        break;
-    case 3:
-        if ( step != 0 || ok )
-        {
-            m_settings.m_difficulty = ( m_settings.m_difficulty + 3 + ( step != 0 ? step : 1 ) ) % 3;
-            m_settings.m_assists = assistsFor( m_settings.m_difficulty );
-        }
-        break;
-    case 4:
-        if ( ok ) m_screen = ScreenE::OPTIONS, m_menu = 0;
-        break;
-    case 5:
-        if ( step != 0 || ok )
-        {
-            m_settings.m_language = 1 - m_settings.m_language;
-            setLanguage( m_settings.m_language == 1 ? LangE::EN : LangE::DE );
-        }
-        break;
-    case 6:
-        if ( ok ) m_quit = true;
-        break;
-    default: break;
-    }
-    if ( m_in.pressed( ActionE::BACK ) && m_screenTime > 0.3f ) m_menu = 6;
-}
-
-void Game::updateOptions()
-{
-    const int items = 13;
-    if ( m_in.pressed( ActionE::CLUB_UP ) ) m_menu = ( m_menu + items - 1 ) % items, m_audio.play( SoundE::MENU_MOVE );
-    if ( m_in.pressed( ActionE::CLUB_DOWN ) ) m_menu = ( m_menu + 1 ) % items, m_audio.play( SoundE::MENU_MOVE );
-    const int  step = m_in.pressed( ActionE::AIM_LEFT ) ? -1 : m_in.pressed( ActionE::AIM_RIGHT ) ? 1 : 0;
-    const bool ok = m_in.pressed( ActionE::SWING );
-    AssistsS  &a = m_settings.m_assists;
-    if ( step != 0 || ok ) m_audio.play( SoundE::MENU_SELECT );
-    const int  d = step != 0 ? step : 1;
-    if ( step != 0 || ok ) switch ( m_menu )
-        {
-        case 0: a.m_autoClub = !a.m_autoClub; break;
-        case 1: a.m_autoShotType = !a.m_autoShotType; break;
-        case 2: a.m_preview = static_cast<PreviewE>( ( static_cast<int>( a.m_preview ) + 3 + d ) % 3 ); break;
-        case 3: a.m_windAim = !a.m_windAim; break;
-        case 4: a.m_puttLine = !a.m_puttLine; break;
-        case 5: a.m_slopeGrid = !a.m_slopeGrid; break;
-        case 6: a.m_powerMark = !a.m_powerMark; break;
-        case 7: a.m_autoAim = !a.m_autoAim; break;
-        case 8: a.m_twoClick = !a.m_twoClick; break;
-        case 9: a.m_mulligans = ( a.m_mulligans + 10 + d ) % 10; break;
-        case 10:
-            m_settings.m_graphics = ( m_settings.m_graphics + 3 + d ) % 3;
-            m_renderer.setQuality( m_settings.m_graphics );
-            break;
-        case 11:
-            m_settings.m_volume = clampf( m_settings.m_volume + 0.1f * d, 0.0f, 1.0f );
-            m_audio.setVolume( m_settings.m_volume );
-            break;
-        case 12:
-            if ( ok ) m_screen = ScreenE::TITLE, m_menu = 4;
-            break;
-        default: break;
-        }
-    if ( m_in.pressed( ActionE::BACK ) ) m_screen = ScreenE::TITLE, m_menu = 4;
 }
 
 void Game::updateAim( float dt )
@@ -718,7 +860,7 @@ void Game::updateAim( float dt )
         if ( m_screenTime > 1.1f )
         {
             m_meter.click();
-            m_audio.play( SoundE::METER );
+            m_audio.play( SoundE::METER, 0.0f );
             m_screen = ScreenE::SWING;
         }
         placeGolfer();
@@ -726,9 +868,12 @@ void Game::updateAim( float dt )
     }
     if ( m_in.pressed( ActionE::PAUSE ) )
     {
-        m_paused = m_screen;
-        m_screen = ScreenE::PAUSE;
-        m_menu = 0;
+        openMenuOver( PageE::PAUSE );
+        return;
+    }
+    if ( m_in.pressed( ActionE::TAKE_BACK ) && canTakeBack() )
+    {
+        doTakeBack();
         return;
     }
     const bool   putt = m_setup.m_type == ShotTypeE::PUTT;
@@ -783,7 +928,7 @@ void Game::updateAim( float dt )
     if ( m_in.pressed( ActionE::SWING ) )
     {
         m_meter.click();
-        m_audio.play( SoundE::METER );
+        m_audio.play( SoundE::METER, 0.0f );
         m_screen = ScreenE::SWING;
     }
 }
@@ -800,7 +945,7 @@ void Game::updateSwing( float dt )
     else if ( m_in.pressed( ActionE::SWING ) )
     {
         m_meter.click();
-        m_audio.play( SoundE::METER );
+        m_audio.play( m_meter.state() == SwingMeter::StateE::DONE ? SoundE::METER_CONFIRM : SoundE::METER, 0.55f );
         m_previewDirty = true;
     }
     // The golfer: the backswing follows the climbing marker, holds at the top, and the downswing comes in the last
@@ -847,8 +992,7 @@ void Game::updateFlight( float dt )
         case BallEventE::LAND:
         case BallEventE::BOUNCE:
         {
-            m_audio.play( e.m_surface == SurfaceE::BUNKER ? SoundE::SAND : e.m_surface == SurfaceE::PATH ? SoundE::BOUNCE_HARD : SoundE::BOUNCE,
-                          e.m_strength );
+            m_audio.playLanding( e.m_surface, e.m_strength );
             if ( e.m_kind == BallEventE::LAND )
             {
                 DecorEventS d{ DecorEventE::BALL_LANDED, e.m_pos, e.m_strength };
@@ -859,17 +1003,18 @@ void Game::updateFlight( float dt )
         case BallEventE::TRUNK: m_audio.play( SoundE::TRUNK, e.m_strength ); break;
         case BallEventE::LEAVES: m_audio.play( SoundE::LEAVES, e.m_strength ); break;
         case BallEventE::FLAGSTICK: m_audio.play( SoundE::FLAGSTICK ); break;
-        case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ); break;
+        case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ), m_audio.play( SoundE::OOH ); break;
         case BallEventE::HOLED: m_audio.play( SoundE::CUP ); break;
         case BallEventE::SPLASH:
         {
-            m_audio.play( SoundE::SPLASH );
+            m_audio.play( SoundE::SPLASH, e.m_strength );
             DecorEventS d{ DecorEventE::SPLASH, e.m_pos, 1.0f };
             for ( auto &l : m_decor ) l->onEvent( d );
             break;
         }
         case BallEventE::REST:
         {
+            m_audio.playShotReaction( m_play.distanceToPin(), m_play.lie() == SurfaceE::PUTTING_GREEN || m_play.lie() == SurfaceE::FRINGE, m_setup.m_type == ShotTypeE::PUTT );
             DecorEventS d{ DecorEventE::BALL_REST, e.m_pos };
             for ( auto &l : m_decor ) l->onEvent( d );
             break;
@@ -877,6 +1022,7 @@ void Game::updateFlight( float dt )
         default: break;
         }
     }
+    m_audio.setRoll( m_play.ball().m_phase == BallPhaseE::ROLL ? Vector3Length( m_play.ball().m_vel ) / 12.0f : 0.0f, m_play.lie() );
     m_trail.push_back( m_play.ballPos() );
     if ( m_trail.size() > 120 ) m_trail.erase( m_trail.begin() );
     if ( !m_landingCam && b.m_phase == BallPhaseE::FLIGHT && b.m_vel.y < 0.0f &&
@@ -907,7 +1053,6 @@ void Game::updateCamera( float dt )
     switch ( m_screen )
     {
     case ScreenE::TITLE:
-    case ScreenE::OPTIONS:
     case ScreenE::SCORECARD: mode = CamModeE::TITLE; break;
     case ScreenE::INTRO: mode = CamModeE::FLYOVER; break;
     case ScreenE::AIM:
@@ -968,21 +1113,38 @@ void Game::draw()
     h.m_subBanner = m_subBanner;
     h.m_bannerAge = m_bannerAge;
     h.m_bannerColor = m_bannerColor;
-    const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::OPTIONS && m_screen != ScreenE::SCORECARD;
-    if ( play && !m_launch.m_closeup ) drawHud( h );
-    if ( m_screen == ScreenE::TITLE ) drawMenu();
-    if ( m_screen == ScreenE::OPTIONS ) drawOptions();
-    if ( m_screen == ScreenE::SCORECARD ) drawScorecard( m_ui, m_round, L( "Scorekarte", "Scorecard" ) );
-    if ( m_screen == ScreenE::PAUSE )
+    h.m_player = m_player;
+    h.m_playerCount = m_round.m_players;
+    h.m_note = m_note;
+    h.m_mulligansLeft = m_round.m_mulligans[m_player];
+    h.m_canTakeBack = canTakeBack();
     {
-        const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() ), s = Ui::scale();
-        m_ui.panel( { W * 0.5f - 200 * s, H * 0.35f, 400 * s, 170 * s }, { 252, 247, 236, 235 } );
-        m_ui.text( L( "Pause", "Paused" ), W * 0.5f, H * 0.35f + 14 * s, 36 * s, { 52, 46, 40, 255 }, AlignE::CENTER, false );
-        const char *items[2] = { L( "Weiterspielen", "Resume" ), L( "Zum Titel", "Back to the title" ) };
-        for ( int i = 0; i < 2; ++i )
-            m_ui.text( items[i], W * 0.5f, H * 0.35f + ( 70 + i * 40 ) * s, 26 * s, i == m_menu ? Color{ 96, 168, 84, 255 } : Color{ 120, 108, 96, 255 },
-                       AlignE::CENTER, false );
+        int k = 0;
+        for ( int p = 0; p < m_round.m_players && k < 3; ++p )
+        {
+            if ( p == m_player ) continue;
+            h.m_others[k++] = { m_plays[p].ballPos(), character( characterOf( p ) ).m_shirt, m_plays[p].finished() };
+        }
     }
+    const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
+    if ( play && !m_launch.m_closeup ) drawHud( h );
+    if ( m_screen == ScreenE::HOLE_DONE && !m_demo && !m_round.over() )
+    {
+        CardViewS v;
+        v.m_title = TextFormat( L( "Nach Loch %d", "After hole %d" ), m_round.holesDone() );
+        v.m_hint = L( "Leertaste: weiter", "Space: continue" );
+        drawScorecard( m_ui, m_round, v );
+    }
+    if ( m_screen == ScreenE::SCORECARD )
+    {
+        CardViewS v;
+        v.m_title = L( "Scorekarte", "Scorecard" );
+        v.m_final = true;
+        v.m_hint = m_launch.m_page.empty() ? L( "Leertaste: zurück zum Menü", "Space: back to the menu" ) : "";
+        drawScorecard( m_ui, m_round, v );
+    }
+    if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );
+    toastsDraw( m_ui, m_screen == ScreenE::TITLE );
     if ( m_demo && play && !m_launch.m_closeup )
         m_ui.text( "Demo", static_cast<float>( GetScreenWidth() ) - 20 * Ui::scale(), static_cast<float>( GetScreenHeight() ) - 40 * Ui::scale(),
                    22 * Ui::scale(), { 255, 255, 255, 160 }, AlignE::RIGHT );
@@ -992,14 +1154,48 @@ void Game::draw()
     takeScreenshot();
 }
 
+Camera3D Game::characterCamera() const
+{
+    // The golfer in front of the tee, turning gently, seen from a little way off.
+    const float   a = 0.55f + 0.35f * std::sin( m_time * 0.6f );
+    const Vector3 at = m_terrain.tee();
+    Camera3D      cam = {};
+    cam.position = { at.x + std::sin( a ) * 4.1f, at.y + 1.35f, at.z + std::cos( a ) * 4.1f };
+    cam.target = { at.x, at.y + 0.95f, at.z };
+    cam.up = { 0, 1, 0 };
+    cam.fovy = 38.0f;
+    cam.projection = CAMERA_PERSPECTIVE;
+    return cam;
+}
+
+void Game::drawOtherBalls( const Camera3D &cam )
+{
+    for ( int p = 0; p < m_round.m_players; ++p )
+    {
+        if ( p == m_player || m_plays[p].finished() || m_plays[p].ball().m_phase == BallPhaseE::HOLED ) continue;
+        const Color   c = character( characterOf( p ) ).m_shirt;
+        const Vector3 b = m_plays[p].ballPos();
+        const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
+        m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius, b.z ) ),
+                         { static_cast<unsigned char>( 120 + c.r / 2 ), static_cast<unsigned char>( 120 + c.g / 2 ), static_cast<unsigned char>( 120 + c.b / 2 ), 255 } );
+        m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, { c.r, c.g, c.b, 230 } );
+    }
+}
+
 void Game::drawScene()
 {
-    const Camera3D &cam = m_camera.camera();
+    const bool      charPage = m_screen == ScreenE::TITLE && m_menuUi.previewCharacter() >= 0;
+    const Camera3D  cam = charPage ? characterCamera() : m_camera.camera();
     const Vector3   wind = m_play.wind().shown( m_play.windTime() );
     const float     ws = Vector3Length( wind );
     const Vector3   sway = { ws > 0.01f ? wind.x / ws : 0.0f, ws > 0.01f ? wind.z / ws : 0.0f, clampf( ws / 8.0f, 0.0f, 1.0f ) };
-    const bool      showGolfer = m_screen == ScreenE::AIM || m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT ||
+    const bool      showGolfer = charPage || m_screen == ScreenE::AIM || m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT ||
                             m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE || m_screen == ScreenE::PAUSE;
+    if ( charPage )
+    {
+        m_golferAt = m_terrain.tee();
+        m_golferYaw = 0.55f + 0.35f * std::sin( m_time * 0.6f );
+    }
     const Vector3   f = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) };
     Matrix          gm = MatrixIdentity();
     {
@@ -1025,7 +1221,7 @@ void Game::drawScene()
     for ( auto &d : m_decor ) d->draw( m_renderer );
     if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() );
     // The ball, drawn larger with distance so it can be followed, and its soft shadow.
-    if ( m_play.ball().m_phase != BallPhaseE::HOLED && m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD )
+    if ( m_play.ball().m_phase != BallPhaseE::HOLED && m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD && !charPage )
     {
         const Vector3 b = m_play.ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
@@ -1037,6 +1233,7 @@ void Game::drawScene()
         m_renderer.draw( m_discMesh, LitModeE::DECAL, MatrixMultiply( MatrixScale( r, 1, r ), MatrixTranslate( b.x, g + 0.012f, b.z ) ),
                          { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );
     }
+    if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_setup.m_type == ShotTypeE::PUTT && m_settings.m_assists.m_slopeGrid )
         drawSlopeGrid();
@@ -1122,7 +1319,7 @@ void Game::drawSlopeGrid()
     auto          at = [&]( float x, float z ) { return Vector3{ x, m_terrain.heightAt( x, z ) + 0.015f, z }; };
     // The lines as soft ribbons along the rows and columns (each run over the green in one piece).
     for ( int axis = 0; axis < 2; ++axis )
-        for ( float u = 0.0f; u <= 2.0f * reach; u += step )
+        for ( float u = 0.0f; u <= 2.0f * reach; u += step * 2.0f )   // every second metre: calmer
         {
             std::vector<Vector3> run;
             for ( float v = 0.0f; v <= 2.0f * reach + 0.01f; v += 0.5f )
@@ -1131,11 +1328,11 @@ void Game::drawSlopeGrid()
                 if ( onGreen( x, z ) ) run.push_back( at( x, z ) );
                 else if ( !run.empty() )
                 {
-                    m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 60 } );
+                    m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 42 } );
                     run.clear();
                 }
             }
-            m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 60 } );
+            m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 42 } );
         }
     // Dots wandering downhill: the faster, the steeper.
     std::vector<Vector3> dots;
@@ -1156,74 +1353,6 @@ void Game::drawSlopeGrid()
             cols.push_back( slope > 0.025f ? Color{ 255, 190, 140, al } : slope > 0.012f ? Color{ 255, 240, 190, al } : Color{ 235, 250, 255, al } );
         }
     m_renderer.drawSoftDots( dots.data(), cols.data(), static_cast<int>( dots.size() ), 0.045f );
-}
-
-void Game::drawMenu()
-{
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() ), s = Ui::scale();
-    const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
-    m_ui.text( "Evergreen Open", W * 0.5f, H * 0.10f, 84 * s, { 255, 252, 240, 255 }, AlignE::CENTER );
-    m_ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), W * 0.5f, H * 0.10f + 90 * s, 26 * s, { 255, 250, 235, 230 }, AlignE::CENTER );
-    const float pw = 520 * s, ph = 380 * s, x = W * 0.5f - pw * 0.5f, y = H * 0.40f;
-    m_ui.panel( { x, y, pw, ph }, { 252, 247, 236, 232 } );
-    const CharacterS &g = golfer();
-    const char *diff[3] = { L( "leicht", "easy" ), L( "mittel", "medium" ), L( "schwer", "hard" ) };
-    const GameModeS &mode = gameMode( m_settings.m_mode );
-    const CourseSpecS &crs = course( m_settings.m_course );
-    int                par = 0;
-    for ( const HoleSpecS &hh : crs.m_holes ) par += hh.m_par;
-    const std::string items[7] = {
-        std::string( L( "Spielen: ", "Play: " ) ) + L( mode.m_nameDe.c_str(), mode.m_nameEn.c_str() ),
-        std::string( L( "Platz: ", "Course: " ) ) + courseName( crs ) +
-            TextFormat( L( " (%d Loch, Par %d)", " (%d holes, par %d)" ), static_cast<int>( crs.m_holes.size() ), par ),
-        std::string( L( "Golfer: ", "Golfer: " ) ) + g.m_name,
-        std::string( L( "Schwierigkeit: ", "Difficulty: " ) ) + diff[std::clamp( m_settings.m_difficulty, 0, 2 )],
-        L( "Hilfen und Optionen", "Assists and options" ),
-        std::string( L( "Sprache: ", "Language: " ) ) + L( "Deutsch", "English" ),
-        L( "Beenden", "Quit" ) };
-    for ( int i = 0; i < 7; ++i )
-    {
-        const bool sel = i == m_menu;
-        if ( sel ) DrawRectangleRounded( { x + 16 * s, y + ( 18 + i * 50 ) * s, pw - 32 * s, 44 * s }, 0.4f, 8, { 214, 236, 200, 255 } );
-        m_ui.text( items[i], W * 0.5f, y + ( 24 + i * 50 ) * s, 28 * s, sel ? ink : soft, AlignE::CENTER, false );
-    }
-    if ( m_menu == 2 )
-        m_ui.text( L( g.m_blurbDe.c_str(), g.m_blurbEn.c_str() ), W * 0.5f, y + ph + 14 * s, 22 * s, { 255, 252, 240, 240 }, AlignE::CENTER );
-    m_ui.text( L( "Pfeile wählen · Leertaste bestätigt", "Arrows choose · Space confirms" ), W * 0.5f, H - 40 * s, 18 * s,
-               { 255, 255, 255, 200 }, AlignE::CENTER );
-    (void)leaf;
-}
-
-void Game::drawOptions()
-{
-    const float W = static_cast<float>( GetScreenWidth() ), H = static_cast<float>( GetScreenHeight() ), s = Ui::scale();
-    const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 };
-    const AssistsS &a = m_settings.m_assists;
-    auto onOff = [&]( bool v ) { return std::string( v ? L( "an", "on" ) : L( "aus", "off" ) ); };
-    const char *preview[3] = { L( "aus", "off" ), L( "nur Landekreis", "landing circle" ), L( "voll", "full" ) };
-    const char *gfx[3] = { L( "niedrig", "low" ), L( "mittel", "medium" ), L( "hoch", "high" ) };
-    const std::string items[13] = {
-        std::string( L( "Automatische Schlägerwahl: ", "Auto club: " ) ) + onOff( a.m_autoClub ),
-        std::string( L( "Automatische Schlagart: ", "Auto shot type: " ) ) + onOff( a.m_autoShotType ),
-        std::string( L( "Flugbahn-Vorschau: ", "Trajectory preview: " ) ) + preview[static_cast<int>( a.m_preview )],
-        std::string( L( "Windausgleich beim Zielen: ", "Wind in the preview: " ) ) + onOff( a.m_windAim ),
-        std::string( L( "Putt-Vorschaulinie: ", "Putt line: " ) ) + onOff( a.m_puttLine ),
-        std::string( L( "Gefällegitter: ", "Slope grid: " ) ) + onOff( a.m_slopeGrid ),
-        std::string( L( "Kraftempfehlung: ", "Power mark: " ) ) + onOff( a.m_powerMark ),
-        std::string( L( "Automatisch zielen: ", "Auto aim: " ) ) + onOff( a.m_autoAim ),
-        std::string( L( "Zwei-Klick-Schwung: ", "Two-click swing: " ) ) + onOff( a.m_twoClick ),
-        std::string( L( "Mulligans je Runde: ", "Mulligans per round: " ) ) + std::to_string( a.m_mulligans ) + L( " (bald)", " (soon)" ),
-        std::string( L( "Grafik: ", "Graphics: " ) ) + gfx[std::clamp( m_settings.m_graphics, 0, 2 )],
-        std::string( L( "Lautstärke: ", "Volume: " ) ) + std::to_string( static_cast<int>( std::round( m_settings.m_volume * 100.0f ) ) ) + " %",
-        L( "Zurück", "Back" ) };
-    const float pw = 640 * s, ph = ( 40 + 13 * 40 ) * s, x = W * 0.5f - pw * 0.5f, y = H * 0.5f - ph * 0.5f;
-    m_ui.panel( { x, y, pw, ph }, { 252, 247, 236, 238 } );
-    for ( int i = 0; i < 13; ++i )
-    {
-        const bool sel = i == m_menu;
-        if ( sel ) DrawRectangleRounded( { x + 16 * s, y + ( 18 + i * 40 ) * s, pw - 32 * s, 36 * s }, 0.4f, 8, { 214, 236, 200, 255 } );
-        m_ui.text( items[i], W * 0.5f, y + ( 22 + i * 40 ) * s, 24 * s, sel ? ink : soft, AlignE::CENTER, false );
-    }
 }
 
 void Game::takeScreenshot()

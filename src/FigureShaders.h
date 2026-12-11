@@ -1,9 +1,11 @@
 /**
  * @file FigureShaders.h
- * @brief The golfers' cel shading: two or three light steps, a soft rim, a dark outline (an inverted hull: the same
- *        mesh drawn again, pushed out along its normals, back faces only), the clothes painted by zones of the base
- *        body's rest pose (a T-pose, 1.8 m), the cartoon face. Written for both dialects like Shaders.h (put through
- *        shaderSource()); the sun's shadow map and the frame's light come from Renderer::addLitShader().
+ * @brief The golfers' cel shading: soft light steps, a gentle rim, a dark warm outline (an inverted hull: the same
+ *        mesh drawn again, pushed out along its normals, back faces only, as wide as each vertex asks), patterns on the
+ *        clothes, and the painted cartoon face: big dark eyes with highlights that blink and turn into happy arcs or
+ *        squeezed shut, small brows, a mouth from a little line to a wide open smile or an "o", rosy cheeks. Written for
+ *        both dialects like Shaders.h (put through shaderSource()); the sun's shadow map and the frame's light come from
+ *        Renderer::addLitShader().
  * @author Rene Weller
  */
 #pragma once
@@ -16,13 +18,17 @@ namespace evergreen
 
 /// The outline: pushed out along the normal, a little wider with the distance so it stays visible.
 #define EVERGREEN_FIGURE_OUTLINE                                                                                       \
-    "    if ( outline > 0.0 ) wp.xyz += wn * outline * ( 1.0 + length( camPos - wp.xyz ) * 0.035 );\n"
+    "    if ( outline > 0.0 ) wp.xyz += wn * outline * line * ( 1.0 + length( camPos - wp.xyz ) * 0.03 );\n"
 
-/** @brief Vertex stage of the skinned body (ES: the bone array fits GLES 3's uniform minimum, see SkinVs). */
+/**
+ * @brief Vertex stage of the skinned body (ES: the bone array fits GLES 3's uniform minimum, see SkinVs). The first
+ *        texture coordinate holds the vertex's kind (FigureMesh.h) and its outline factor.
+ */
 inline const char *FigureSkinVs = R"(
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
 in vec3 vertexNormal;
+in vec4 vertexColor;
 in vec4 vertexBoneIds;
 in vec4 vertexBoneWeights;
 uniform mat4 matModel;
@@ -42,10 +48,10 @@ mat4 bone( int i ) { return boneMatrices[i]; }
 #endif
 uniform float outline;
 uniform vec3 camPos;
-uniform vec4 face;
 )" EVERGREEN_FIGURE_VARYINGS R"(
 void main()
 {
+<<<<<<< HEAD
     mat4 skin = bone( int( vertexBoneIds.x ) ) * vertexBoneWeights.x + bone( int( vertexBoneIds.y ) ) * vertexBoneWeights.y +
                 bone( int( vertexBoneIds.z ) ) * vertexBoneWeights.z + bone( int( vertexBoneIds.w ) ) * vertexBoneWeights.w;
     // Cloth hangs smoother than the muscles under it: the normals of the torso, the arms and the legs are drawn
@@ -72,17 +78,26 @@ void main()
     }
     vec4 wp = matModel * ( skin * vec4( p, 1.0 ) );
     vec3 wn = normalize( mat3( matModel ) * ( mat3( skin ) * n0 ) );
+=======
+    mat4 skin = boneMatrices[int( vertexBoneIds.x )] * vertexBoneWeights.x +
+                boneMatrices[int( vertexBoneIds.y )] * vertexBoneWeights.y +
+                boneMatrices[int( vertexBoneIds.z )] * vertexBoneWeights.z +
+                boneMatrices[int( vertexBoneIds.w )] * vertexBoneWeights.w;
+    vec4 wp = matModel * ( skin * vec4( vertexPosition, 1.0 ) );
+    vec3 wn = normalize( mat3( matModel ) * ( mat3( skin ) * vertexNormal ) );
+    float line = vertexTexCoord.y;
+>>>>>>> master
 )" EVERGREEN_FIGURE_OUTLINE R"(
     fragPos = wp.xyz;
     fragNormal = wn;
-    fragColor = vec4( 1.0 );
+    fragColor = vertexColor;
     fragUv = vertexTexCoord;
     objPos = vertexPosition;
     gl_Position = matProjection * matView * wp;
 }
 )";
 
-/** @brief Vertex stage of the rigid parts (hair, headwear, eyes, the club): vertex colours. */
+/** @brief Vertex stage of the rigid parts (the club): vertex colours. */
 inline const char *FigureRigidVs = R"(
 in vec3 vertexPosition;
 in vec2 vertexTexCoord;
@@ -98,21 +113,24 @@ void main()
 {
     vec4 wp = matModel * vec4( vertexPosition, 1.0 );
     vec3 wn = normalize( mat3( matModel ) * vertexNormal );
+    float line = 1.0;
 )" EVERGREEN_FIGURE_OUTLINE R"(
     fragPos = wp.xyz;
     fragNormal = wn;
     fragColor = vertexColor;
-    fragUv = vertexTexCoord;
+    fragUv = vec2( 0.0, 1.0 );
     objPos = vertexPosition;
     gl_Position = matProjection * matView * wp;
 }
 )";
 
 /**
- * @brief Fragment stage of the figures. part: 0 the body (zones), 1 vertex colour times the tint, 2 hair (the tint,
- *        with strands), 3 flat (the eyes: barely shaded, no outline). outfit: x top (TopE), y pattern, z legwear
- *        (LegwearE), w the head's measured eye height; face: x mouth height, y the face's front (z), z freckles,
- *        w the eyes' distance from the middle.
+ * @brief Fragment stage of the figures. part: 0 the skinned body (the vertex's kind: 0 plain, 1 the top's pattern, 2
+ *        the face, 3 hair, 4 a sleeve's pattern, 5 ringed socks), 1 vertex colour times the tint. outfit: x top (TopE),
+ *        y pattern, z legwear, w stripes per metre; vee: a vest's V (the point's height, slope, front); headC, headR: the
+ *        head's ball (rest space); expr0: eyes open, eye shape (0 oval, 1 happy arcs, 2 squeezed), brows up, brows
+ *        worried; expr1: smile (-1 .. 1), mouth open, mouth round, blush; expr2: look x, look y, brow asymmetry, mouth
+ *        to the side; face: x freckles, y the eyes' size.
  */
 inline const char *FigureFs = R"(
 in vec3 fragPos;
@@ -135,15 +153,17 @@ uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
 uniform vec3 cloudShadow;
-uniform vec3 cSkin;
 uniform vec3 cTop;
 uniform vec3 cTop2;
-uniform vec3 cLegs;
-uniform vec3 cShoes;
-uniform vec3 cSocks;
-uniform vec3 cGlove;
 uniform vec3 cHair;
+uniform vec3 cIris;
 uniform vec4 outfit;
+uniform vec3 vee;
+uniform vec3 headC;
+uniform vec3 headR;
+uniform vec4 expr0;
+uniform vec4 expr1;
+uniform vec4 expr2;
 uniform vec4 face;
 out vec4 finalColor;
 
@@ -170,13 +190,14 @@ float sunShadow( vec3 n )
     float sh = 1.0;
     if ( shadowOn > 0.5 )
     {
-        vec4 lp = lightVP * vec4( fragPos, 1.0 );
+        // Looked up a little off the surface, towards the sun and along the normal: the round figure does not
+        // shadow itself in speckles where its surface turns away from the light.
+        vec3 p = fragPos + n * 0.03 + sunDir * 0.02;
+        vec4 lp = lightVP * vec4( p, 1.0 );
         vec3 q = lp.xyz / lp.w * 0.5 + 0.5;
         if ( q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0 )
         {
-            // A wider bias than the scenery's: the figure shades itself by its light steps already.
-            float bias = 0.0008 + 0.002 * ( 1.0 - max( dot( n, sunDir ), 0.0 ) );
-            float z = q.z - bias, o = 1.2 * shadowTexel;
+            float z = q.z - 0.0012, o = 1.5 * shadowTexel;
             float lit = shadowTap( q.xy + vec2( -o, -o ), z ) + shadowTap( q.xy + vec2( o, -o ), z ) +
                         shadowTap( q.xy + vec2( -o, o ), z ) + shadowTap( q.xy + vec2( o, o ), z );
             vec2 e = min( q.xy, 1.0 - q.xy );
@@ -192,98 +213,116 @@ float sunShadow( vec3 n )
     return sh;
 }
 
-// A soft-edged band for painting: 1 inside [a, b].
-float band( float x, float a, float b, float w ) { return smoothstep( a - w, a + w, x ) * ( 1.0 - smoothstep( b - w, b + w, x ) ); }
-
-// The top's pattern on a colour: stripes across, or argyle diamonds.
-vec3 pattern( vec3 c, vec3 c2, vec2 p )
+// The top's pattern on a colour: stripes (along t), or argyle diamonds (on p).
+vec3 pattern( vec3 c, vec3 c2, vec2 p, float t )
 {
     if ( outfit.y > 1.5 )
     {
-        float u = p.x * 7.0 + p.y * 5.0, w = p.x * 7.0 - p.y * 5.0;
+        float u = p.x * 11.0 + p.y * 8.0, w = p.x * 11.0 - p.y * 8.0;
         float checker = mod( floor( u ) + floor( w ), 2.0 );
         float line = min( abs( fract( u + 0.5 ) - 0.5 ), abs( fract( w + 0.5 ) - 0.5 ) );
-        return mix( mix( c, c * 0.74, checker ), c2, 1.0 - smoothstep( 0.03, 0.06, line ) );
+        float aa = fwidth( u ) + 1e-4;
+        return mix( mix( c, c * 0.76, checker ), c2, 1.0 - smoothstep( 0.04, 0.04 + aa, line ) );
     }
-    if ( outfit.y > 0.5 ) return mix( c, c2, smoothstep( 0.45, 0.55, abs( fract( p.y * 9.0 ) - 0.5 ) * 2.0 ) );
+    if ( outfit.y > 0.5 )
+    {
+        float s = abs( fract( t * outfit.w ) - 0.5 ) * 2.0;
+        float aa = fwidth( t * outfit.w ) * 2.0 + 1e-4;
+        return mix( c, c2, smoothstep( 0.5 - aa, 0.5 + aa, s ) );
+    }
     return c;
 }
 
-vec3 bodyColour( out float ink )
+float sdSeg( vec2 p, vec2 a, vec2 b )
 {
-    // The rest pose: arms out along x at 1.455 m, the neck at 1.52, the waist at 0.97, the knees at 0.54.
+    vec2 pa = p - a, ba = b - a;
+    float h = clamp( dot( pa, ba ) / dot( ba, ba ), 0.0, 1.0 );
+    return length( pa - ba * h );
+}
+
+// The distance to an arc y = k (1 - (x / w)^2) over |x| < w (round ends).
+float sdArc( vec2 p, float w, float k )
+{
+    float x = clamp( p.x, -w, w );
+    float y = k * ( 1.0 - ( x / w ) * ( x / w ) );
+    float slope = -2.0 * k * x / ( w * w );
+    return length( vec2( p.x - x, ( p.y - y ) / sqrt( 1.0 + slope * slope ) ) );
+}
+
+// The painted face on the head's ball; ink: how much of a feature (drawn unlit) covers the point.
+vec3 paintFace( vec3 c, out float ink )
+{
     ink = 0.0;
-    float x = objPos.x, y = objPos.y, z = objPos.z, ax = abs( x );
-    float top = outfit.x, legs = outfit.z;
-    float fine = 0.95 + 0.07 * noise( objPos.xy * 140.0 );
-    // The head and the neck.
-    if ( y > 1.50 + 0.6 * max( ax - 0.07, 0.0 ) || ( y > 1.45 && ax < 0.07 && ( top < 0.5 || top > 1.5 ) && z > -0.02 && y > 1.47 ) )
+    vec3 d = normalize( ( objPos - headC ) / headR );
+    if ( d.z < 0.1 ) return c;
+    vec2 q = vec2( atan( d.x, d.z ), asin( clamp( d.y, -1.0, 1.0 ) ) );
+    float aa = max( fwidth( q.x ), fwidth( q.y ) ) * 0.75 + 1e-4;
+    float side = q.x >= 0.0 ? 1.0 : -1.0;
+    vec2 look = expr2.xy * vec2( 0.035, 0.03 );
+
+    // Rosy cheeks, freckles.
+    vec2 ck = ( vec2( abs( q.x ), q.y ) - vec2( 0.46, -0.30 ) ) / vec2( 0.10, 0.062 );
+    float blush = ( 1.0 - smoothstep( 0.2, 1.0, length( ck ) ) ) * ( 0.32 + 0.4 * expr1.w );
+    c = mix( c, c * vec3( 1.06, 0.70, 0.70 ) + vec3( 0.07, 0.0, 0.01 ), blush );
+    if ( face.x > 0.5 )
     {
-        vec3 c = cSkin;
-        float eyeY = outfit.w, mouthY = face.x, front = face.y;
-        if ( z > front - 0.045 && y > 1.55 )
-        {
-            // Rosy cheeks, a smile, freckles.
-            vec2 ch = vec2( ax - face.w - 0.012, y - ( eyeY - 0.036 ) );
-            c = mix( c, c * vec3( 1.08, 0.80, 0.78 ), ( 1.0 - smoothstep( 0.008, 0.02, length( ch ) ) ) * 0.55 );
-            if ( face.z > 0.5 )
-            {
-                vec2 fp = vec2( ax - face.w, y - ( eyeY - 0.028 ) ) * 260.0;
-                float dot3 = 1.0 - smoothstep( 0.18, 0.32, length( fract( fp ) - 0.5 ) );
-                c = mix( c, c * vec3( 0.78, 0.6, 0.5 ), dot3 * step( length( fp ), 4.2 ) * step( hash( floor( fp ) ), 0.55 ) );
-            }
-            float smile = abs( y - ( mouthY + 38.0 * x * x ) );
-            if ( ax < 0.021 && smile < 0.0026 ) { c = vec3( 0.36, 0.16, 0.14 ); ink = 1.0; }
-        }
-        return c;
+        vec2 fp = ( vec2( abs( q.x ), q.y ) - vec2( 0.46, -0.25 ) ) * 48.0;
+        float dots = 1.0 - smoothstep( 0.16, 0.30, length( fract( fp ) - 0.5 ) );
+        c = mix( c, c * vec3( 0.80, 0.62, 0.52 ), dots * step( length( fp ), 3.2 ) * step( hash( floor( fp ) ), 0.5 ) );
     }
-    // Hands: the left (lead) one in its glove.
-    if ( ax > 0.69 ) return x > 0.0 ? cGlove * fine : cSkin;
-    // The arms: sleeves, short or long, with a hem.
-    if ( ax > 0.17 && y > 1.30 )
-    {
-        float sleeve = top > 0.5 && top < 1.5 ? 0.66 : 0.355;
-        vec3 sc = top > 1.5 ? cTop2 : cTop;
-        if ( ax < sleeve - 0.025 ) return pattern( sc, cTop2, objPos.xy ) * fine;
-        if ( ax < sleeve ) return mix( sc, top > 0.5 && top < 1.5 ? sc * 0.8 : cTop2, 0.7 ) * fine;
-        return cSkin;
-    }
-    // The torso: polo (collar and buttons), sweater (a rib at the neck and the waist), vest (a V over the polo).
-    if ( y > 0.965 )
-    {
-        if ( y > 1.43 && y < 1.51 && length( vec2( x, z + 0.025 ) ) < 0.088 )
-            return top > 0.5 && top < 1.5 ? cTop * 0.82 : ( top > 1.5 ? cTop2 : cTop2 );
-        if ( top > 1.5 )
-        {
-            float v = z > 0.0 && ax < ( y - 1.18 ) * 0.42 ? 1.0 : 0.0;
-            if ( v > 0.5 ) return cTop2 * fine;
-            if ( y < 1.0 ) return cTop * 0.82;
-            return pattern( cTop, cTop2, objPos.xy ) * fine;
-        }
-        if ( top > 0.5 && y < 1.0 ) return cTop * 0.82;
-        vec3 c = pattern( cTop, cTop2, objPos.xy ) * fine;
-        if ( top < 0.5 && z > 0.05 && ax < 0.007 && y > 1.37 && y < 1.44 ) c = mix( c, cTop2, 0.85 );
-        return c;
-    }
-    // The belt.
-    if ( y > 0.935 ) return legs > 1.5 && legs < 2.5 ? cLegs * 0.85 : vec3( 0.22, 0.16, 0.12 );
-    // Shoes with a light sole.
-    if ( y < 0.13 )
-    {
-        if ( y < 0.010 ) return cShoes * 0.6 + 0.25;
-        return cShoes * ( z > 0.06 ? 1.06 : 1.0 );
-    }
-    // Trousers, shorts, the skirt's colour on the thighs, plus fours.
-    float hem = legs < 0.5 ? 0.13 : legs < 1.5 ? 0.60 : legs < 2.5 ? 0.66 : 0.42;
-    if ( y > hem ) return cLegs * ( 0.94 + 0.08 * noise( objPos.xy * 80.0 ) ) * ( legs < 0.5 && y < 0.16 ? 0.9 : 1.0 );
-    float sock = legs > 2.5 ? 0.42 : 0.25;
-    if ( y < sock )
-    {
-        vec3 s = cSocks;
-        if ( legs > 2.5 ) s = mix( s, cTop, step( 0.5, fract( y * 22.0 ) ) * 0.35 );
-        return s * ( y > sock - 0.02 ? 0.9 : 1.0 );
-    }
-    return cSkin;
+
+    // The mouth: a line that smiles or frowns, open into a D, or a round "o".
+    vec2 mq = q - vec2( expr2.w * 0.04, -0.375 );
+    float mw = 0.088;
+    float smile = expr1.x, open = expr1.y, rnd = expr1.z;
+    float mLine = 1.0 - smoothstep( -aa, aa, sdArc( mq, mw, -smile * 0.04 ) - 0.0125 );
+    float x = mq.x / ( mw * 1.08 );
+    float upper = -smile * 0.010 * ( 1.0 - x * x ) + 0.004;
+    float lower = upper - open * 0.12 * sqrt( max( 1.0 - x * x, 0.0 ) );
+    float dOpen = max( abs( mq.x ) - mw * 1.08, max( mq.y - upper, lower - mq.y ) );
+    float mOpen = ( 1.0 - smoothstep( -aa, aa, dOpen ) ) * smoothstep( 0.04, 0.12, open );
+    vec2 ro = vec2( 0.034, 0.042 ) * ( 0.6 + 0.6 * open );
+    float mO = ( 1.0 - smoothstep( -aa, aa, ( length( mq / ro ) - 1.0 ) * ro.x ) ) * rnd;
+    vec3 lips = vec3( 0.40, 0.14, 0.13 );
+    vec3 inner = mix( vec3( 0.36, 0.10, 0.10 ), vec3( 0.92, 0.46, 0.50 ), smoothstep( lower + 0.04, lower + 0.01, mq.y ) );
+    float mMain = max( mLine, mOpen ) * ( 1.0 - rnd );
+    c = mix( c, mix( lips, inner, mOpen ), mMain );
+    c = mix( c, vec3( 0.30, 0.09, 0.09 ), mO );
+    ink = max( ink, max( mMain, mO ) );
+
+    // The eyes: dark ovals with highlights; a line when closed; happy arcs; squeezed shut.
+    float eyeOpen = clamp( expr0.x, 0.0, 1.25 ), shape = expr0.y;
+    vec2 r = vec2( 0.122, 0.155 * max( eyeOpen, 0.08 ) ) * face.y;
+    vec2 e = ( q - vec2( side * ( 0.33 + 0.02 * face.y ), -0.12 ) - look ) / face.y;
+    r /= face.y;
+    float aaE = aa / face.y;
+    float fillOval = 1.0 - smoothstep( -aaE, aaE, ( length( e / r ) - 1.0 ) * min( r.x, r.y ) );
+    float lid = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.01 ), 0.105, -0.03 ) - 0.014 );
+    float closed = 1.0 - smoothstep( 0.12, 0.30, eyeOpen );
+    float m0 = mix( fillOval, lid, closed );
+    float m1 = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.04 ), 0.115, 0.075 ) - 0.021 );
+    vec2 apex = vec2( -side * 0.05, 0.0 );
+    float m2 = 1.0 - smoothstep( -aaE, aaE, min( sdSeg( e, apex, vec2( side * 0.07, 0.065 ) ), sdSeg( e, apex, vec2( side * 0.07, -0.065 ) ) ) - 0.019 );
+    float w1 = clamp( shape, 0.0, 1.0 ), w2 = clamp( shape - 1.0, 0.0, 1.0 );
+    float eye = mix( mix( m0, m1, w1 ), m2, w2 );
+    vec3 dark = vec3( 0.08, 0.06, 0.07 ) + cIris * 0.10;
+    float plain = ( 1.0 - closed ) * ( 1.0 - max( w1, w2 ) );
+    vec3 ec = mix( dark, cIris * 0.9 + 0.05, smoothstep( 0.1, -0.95, e.y / r.y ) * 0.65 * plain );
+    float k = r.y / 0.155;
+    float hl = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( 0.040, 0.056 * k ) ) - 0.040 * min( k * 1.2, 1.0 ) );
+    float hl2 = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( -0.042, -0.072 * k ) ) - 0.018 * min( k * 1.2, 1.0 ) );
+    ec = mix( ec, vec3( 1.0 ), max( hl, hl2 * 0.9 ) * plain * fillOval );
+    c = mix( c, ec, eye );
+    ink = max( ink, eye );
+
+    // The brows: short soft strokes, up when surprised, the inner ends up when worried (down when set on it).
+    float raise = expr0.z + expr2.z * side, worry = expr0.w;
+    vec2 bc = vec2( side * 0.35, 0.115 + 0.04 * raise ) + look * 0.5;
+    float dB = sdSeg( q, bc + vec2( -side * 0.055, 0.034 * worry ), bc + vec2( side * 0.055, -0.014 * worry ) ) - 0.0165;
+    float brow = 1.0 - smoothstep( -aa, aa, dB );
+    c = mix( c, cHair * 0.62 + vec3( 0.04, 0.03, 0.02 ), brow );
+    ink = max( ink, brow );
+    return c;
 }
 
 void main()
@@ -291,37 +330,50 @@ void main()
     vec3 n = normalize( fragNormal );
     if ( !gl_FrontFacing ) n = -n;
     vec3 v = normalize( camPos - fragPos );
+    float kind = part == 0 ? floor( fragUv.x + 0.5 ) : 0.0;
+    vec3 base = fragColor.rgb * ( part == 0 ? vec3( 1.0 ) : colDiffuse.rgb );
     float ink = 0.0;
-    vec3 base;
-    if ( part == 0 ) base = bodyColour( ink );
-    else if ( part == 2 ) base = colDiffuse.rgb * ( 0.9 + 0.16 * noise( vec2( objPos.x * 260.0, objPos.y * 50.0 + objPos.z * 260.0 ) ) );
-    else base = fragColor.rgb * colDiffuse.rgb;
+    if ( kind == 1.0 )
+    {
+        base = pattern( base, cTop2, objPos.xy, objPos.y );
+        // A vest's V-neck shows the polo under it.
+        if ( outfit.x > 1.5 && objPos.z > vee.z && abs( objPos.x ) < ( objPos.y - vee.x ) * vee.y ) base = cTop2;
+    }
+    else if ( kind == 4.0 ) base = pattern( base, cTop2, objPos.xy, abs( objPos.x ) );
+    else if ( kind == 5.0 ) base = mix( base, cTop, step( 0.5, fract( objPos.y * 26.0 ) ) * 0.4 );
+    else if ( kind == 2.0 ) base = paintFace( base, ink );
+    else if ( kind == 3.0 )
+    {
+        vec3 d = normalize( ( objPos - headC ) / headR );
+        float strands = noise( vec2( atan( d.x, d.z ) * 22.0, d.y * 3.0 ) );
+        base *= 0.92 + 0.14 * strands;
+    }
 
     float dist = length( fragPos - camPos );
     float fogF = clamp( 1.0 - exp( -dist * fogDensity ), 0.0, 1.0 );
     if ( outline > 0.0 )
     {
         // The outline: a deep, warm version of the colour under it.
-        vec3 c = mix( vec3( 0.10, 0.07, 0.06 ), base * 0.28, 0.45 );
+        vec3 c = mix( vec3( 0.10, 0.07, 0.06 ), base * 0.30, 0.45 );
         finalColor = vec4( mix( c, fogColor, fogF ), 1.0 );
         return;
     }
     float sh = sunShadow( n );
     float l = dot( n, sunDir ) * sh;
-    // Three steps: shade, half light, full light; the steps' edges a little soft.
-    float lv = smoothstep( -0.04, 0.04, l ) * 0.55 + smoothstep( 0.38, 0.46, l ) * 0.45;
+    // Soft steps: shade, half light, full light; gentler on the face.
+    float lv = smoothstep( -0.06, 0.06, l ) * 0.55 + smoothstep( 0.34, 0.48, l ) * 0.45;
+    if ( kind == 2.0 ) lv = mix( lv, 1.0, 0.35 );
     vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 );
-    vec3 col;
-    if ( part == 3 ) col = base * ( amb * 0.7 + sunColor * ( 0.45 + 0.15 * sh ) );
-    else col = base * ( amb * 1.1 + sunColor * ( 0.12 + 0.78 * lv ) );
-    // A soft rim against the sky, stronger on the lit side.
-    float rim = smoothstep( 0.62, 0.92, 1.0 - max( dot( n, v ), 0.0 ) );
-    col += ( sunColor * 0.16 + skyAmbient * 0.12 ) * rim * ( 0.4 + 0.6 * lv ) * ( part == 3 ? 0.0 : 1.0 );
-    // A small cartoon highlight on hair and shoes.
+    vec3 col = base * ( amb * 1.15 + sunColor * ( 0.14 + 0.76 * lv ) );
+    // A soft rim on the lit side (none at the very edge, where the outline is).
+    float fres = 1.0 - max( dot( n, v ), 0.0 );
+    float rim = smoothstep( 0.55, 0.8, fres ) * ( 1.0 - smoothstep( 0.9, 0.98, fres ) );
+    col += ( sunColor * 0.10 + skyAmbient * 0.06 ) * rim * lv;
+    // A small cartoon highlight on hair.
     vec3 h = normalize( v + sunDir );
-    float spec = step( 0.94, dot( n, h ) ) * sh;
-    if ( part == 2 ) col += sunColor * spec * 0.12;
-    if ( ink > 0.5 ) col = base * 0.8;
+    if ( kind == 3.0 ) col += sunColor * smoothstep( 0.90, 0.95, dot( n, h ) ) * sh * 0.10;
+    // The face's features: nearly flat, a touch of the light.
+    col = mix( col, base * ( amb * 0.55 + sunColor * ( 0.40 + 0.12 * sh ) ), ink );
     vec3 haze = fogColor + sunColor * 0.12 * pow( max( dot( -v, sunDir ), 0.0 ), 6.0 );
     finalColor = vec4( mix( col, haze, fogF ), 1.0 );
 }

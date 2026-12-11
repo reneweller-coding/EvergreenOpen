@@ -48,6 +48,7 @@ InputS Input::read( float dt )
     set( ActionE::BACK, IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_BACKSPACE ) || IsKeyPressed( KEY_BACK ), false );   // KEY_BACK: Android's back button
     set( ActionE::PAUSE, IsKeyPressed( KEY_P ) || IsKeyPressed( KEY_ESCAPE ), false );
     set( ActionE::SKIP, IsKeyPressed( KEY_X ), IsKeyDown( KEY_X ) );
+    set( ActionE::TAKE_BACK, IsKeyPressed( KEY_M ), IsKeyDown( KEY_M ) );
     in.m_aim = ( IsKeyDown( KEY_RIGHT ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_LEFT ) ? 1.0f : 0.0f );
     in.m_impact = { ( IsKeyDown( KEY_D ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_A ) ? 1.0f : 0.0f ),
                     ( IsKeyDown( KEY_W ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_S ) ? 1.0f : 0.0f ) };
@@ -75,6 +76,7 @@ InputS Input::read( float dt )
     btn( ActionE::BACK, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT );
     btn( ActionE::PAUSE, GAMEPAD_BUTTON_MIDDLE_RIGHT );
     btn( ActionE::SKIP, GAMEPAD_BUTTON_LEFT_TRIGGER_1 );
+    btn( ActionE::TAKE_BACK, GAMEPAD_BUTTON_LEFT_THUMB );
     const float lx = axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_X ) );
     const float ly = axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_Y ) );
     if ( std::fabs( lx ) > std::fabs( in.m_aim ) ) in.m_aim = lx;

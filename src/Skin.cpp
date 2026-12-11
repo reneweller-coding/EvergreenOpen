@@ -431,6 +431,20 @@ void SkinModel::skin( const std::vector<Transform> &a, const std::vector<Matrix>
     }
 }
 
+void SkinModel::skin( const std::vector<Transform> &a, const std::vector<Transform> &rest, std::vector<Matrix> &bones ) const
+{
+    int n = this->bones();
+    bones.resize( n );
+    for ( int i = 0; i < n; ++i )
+    {
+        const Transform &in = rest[i];
+        Matrix m = MatrixMultiply( MatrixTranslate( -in.translation.x, -in.translation.y, -in.translation.z ),
+                                   QuaternionToMatrix( QuaternionInvert( in.rotation ) ) );
+        m = MatrixMultiply( m, QuaternionToMatrix( a[i].rotation ) );
+        bones[i] = MatrixMultiply( m, MatrixTranslate( a[i].translation.x, a[i].translation.y, a[i].translation.z ) );
+    }
+}
+
 void SkinModel::skin( const std::vector<Transform> &a, std::vector<Matrix> &bones ) const
 {
     // As raylib's UpdateModelAnimationBones: from the rest pose to the pose, in the model's space.

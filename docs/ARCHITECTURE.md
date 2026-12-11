@@ -27,19 +27,25 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Clubs` | the 14 clubs; ball speed per carry, calibrated by flying the ball once | no |
 | `Wind` | hole wind with gusts and a height profile | no |
 | `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
-| `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up), `RoundS`, game-mode registry | no |
+| `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
+| `Records`, `Achievements`, `Album` | personal records and statistics in `SettingsS`; ~25 achievements, `achievementUnlock()`, toasts; the album registry | no |
+| `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
+| `Menu`, `MenuPages`, `MenuUtil.h` | the menu pages (title, main, setup, characters, album/achievements/records, options, pause, how-to) | yes |
 | `Autopilot` | computer golfer: plans by simulating candidate shots, swings with skill-dependent errors | no |
 | `Characters` | `CharacterS` (stats, colours) and the character registry | no |
 | `Sim`, `Sim_*.cpp` | the checks without a window, suite registry | no |
 | `Renderer`, `Shaders.h` | lit/instanced/skinned programs, shadow map, sky, HDR + bloom + tone curve + warm grade | yes |
 | `Scenery` | meshes of a hole: ground chunks (fine around the green), water, instanced trees, flag, cup, tee markers, backdrop | yes |
-| `Golfer`, `Skin` | the skinned Quaternius golfer with the procedural swing and putting stroke | yes |
+| `Golfer`, `Skin` | the golfer on the Quaternius skeleton with the procedural swing and putting stroke, reactions, faces | yes |
+| `FigureBody`, `FigureMesh`, `Outfit`, `FigureShaders.h` | the round toy bodies built as one skinned mesh per character (clothes, hair, headwear), the painted face, cel shading | yes |
 | `CameraRig` | aim, flight, landing, putt, flyover, closeup, title cameras | yes |
 | `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
-| `Audio` | event sounds (`SoundE`), ambience, title music, all synthesized | audio device |
+| `Audio` | the engine: mixes event sounds (`SoundE`), the ambience and the music, three mixer volumes + master | audio device |
+| `Synth`, `Sfx`, `Ambience`, `Music` | the sound itself, all synthesized in code: building blocks and instruments, the event recipes, the soundscapes, the scores and the band | no |
+| `AudioTest` | `--audio-test`: every sound, ambience and piece as a WAV file | no |
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
-| `Ui`, `GameHud` | text and panels; the HUD element registry, scorecard, minimap | yes |
-| `Game` | the flow: title, options, intro flyover, aim, swing, flight, result, hole done, scorecard, pause | yes |
+| `Ui`, `GameHud` | text and panels; the HUD element registry, minimap | yes |
+| `Game`, `GamePage.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat; `--page` sample screens | yes |
 
 Coordinates: metres, y up. A hole's own frame is the world frame: +z runs from the tee towards the green, +x is the
 player's LEFT (looking down the hole). Aim yaw is the angle from +z towards +x. The golfer's model space has x towards
@@ -80,9 +86,10 @@ cel shading, outfits) behind `Golfer::update( const SwingPoseS &, const Characte
 
 ### A sound
 
-Add an entry to `SoundE` (`src/Audio.h`, before `COUNT`), give it a voice in `Audio::play()`'s switch, and call
-`m_audio.play( SoundE::X, strength )` where it happens. Ambience: `setAmbience( birds, wind, water )`; music:
-`setMusic( MusicE )`.
+Add an entry to `SoundE` (`src/Audio.h`, before `COUNT`), a name in `soundName()` and a recipe in `renderSfx()`'s switch
+(`src/Sfx.cpp`), and call `m_audio.play( SoundE::X, strength )` where it happens. Ambience: `setScene( theme, mood, wind,
+pond, stream )` once a hole is loaded (`setAmbience` is the old, smaller call); music: `setMusic( MusicE )`. See
+"Sound" below.
 
 ### A game mode
 
@@ -115,6 +122,28 @@ banner 80, hints 90.
 `m_kind` tags such as "bench", "ducks", "heron", "squirrels", "birdhouse", "picnic", "bridge"). The foundation's
 `FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball. `src/Critters.*` and `Critter_*.cpp` are the animal layer (rig of `NodeS` parts, per-kind state machines, `planCritters()` placement from the terrain, the album in `CritterAlbum.*`; sim suite `critters`).
 
+### The album, achievements, toasts
+
+`src/Album.h`: a source of "discoverable things" registers a count and an entry function; the album page lists all
+sources (found ones by name, the others as "???"):
+
+```cpp
+AlbumEntryS critterEntry( int i ) { /* build from critterAlbumEntry( i ) */ }
+const AlbumRegistrarS g_critters( "critters", &critterAlbumCount, &critterEntry );
+...
+albumDiscover( "critter:squirrel" );   // marks it found, toast "New in the album!"
+```
+
+When every entry of the source "critters" is found, the achievement `all_animals` unlocks. `src/Achievements.h`:
+`achievementUnlock( "id" )` from anywhere (kept in `SettingsS::m_achieved`, announced by `toastShow()`); the list is
+`g_list` in `Achievements.cpp`. Records: `recordHole()` / `recordRound()` (`Records.h`).
+
+### The menu pages
+
+`Menu` keeps a stack of `PageE` pages; each list page is a function building `RowS` rows (label, value, an action
+taking -1/0/+1), shared by the keyboard/gamepad/mouse handling and the drawing. Add an option: one `add( ... )` line in
+`Menu::rows()`. Tournament and Training are stubs (`PageE::TOURNAMENT`, `PageE::TRAINING`, drawn by `drawStub()`).
+
 ### A sim suite
 
 ```cpp
@@ -130,8 +159,8 @@ Run it with `Evergreen --sim --check --suite greens`; add its name to the `forea
 `AssistsS` in `src/Config.h` is the one struct the shot code, the HUD and the autopilot read: auto club, auto shot
 type, preview (full / landing circle / off), wind in the preview, putt line, slope grid, power mark, auto aim, mulligans,
 two-click swing. `assistsFor( difficulty )` presets them; the options page changes each. `difficultyFor()` gives the
-window width, meter speed, wind and rough factors and the rivals' skill. Not wired yet (marked `TODO(assists)`):
-mulligans, and auto aim using the autopilot's full plan (it aims at the pin or the fairway at the club's carry now).
+window width, meter speed, wind and rough factors and the rivals' skill. Mulligans are wired
+(`HolePlay::takeBack()`, M / left stick press / pause menu); not wired yet (marked `TODO(assists)`): auto aim using the autopilot's full plan (it aims at the pin or the fairway at the club's carry now).
 
 ## Command line
 
@@ -150,12 +179,49 @@ mulligans, and auto aim using the autopilot's full plan (it aims at the pin or t
 | `--screenshot F.png --shot-at S [--shot-every S]` | one picture at S seconds, or a series `F_000.png ...` |
 | `--quit-after S` | end after S seconds |
 | `--title`, `--scorecard` | stay on the title; jump to the scorecard after the first hole |
+| `--page NAME` | one menu page / card / HUD state with sample data (see `GamePage.cpp`), for screenshots; `tools/shots_pages.ps1` takes them all |
+| `--players N` | hot-seat players 1-4 (with `--demo` the computer plays them all) |
+| `--holes 3\|9\|9b\|18` | the round's length |
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
 | `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
+| `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 
 Runs with `--screenshot` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
 same command gives the same picture) and never save settings.
+
+## Sound
+
+Everything is synthesized in code; there are no samples. Nothing is looked up or downloaded.
+
+| File | Role |
+|---|---|
+| `Synth.*` | `Rng`, `Svf`, `Stereo`, the voices (`noiseVoice`, `ringVoice` for wood, metal and bars, `glideVoice`) and instruments: `pluckGuitar` (Karplus-Strong with a tuned loop), `marimba` (modal, 1 : 4 : 10), `bell`, `flute`, `epiano` (FM), `softBass`, `pad`; `reverb` (Freeverb-like), `echo`, `lowpass`, `writeWav` |
+| `Sfx.*` | `renderSfx( SoundE, strength, seed )`: a recipe a sound (swing whoosh by club speed; impact by club family: driver crack, iron click with turf, wedge thump, bunker blast, putter tock; the perfect-strike sparkle; landings per surface; water splash by speed; leaves, trunk, flagstick, the cup's rattle, lip-out; meter ticks stepping up in pitch, the soft confirm; menu move/select/back, toast; applause of an unseen gallery in three sizes, the "ooh"; jingles for par, birdie, eagle, ace, a kind motif for a bogey; stingers) |
+| `Ambience.*` | the soundscape of a course: continuous layers (wind following the hole's wind, leaves, pond lapping, a brook's babble, surf, dry leaves, crickets, the rolling ball) and random events rendered ahead (blackbird, tits, cuckoo, woodpecker, gulls, marmot, cowbells, bees, owl); species and rates per `ThemeE` and `MoodE` (dawn chorus, bees at midday, crickets and an owl in the evening). Nothing loops. |
+| `Music.*` | the scores and the band. A piece is a mode (major or Lydian), a tempo, chord degrees a bar and a melody in scale degrees (`"3/2 5/2 1'/3 7/1 \| ..."`, bars checked by `checkScores()`), a style (guitar pattern, chord instrument, lead instruments for the first and second time through). Pieces: title (D major, 92 bpm), one a theme (Parkland G major, Lakes A Lydian, Links E major, Autumn F major, Alpine C major in three, Orchard B flat Lydian), the round-won fanfare and seven stingers. Themes are 32 bars, rendered with their reverb tail folded onto the start, so the loop has no seam. |
+| `Audio.*` | the engine and the API. The audio callback only mixes: it never builds a sound. One-shots are built when asked for (a few ms), the slow ones (jingles, applause, the sparkle, ~20 to 450 ms) and the ambience's events in a background thread, the jingles once and kept; a music piece is rendered by a worker thread when `setMusic` asks for it (1 to 2 s) and crossfaded in over 1.6 s (kept as 16 bit, two pieces at most) |
+
+Game-facing calls: `play( SoundE, strength )`, `playImpact( club, lie, power, perfect )`, `playLanding( surface, strength )`,
+`playScore( strokes, par )`, `playShotReaction( distanceToPin, onGreen, putt )`, `setRoll( speed, lie )` (every frame the ball
+moves), `setScene(...)`, `setMusic( NONE | TITLE | ROUND | ROUND_SOFT )` (ROUND is the course theme's piece for between holes
+and the scorecard, ROUND_SOFT the same at a quarter of the level as a bed under the play), `setVolume` (master) and
+`setMixer( music, effects, ambience )`. The settings file has `musicvolume`, `effectsvolume`, `ambiencevolume` (0..1, default
+0.8, 1, 1; `music=0` mutes the music); the options page does not list them yet.
+
+### Looking at the sound without a speaker
+
+    bin\msvc\Evergreen.exe --audio-test all --out work\audio      # about 40 s, ~170 WAV files
+    bin\msvc\Evergreen.exe --audio-test sfx_hit --out work\audio   # a name prefix; groups: sfx, amb, music, tune, stem, engine
+    python tools\audio_check.py work\audio                         # numbers for every file, exit 1 on a problem
+
+`--audio-test` writes every sound at full and low strength (`sfx_*`, `*_soft`), 20 s of every ambience (`amb_<theme>_<mood>`,
+`amb_creature_*`), every piece of music as its full loop (`music_*`), single notes of the instruments (`tune_*`), the
+players of two pieces alone (`stem_*`), and `engine_mix.wav`: the engine itself pulled without a device (`Audio::initOffline()`
+and `pull()`), with a scene, music crossfades, hits, a roll, the reactions and the mixer. It also prints the slowest sound
+to build and the slowest engine block. `tools/audio_check.py` reports per file the peak, RMS, DC offset, clipped samples, NaNs,
+clicks at the ends, and for music the loop seam, the share of the energy on the scale's notes ("in key") and for the
+instruments their tuning in cents.
 
 ## Screenshots
 
@@ -178,3 +244,19 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
 - The ground is indexed chunks of a tensor grid (0.5 m bands through the green, 1 m elsewhere on high quality).
 - Physics and rendering read the same `Terrain` grid (0.5 m); the water surface is a plane per level cut by the
   terrain, faded by depth at the banks.
+
+## Landscapes (themes)
+
+`CourseSpecS::m_look` (`Course.h`) picks the landscape (`ThemeE`) and tints it; `Scenery::setLook()` builds trees,
+ground colours, rough plants (tufts, marram, heather, flower clumps), the backdrop (wooded hills; a lake; dunes and the
+sea with a lighthouse and sailboats; mountains with huts and fences) and the orchard's hedges from it, `lightFor( mood,
+look )` shifts the light (cool lakes, windy coast, low warm autumn sun, crisp mountains, soft spring), the effects take
+leaf fall and petals from `activeLook()`. `m_sunHeight` scales the mood's sun elevation (0.5 keeps it).
+
+To judge a landscape on any course, two environment variables override the course:
+
+    set EVERGREEN_THEME=2      (0 parkland, 1 lakes, 2 links, 3 autumn, 4 alpine, 5 orchard; themeLook() supplies tints)
+    set EVERGREEN_MOOD=3       (0 morning, 1 midday, 2 afternoon, 3 evening)
+
+`tools/theme_shots.sh PREFIX [HOLE] ["COURSES"]` takes tee, flight, approach and green shots of every course (hidden
+windows), `tools/sheet.py OUT.png IN...` puts shots on a contact sheet.

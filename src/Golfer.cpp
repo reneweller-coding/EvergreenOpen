@@ -33,14 +33,14 @@ constexpr float KeyArm = 0.56f;       ///< the arm (shoulder to wrist) the swing
 const KeyS Swing[] = {
     { 0.00f, { 0.04f, 0.84f, 0.36f }, { 0, 0, 0 }, 0, 0, 0.00f, 0.0f, 1.0f, 1.0f, -0.17f },
     { 0.33f, { -0.27f, 0.93f, 0.31f }, { -0.97f, 0.10f, 0.20f }, -38, -16, -0.015f, 0.0f, 1.0f, 1.0f, -0.12f },
-    { 0.66f, { -0.40f, 1.20f, 0.18f }, { 0.05f, 0.99f, -0.10f }, -70, -32, -0.025f, 0.0f, 1.0f, 0.98f, -0.10f },
-    { 1.00f, { -0.30f, 1.44f, 0.04f }, { 0.80f, 0.05f, -0.60f }, -92, -44, -0.03f, 0.0f, 1.0f, 0.96f, -0.07f },
-    { 1.35f, { -0.38f, 1.14f, 0.18f }, { 0.30f, 0.94f, -0.15f }, -56, -10, 0.035f, 0.0f, 1.0f, 1.0f, -0.13f },
+    { 0.66f, { -0.42f, 1.14f, 0.16f }, { 0.05f, 0.99f, -0.10f }, -70, -32, -0.025f, 0.0f, 1.0f, 0.98f, -0.10f },
+    { 1.00f, { -0.40f, 1.28f, -0.02f }, { 0.80f, 0.12f, -0.58f }, -92, -44, -0.03f, 0.0f, 1.0f, 0.96f, -0.07f },
+    { 1.35f, { -0.40f, 1.08f, 0.16f }, { 0.30f, 0.94f, -0.15f }, -56, -10, 0.035f, 0.0f, 1.0f, 1.0f, -0.13f },
     { 1.70f, { -0.17f, 0.93f, 0.29f }, { -0.95f, 0.20f, 0.24f }, -20, 22, 0.055f, 0.08f, 1.0f, 1.0f, -0.17f },
     { 2.00f, { 0.08f, 0.85f, 0.36f }, { 0, 0, 0 }, 12, 40, 0.065f, 0.2f, 1.0f, 1.0f, -0.22f },
-    { 2.30f, { 0.40f, 0.97f, 0.26f }, { 0.96f, 0.12f, 0.25f }, 55, 62, 0.085f, 0.45f, 0.75f, 0.85f, -0.13f },
-    { 2.60f, { 0.40f, 1.40f, 0.08f }, { 0.06f, 0.99f, -0.12f }, 85, 76, 0.10f, 0.85f, 0.25f, 0.5f, -0.05f },
-    { 3.00f, { 0.10f, 1.66f, -0.02f }, { -0.50f, -0.55f, -0.67f }, 100, 86, 0.11f, 1.00f, 0.0f, 0.2f, 0.04f } };
+    { 2.30f, { 0.42f, 0.93f, 0.24f }, { 0.96f, 0.12f, 0.25f }, 55, 62, 0.085f, 0.45f, 0.75f, 0.85f, -0.13f },
+    { 2.60f, { 0.48f, 1.12f, 0.0f }, { 0.06f, 0.99f, -0.12f }, 85, 76, 0.10f, 0.85f, 0.25f, 0.5f, -0.05f },
+    { 3.00f, { 0.34f, 1.36f, -0.12f }, { -0.78f, -0.18f, -0.60f }, 100, 86, 0.11f, 1.00f, 0.0f, 0.2f, 0.04f } };
 constexpr int SwingKeys = static_cast<int>( sizeof( Swing ) / sizeof( Swing[0] ) );
 
 /// The putting address (the stroke swings it as a pendulum).
@@ -327,11 +327,12 @@ struct StandS
     Vector3 m_lead{ 0.05f, -0.40f, 0.20f };   ///< the lead hand from the lead shoulder (body frame: x left, y up, z forward)
     Vector3 m_leadDir{ 0.10f, -0.62f, 0.78f }; ///< the club from the lead hand (body frame)
     int     m_trailAt = 0;                     ///< the trail hand: 0 from its shoulder, 1 from the head's middle
-    Vector3 m_trail{ -0.04f, -0.42f, 0.10f };  ///< ... offset (body frame; from the head: head frame, scaled by its size)
+    Vector3 m_trail{ -0.04f, -0.42f, 0.10f };  ///< ... offset (body frame; from the head: head frame, in head radii)
     Vector3 m_trailF{ 0, -1, 0.2f };            ///< its fingers (body / head frame)
     Vector3 m_trailPalm{ 0.6f, 0, 0.3f };       ///< its palm
     float   m_curl = 0.4f;                      ///< its fingers' curl
     float   m_mood = 0.0f;                      ///< -1 .. 1
+    float   m_squash = 0.0f;                    ///< the whole figure squashed (+) or stretched (-)
 };
 
 /** @return the standing pose of a reaction at a time (or watching the ball fly) */
@@ -356,9 +357,9 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
         b.m_headYaw = 38.0f;
         b.m_headPitch = 14.0f;
         s.m_trailAt = 1;
-        s.m_trail = { 0.0f, 0.075f, 0.125f };
-        s.m_trailF = { 1.0f, 0.05f, 0.25f };
-        s.m_trailPalm = { 0, -0.6f, -0.8f };
+        s.m_trail = { -0.78f, 0.12f, 0.95f };
+        s.m_trailF = { 0.75f, 0.45f, 0.35f };
+        s.m_trailPalm = { 0.1f, -0.7f, -0.7f };
         s.m_curl = 0.08f;
         return s;
     }
@@ -366,6 +367,7 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
     {
     case ReactionE::NOD:
         b.m_headPitch = -10.0f * std::sin( std::min( t, 1.3f ) * 2.0f * Pi / 0.65f ) * ( t < 1.3f ? 1.0f : 0.0f );
+        s.m_squash = 0.025f * std::max( 0.0f, -std::sin( std::min( t, 1.3f ) * 2.0f * Pi / 0.65f ) ) * ( t < 1.3f ? 1.0f : 0.0f );
         s.m_mood = 0.6f;
         break;
     case ReactionE::FIST:
@@ -379,14 +381,17 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
         b.m_pelvisY -= 0.03f * pump;
         b.m_lean = 10.0f + 6.0f * pump;
         b.m_headPitch = -6.0f * pump;
+        s.m_squash = 0.035f * pump;
         s.m_mood = 1.0f;
         break;
     }
     case ReactionE::HOP:
     {
         // Three hops with both arms up, the club held high.
-        const float hop = t < 1.9f ? std::max( 0.0f, std::sin( t * 2.0f * Pi / 0.62f ) ) : 0.0f;
-        b.m_hop = 0.085f * hop;
+        const float wave = t < 1.86f ? std::sin( t * 2.0f * Pi / 0.62f ) : 0.0f, hop = std::max( 0.0f, wave );
+        b.m_hop = 0.10f * hop;
+        // Stretched in the air, squashed as the feet land.
+        s.m_squash = wave < 0.0f ? -0.09f * wave : -0.04f * hop;
         b.m_heel = 0.0f;
         b.m_lean = 0.0f;
         b.m_hips = 20.0f;
@@ -406,11 +411,13 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
         const float k = window( t, 0.1f, 2.2f, 0.35f );
         b.m_shrug = k;
         b.m_headRoll = 12.0f * k;
+        s.m_squash = -0.02f * k;
         b.m_hips = 25.0f;
         b.m_shoulders = 8.0f;
-        s.m_lead = Vector3Lerp( s.m_lead, { 0.20f, -0.30f, 0.22f }, k );
-        s.m_trail = { -0.22f, -0.30f, 0.22f };
-        s.m_trailF = { -0.5f, 0.0f, 0.85f };
+        s.m_lead = Vector3Lerp( s.m_lead, { 0.24f, -0.20f, 0.20f }, k );
+        s.m_leadDir = Vector3Lerp( s.m_leadDir, { 0.35f, -0.75f, 0.55f }, k );
+        s.m_trail = Vector3Lerp( s.m_trail, { -0.26f, -0.17f, 0.20f }, k );
+        s.m_trailF = { -0.6f, 0.05f, 0.8f };
         s.m_trailPalm = { 0, 1, 0 };
         s.m_curl = 0.1f;
         s.m_mood = -0.3f;
@@ -418,11 +425,13 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
     }
     case ReactionE::FOREHEAD:
         s.m_trailAt = 1;
-        s.m_trail = { -0.01f, 0.08f, 0.10f };
-        s.m_trailF = { 1.0f, 0.15f, 0.0f };
-        s.m_trailPalm = { 0, -0.2f, -1.0f };
+        s.m_trail = { -0.66f, -0.60f, 0.86f };
+        s.m_trailF = { 0.25f, 1.0f, -0.05f };
+        s.m_squash = 0.03f * window( t, 0.0f, 99.0f, 0.4f );
+        s.m_trailPalm = { 0.45f, 0.25f, -0.85f };
         s.m_curl = 0.15f;
-        b.m_headPitch = 16.0f;
+        b.m_headPitch = 8.0f;
+        b.m_headRoll = -10.0f;
         b.m_lean = -2.0f;
         b.m_hips = 25.0f;
         b.m_shoulders = 10.0f;
@@ -430,9 +439,9 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
         break;
     case ReactionE::SCRATCH:
         s.m_trailAt = 1;
-        s.m_trail = { -0.085f, 0.115f + 0.008f * std::sin( t * 26.0f ) * window( t, 0.3f, 1.6f, 0.2f ), -0.01f };
-        s.m_trailF = { 0.3f, 1.0f, 0.0f };
-        s.m_trailPalm = { 1.0f, 0.0f, 0.0f };
+        s.m_trail = { -1.22f, -0.42f + 0.10f * std::sin( t * 22.0f ) * window( t, 0.3f, 1.9f, 0.2f ), -0.12f };
+        s.m_trailF = { 0.25f, 1.0f, 0.0f };
+        s.m_trailPalm = { 1.0f, 0.0f, 0.1f };
         s.m_curl = 0.45f;
         b.m_headRoll = -10.0f;
         b.m_headPitch = -4.0f;
@@ -445,10 +454,86 @@ StandS standPose( ReactionE r, float t, bool watch, float time )
     return s;
 }
 
+using ExprS = Golfer::ExprS;
+
+/** @return a mix of two faces */
+ExprS mixExpr( const ExprS &a, const ExprS &b, float w )
+{
+    if ( w <= 0.0f ) return a;
+    ExprS r;
+    r.m_open = lerpf( a.m_open, b.m_open, w );
+    r.m_shape = lerpf( a.m_shape, b.m_shape, w );
+    r.m_browUp = lerpf( a.m_browUp, b.m_browUp, w );
+    r.m_worry = lerpf( a.m_worry, b.m_worry, w );
+    r.m_smile = lerpf( a.m_smile, b.m_smile, w );
+    r.m_mouthOpen = lerpf( a.m_mouthOpen, b.m_mouthOpen, w );
+    r.m_round = lerpf( a.m_round, b.m_round, w );
+    r.m_blush = lerpf( a.m_blush, b.m_blush, w );
+    r.m_lookX = lerpf( a.m_lookX, b.m_lookX, w );
+    r.m_lookY = lerpf( a.m_lookY, b.m_lookY, w );
+    r.m_browAsym = lerpf( a.m_browAsym, b.m_browAsym, w );
+    r.m_mouthSide = lerpf( a.m_mouthSide, b.m_mouthSide, w );
+    return r;
+}
+
+/** @return set on the shot: the eyes a little narrowed and down on the ball, the brows set, the mouth small */
+ExprS focusFace()
+{
+    ExprS e;
+    e.m_open = 0.78f, e.m_browUp = -0.25f, e.m_worry = -0.45f, e.m_smile = 0.12f, e.m_blush = 0.25f, e.m_lookY = -0.6f;
+    return e;
+}
+
+/** @return watching the ball fly: wide eyes, brows up, a little "o" */
+ExprS hopefulFace()
+{
+    ExprS e;
+    e.m_open = 1.1f, e.m_browUp = 0.6f, e.m_worry = 0.25f, e.m_smile = 0.0f, e.m_mouthOpen = 0.35f, e.m_round = 1.0f, e.m_blush = 0.3f;
+    e.m_lookX = 0.35f, e.m_lookY = 0.5f;
+    return e;
+}
+
+/** @return the face of a reaction t seconds in */
+ExprS reactionFace( ReactionE r, float t )
+{
+    ExprS e;
+    switch ( r )
+    {
+    case ReactionE::NOD:
+        e.m_shape = 0.95f, e.m_smile = 0.85f, e.m_mouthOpen = 0.18f, e.m_blush = 0.5f, e.m_browUp = 0.3f;
+        break;
+    case ReactionE::FIST:
+        e.m_shape = 1.0f, e.m_smile = 1.0f, e.m_mouthOpen = 0.6f, e.m_blush = 0.6f, e.m_browUp = 0.35f, e.m_worry = -0.3f;
+        break;
+    case ReactionE::HOP:
+        e.m_shape = 1.0f, e.m_smile = 1.0f, e.m_mouthOpen = 0.9f, e.m_blush = 0.8f, e.m_browUp = 0.7f;
+        break;
+    case ReactionE::SHRUG:
+        // Sad, but sweet about it.
+        e.m_open = 0.95f, e.m_browUp = 0.45f, e.m_worry = 0.85f, e.m_smile = 0.3f, e.m_mouthSide = 0.35f, e.m_blush = 0.35f;
+        e.m_lookX = -0.3f, e.m_lookY = 0.15f;
+        break;
+    case ReactionE::FOREHEAD:
+    {
+        // Oops: squeezed shut, then a worried look.
+        const float k = smooth01( ( t - 1.3f ) / 0.4f );
+        e.m_shape = 2.0f * ( 1.0f - k ), e.m_worry = 0.9f, e.m_browUp = 0.3f, e.m_smile = -0.45f, e.m_mouthOpen = 0.22f * ( 1.0f - k );
+        e.m_blush = 0.45f, e.m_lookY = -0.4f * k;
+        break;
+    }
+    case ReactionE::SCRATCH:
+        e.m_browAsym = 0.7f, e.m_worry = 0.35f, e.m_smile = -0.1f, e.m_mouthSide = 0.6f, e.m_lookX = 0.5f, e.m_lookY = 0.6f, e.m_blush = 0.3f;
+        break;
+    default: break;
+    }
+    return e;
+}
+
 }   // namespace
 
 bool Golfer::load( const std::string &assets )
 {
+    // The skeletons and their clips (the bodies' own meshes are not drawn: the figures are built in FigureBody).
     const std::string dir = assets + "/models/quaternius/";
     const char *const bodies[2] = { "Superhero_Male_FullBody.gltf", "Superhero_Female_FullBody.gltf" };
     for ( int b = 0; b < 2; ++b )
@@ -459,71 +544,7 @@ bool Golfer::load( const std::string &assets )
         m_body[b].addClips( dir + "anim_library2.glb", { "A_TPose" } );
         m_idle[b] = m_body[b].clip( "Idle_Loop" );
         m_tpose[b] = m_body[b].clip( "A_TPose" );
-        if ( m_idle[b] < 0 || m_tpose[b] < 0 ) return TraceLog( LOG_WARNING, "GOLFER: clips missing (idle %d, t-pose %d)", m_idle[b], m_tpose[b] ), false;
-
-        // Measure the head: the eyes from the eye mesh, the face's surface and the head's size from the body.
-        const Model &md = m_body[b].m_body;
-        HeadShapeS  &h = m_dims[b];
-        int          body = 0, eyes = -1;
-        for ( int i = 0; i < md.meshCount; ++i )
-        {
-            if ( md.meshes[i].vertexCount > md.meshes[body].vertexCount ) body = i;
-            if ( md.meshes[i].vertexCount > 500 && md.meshes[i].vertexCount < 600 ) eyes = i;
-        }
-        Vector3 eye = { 0.034f, b == 0 ? 1.699f : 1.656f, 0.08f };
-        if ( eyes >= 0 )
-        {
-            Vector3 sum = {};
-            int     n = 0;
-            for ( int v = 0; v < md.meshes[eyes].vertexCount; ++v )
-            {
-                const float *p = md.meshes[eyes].vertices + v * 3;
-                if ( p[0] > 0.0f ) sum = sum + Vector3{ p[0], p[1], p[2] }, ++n;
-            }
-            if ( n > 0 ) eye = sum * ( 1.0f / n );
-        }
-        const Mesh &bm = md.meshes[body];
-        float       surf = eye.z, top = 0.0f, hw = 0.0f, front = -1.0f, back = 1.0f;
-        const float brim = eye.y + 0.045f;
-        for ( int v = 0; v < bm.vertexCount; ++v )
-        {
-            const float *p = bm.vertices + v * 3;
-            if ( p[1] < 1.5f ) continue;
-            top = std::max( top, p[1] );
-            if ( std::fabs( p[0] - eye.x ) < 0.012f && std::fabs( p[1] - eye.y ) < 0.012f ) surf = std::max( surf, p[2] );
-            if ( std::fabs( p[1] - brim ) < 0.02f )
-            {
-                hw = std::max( hw, std::fabs( p[0] ) );
-                if ( std::fabs( p[0] ) < 0.02f ) front = std::max( front, p[2] ), back = std::min( back, p[2] );
-            }
-        }
-        // The face is pressed flat in front of this (the shader), the eyes sit on it.
-        const float flat = surf - 0.012f;
-        h.m_eye = { eye.x, eye.y - 0.004f, flat + ( surf - flat ) * 0.35f - 0.001f };
-        h.m_flat = flat;
-        h.m_mouth = eye.y - ( b == 0 ? 0.072f : 0.066f );
-        h.m_top = top;
-        h.m_halfWidth = hw;
-        h.m_front = front;
-        h.m_back = back;
-        h.m_brim = brim;
-        TraceLog( LOG_INFO, "GOLFER: body %d eye %.3f %.3f %.3f (surface %.3f) top %.3f half width %.3f front %.3f back %.3f", b, eye.x, eye.y,
-                  eye.z, surf, top, hw, front, back );
-    }
-    // The hair styles (HairE order from BUZZED), then the beard; each modelled on one of the bodies.
-    const char *const hair[] = { "Hair_Buzzed", "Hair_SimpleParted", "Hair_Long", "Hair_Buns", "Hair_BuzzedFemale", "Hair_Beard" };
-    const int         hairBody[] = { 0, 0, 1, 1, 1, 0 };
-    for ( int i = 0; i < 6; ++i )
-    {
-        HairS       h;
-        std::string file = dir + "hair/" + hair[i] + ".gltf";
-        if ( assetExists( file.c_str() ) )
-        {
-            h.m_model = LoadModel( file.c_str() );
-            h.m_box = GetModelBoundingBox( h.m_model );
-        }
-        h.m_body = hairBody[i];
-        m_hair.push_back( h );
+        if ( m_idle[b] < 0 || m_tpose[b] < 0 ) return false;
     }
     m_shaft = buildShaft();
     for ( int k = 0; k < 4; ++k ) m_heads[k] = buildHead( k );
@@ -532,6 +553,7 @@ bool Golfer::load( const std::string &assets )
     m_skinShader.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib( m_skinShader, "vertexBoneIds" );
     m_skinShader.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib( m_skinShader, "vertexBoneWeights" );
     m_rigidShader = loadFigureShader( FigureRigidVs );
+    m_material = LoadMaterialDefault();
     m_ready = m_skinShader.id > 0 && m_rigidShader.id > 0;
     return m_ready;
 }
@@ -540,17 +562,16 @@ void Golfer::unload()
 {
     if ( !m_ready ) return;
     for ( SkinModel &b : m_body ) UnloadModel( b.m_body );
-    for ( HairS &h : m_hair )
-        if ( h.m_model.meshCount > 0 ) UnloadModel( h.m_model );
-    m_hair.clear();
     for ( auto &f : m_figures )
-        for ( Mesh *mesh : { &f.second.m_headwear, &f.second.m_face, &f.second.m_brows[0], &f.second.m_brows[1], &f.second.m_extra, &f.second.m_skirt } )
-            if ( mesh->vertexCount > 0 ) UnloadMesh( *mesh );
+        if ( f.second.m_body.m_mesh.vertexCount > 0 ) UnloadMesh( f.second.m_body.m_mesh );
     m_figures.clear();
+    m_current = nullptr;
     UnloadMesh( m_shaft );
     for ( Mesh &h : m_heads ) UnloadMesh( h );
     UnloadShader( m_skinShader );
     UnloadShader( m_rigidShader );
+    m_material.shader = {};
+    UnloadMaterial( m_material );
     m_ready = false;
 }
 
@@ -563,18 +584,18 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
     const int        which = g.m_female ? 1 : 0;
     const SkinModel &m = m_body[which];
 
-    // The scales: along each bone towards its main child, and across.
+    // The joints' proportions: each bone scaled along itself towards its main child, and across (the child's offset
+    // moves with it).
     c.m_scales.assign( m.bones(), MatrixIdentity() );
     auto child = [&]( int b ) -> int
     {
         const std::string n = m.boneName( b );
-        auto              find = [&]( const char *name ) { return m.bone( name ); };
         const std::string sfx = n.size() > 2 ? n.substr( n.size() - 2 ) : "";
-        if ( n == "pelvis" ) return find( "spine_01" );
-        if ( n == "spine_01" ) return find( "spine_02" );
-        if ( n == "spine_02" ) return find( "spine_03" );
-        if ( n == "spine_03" ) return find( "neck_01" );
-        if ( n == "neck_01" ) return find( "Head" );
+        if ( n == "pelvis" ) return m.bone( "spine_01" );
+        if ( n == "spine_01" ) return m.bone( "spine_02" );
+        if ( n == "spine_02" ) return m.bone( "spine_03" );
+        if ( n == "spine_03" ) return m.bone( "neck_01" );
+        if ( n == "neck_01" ) return m.bone( "Head" );
         if ( n.rfind( "clavicle", 0 ) == 0 ) return m.bone( "upperarm" + sfx );
         if ( n.rfind( "upperarm", 0 ) == 0 ) return m.bone( "lowerarm" + sfx );
         if ( n.rfind( "lowerarm", 0 ) == 0 ) return m.bone( "hand" + sfx );
@@ -587,15 +608,12 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
         const std::string n = m.boneName( b );
         float             len = 1.0f, girth = 1.0f;
         bool              uniform = false;
-        if ( n == "Head" ) len = girth = f.m_head, uniform = true;
-        else if ( n == "pelvis" ) girth = f.m_build * ( 1.0f + 0.06f * f.m_belly );
-        else if ( n == "spine_01" ) len = f.m_torso, girth = f.m_build * ( 1.0f + 0.28f * f.m_belly );
-        else if ( n == "spine_02" ) len = f.m_torso, girth = f.m_build * ( 1.0f + 0.2f * f.m_belly );
-        else if ( n == "spine_03" ) len = f.m_torso, girth = f.m_build;
-        else if ( n == "neck_01" ) len = 0.7f, girth = 0.5f * ( f.m_build + f.m_head ) * 0.95f;
-        else if ( n.rfind( "clavicle", 0 ) == 0 ) len = 0.55f, girth = f.m_build;
+        if ( n == "pelvis" ) girth = f.m_build;
+        else if ( n.rfind( "spine", 0 ) == 0 ) len = f.m_torso, girth = f.m_build;
+        else if ( n == "neck_01" ) len = 0.7f, girth = f.m_build;
+        else if ( n.rfind( "clavicle", 0 ) == 0 ) len = 0.5f, girth = f.m_build;
         else if ( n.rfind( "upperarm", 0 ) == 0 || n.rfind( "lowerarm", 0 ) == 0 ) len = f.m_arms, girth = f.m_build;
-        else if ( n.rfind( "thigh", 0 ) == 0 || n.rfind( "calf", 0 ) == 0 ) len = f.m_legs, girth = f.m_build * 1.04f;
+        else if ( n.rfind( "thigh", 0 ) == 0 || n.rfind( "calf", 0 ) == 0 ) len = f.m_legs, girth = f.m_build;
         else if ( n.rfind( "foot", 0 ) == 0 || n.rfind( "ball", 0 ) == 0 ) len = girth = f.m_feet, uniform = true;
         else if ( n.rfind( "hand", 0 ) == 0 || n.find( "index" ) == 0 || n.find( "middle" ) == 0 || n.find( "ring" ) == 0 ||
                   n.find( "pinky" ) == 0 || n.find( "thumb" ) == 0 )
@@ -611,36 +629,12 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
         const Vector3    axis = Vector3Normalize( Vector3RotateByQuaternion( bk.translation - a.translation, QuaternionInvert( a.rotation ) ) );
         c.m_scales[b] = axisScale( axis, len, girth );
     }
-
-    // The head's pieces: eyes, brows, the hair and what is on it.
-    const HeadShapeS &h = m_dims[which];
-    c.m_face = buildEyes( h, f.m_iris );
-    for ( int s = 0; s < 2; ++s ) c.m_brows[s] = buildBrow( h, s, f.m_hairColor, c.m_browAt[s] );
-    const int hairIndex[] = { -1, 0, 1, 2, 3, 4 };
-    // Under a cap or a hat short hair is a crop.
-    const bool covered = f.m_headwear == HeadwearE::CAP || f.m_headwear == HeadwearE::BOBBLE || f.m_headwear == HeadwearE::FLATCAP;
-    c.m_hair = hairIndex[static_cast<int>( covered && f.m_hair == HairE::PARTED ? HairE::BUZZED : f.m_hair )];
-    if ( g.m_female && ( f.m_hair == HairE::BUZZED || ( covered && f.m_hair == HairE::PARTED ) ) ) c.m_hair = 4;   // the female crop
-    if ( c.m_hair >= 0 && ( c.m_hair >= (int)m_hair.size() || m_hair[c.m_hair].m_model.meshCount == 0 ) ) c.m_hair = -1;
-    c.m_beard = f.m_beard && m_hair.size() > 5 && m_hair[5].m_model.meshCount > 0 ? 5 : -1;
-    HeadShapeS wear = h;
-    if ( c.m_hair >= 0 )
-    {
-        // The headwear goes over the hair: the hair's extent above the brim (moved onto this body's head).
-        const HairS &hs = m_hair[c.m_hair];
-        const float  dy = m_dims[which].m_eye.y - m_dims[hs.m_body].m_eye.y;
-        wear.m_top = std::max( wear.m_top, hs.m_box.max.y + dy );
-        wear.m_halfWidth = std::max( wear.m_halfWidth, std::min( hs.m_box.max.x, wear.m_halfWidth + 0.02f ) );
-        wear.m_back = std::min( wear.m_back, std::max( hs.m_box.min.z, wear.m_back - 0.02f ) );
-    }
-    c.m_headwear = buildHeadwear( wear, f.m_headwear, g.m_cap, f.m_headwear2 );
-    if ( f.m_glasses ) c.m_extra = buildGlasses( h );
-    if ( f.m_hair == HairE::PONYTAIL )
-    {
-        if ( c.m_extra.vertexCount > 0 ) UnloadMesh( c.m_extra );
-        c.m_extra = buildPonytail( wear, f.m_hairColor, f.m_top2 );
-    }
-    if ( f.m_legwear == LegwearE::SKIRT ) c.m_skirt = buildSkirt( f.m_legs, f.m_build, g.m_trousers );
+    // The figure's rest pose (the bind pose in these proportions) and its body, modelled in it.
+    c.m_rest.resize( m.bones() );
+    for ( int b = 0; b < m.bones(); ++b ) c.m_rest[b] = m.bindPose( b );
+    applyProportions( m, c.m_scales, c.m_rest );
+    c.m_body = buildFigureBody( m, c.m_rest, g );
+    TraceLog( LOG_INFO, "GOLFER: %s built: %d triangles, head radius %.3f", g.m_name.c_str(), c.m_body.m_triangles, c.m_body.m_head.m_radii.y );
     return c;
 }
 
@@ -731,10 +725,10 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     sw.m_pelvisZ = lerpf( -0.02f, -0.10f, k.m_lean );
     sw.m_hips = k.m_hips;
     sw.m_shoulders = k.m_shoulders;
-    sw.m_lean = ( putt ? 44.0f : lerpf( 42.0f, 38.0f, clampf( ( pose.m_clubLength - 0.9f ) / 0.22f, 0.0f, 1.0f ) ) ) * k.m_lean;
+    sw.m_lean = ( putt ? 34.0f : lerpf( 32.0f, 28.0f, clampf( ( pose.m_clubLength - 0.7f ) / 0.22f, 0.0f, 1.0f ) ) ) * k.m_lean;
     sw.m_tilt = k.m_tilt;
     sw.m_look = k.m_look;
-    sw.m_nod = 12.0f;
+    sw.m_nod = 8.0f;
     sw.m_heel = k.m_heel;
     sw.m_headYaw = 70.0f * ex.m_lookTarget;
     sw.m_headPitch = 10.0f * ex.m_lookTarget;
@@ -744,7 +738,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     const StandS sWatch = standPose( ReactionE::NONE, 0.0f, true, ex.m_time );
     const StandS sReact = standPose( ex.m_reaction, ex.m_reactTime, false, ex.m_time );
     const BodyS  body = standW > 0.0f ? mixBody( sw, mixBody( sWatch.m_body, sReact.m_body, mixR ), standW ) : sw;
-    m_moodNow = sReact.m_mood * ex.m_react;
+    m_squash = sReact.m_squash * ex.m_react;
 
     poseTorso( m, P0, sw, 1.0f, 1.0f );
     poseTorso( m, P, body, fig.m_legs, fig.m_feet );
@@ -808,32 +802,57 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         const Vector3 to = ( onGrip > 0.5f ? mid : P[upL].translation ) - gm;
         gm = gm + Vector3Normalize( to ) * std::min( over * 1.05f, Vector3Length( to ) * 0.5f );
     }
-    lead = gm - dir * ( grip * 0.5f * onGrip );
-    m.reach( P, upL, loL, hL, lead, Vector3Lerp( { 0.45f, -0.8f, -0.25f }, { 0.4f, -1.0f, -0.2f }, standW ) );
-    lead = P[hL].translation;
-    if ( putt ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
-    else if ( atBall > 0.0f ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), atBall ) );
-
-    // The club face looks where the shoulders do; the palms face each other across the grip.
-    const float   sh = ( body.m_shoulders * 0.9f + ( standW > 0.0f ? body.m_hips * 0.5f * standW : 0.0f ) ) * DegToRad;
-    const Vector3 face = orthogonal( { std::cos( sh ), 0.0f, -std::sin( sh ) }, dir, orthogonal( { 0, 0, 1 }, dir, { 1, 0, 0 } ) );
-    // The trail hand: on the grip, or where the standing pose puts it.
-    Vector3 trailAt = lead + dir * grip - face * 0.012f;
+    // The round body the arms keep clear of: the head with its hair, the tummy, the chest (ellipsoids on their bones).
+    const FigureBodyS &fb = fc.m_body;
+    struct ObstacleS
+    {
+        Vector3    m_c;   ///< middle (posed)
+        Quaternion m_q;   ///< its turn from the rest pose
+        Vector3    m_r;   ///< semi-axes (rest frame)
+    };
+    auto obstacle = [&]( int bone, Vector3 at, Vector3 r )
+    {
+        const Quaternion q = QuaternionMultiply( P[bone].rotation, QuaternionInvert( fc.m_rest[bone].rotation ) );
+        return ObstacleS{ P[bone].translation + Vector3RotateByQuaternion( at - fc.m_rest[bone].translation, q ), q, r };
+    };
+    const HeadBallS &hb = fb.m_head;
+    const ObstacleS  obs[3] = { obstacle( m.head(), hb.m_centre, hb.m_radii * hb.m_hair ),
+                                obstacle( m.bone( "spine_01" ), { 0.0f, fb.m_bellyY, fb.m_bellyZ }, { fb.m_bellyX, fb.m_bellyH, fb.m_belly } ),
+                                obstacle( m.bone( "spine_03" ), { 0.0f, fb.m_chestY, fb.m_bellyZ }, { fb.m_chestX, fb.m_chestH, fb.m_chest } ) };
+    // How far a point must move to be clear of them (zero if it is).
+    auto clear = [&]( Vector3 pt, float pad, bool head )
+    {
+        Vector3 best = { 0, 0, 0 };
+        for ( int i = head ? 0 : 1; i < 3; ++i )
+        {
+            const ObstacleS &o = obs[i];
+            const Vector3    r = o.m_r + Vector3{ pad, pad, pad };
+            const Vector3    l = Vector3RotateByQuaternion( pt - o.m_c, QuaternionInvert( o.m_q ) );
+            const Vector3    u = { l.x / r.x, l.y / r.y, l.z / r.z };
+            const float      d = Vector3Length( u );
+            if ( d >= 1.0f || d < 1e-4f ) continue;
+            const Vector3 onSurface = { u.x / d * r.x, u.y / d * r.y, u.z / d * r.z };
+            const Vector3 push = Vector3RotateByQuaternion( onSurface - l, o.m_q );
+            if ( Vector3Length( push ) > Vector3Length( best ) ) best = push;
+        }
+        return best;
+    };
+    // The free hand by the head (watching, the forehead, a scratch): the head's ball and its frame.
     Vector3 headC{}, headUp{ 0, 1, 0 }, headF{ 0, 0, 1 }, headX{ 1, 0, 0 };
     {
-        const int        head = m.head();
-        const Quaternion turn = QuaternionMultiply( P[head].rotation, QuaternionInvert( m.bindPose( head ).rotation ) );
+        const Quaternion turn = obs[0].m_q;
         headUp = Vector3RotateByQuaternion( { 0, 1, 0 }, turn );
         headF = Vector3RotateByQuaternion( { 0, 0, 1 }, turn );
         headX = Vector3RotateByQuaternion( { 1, 0, 0 }, turn );
-        headC = P[head].translation + headUp * ( 0.10f * fig.m_head ) + headF * ( 0.01f * fig.m_head );
+        headC = obs[0].m_c;
     }
+    const float headR = hb.m_radii.y;
     auto free = [&]( const StandS &st, Vector3 &at, Vector3 &f, Vector3 &palm )
     {
         if ( st.m_trailAt == 1 )
         {
             auto inHead = [&]( Vector3 v ) { return headX * v.x + headUp * v.y + headF * v.z; };
-            at = headC + inHead( st.m_trail ) * fig.m_head;
+            at = headC + inHead( st.m_trail ) * headR;
             f = inHead( st.m_trailF );
             palm = inHead( st.m_trailPalm );
         }
@@ -851,8 +870,57 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     freeF = Vector3Normalize( Vector3Lerp( Vector3Normalize( freeF ), Vector3Normalize( rF ), mixR ) );
     freePalm = Vector3Lerp( Vector3Normalize( freePalm ), Vector3Normalize( rPalm ), mixR );
     const float curl = lerpf( sWatch.m_curl, sReact.m_curl, mixR );
-    const Vector3 trail = standW > 0.0f ? Vector3Lerp( trailAt, freeAt, standW ) : trailAt;
-    m.reach( P, upR, loR, hR, trail, Vector3Lerp( { -0.45f, -0.8f, -0.25f }, { -0.5f, -1.0f, -0.3f }, standW ) );
+    const bool  trailOnHead = standW > 0.5f && ( mixR > 0.5f ? sReact.m_trailAt == 1 : sWatch.m_trailAt == 1 );
+
+    // Reach, look for the arms in the body, move the hands (or the elbows) out, again.
+    Vector3       bendL = Vector3Lerp( { 0.45f, -0.8f, -0.25f }, { 0.4f, -1.0f, -0.2f }, standW );
+    Vector3       bendR = Vector3Lerp( { -0.45f, -0.8f, -0.25f }, { -0.5f, -1.0f, -0.3f }, standW );
+    Vector3       freeShift = { 0, 0, 0 }, face = { 1, 0, 0 };
+    const Vector3 dir0 = dir;
+    const int     midL = m.bone( "middle_01_l" ), midR = m.bone( "middle_01_r" );
+    for ( int pass = 0; pass < 6; ++pass )
+    {
+        lead = gm - dir0 * ( grip * 0.5f * onGrip );
+        m.reach( P, upL, loL, hL, lead, bendL );
+        lead = P[hL].translation;
+        dir = dir0;
+        if ( putt ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
+        else if ( atBall > 0.0f ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), atBall ) );
+        // The club face looks where the shoulders do; the palms face each other across the grip.
+        const float sh = ( body.m_shoulders * 0.9f + ( standW > 0.0f ? body.m_hips * 0.5f * standW : 0.0f ) ) * DegToRad;
+        face = orthogonal( { std::cos( sh ), 0.0f, -std::sin( sh ) }, dir, orthogonal( { 0, 0, 1 }, dir, { 1, 0, 0 } ) );
+        const Vector3 trailAt = lead + dir * grip - face * 0.012f;
+        const Vector3 trail = standW > 0.0f ? Vector3Lerp( trailAt, freeAt + freeShift, standW ) : trailAt;
+        m.reach( P, upR, loR, hR, trail, bendR );
+        if ( pass == 5 ) break;
+        // The forearm, the wrist and the mitten clear (the hands move); the elbow clear (it bends out).
+        auto pushes = [&]( int lo, int hand, int fingers, bool head, Vector3 &hand3, Vector3 &elbow )
+        {
+            const Vector3 e = P[lo].translation, w = P[hand].translation;
+            const Vector3 mitt = w + Vector3Normalize( P[fingers].translation - w ) * ( 0.06f * fig.m_hands );
+            hand3 = clear( ( e + w ) * 0.5f, fb.m_arm, head );
+            for ( Vector3 q : { clear( w, fb.m_arm * 0.8f, head ), clear( mitt, 0.04f * fig.m_hands, head ) } )
+                if ( Vector3Length( q ) > Vector3Length( hand3 ) ) hand3 = q;
+            elbow = clear( e, fb.m_arm, true );
+        };
+        Vector3 hl, el, hr, er;
+        pushes( loL, hL, midL, true, hl, el );
+        pushes( loR, hR, midR, !trailOnHead, hr, er );
+        bool moved = false;
+        if ( Vector3Length( el ) > 0.003f ) bendL = Vector3Normalize( Vector3Normalize( bendL ) + Vector3Normalize( el ) ), moved = true;
+        if ( Vector3Length( er ) > 0.003f ) bendR = Vector3Normalize( Vector3Normalize( bendR ) + Vector3Normalize( er ) ), moved = true;
+        if ( onGrip > 0.5f )
+        {
+            const Vector3 push = Vector3Length( hl ) > Vector3Length( hr ) ? hl : hr;
+            if ( Vector3Length( push ) > 0.003f ) gm = gm + push * 1.15f, moved = true;
+        }
+        else
+        {
+            if ( Vector3Length( hl ) > 0.003f ) gm = gm + hl * 1.15f, moved = true;
+            if ( Vector3Length( hr ) > 0.003f ) freeShift = freeShift + hr * 1.15f, moved = true;
+        }
+        if ( !moved ) break;
+    }
     // Hands: the lead round the grip; the trail round it too, or as the standing pose has it.
     setHand( m, P, true, dir * 0.85f + face * 0.2f, face * -1.0f, 1.0f, 1.0f );
     if ( standW < 0.5f ) setHand( m, P, false, dir * 0.85f - face * 0.2f, face, 1.0f, 1.0f );
@@ -876,7 +944,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         m_clubLen = club > 0.0f ? club : Vector3Distance( butt, ball );
         m_head = butt + dir * m_clubLen;
     }
-    m.skin( P, fc.m_scales, m_bones );
+    m.skin( P, fc.m_rest, m_bones );
 }
 
 Vector3 Golfer::ballOffset( float lie, bool putt )
@@ -923,9 +991,9 @@ Vector3 Golfer::addressBall( float lie, bool putt, const CharacterS &g )
     {
         const SkinModel &m = m_body[m_which];
         auto at = [&]( const char *n ) { return m_posed[m.bone( n )].translation; };
-        const Vector3 a = at( "upperarm_l" ), b = at( "lowerarm_l" ), c = at( "hand_l" ), d = at( "upperarm_r" ), e = at( "hand_r" ), hd = at( "Head" ), pv = at( "pelvis" );
+        const Vector3 sl = at( "upperarm_l" ), el = at( "lowerarm_l" ), hl = at( "hand_l" ), sr = at( "upperarm_r" ), hr = at( "hand_r" ), hd = at( "Head" ), pv = at( "pelvis" );
         TraceLog( LOG_DEBUG, "GOLFER: addr lie %.0f shL %.2f %.2f %.2f elbow %.2f %.2f %.2f handL %.2f %.2f %.2f shR %.2f %.2f %.2f handR %.2f %.2f %.2f head %.2f %.2f %.2f pelvis %.2f %.2f %.2f ball %.2f %.2f club %.2f",
-                  lie, a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z, e.x, e.y, e.z, hd.x, hd.y, hd.z, pv.x, pv.y, pv.z, ball.x, ball.z, m_clubLen );
+                  lie, sl.x, sl.y, sl.z, el.x, el.y, el.z, hl.x, hl.y, hl.z, sr.x, sr.y, sr.z, hr.x, hr.y, hr.z, hd.x, hd.y, hd.z, pv.x, pv.y, pv.z, ball.x, ball.z, m_clubLen );
     }
     return ball;
 }
@@ -965,6 +1033,24 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     ex.m_reactTime = m_reactTime;
     ex.m_react = smooth01( ex.m_react );
     solve( pose, golfer, ex, ball, club );
+
+    // The face: friendly at address, set on it through the swing, hopeful while the ball flies, then the reaction's.
+    ExprS e;
+    e.m_lookY = -0.35f;
+    const float focus = pose.m_putt ? window( p, 0.02f, 2.6f, 0.2f ) : window( p, 0.02f, 2.55f, 0.25f );
+    e = mixExpr( e, focusFace(), focus );
+    e.m_lookX += 0.7f * ex.m_lookTarget;
+    e.m_lookY += 0.45f * ex.m_lookTarget;
+    e = mixExpr( e, hopefulFace(), ex.m_watch );
+    e = mixExpr( e, reactionFace( r, m_reactTime ), ex.m_react );
+    // A blink now and then (not while the eyes are arcs or squeezed).
+    if ( m_time > m_blinkAt + 0.16f )
+    {
+        m_blinkSeed = m_blinkSeed * 1664525u + 1013904223u;
+        m_blinkAt = m_time + 1.8f + 3.2f * static_cast<float>( m_blinkSeed >> 8 ) / 16777216.0f;
+    }
+    if ( m_time > m_blinkAt && e.m_shape < 0.5f ) e.m_open *= 1.0f - std::sin( Pi * clampf( ( m_time - m_blinkAt ) / 0.16f, 0.0f, 1.0f ) );
+    m_expr = e;
 }
 
 void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) const
@@ -976,114 +1062,77 @@ void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) 
         r.addLitShader( m_rigidShader );
         m_registered = true;
     }
-    const SkinModel    &m = m_body[m_which];
-    const FigureCacheS &fc = *m_current;
-    const FigureS      &fig = golfer.m_figure;
-    const Matrix        headM = MatrixMultiply( m_bones[m.head()], world );
-    const int           pelvis = m.bone( "pelvis" );
-    const Matrix        pelvisM = MatrixMultiply( m_bones[pelvis], world );
-    const float         len = Vector3Distance( { m_clubAt.m12, m_clubAt.m13, m_clubAt.m14 }, m_head );
-    const Matrix        shaft = MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len, 1.0f ), m_clubAt ), world );
-    const Matrix        clubHead = MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.0f, -len, 0.0f ), m_clubAt ), world );
-    // The hair (and beard) of the other body: moved onto this body's eyes.
-    auto hairAt = [&]( int i )
-    {
-        const Vector3 d = m_dims[m_which].m_eye - m_dims[m_hair[i].m_body].m_eye;
-        return MatrixMultiply( MatrixTranslate( 0.0f, d.y, d.z ), headM );
-    };
-    // The brows: raised when happy, the inner ends up when worried.
-    auto browAt = [&]( int s )
-    {
-        const Vector3 c = fc.m_browAt[s];
-        const float   raise = 0.004f * std::max( m_moodNow, 0.0f ) + 0.002f * std::max( -m_moodNow, 0.0f );
-        const float   tilt = ( s == 0 ? -1.0f : 1.0f ) * 0.30f * std::max( -m_moodNow, 0.0f ) + ( s == 0 ? 1.0f : -1.0f ) * 0.08f * std::max( m_moodNow, 0.0f );
-        const Matrix  t = MatrixMultiply( MatrixMultiply( MatrixTranslate( -c.x, -c.y, -c.z ), MatrixRotateZ( tilt ) ), MatrixTranslate( c.x, c.y + raise, c.z ) );
-        return MatrixMultiply( t, headM );
-    };
+    const FigureBodyS &fb = m_current->m_body;
+    const FigureS     &fig = golfer.m_figure;
+    // A touch of squash and stretch about the feet.
+    const Matrix at = MatrixMultiply( MatrixScale( 1.0f + m_squash * 0.5f, 1.0f - m_squash, 1.0f + m_squash * 0.5f ), world );
+    const float  len = Vector3Distance( { m_clubAt.m12, m_clubAt.m13, m_clubAt.m14 }, m_head );
+    const Matrix shaft = MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f, len, 1.0f ), m_clubAt ), at );
+    const Matrix clubHead = MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.0f, -len, 0.0f ), m_clubAt ), at );
+    const int    bones = static_cast<int>( m_bones.size() );
 
     if ( r.inShadowPass() )
     {
-        for ( int i = 0; i < m.m_body.meshCount; ++i )
-            if ( m.m_skinned[i] && m.m_body.meshes[i].vertexCount > 2000 )
-                r.drawSkinned( m.m_body.meshes[i], m.m_body.materials[m.m_body.meshMaterial[i]], m_bones.data(), static_cast<int>( m_bones.size() ), world );
-        if ( fc.m_hair >= 0 )
-            for ( int i = 0; i < m_hair[fc.m_hair].m_model.meshCount; ++i ) r.draw( m_hair[fc.m_hair].m_model.meshes[i], LitModeE::PLAIN, hairAt( fc.m_hair ) );
-        r.draw( fc.m_headwear, LitModeE::PLAIN, headM );
-        r.draw( fc.m_skirt, LitModeE::PLAIN, pelvisM );
+        r.drawSkinned( fb.m_mesh, m_material, m_bones.data(), bones, at );
         r.draw( m_shaft, LitModeE::PLAIN, shaft );
         r.draw( m_heads[m_kind], LitModeE::PLAIN, clubHead );
         return;
     }
 
-    // The outfit's uniforms.
-    auto rgb = []( Color c ) { return Vector3{ c.r / 255.0f, c.g / 255.0f, c.b / 255.0f }; };
-    const Vector3 cols[8] = { rgb( golfer.m_skin ), rgb( golfer.m_shirt ), rgb( fig.m_top2 ), rgb( golfer.m_trousers ),
-                              rgb( golfer.m_shoes ), rgb( fig.m_socks ), rgb( fig.m_glove ), rgb( fig.m_hairColor ) };
-    const char   *names[8] = { "cSkin", "cTop", "cTop2", "cLegs", "cShoes", "cSocks", "cGlove", "cHair" };
-    const HeadShapeS &h = m_dims[m_which];
-    const Vector4 outfit = { static_cast<float>( fig.m_top ), static_cast<float>( fig.m_pattern ), static_cast<float>( fig.m_legwear ), h.m_eye.y };
-    const Vector4 face = { h.m_mouth + ( m_moodNow > 0.0f ? 0.0f : 0.004f * -m_moodNow ), h.m_flat, fig.m_freckles ? 1.0f : 0.0f, h.m_eye.x };
-    for ( const Shader *s : { &m_skinShader, &m_rigidShader } )
+    // The outfit's and the face's uniforms.
+    auto          rgb = []( Color c ) { return Vector3{ c.r / 255.0f, c.g / 255.0f, c.b / 255.0f }; };
+    const Vector3 cols[4] = { rgb( golfer.m_shirt ), rgb( fig.m_top2 ), rgb( fig.m_hairColor ), rgb( fig.m_iris ) };
+    const char   *names[4] = { "cTop", "cTop2", "cHair", "cIris" };
+    const Vector4 outfit = { static_cast<float>( fig.m_top ), static_cast<float>( fig.m_pattern ), static_cast<float>( fig.m_legwear ), fb.m_stripes };
+    const ExprS  &e = m_expr;
+    const Vector4 expr[3] = { { e.m_open, e.m_shape, e.m_browUp, e.m_worry },
+                              { e.m_smile, e.m_mouthOpen, e.m_round, e.m_blush },
+                              { e.m_lookX, e.m_lookY, e.m_browAsym, e.m_mouthSide } };
+    const Vector4 face = { fig.m_freckles ? 1.0f : 0.0f, fig.m_eyes, 0.0f, 0.0f };
+    for ( const Shader *sh : { &m_skinShader, &m_rigidShader } )
     {
-        for ( int i = 0; i < 8; ++i ) SetShaderValue( *s, GetShaderLocation( *s, names[i] ), &cols[i], SHADER_UNIFORM_VEC3 );
-        SetShaderValue( *s, GetShaderLocation( *s, "outfit" ), &outfit, SHADER_UNIFORM_VEC4 );
-        SetShaderValue( *s, GetShaderLocation( *s, "face" ), &face, SHADER_UNIFORM_VEC4 );
+        for ( int i = 0; i < 4; ++i ) SetShaderValue( *sh, GetShaderLocation( *sh, names[i] ), &cols[i], SHADER_UNIFORM_VEC3 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "outfit" ), &outfit, SHADER_UNIFORM_VEC4 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "vee" ), &fb.m_vee, SHADER_UNIFORM_VEC3 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "headC" ), &fb.m_head.m_centre, SHADER_UNIFORM_VEC3 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "headR" ), &fb.m_head.m_radii, SHADER_UNIFORM_VEC3 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "expr0" ), &expr[0], SHADER_UNIFORM_VEC4 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "expr1" ), &expr[1], SHADER_UNIFORM_VEC4 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "expr2" ), &expr[2], SHADER_UNIFORM_VEC4 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "face" ), &face, SHADER_UNIFORM_VEC4 );
     }
     const int locPartS = GetShaderLocation( m_skinShader, "part" ), locOutS = GetShaderLocation( m_skinShader, "outline" );
     const int locPartR = GetShaderLocation( m_rigidShader, "part" ), locOutR = GetShaderLocation( m_rigidShader, "outline" );
-    Material rigid = LoadMaterialDefault();
+    Material  rigid = m_material;
     rigid.shader = m_rigidShader;
-    auto drawRigid = [&]( const Mesh &mesh, const Matrix &at, int part, Color tint, float outline )
+    auto drawRigid = [&]( const Mesh &mesh, const Matrix &where, float outline )
     {
-        if ( mesh.vertexCount == 0 ) return;
+        const int part = 1;
         SetShaderValue( m_rigidShader, locPartR, &part, SHADER_UNIFORM_INT );
         SetShaderValue( m_rigidShader, locOutR, &outline, SHADER_UNIFORM_FLOAT );
-        rigid.maps[MATERIAL_MAP_DIFFUSE].color = tint;
-        DrawMesh( mesh, rigid, at );
+        DrawMesh( mesh, rigid, where );
     };
-    auto drawBody = [&]( float outline )
+    auto drawAll = [&]( float outline )
     {
         const int part = 0;
         SetShaderValue( m_skinShader, locPartS, &part, SHADER_UNIFORM_INT );
         SetShaderValue( m_skinShader, locOutS, &outline, SHADER_UNIFORM_FLOAT );
-        for ( int i = 0; i < m.m_body.meshCount; ++i )
-        {
-            if ( !m.m_skinned[i] || m.m_body.meshes[i].vertexCount <= 2000 ) continue;
-            Mesh     mesh = m.m_body.meshes[i];
-            Material mat = m.m_body.materials[m.m_body.meshMaterial[i]];
-            mesh.boneMatrices = const_cast<Matrix *>( m_bones.data() );
-            mesh.boneCount = static_cast<int>( m_bones.size() );
-            mat.shader = m_skinShader;
-            DrawMesh( mesh, mat, world );
-        }
-    };
-    auto drawAll = [&]( float outline )
-    {
-        drawBody( outline );
-        if ( fc.m_hair >= 0 )
-            for ( int i = 0; i < m_hair[fc.m_hair].m_model.meshCount; ++i ) drawRigid( m_hair[fc.m_hair].m_model.meshes[i], hairAt( fc.m_hair ), 2, fig.m_hairColor, outline );
-        if ( fc.m_beard >= 0 )
-            for ( int i = 0; i < m_hair[fc.m_beard].m_model.meshCount; ++i ) drawRigid( m_hair[fc.m_beard].m_model.meshes[i], hairAt( fc.m_beard ), 2, fig.m_hairColor, outline );
-        drawRigid( fc.m_headwear, headM, 1, WHITE, outline );
-        drawRigid( fc.m_extra, headM, 1, WHITE, outline * 0.6f );
-        drawRigid( fc.m_skirt, pelvisM, 1, WHITE, outline );
-        drawRigid( m_shaft, shaft, 1, WHITE, outline * 0.5f );
-        drawRigid( m_heads[m_kind], clubHead, 1, WHITE, outline * 0.6f );
-        if ( outline <= 0.0f )
-        {
-            drawRigid( fc.m_face, headM, 3, WHITE, 0.0f );
-            for ( int s = 0; s < 2; ++s ) drawRigid( fc.m_brows[s], browAt( s ), 1, WHITE, 0.0f );
-        }
+        Mesh     mesh = fb.m_mesh;
+        Material mat = m_material;
+        mesh.boneMatrices = const_cast<Matrix *>( m_bones.data() );
+        mesh.boneCount = bones;
+        mat.shader = m_skinShader;
+        DrawMesh( mesh, mat, at );
+        drawRigid( m_shaft, shaft, outline * 0.5f );
+        drawRigid( m_heads[m_kind], clubHead, outline * 0.6f );
     };
     drawAll( 0.0f );
     // The outline: the back faces, pushed out.
     rlDrawRenderBatchActive();
     rlSetCullFace( RL_CULL_FACE_FRONT );
-    drawAll( 0.0075f );
+    drawAll( 0.0065f );
     rlDrawRenderBatchActive();
     rlSetCullFace( RL_CULL_FACE_BACK );
-    rigid.shader = {};
-    RL_FREE( rigid.maps );
 }
 
 }   // namespace evergreen
