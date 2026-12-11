@@ -50,7 +50,7 @@
    "bars": 24,
    "bpm": 88,
    "key": "F major",
-   "style": "mellow woody autumn cafe jazz-folk, nylon string guitar, warm Rhodes electric piano, soft clarinet, walking upright bass, brushed drums, golden beech leaves, cosy and a little nostalgic",
+   "style": "mellow woody autumn cafe jazz-folk, nylon string guitar, warm Rhodes electric piano, soft clarinet, walking upright bass, very soft brushed snare, no hip hop beat, golden beech leaves, cosy and a little nostalgic",
    "hint": "instrumental video game background music, gentle swing groove, consistent energy, no intro, no ending, no vocals"
   },
   {
@@ -78,7 +78,7 @@
    "bars": 16,
    "bpm": 86,
    "key": "F major",
-   "style": "content reflective scorecard music after a lovely round, soft piano and acoustic guitar, warm gentle strings, upright bass, a cup of tea on the clubhouse terrace, satisfied and calm",
+   "style": "content reflective scorecard music after a lovely round, soft piano and acoustic guitar, warm gentle strings, upright bass, a cup of tea on the clubhouse terrace, satisfied and calm, no drum beat, no hip hop",
    "hint": "instrumental video game background music, calm steady groove, consistent mood, no intro, no ending, no vocals"
   },
   {
@@ -87,7 +87,7 @@
    "seconds": 10.0,
    "bpm": 100,
    "key": "D major",
-   "style": "short joyful celebration fanfare for winning a cosy golf tournament, warm french horns and strings, glockenspiel, acoustic guitar strum, triumphant but gentle and heartfelt",
+   "style": "short heartfelt orchestral celebration fanfare for winning a cosy golf tournament, warm french horns and strings, timpani roll, glockenspiel, acoustic, triumphant but gentle, no synthesizer, no electronic drums, no dance beat",
    "hint": "short instrumental video game victory fanfare, decisive musical phrase with a clear ending, no vocals"
   }
  ]
