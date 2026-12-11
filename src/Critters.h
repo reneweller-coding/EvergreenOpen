@@ -1,10 +1,12 @@
 /**
  * @file Critters.h
  * @brief Cute life on the course (PLAN section 2b): squirrels, sparrows, ducks and a swan, moles, rabbits, a
- *        hedgehog, frogs, fish, butterflies, dragonflies, fireflies and a caddie dachshund. Each animal is a few
- *        soft, rounded parts (ellipsoids from MeshBuilder) hung in a tiny rig of its own (a tree of NodeS), moved by
- *        procedural animation and a small state machine. They live in one DecorLayer (Critters.cpp); the kinds sit in
- *        Critter_Ground.cpp, Critter_Birds.cpp and Critter_Small.cpp. They never touch the ball or the score.
+ *        hedgehog, frogs, fish, butterflies, dragonflies, fireflies and a caddie dachshund everywhere; deer, a heron,
+ *        gulls, a fox, sheep, marmots, bees, a cat and an owl where the course's landscape suits them. Each animal is
+ *        a few soft, toy-like parts (sculpted smooth meshes, CritterSculpt.h) hung in a tiny rig of its own (a tree
+ *        of NodeS), cel-shaded with an outline (CritterShaders.h), moved by procedural animation and a small state
+ *        machine. They live in one DecorLayer (Critters.cpp); the kinds sit in Critter_Ground.cpp, Critter_Wild.cpp,
+ *        Critter_Birds.cpp and Critter_Small.cpp. They never touch the ball or the score.
  *
  * Models face +z, y is up, x is the animal's left. A positive x rotation tips the nose down (and swings a hanging leg
  * backwards).
@@ -15,6 +17,7 @@
 
 #include "Audio.h"
 #include "Decor.h"
+#include "CritterSculpt.h"
 #include "MeshBuilder.h"
 #include "Rng.h"
 
@@ -40,11 +43,20 @@ enum class CritterKindE : int
     BUTTERFLY,
     DRAGONFLY,
     FIREFLY,
+    DEER,
+    HERON,
+    GULL,
+    FOX,
+    SHEEP,
+    MARMOT,
+    BEE,
+    CAT,
+    OWL,
     COUNT
 };
 
 /** @brief The most nodes of a rig. */
-constexpr int MaxNodes = 40;
+constexpr int MaxNodes = 48;
 
 /** @brief One part of a rig: where it hangs on its parent and how it is turned. */
 struct NodeS
@@ -55,13 +67,17 @@ struct NodeS
     Vector3 m_rot{};                 ///< turned about x, y, z (rad, applied in this order)
     Vector3 m_scale{ 1, 1, 1 };      ///< scaled
     bool    m_on = true;             ///< drawn (children too)
+    int     m_part = 0;              ///< shading: 0 fur, 1 eye (glossy, no outline), 2 wood
 };
 
 /** @brief A kind's meshes and its rig at rest (GPU side). */
 struct ModelS
 {
     std::vector<Mesh>  m_meshes;   ///< one per part
+    std::vector<Mesh>  m_lod;      ///< the same, coarser (far away; empty mesh: use m_meshes)
     std::vector<NodeS> m_nodes;    ///< the rig at rest
+    float              m_outline = 0.004f;   ///< outline width (m, in the model's units)
+    float              m_shadow = 0.1f;      ///< contact shadow radius (model units; 0: none)
 
     /**
      * @brief Adds a part to the rig.
@@ -72,6 +88,29 @@ struct ModelS
      * @return the node's index
      */
     int add( int parent, const MeshBuilder &mb, Vector3 pos = {}, Vector3 rot = {} );
+
+    /**
+     * @brief Adds a sculpted part (a fine and a coarse mesh).
+     * @param[in] parent  the node it hangs on
+     * @param[in] s       its shape (in the joint's frame)
+     * @param[in] pos     the joint in the parent
+     * @param[in] rot     turned
+     * @param[in] cells   detail (grid cells along its longest side)
+     * @param[in] part    shading (0 fur, 1 eye, 2 wood)
+     * @return the node's index
+     */
+    int add( int parent, const Sculpt &s, Vector3 pos = {}, Vector3 rot = {}, int cells = 30, int part = 0 );
+
+    /**
+     * @brief Adds a pair of big, glossy toy eyes (a dark iris with a sparkle painted on) on the head.
+     * @param[in] head    the head's node
+     * @param[in] pos     the left eye's place (x > 0; the right one mirrored)
+     * @param[in] r       radius
+     * @param[in] yaw     turned outwards (rad)
+     * @param[in] iris    the eye's colour (dark brown by default)
+     * @return the left eye's node (the right one is the next)
+     */
+    int eyes( int head, Vector3 pos, float r, float yaw = 0.35f, Color iris = { 34, 24, 22, 255 } );
 
     /** @brief A joint without a mesh. */
     int joint( int parent, Vector3 pos = {}, Vector3 rot = {} );
@@ -137,6 +176,13 @@ struct CritterS
     int     m_other = -1;           ///< a second tree / the mother (ducklings) / the pad
     int     m_carry = 0;            ///< carrying a nut
     float   m_aux[4] = { 0, 0, 0, 0 };   ///< the kind's own
+    float   m_spring = 0.0f;        ///< follow-through: a lagging value for ears and tails (rad-ish)
+    float   m_springV = 0.0f;       ///< ... its velocity
+    float   m_prevY = 0.0f;         ///< last frame's height (for the follow-through)
+    float   m_prevYaw = 0.0f;       ///< last frame's yaw
+    float   m_swing = 0.0f;         ///< sideways follow-through from turning
+    float   m_swingV = 0.0f;        ///< ... its velocity
+    float   m_breath = 0.0f;        ///< breathing phase
     Rng     m_rng;                  ///< its dice
     bool    m_seen = false;         ///< noted in the album
 };
@@ -156,6 +202,8 @@ public:
     float          m_cheer = 0.0f;        ///< seconds of applause left (a birdie or better)
     float          m_sad = 0.0f;          ///< seconds of sympathy left (a bogey or worse)
     float          m_since = 99.0f;       ///< seconds since the last shot / landing near anything
+    ThemeE         m_theme = ThemeE::PARKLAND;   ///< the course's landscape
+    bool           m_evening = false;     ///< evening light
     Audio         *m_audio = nullptr;     ///< the sound
     const std::vector<CritterS> *m_all = nullptr;   ///< all the critters of the hole (ducklings follow their mother)
 
@@ -210,6 +258,14 @@ struct KindOpsS
  * @param[in]  v  the variant
  */
 void buildDuckVariant( ModelS &m, int v );
+
+/**
+ * @brief Builds another kind's variant (the lamb: SHEEP 1, the fawn: DEER 1).
+ * @param[out] m  the model
+ * @param[in]  k  the kind
+ * @param[in]  v  the variant
+ */
+void buildCritterVariant( ModelS &m, CritterKindE k, int v );
 
 /** @return the kind's functions */
 const KindOpsS &kindOps( CritterKindE k );
@@ -274,6 +330,24 @@ bool walkTowards( CritterS &c, const WorldS &w, Vector3 target, float dt, float 
 /** @brief Puts the root on the ground. */
 void settle( CritterS &c, const WorldS &w );
 
+/**
+ * @brief The follow-through springs (ears, tails): driven by the body's bobbing and turning. Call once per update
+ *        after the critter has moved; read m_spring (up-down, positive when the body drops) and m_swing (sideways).
+ * @param[in,out] c      the critter
+ * @param[in]     dt     seconds
+ * @param[in]     stiff  spring rate (1/s)
+ */
+void followThrough( CritterS &c, float dt, float stiff = 16.0f );
+
+/**
+ * @brief One leg's step cycle without sliding: a linear sweep back on the ground (stance), a lifted swing forward.
+ * @param[in]  phase  0..1 of the cycle (0: the foot touches down in front)
+ * @param[in]  amp    the hip's half sweep (rad)
+ * @param[out] lift   0..1 how far the foot is lifted (swing)
+ * @return the hip angle (rad; positive swings the leg back)
+ */
+float legCycle( float phase, float amp, float &lift );
+
 /** @return the distance in xz between two points */
 inline float dist2( Vector3 a, Vector3 b ) { return std::hypot( a.x - b.x, a.z - b.z ); }
 
@@ -310,7 +384,53 @@ struct CritterPlanS
  * @param[in] only      only this kind (the close-up; empty: all)
  * @return the plans
  */
-std::vector<CritterPlanS> planCritters( const Terrain &terrain, int graphics, bool evening, const std::string &only = {} );
+std::vector<CritterPlanS> planCritters( const Terrain &terrain, int graphics, bool evening, const std::string &only = {},
+                                        ThemeE theme = ThemeE::PARKLAND );
+
+/** @return a kind that lives on the water (ducks, swans, frogs, fish) */
+bool critterAquatic( CritterKindE k );
+
+/** @return a kind that flies about (insects; may be anywhere above the ground) */
+bool critterFlier( CritterKindE k );
+
+/** @return a kind that is placed off the ground by design (the flag sparrow, the owl in its tree, gulls on posts) */
+bool critterPerched( const CritterPlanS &p );
+
+/**
+ * @brief The toy shading for critters and their decor: meshes collected for a frame and drawn in two passes (fill,
+ *        then the outline of back faces pushed out). In the shadow pass they go straight to the renderer.
+ */
+class ToonList
+{
+public:
+    /**
+     * @brief Adds a mesh.
+     * @param[in] mesh     the mesh
+     * @param[in] at       model matrix
+     * @param[in] part     0 fur, 1 eye, 2 wood
+     * @param[in] outline  outline width (m; 0 none)
+     */
+    void add( const Mesh &mesh, const Matrix &at, int part, float outline )
+    {
+        m_items.push_back( { &mesh, at, part, outline } );
+    }
+
+    /**
+     * @brief Draws what was added and empties the list.
+     * @param[in,out] r  the renderer
+     */
+    void flush( Renderer &r );
+
+private:
+    struct ItemS
+    {
+        const Mesh *m_mesh;
+        Matrix      m_at;
+        int         m_part;
+        float       m_outline;
+    };
+    std::vector<ItemS> m_items;
+};
 
 /**
  * @brief Makes a critter from a plan (no GPU: the model is set apart).

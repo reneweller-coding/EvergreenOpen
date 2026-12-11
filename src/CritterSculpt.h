@@ -98,8 +98,9 @@ public:
      * @param[in,out] mb     the builder
      * @param[in]     cells  grid cells along the longest side (the detail)
      * @param[in]     at     moved by this (the part's place in the builder)
+     * @param[in]     yaw    turned about y by this first (rad)
      */
-    void build( MeshBuilder &mb, int cells = 30, Vector3 at = {} ) const;
+    void build( MeshBuilder &mb, int cells = 30, Vector3 at = {}, float yaw = 0.0f ) const;
 
     /** @return nothing added */
     bool empty() const { return m_prims.empty(); }

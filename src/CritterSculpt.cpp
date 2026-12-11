@@ -240,7 +240,7 @@ float Sculpt::field( Vector3 p, Color *col ) const
 
 // ---- Surface nets ------------------------------------------------------------------------------------------------
 
-void Sculpt::build( MeshBuilder &mb, int cells, Vector3 at ) const
+void Sculpt::build( MeshBuilder &mb, int cells, Vector3 at, float yaw ) const
 {
     if ( m_prims.empty() ) return;
     Vector3 lo = { 1e9f, 1e9f, 1e9f }, hi = { -1e9f, -1e9f, -1e9f };
@@ -335,7 +335,9 @@ void Sculpt::build( MeshBuilder &mb, int cells, Vector3 at ) const
         // the quad's winding faces out
         const Vector3 cr = Vector3CrossProduct( pos[b] - pos[a], pos[c] - pos[a] );
         if ( Vector3DotProduct( cr, out ) < 0.0f ) std::swap( b, d );
-        for ( int t : { a, b, c, a, c, d } ) mb.vertex( pos[static_cast<size_t>( t )] + at, nrm[static_cast<size_t>( t )], col[static_cast<size_t>( t )] );
+        const float cs = std::cos( yaw ), sn = std::sin( yaw );
+        auto        turn = [&]( Vector3 v ) { return Vector3{ v.x * cs + v.z * sn, v.y, -v.x * sn + v.z * cs }; };
+        for ( int t : { a, b, c, a, c, d } ) mb.vertex( turn( pos[static_cast<size_t>( t )] ) + at, turn( nrm[static_cast<size_t>( t )] ), col[static_cast<size_t>( t )] );
     };
     for ( int k = 0; k < nz; ++k )
         for ( int j = 0; j < ny; ++j )

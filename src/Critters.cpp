@@ -1,16 +1,22 @@
 /**
  * @file Critters.cpp
- * @brief The critter layer: shared rig and motion helpers, the planning of where each animal starts (seeded per
- *        hole, read off the terrain), the events' reactions, the close-up camera and the drawing.
+ * @brief The critter layer: shared rig and motion helpers, the toy shading pass, the planning of where each animal
+ *        starts (seeded per hole, read off the terrain, the course's landscape and the hole's decor spots), the
+ *        events' reactions, the close-up camera and the drawing (with soft contact shadows).
  * @author Rene Weller
  */
 #include "Critters.h"
 
+#include "CritterShaders.h"
 #include "Lang.h"
+#include "Shaders.h"
+
+#include <rlgl.h>
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 
 namespace evergreen
 {
@@ -33,6 +39,15 @@ EVERGREEN_KIND( Dachshund )
 EVERGREEN_KIND( Butterfly )
 EVERGREEN_KIND( Dragonfly )
 EVERGREEN_KIND( Firefly )
+EVERGREEN_KIND( Deer )
+EVERGREEN_KIND( Heron )
+EVERGREEN_KIND( Gull )
+EVERGREEN_KIND( Fox )
+EVERGREEN_KIND( Sheep )
+EVERGREEN_KIND( Marmot )
+EVERGREEN_KIND( Bee )
+EVERGREEN_KIND( Cat )
+EVERGREEN_KIND( Owl )
 
 namespace
 {
@@ -44,45 +59,147 @@ float       g_closeupAngle = 180.0f;
     { Id, De, En, DescDe, DescEn, Scale, Dist, Lift, &build##Name, &update##Name, &event##Name }
 
 const KindOpsS g_ops[static_cast<int>( CritterKindE::COUNT )] = {
-    EVERGREEN_OPS( "squirrel", "Eichhörnchen", "Squirrel", "Huscht von Baum zu Baum, trägt Nüsse und schaut dem Ball nach.",
-                   "Scurries from tree to tree, carries nuts and watches the ball.", 1.25f, 1.5f, 0.14f, Squirrel ),
-    EVERGREEN_OPS( "sparrow", "Spatz", "Sparrow", "Hüpft und pickt am Abschlag und flattert beim Schlag davon.",
-                   "Hops and pecks by the tee and flutters off at the shot.", 1.4f, 1.0f, 0.06f, Sparrow ),
-    EVERGREEN_OPS( "duck", "Ente", "Duck", "Paddelt mit ihren Küken über den Teich und gründelt.",
-                   "Paddles over the pond with her ducklings and dabbles.", 1.2f, 2.0f, 0.1f, Duck ),
-    EVERGREEN_OPS( "swan", "Schwan", "Swan", "Gleitet stolz über das Wasser.", "Glides proudly over the water.", 1.0f, 3.2f, 0.4f,
-                   Swan ),
+    EVERGREEN_OPS( "squirrel", "Eichhörnchen", "Squirrel", "Huscht von Baum zu Baum, knabbert Nüsse und schaut jedem Ball neugierig nach.",
+                   "Scurries from tree to tree, nibbles nuts and watches every ball with big curious eyes.", 1.9f, 1.5f, 0.16f, Squirrel ),
+    EVERGREEN_OPS( "sparrow", "Spatz", "Sparrow", "Hüpft und pickt am Abschlag und flattert beim Schlag empört davon.",
+                   "Hops and pecks by the tee and flutters off in a huff at the shot.", 2.2f, 1.0f, 0.1f, Sparrow ),
+    EVERGREEN_OPS( "duck", "Ente", "Duck", "Paddelt mit ihren Küken im Gänsemarsch über den Teich.",
+                   "Paddles across the pond with her ducklings in a tidy little line.", 1.6f, 2.0f, 0.12f, Duck ),
+    EVERGREEN_OPS( "swan", "Schwan", "Swan", "Gleitet stolz über das Wasser und verneigt sich vor guten Putts.",
+                   "Glides proudly over the water and bows to a good putt.", 1.3f, 3.2f, 0.45f, Swan ),
     EVERGREEN_OPS( "mole", "Maulwurf", "Mole", "Schaut aus seinem Hügel und klatscht nach einem guten Schlag.",
-                   "Peeks out of its hill and claps after a good shot.", 1.4f, 1.6f, 0.35f, Mole ),
+                   "Peeks out of its hill and claps after a good shot.", 1.9f, 1.6f, 0.4f, Mole ),
     EVERGREEN_OPS( "rabbit", "Hase", "Rabbit", "Mümmelt im Rough und macht Männchen, wenn etwas geschieht.",
-                   "Nibbles in the rough and sits up when something happens.", 1.2f, 1.8f, 0.14f, Rabbit ),
-    EVERGREEN_OPS( "hedgehog", "Igel", "Hedgehog", "Schnüffelt langsam umher und rollt sich bei Gefahr ein.",
-                   "Sniffs about slowly and rolls up when startled.", 1.3f, 1.2f, 0.07f, Hedgehog ),
+                   "Nibbles in the rough and sits up tall whenever something happens.", 1.7f, 1.8f, 0.16f, Rabbit ),
+    EVERGREEN_OPS( "hedgehog", "Igel", "Hedgehog", "Schnüffelt gemütlich umher und rollt sich bei Gefahr zur Kugel.",
+                   "Snuffles about at its own pace and rolls into a ball when startled.", 1.8f, 1.3f, 0.08f, Hedgehog ),
     EVERGREEN_OPS( "frog", "Frosch", "Frog", "Sitzt auf einem Seerosenblatt und springt mit einem Plopp ins Wasser.",
-                   "Sits on a lily pad and jumps in with a plop.", 1.5f, 1.0f, 0.05f, Frog ),
-    EVERGREEN_OPS( "fish", "Fisch", "Fish", "Springt aus dem Teich, wenn es platscht.", "Jumps out of the pond at a splash.", 1.3f,
-                   2.2f, 0.25f, Fish ),
-    EVERGREEN_OPS( "dachshund", "Dackel", "Dachshund", "Dein Caddie: wedelt, trabt dem Ball nach und dreht sich beim Birdie.",
-                   "Your caddie: wags, trots after the ball and spins at a birdie.", 1.15f, 2.0f, 0.13f, Dachshund ),
-    EVERGREEN_OPS( "butterfly", "Schmetterling", "Butterfly", "Taumelt über die Wiese.", "Flutters over the meadow.", 1.6f, 1.0f, 0.0f,
-                   Butterfly ),
-    EVERGREEN_OPS( "dragonfly", "Libelle", "Dragonfly", "Schwirrt in Sprüngen über dem Wasser.", "Darts and hovers over the water.",
-                   1.6f, 1.0f, 0.0f, Dragonfly ),
-    EVERGREEN_OPS( "firefly", "Glühwürmchen", "Firefly", "Funkelt am Abend im Gras.", "Twinkles in the grass in the evening.", 1.0f,
-                   1.0f, 0.0f, Firefly ),
+                   "Sits on a lily pad and hops in with a happy plop.", 2.0f, 1.0f, 0.05f, Frog ),
+    EVERGREEN_OPS( "fish", "Fisch", "Fish", "Springt aus dem Teich, wenn es irgendwo platscht.", "Leaps out of the pond whenever something splashes.",
+                   1.6f, 2.2f, 0.25f, Fish ),
+    EVERGREEN_OPS( "dachshund", "Dackel", "Dachshund", "Dein Caddie: wedelt, trabt dem Ball nach und dreht sich beim Birdie im Kreis.",
+                   "Your caddie: wags, trots after the ball and spins in circles at a birdie.", 1.45f, 2.0f, 0.15f, Dachshund ),
+    EVERGREEN_OPS( "butterfly", "Schmetterling", "Butterfly", "Taumelt von Blüte zu Blüte über die Wiese.", "Tumbles from flower to flower over the meadow.",
+                   1.8f, 1.0f, 0.0f, Butterfly ),
+    EVERGREEN_OPS( "dragonfly", "Libelle", "Dragonfly", "Schwirrt in Sprüngen über dem Wasser und steht dann ganz still.",
+                   "Darts over the water, then hangs perfectly still.", 1.8f, 1.0f, 0.0f, Dragonfly ),
+    EVERGREEN_OPS( "firefly", "Glühwürmchen", "Firefly", "Funkelt am Abend im Gras wie kleine Laternen.", "Twinkles in the evening grass like tiny lanterns.",
+                   1.0f, 1.0f, 0.0f, Firefly ),
+    EVERGREEN_OPS( "deer", "Reh", "Deer", "Äst still am Waldrand und hebt neugierig den Kopf.", "Grazes quietly at the forest edge and lifts its head to look.",
+                   1.25f, 3.6f, 0.75f, Deer ),
+    EVERGREEN_OPS( "heron", "Graureiher", "Heron", "Steht geduldig auf einem Bein am Ufer und wartet auf Fische.",
+                   "Stands patiently on one leg by the water, waiting for a fish.", 1.25f, 3.2f, 0.7f, Heron ),
+    EVERGREEN_OPS( "gull", "Möwe", "Gull", "Segelt im Küstenwind und hält auf den Pfosten Ausschau.", "Sails on the sea breeze and keeps watch from the posts.",
+                   1.6f, 1.8f, 0.2f, Gull ),
+    EVERGREEN_OPS( "fox", "Fuchs", "Fox", "Trabt durch die Dünen und springt kopfüber ins Gras nach Mäusen.",
+                   "Trots through the dunes and dives head first into the grass after mice.", 1.4f, 2.4f, 0.28f, Fox ),
+    EVERGREEN_OPS( "sheep", "Schaf", "Sheep", "Grast auf der Almwiese und blökt freundlich jedem Schlag hinterher.",
+                   "Grazes the alpine meadow and bleats a friendly hello at every shot.", 1.2f, 2.8f, 0.45f, Sheep ),
+    EVERGREEN_OPS( "marmot", "Murmeltier", "Marmot", "Hält Wache auf seinem Hügel und pfeift, wenn ein Ball kommt.",
+                   "Stands sentinel on its mound and whistles when a ball comes.", 1.7f, 1.8f, 0.22f, Marmot ),
+    EVERGREEN_OPS( "bee", "Biene", "Bee", "Summt fleißig um die Blüten und den Bienenstock.", "Buzzes busily round the blossom and the hive.",
+                   2.4f, 0.8f, 0.0f, Bee ),
+    EVERGREEN_OPS( "cat", "Katze", "Cat", "Döst auf der Bank in der Sonne und blinzelt dir zu.", "Dozes on the bench in the sun and blinks at you slowly.",
+                   1.5f, 1.8f, 0.2f, Cat ),
+    EVERGREEN_OPS( "owl", "Eule", "Owl", "Sitzt am Abend im Baum und dreht den Kopf nach jedem Ball.",
+                   "Sits in a tree in the evening and turns its head after every ball.", 1.8f, 1.8f, 0.14f, Owl ),
 };
 
-/** @return the pond points: swimmable spots every 2 m with their water level */
+/** @brief A swimmable spot every 2 m with its water level. */
 struct PondPointS
 {
     float m_x, m_z, m_level;
 };
+
+// The toy shading program (shared by the critters and the decor).
+Shader   g_toon = {};
+Material g_toonMat = {};
+int      g_locPart = -1, g_locOutline = -1;
+bool     g_toonTried = false;
+Renderer *g_toonFor = nullptr;
 
 }   // namespace
 
 const KindOpsS &kindOps( CritterKindE k )
 {
     return g_ops[std::clamp( static_cast<int>( k ), 0, static_cast<int>( CritterKindE::COUNT ) - 1 )];
+}
+
+bool critterAquatic( CritterKindE k )
+{
+    return k == CritterKindE::DUCK || k == CritterKindE::SWAN || k == CritterKindE::FROG || k == CritterKindE::FISH;
+}
+
+bool critterFlier( CritterKindE k )
+{
+    return k == CritterKindE::BUTTERFLY || k == CritterKindE::DRAGONFLY || k == CritterKindE::FIREFLY || k == CritterKindE::BEE;
+}
+
+bool critterPerched( const CritterPlanS &p )
+{
+    return ( p.m_kind == CritterKindE::SPARROW && p.m_variant == 1 ) || p.m_kind == CritterKindE::OWL || ( p.m_kind == CritterKindE::GULL && p.m_variant != 2 ) ||
+           ( p.m_kind == CritterKindE::CAT && p.m_variant == 1 );
+}
+
+// ---- The toy shading ---------------------------------------------------------------------------------------------
+
+void ToonList::flush( Renderer &r )
+{
+    if ( m_items.empty() ) return;
+    if ( r.inShadowPass() )
+    {
+        for ( const ItemS &it : m_items )
+            if ( it.m_part != 1 ) r.draw( *it.m_mesh, LitModeE::PLAIN, it.m_at );
+        m_items.clear();
+        return;
+    }
+    if ( !g_toonTried )
+    {
+        g_toonTried = true;
+        const std::string v = shaderSource( GlslE::DESKTOP_330, CritterVs ), f = shaderSource( GlslE::DESKTOP_330, CritterFs );
+        g_toon = LoadShaderFromMemory( v.c_str(), f.c_str() );
+        if ( g_toon.id > 0 )
+        {
+            g_locPart = GetShaderLocation( g_toon, "part" );
+            g_locOutline = GetShaderLocation( g_toon, "outline" );
+            g_toonMat = LoadMaterialDefault();
+            g_toonMat.shader = g_toon;
+        }
+    }
+    if ( g_toon.id == 0 )
+    {
+        for ( const ItemS &it : m_items ) r.draw( *it.m_mesh, it.m_part == 1 ? LitModeE::UNLIT : LitModeE::PLAIN, it.m_at );
+        m_items.clear();
+        return;
+    }
+    if ( g_toonFor != &r )
+    {
+        r.addLitShader( g_toon );
+        g_toonFor = &r;
+    }
+    int   last = -1;
+    float zero = 0.0f;
+    SetShaderValue( g_toon, g_locOutline, &zero, SHADER_UNIFORM_FLOAT );
+    for ( const ItemS &it : m_items )
+    {
+        if ( it.m_part != last ) SetShaderValue( g_toon, g_locPart, &it.m_part, SHADER_UNIFORM_INT ), last = it.m_part;
+        DrawMesh( *it.m_mesh, g_toonMat, it.m_at );
+    }
+    rlDrawRenderBatchActive();
+    rlSetCullFace( RL_CULL_FACE_FRONT );
+    float lastO = -1.0f;
+    const int fur = 0;
+    SetShaderValue( g_toon, g_locPart, &fur, SHADER_UNIFORM_INT );
+    for ( const ItemS &it : m_items )
+    {
+        if ( it.m_outline <= 0.0f || it.m_part == 1 ) continue;
+        if ( it.m_outline != lastO ) SetShaderValue( g_toon, g_locOutline, &it.m_outline, SHADER_UNIFORM_FLOAT ), lastO = it.m_outline;
+        DrawMesh( *it.m_mesh, g_toonMat, it.m_at );
+    }
+    rlDrawRenderBatchActive();
+    rlSetCullFace( RL_CULL_FACE_BACK );
+    SetShaderValue( g_toon, g_locOutline, &zero, SHADER_UNIFORM_FLOAT );
+    m_items.clear();
 }
 
 // ---- The rig ---------------------------------------------------------------------------------------------------
@@ -97,6 +214,27 @@ int ModelS::add( int parent, const MeshBuilder &mb, Vector3 pos, Vector3 rot )
     {
         n.m_mesh = static_cast<int>( m_meshes.size() );
         m_meshes.push_back( mb.build() );
+        m_lod.push_back( Mesh{} );
+    }
+    m_nodes.push_back( n );
+    return static_cast<int>( m_nodes.size() ) - 1;
+}
+
+int ModelS::add( int parent, const Sculpt &s, Vector3 pos, Vector3 rot, int cells, int part )
+{
+    NodeS n;
+    n.m_parent = parent;
+    n.m_pos = pos;
+    n.m_rot = rot;
+    n.m_part = part;
+    if ( !s.empty() )
+    {
+        MeshBuilder fine, coarse;
+        s.build( fine, cells );
+        s.build( coarse, std::max( 8, cells / 2 ) );
+        n.m_mesh = static_cast<int>( m_meshes.size() );
+        m_meshes.push_back( fine.build() );
+        m_lod.push_back( coarse.build() );
     }
     m_nodes.push_back( n );
     return static_cast<int>( m_nodes.size() ) - 1;
@@ -107,11 +245,31 @@ int ModelS::joint( int parent, Vector3 pos, Vector3 rot )
     return add( parent, MeshBuilder(), pos, rot );
 }
 
+int ModelS::eyes( int head, Vector3 pos, float r, float yaw, Color iris )
+{
+    int first = -1;
+    for ( float sd : { 1.0f, -1.0f } )
+    {
+        Sculpt s;
+        s.ellipsoid( {}, { r, r * 1.12f, r * 0.72f }, iris );
+        // a lighter ring low in the iris, two sparkles high on the outer side
+        s.paint( { 0.0f, -r * 0.45f, r * 0.55f }, { r * 0.75f, r * 0.45f, r * 0.5f }, mixColor( iris, { 120, 90, 70, 255 }, 0.45f ), 0.6f );
+        s.paint( { sd * r * 0.3f, r * 0.42f, r * 0.62f }, { r * 0.3f, r * 0.32f, r * 0.3f }, WHITE, 0.15f );
+        s.paint( { -sd * r * 0.25f, -r * 0.3f, r * 0.66f }, { r * 0.14f, r * 0.14f, r * 0.14f }, WHITE, 0.2f );
+        const int i = add( head, s, { sd * pos.x, pos.y, pos.z }, { 0.0f, sd * yaw, 0.0f }, 14, 1 );
+        if ( first < 0 ) first = i;
+    }
+    return first;
+}
+
 void ModelS::release()
 {
     for ( Mesh &m : m_meshes )
         if ( m.vertexCount > 0 ) UnloadMesh( m );
+    for ( Mesh &m : m_lod )
+        if ( m.vertexCount > 0 ) UnloadMesh( m );
     m_meshes.clear();
+    m_lod.clear();
     m_nodes.clear();
 }
 
@@ -164,7 +322,8 @@ void poseRest( CritterS &c, float dt )
     if ( c.m_model )
         for ( size_t i = 0; i < c.m_model->m_nodes.size() && i < static_cast<size_t>( MaxNodes ); ++i ) c.m_pose[i] = c.m_model->m_nodes[i];
     c.m_blink -= dt;
-    if ( c.m_blink < -0.14f ) c.m_blink = c.m_rng.range( 1.8f, 5.0f );
+    if ( c.m_blink < -0.13f ) c.m_blink = c.m_rng.below( 5 ) == 0 ? 0.25f : c.m_rng.range( 1.8f, 5.0f );   // now and then a double blink
+    c.m_breath += dt;
 }
 
 void watchPoint( CritterS &c, Vector3 eye, Vector3 target, float dt, float limit, float bodyTurn )
@@ -174,17 +333,22 @@ void watchPoint( CritterS &c, Vector3 eye, Vector3 target, float dt, float limit
     const float   raw = wrapAngle( yawOf( d.x, d.z ) - c.m_yaw );
     const float   yaw = clampf( raw, -limit, limit );
     const float   pit = clampf( -std::atan2( d.y, std::max( h, 0.01f ) ), -0.7f, 0.6f );
-    const float   k = std::min( 1.0f, 9.0f * dt );
-    c.m_headYaw += ( yaw - c.m_headYaw ) * k;
-    c.m_headPitch += ( pit - c.m_headPitch ) * k;
+    // eased: a quick start that slows into the target, never a snap
+    const float k = std::min( 1.0f, 6.0f * dt );
+    const float maxStep = 4.0f * dt;
+    c.m_headYaw += clampf( ( yaw - c.m_headYaw ) * k, -maxStep, maxStep );
+    c.m_headPitch += clampf( ( pit - c.m_headPitch ) * k, -maxStep, maxStep );
     if ( bodyTurn > 0.0f && std::fabs( raw ) > limit * 0.7f ) c.m_yaw = turnYaw( c.m_yaw, c.m_yaw + raw, bodyTurn, dt );
 }
 
 void headIdle( CritterS &c, float dt, float sway )
 {
-    const float k = std::min( 1.0f, 4.0f * dt );
-    c.m_headYaw += ( sway * std::sin( c.m_age * 0.7f + c.m_aux[3] ) - c.m_headYaw ) * k;
-    c.m_headPitch += ( 0.05f * std::sin( c.m_age * 1.1f ) - c.m_headPitch ) * k;
+    const float k = std::min( 1.0f, 3.0f * dt );
+    // looks about in calm glances: holds a direction, then turns to another
+    const float glance = std::floor( c.m_age * 0.45f + c.m_aux[3] );
+    const float target = sway * ( std::sin( glance * 12.9898f ) );
+    c.m_headYaw += ( target - c.m_headYaw ) * k;
+    c.m_headPitch += ( 0.06f * std::sin( c.m_age * 1.1f + c.m_aux[3] ) - c.m_headPitch ) * k;
 }
 
 void hopRest( CritterS &c, float dt )
@@ -200,43 +364,57 @@ bool hopTowards( CritterS &c, const WorldS &w, Vector3 target, float dt, float h
 {
     const float dx = target.x - c.m_pos.x, dz = target.z - c.m_pos.z;
     const float dist = std::hypot( dx, dz );
-    if ( dist < 0.1f )
+    if ( dist < 0.1f && c.m_airK < 0.0f )
     {
         hopRest( c, dt );
         return true;
     }
     const float want = yawOf( dx, dz );
-    c.m_yaw = turnYaw( c.m_yaw, want, 9.0f, dt );
-    if ( c.m_airK < 0.0f && std::fabs( wrapAngle( want - c.m_yaw ) ) > 0.45f )
+    if ( c.m_airK < 0.0f ) c.m_yaw = turnYaw( c.m_yaw, want, 9.0f, dt );
+    if ( c.m_airK < 0.0f && c.m_hopT == 0.0f && std::fabs( wrapAngle( want - c.m_yaw ) ) > 0.45f )
     {
         hopRest( c, dt );
         return false;
     }
     c.m_gait = approach( c.m_gait, 1.0f, 12.0f, dt );
     c.m_hopT += dt / period;
-    if ( c.m_hopT >= 1.0f ) c.m_hopT -= 1.0f;
-    constexpr float Air = 0.7f;
-    if ( c.m_hopT < Air )
+    // A hop: anticipation (a squat), the air, the landing's settle.
+    constexpr float Pre = 0.16f, Air = 0.62f;
+    if ( c.m_hopT >= 1.0f )
     {
-        const float k = c.m_hopT / Air;
+        c.m_hopT = 0.0f;
+        if ( dist < 0.1f ) return true;
+    }
+    if ( c.m_hopT < Pre )
+    {
+        c.m_airK = -1.0f;
+        c.m_lift = 0.0f;
+        c.m_crouch = std::sin( 0.5f * Pi * c.m_hopT / Pre );
+    }
+    else if ( c.m_hopT < Pre + Air )
+    {
+        const float k = ( c.m_hopT - Pre ) / Air;
         c.m_airK = k;
         c.m_lift = height * std::sin( Pi * k );
-        c.m_crouch = 0.0f;
-        const float step = std::min( hopLen * dt / ( period * Air ), dist );
-        const float nx = c.m_pos.x + dx / dist * step, nz = c.m_pos.z + dz / dist * step;
-        if ( !w.walkable( nx, nz ) )
+        c.m_crouch = std::max( 0.0f, 1.0f - k * 5.0f );
+        const float step = std::min( hopLen * dt / ( period * Air ), std::max( dist, 0.0f ) );
+        if ( dist > 0.02f )
         {
-            hopRest( c, dt );
-            return true;
+            const float nx = c.m_pos.x + dx / dist * step, nz = c.m_pos.z + dz / dist * step;
+            if ( w.walkable( nx, nz ) )
+            {
+                c.m_pos.x = nx;
+                c.m_pos.z = nz;
+            }
+            else
+                c.m_target = c.m_pos;   // blocked: land here
         }
-        c.m_pos.x = nx;
-        c.m_pos.z = nz;
     }
     else
     {
         c.m_airK = -1.0f;
         c.m_lift = 0.0f;
-        c.m_crouch = std::sin( Pi * ( c.m_hopT - Air ) / ( 1.0f - Air ) );
+        c.m_crouch = std::sin( Pi * ( c.m_hopT - Pre - Air ) / ( 1.0f - Pre - Air ) ) * 0.8f;
     }
     return false;
 }
@@ -253,12 +431,14 @@ bool walkTowards( CritterS &c, const WorldS &w, Vector3 target, float dt, float 
     const float want = yawOf( dx, dz );
     c.m_yaw = turnYaw( c.m_yaw, want, turn, dt );
     const float err = std::fabs( wrapAngle( want - c.m_yaw ) );
-    if ( err > 0.7f )
+    if ( err > 0.9f )
     {
-        c.m_gait = approach( c.m_gait, 0.0f, 8.0f, dt );
+        // turning on the spot: the feet step round
+        c.m_phase += turn * dt * 0.15f;
+        c.m_gait = approach( c.m_gait, 0.35f, 8.0f, dt );
         return false;
     }
-    const float step = std::min( speed * dt * ( 1.0f - err / 0.9f ), dist );
+    const float step = std::min( speed * dt * ( 1.0f - err / 1.0f ), dist );
     const float nx = c.m_pos.x + std::sin( c.m_yaw ) * step, nz = c.m_pos.z + std::cos( c.m_yaw ) * step;
     if ( !w.walkable( nx, nz ) )
     {
@@ -267,7 +447,7 @@ bool walkTowards( CritterS &c, const WorldS &w, Vector3 target, float dt, float 
     }
     c.m_pos.x = nx;
     c.m_pos.z = nz;
-    c.m_phase += step / stride;
+    c.m_phase += step / ( stride * c.m_scale );
     c.m_gait = approach( c.m_gait, 1.0f, 10.0f, dt );
     return false;
 }
@@ -277,6 +457,41 @@ void settle( CritterS &c, const WorldS &w )
     c.m_pos.y = w.ground( c.m_pos.x, c.m_pos.z ) + c.m_lift * c.m_scale;
 }
 
+void followThrough( CritterS &c, float dt, float stiff )
+{
+    if ( dt <= 0.0f ) return;
+    // vertical: the body's velocity pushes the loose parts the other way
+    const float vy = ( c.m_pos.y - c.m_prevY ) / dt;
+    c.m_prevY = c.m_pos.y;
+    const float vyc = clampf( vy, -3.0f, 3.0f );
+    const float target = -vyc * 0.35f;
+    c.m_springV += ( ( target - c.m_spring ) * stiff * stiff - c.m_springV * stiff * 0.9f ) * dt;
+    c.m_spring += c.m_springV * dt;
+    c.m_spring = clampf( c.m_spring, -0.9f, 0.9f );
+    // sideways: turning swings ears and tails outwards
+    const float yr = clampf( wrapAngle( c.m_yaw - c.m_prevYaw ) / dt, -8.0f, 8.0f );
+    c.m_prevYaw = c.m_yaw;
+    const float st = -yr * 0.08f;
+    c.m_swingV += ( ( st - c.m_swing ) * stiff * stiff * 0.6f - c.m_swingV * stiff * 0.7f ) * dt;
+    c.m_swing += c.m_swingV * dt;
+    c.m_swing = clampf( c.m_swing, -0.7f, 0.7f );
+}
+
+float legCycle( float phase, float amp, float &lift )
+{
+    const float     p = phase - std::floor( phase );
+    constexpr float Stance = 0.6f;
+    if ( p < Stance )
+    {
+        // on the ground: from in front (-amp) linearly to behind (+amp), the body moving over the foot
+        lift = 0.0f;
+        return amp * ( -1.0f + 2.0f * p / Stance );
+    }
+    const float k = ( p - Stance ) / ( 1.0f - Stance );
+    lift = std::sin( Pi * k );
+    return amp * std::cos( Pi * k );
+}
+
 // ---- The world's helpers -----------------------------------------------------------------------------------------
 
 bool WorldS::walkable( float x, float z ) const
@@ -284,15 +499,18 @@ bool WorldS::walkable( float x, float z ) const
     const Terrain &t = *m_terrain;
     const Vector2  lo = t.gridMin(), hi = t.gridMax();
     if ( x < lo.x + 2.0f || z < lo.y + 2.0f || x > hi.x - 2.0f || z > hi.y - 2.0f ) return false;
-    for ( int k = 0; k < 5; ++k )
+    for ( int k = 0; k < 9; ++k )
     {
-        const float px = x + ( k == 1 ? 0.5f : k == 2 ? -0.5f : 0.0f ), pz = z + ( k == 3 ? 0.5f : k == 4 ? -0.5f : 0.0f );
+        const float ox = k == 1 ? 0.6f : k == 2 ? -0.6f : k == 5 || k == 6 ? 0.45f : k == 7 || k == 8 ? -0.45f : 0.0f;
+        const float oz = k == 3 ? 0.6f : k == 4 ? -0.6f : k == 5 || k == 7 ? 0.45f : k == 6 || k == 8 ? -0.45f : 0.0f;
+        const float px = x + ox, pz = z + oz;
         switch ( t.surfaceAt( px, pz ) )
         {
         case SurfaceE::WATER:
         case SurfaceE::BUNKER:
         case SurfaceE::TEE:
         case SurfaceE::PUTTING_GREEN:
+        case SurfaceE::OB:
         case SurfaceE::FRINGE: return false;
         default: break;
         }
@@ -333,6 +551,7 @@ struct FinderS
     Rng            m_rng;
     WorldS         m_w;
     std::vector<PondPointS> m_pond;
+    std::vector<Vector3>    m_taken;   ///< places given out (kept apart)
 
     FinderS( const Terrain &t, unsigned salt ) : m_t( t ), m_rng( t.hole().m_seed * 2654435761u + salt )
     {
@@ -344,6 +563,25 @@ struct FinderS
                 const float l = t.waterLevelAt( x, z );
                 if ( l != Terrain::NoWater && m_w.swimmable( x, z, l ) ) m_pond.push_back( { x, z, l } );
             }
+    }
+
+    float length() const { return m_t.centreLine().empty() ? 1.0f : m_t.centreLine().back().m_along; }
+
+    /** @return the place is free (not too near one given out) */
+    bool free( float x, float z, float gap ) const
+    {
+        for ( const Vector3 &p : m_taken )
+            if ( std::hypot( p.x - x, p.z - z ) < gap ) return false;
+        return true;
+    }
+
+    /** @return the place is fine for a land animal (walkable, not on a path, not out of bounds, off the line of play) */
+    bool landOk( float x, float z, bool forestOk ) const
+    {
+        if ( !m_w.walkable( x, z ) ) return false;
+        const SurfaceE su = m_t.surfaceAt( x, z );
+        if ( su == SurfaceE::PATH || su == SurfaceE::OB || ( !forestOk && su == SurfaceE::FOREST ) ) return false;
+        return true;
     }
 
     /** @brief A land place beside the fairway. */
@@ -365,14 +603,88 @@ struct FinderS
             const float  width = line[idx].m_width > 1.0f ? line[idx].m_width : 10.0f;
             const float  off = width * 0.5f + m_rng.range( edgeLo, edgeHi );
             const float  x = c.x + tan.y * sd * off, z = c.y - tan.x * sd * off;
-            if ( !m_w.walkable( x, z ) ) continue;
-            const SurfaceE su = m_t.surfaceAt( x, z );
-            if ( su == SurfaceE::PATH || su == SurfaceE::OB || ( !forestOk && su == SurfaceE::FOREST ) ) continue;
+            if ( !landOk( x, z, forestOk ) || !free( x, z, 2.0f ) ) continue;
             if ( dist2( { x, 0, z }, m_t.tee() ) < 8.0f || dist2( { x, 0, z }, m_t.pin() ) < 14.0f ) continue;
             out = { x, m_t.heightAt( x, z ), z };
             return true;
         }
         return false;
+    }
+
+    /** @brief A place seen from the tee's camera: 9-26 m ahead, beside the line of play, off the fairway. */
+    bool teeSide( Vector3 &out, float lateralLo = 4.5f, float lateralHi = 10.0f )
+    {
+        const Vector3 tee = m_t.tee();
+        const Vector2 ahead = m_t.centreAt( 30.0f );
+        Vector2       dir = { ahead.x - tee.x, ahead.y - tee.z };
+        const float   dl = std::hypot( dir.x, dir.y );
+        dir = dl > 0.01f ? Vector2{ dir.x / dl, dir.y / dl } : Vector2{ 0, 1 };
+        for ( int tries = 0; tries < 80; ++tries )
+        {
+            const float along = m_rng.range( 9.0f, 26.0f ), sd = m_rng.below( 2 ) ? 1.0f : -1.0f;
+            const Vector2 c = m_t.centreAt( along );
+            const size_t  idx = std::min( m_t.centreLine().size() - 1, static_cast<size_t>( along / 2.0f ) );
+            const float   half = m_t.centreLine().empty() ? 0.0f : m_t.centreLine()[idx].m_width * 0.5f;
+            const float   off = std::max( half + 1.5f, 3.0f ) + m_rng.range( lateralLo, lateralHi ) - 3.0f;
+            const float   x = c.x + dir.y * sd * off, z = c.y - dir.x * sd * off;
+            if ( !landOk( x, z, false ) || !free( x, z, 2.5f ) ) continue;
+            if ( m_t.fairwayEdgeAt( x, z ) < 1.0f || dist2( { x, 0, z }, tee ) < 6.0f ) continue;
+            out = { x, m_t.heightAt( x, z ), z };
+            return true;
+        }
+        return false;
+    }
+
+    /** @brief A place round the green, beside or behind it (never in front, on the line of play). */
+    bool greenSide( Vector3 &out, float rLo = 15.0f, float rHi = 24.0f )
+    {
+        const Vector3 pin = m_t.pin();
+        const Vector2 back = m_t.centreAt( std::max( 0.0f, length() - 45.0f ) );
+        Vector2       app = { pin.x - back.x, pin.z - back.y };
+        const float   al = std::hypot( app.x, app.y );
+        app = al > 0.01f ? Vector2{ app.x / al, app.y / al } : Vector2{ 0, 1 };
+        for ( int tries = 0; tries < 90; ++tries )
+        {
+            const float a = m_rng.range( 0.0f, 2.0f * Pi ), r = m_rng.range( rLo, rHi );
+            const float dx = std::sin( a ), dz = std::cos( a );
+            if ( dx * app.x + dz * app.y < -0.15f ) continue;   // in front of the green: the approach
+            const float x = pin.x + dx * r, z = pin.z + dz * r;
+            if ( !landOk( x, z, false ) || !free( x, z, 2.5f ) ) continue;
+            out = { x, m_t.heightAt( x, z ), z };
+            return true;
+        }
+        return false;
+    }
+
+    /** @brief A dry bank point by the water (near a point if given). */
+    bool bank( Vector3 &out, const Vector2 *near = nullptr )
+    {
+        const Vector2 lo = m_t.gridMin(), hi = m_t.gridMax();
+        float best = 1e9f;
+        bool  found = false;
+        for ( float z = lo.y + 3.0f; z < hi.y - 3.0f; z += 1.0f )
+            for ( float x = lo.x + 3.0f; x < hi.x - 3.0f; x += 1.0f )
+            {
+                if ( m_t.waterLevelAt( x, z ) != Terrain::NoWater ) continue;
+                const float px = x, pz = z;
+                bool wet = false;
+                for ( int k = 0; k < 8 && !wet; ++k )
+                {
+                    const float a = k * Pi / 4.0f;
+                    const float l = m_t.waterLevelAt( px + std::sin( a ) * 1.4f, pz + std::cos( a ) * 1.4f );
+                    wet = l != Terrain::NoWater && l - m_t.heightAt( px + std::sin( a ) * 1.4f, pz + std::cos( a ) * 1.4f ) > 0.05f;
+                }
+                if ( !wet ) continue;
+                const SurfaceE su = m_t.surfaceAt( px, pz );
+                if ( su == SurfaceE::TEE || su == SurfaceE::PUTTING_GREEN || su == SurfaceE::FRINGE || su == SurfaceE::BUNKER || su == SurfaceE::WATER ||
+                     su == SurfaceE::OB )
+                    continue;
+                if ( m_t.fairwayEdgeAt( px, pz ) < 2.0f ) continue;
+                if ( !free( px, pz, 3.0f ) ) continue;
+                const float d = near ? std::hypot( px - near->x, pz - near->y ) : m_rng.uniform() * 100.0f;
+                if ( d < best ) best = d, out = { px, m_t.heightAt( px, pz ), pz }, found = true;
+            }
+        return found;
     }
 
     /** @brief A water place, preferably near a point. */
@@ -392,11 +704,28 @@ struct FinderS
         out = m_pond[static_cast<size_t>( m_rng.below( static_cast<int>( m_pond.size() ) ) )];
         return true;
     }
+
+    /** @brief The nearest walkable place to a point (a decor spot), searched in rings. */
+    bool nearLand( Vector2 p, Vector3 &out, float maxR = 12.0f )
+    {
+        for ( float r = 0.0f; r <= maxR; r += 1.0f )
+            for ( int k = 0; k < ( r == 0.0f ? 1 : 12 ); ++k )
+            {
+                const float a = k * Pi / 6.0f + r;
+                const float x = p.x + std::sin( a ) * r, z = p.y + std::cos( a ) * r;
+                if ( landOk( x, z, true ) && free( x, z, 1.5f ) )
+                {
+                    out = { x, m_t.heightAt( x, z ), z };
+                    return true;
+                }
+            }
+        return false;
+    }
 };
 
 }   // namespace
 
-std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool evening, const std::string &only )
+std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool evening, const std::string &only, ThemeE theme )
 {
     std::vector<CritterPlanS> v;
     FinderS                   f( t, 17u );
@@ -411,57 +740,93 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
         c.m_radius = radius;
         c.m_yaw = f.m_rng.range( -Pi, Pi );
         v.push_back( c );
+        f.m_taken.push_back( p );
         return static_cast<int>( v.size() ) - 1;
     };
     auto wants = [&]( CritterKindE k ) { return only.empty() || only == kindOps( k ).m_id; };
+    const bool closeup = !only.empty();
+    auto spots = [&]( const char *a, const char *b = nullptr )
+    {
+        std::vector<Vector2> s;
+        for ( const DecorSpotS &d : t.hole().m_decor )
+            if ( d.m_kind == a || ( b && d.m_kind == b ) ) s.push_back( d.m_pos );
+        return s;
+    };
+    const bool parkland = theme == ThemeE::PARKLAND, lakes = theme == ThemeE::LAKES, links = theme == ThemeE::LINKS, autumn = theme == ThemeE::AUTUMN,
+               alpine = theme == ThemeE::ALPINE, orchard = theme == ThemeE::ORCHARD;
+    Vector3 q;
 
-    // Squirrels at trees beside the hole.
-    if ( wants( CritterKindE::SQUIRREL ) )
+    // The caddie first (it is always there).
+    if ( wants( CritterKindE::DACHSHUND ) )
+    {
+        const Vector3 tee = t.tee();
+        add( CritterKindE::DACHSHUND, { tee.x + 1.6f, tee.y, tee.z - 1.4f }, 0, 0.0f );
+    }
+
+    // Squirrels at trees beside the hole (a "squirrels" spot picks the tree nearest to it).
+    if ( wants( CritterKindE::SQUIRREL ) && !links )
     {
         const std::vector<TreeS> &trees = t.trees();
         std::vector<int>          ok;
+        const float               len = f.length();
         for ( int i = 0; i < static_cast<int>( trees.size() ); ++i )
         {
             const TreeS &tr = trees[i];
-            if ( tr.m_conifer && trees.size() > 40 ) continue;
+            if ( tr.m_conifer && trees.size() > 40 && !lakes ) continue;
             const float e = t.fairwayEdgeAt( tr.m_pos.x, tr.m_pos.z ), al = t.alongAt( tr.m_pos.x, tr.m_pos.z );
-            const float len = t.centreLine().empty() ? 1.0f : t.centreLine().back().m_along;
-            if ( e > 2.0f && e < 40.0f && al > 0.12f * len && al < 0.92f * len ) ok.push_back( i );
+            if ( e > 2.0f && e < 30.0f && al > 0.0f && al < 0.97f * len ) ok.push_back( i );
         }
+        std::vector<int> pref;
+        for ( Vector2 s : spots( "squirrels", "squirrel" ) )
+        {
+            int   best = -1;
+            float bd = 1e9f;
+            for ( int i : ok )
+            {
+                const float d = std::hypot( trees[i].m_pos.x - s.x, trees[i].m_pos.z - s.y );
+                if ( d < bd ) bd = d, best = i;
+            }
+            if ( best >= 0 ) pref.push_back( best );
+        }
+        // one tree near the tee when there is one (seen from the tee's camera)
+        for ( int i : ok )
+            if ( t.alongAt( trees[i].m_pos.x, trees[i].m_pos.z ) < 40.0f && t.fairwayEdgeAt( trees[i].m_pos.x, trees[i].m_pos.z ) < 14.0f )
+            {
+                pref.push_back( i );
+                break;
+            }
         const int want = pick( 1, 2, 3 );
         for ( int n = 0, tries = 0; n < want && !ok.empty() && tries < 60; ++tries )
         {
-            const int   ti = ok[static_cast<size_t>( f.m_rng.below( static_cast<int>( ok.size() ) ) )];
+            const int    ti = tries < static_cast<int>( pref.size() ) ? pref[static_cast<size_t>( tries )] : ok[static_cast<size_t>( f.m_rng.below( static_cast<int>( ok.size() ) ) )];
             const TreeS &tr = trees[ti];
-            const float a = f.m_rng.range( 0.0f, 2.0f * Pi );
-            const float x = tr.m_pos.x + std::sin( a ) * ( tr.m_trunk + 0.8f ), z = tr.m_pos.z + std::cos( a ) * ( tr.m_trunk + 0.8f );
+            const float  a = f.m_rng.range( 0.0f, 2.0f * Pi );
+            const float  x = tr.m_pos.x + std::sin( a ) * ( tr.m_trunk + 0.8f ), z = tr.m_pos.z + std::cos( a ) * ( tr.m_trunk + 0.8f );
             if ( !f.m_w.walkable( x, z ) ) continue;
             const int i = add( CritterKindE::SQUIRREL, { x, t.heightAt( x, z ), z }, 0, 22.0f );
             v[static_cast<size_t>( i )].m_tree = ti;
             ++n;
         }
     }
-    // Sparrows by the tee, and one for the flagstick.
-    if ( wants( CritterKindE::SPARROW ) )
+    // Sparrows by the tee (in view: ahead and beside it), and one for the flagstick.
+    if ( wants( CritterKindE::SPARROW ) && !links )
     {
         const Vector3 tee = t.tee();
         for ( int n = 0, tries = 0; n < pick( 2, 3, 4 ) && tries < 80; ++tries )
         {
-            const float a = f.m_rng.range( 0.0f, 2.0f * Pi ), d = f.m_rng.range( 3.0f, 9.0f );
+            const float a = f.m_rng.range( -1.3f, 1.3f ) + yawOf( t.centreAt( 30.0f ).x - tee.x, t.centreAt( 30.0f ).y - tee.z ), d = f.m_rng.range( 5.0f, 10.0f );
             const float x = tee.x + std::sin( a ) * d, z = tee.z + std::cos( a ) * d;
-            if ( !f.m_w.walkable( x, z ) ) continue;
-            add( CritterKindE::SPARROW, { x, t.heightAt( x, z ), z }, 0, 5.0f ), ++n;
+            if ( !f.m_w.walkable( x, z ) || t.fairwayEdgeAt( x, z ) < 0.5f ) continue;
+            add( CritterKindE::SPARROW, { x, t.heightAt( x, z ), z }, 0, 4.0f ), ++n;
         }
         if ( g > 0 ) add( CritterKindE::SPARROW, t.pin(), 1, 0.0f );
     }
     // Water birds, frogs, fish, dragonflies.
-    PondPointS    p;
-    const Vector2 *spot = nullptr;
-    Vector2        spotPos{};
-    for ( const DecorSpotS &s : t.hole().m_decor )
-        if ( s.m_kind == "ducks" ) spotPos = s.m_pos, spot = &spotPos;
+    PondPointS p;
+    std::vector<Vector2> duckSpots = spots( "ducks" );
     if ( !f.m_pond.empty() )
     {
+        const Vector2 *spot = duckSpots.empty() ? nullptr : &duckSpots.front();
         if ( wants( CritterKindE::DUCK ) && f.water( p, spot ) )
         {
             const int mother = add( CritterKindE::DUCK, { p.m_x, p.m_level, p.m_z }, 0, 9.0f );
@@ -482,47 +847,164 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
                 add( CritterKindE::DUCK, { p.m_x + dx, p.m_level, p.m_z }, 1, 9.0f );
             }
         }
-        if ( wants( CritterKindE::SWAN ) && g == 2 && f.water( p ) ) add( CritterKindE::SWAN, { p.m_x, p.m_level, p.m_z }, 0, 12.0f );
-        if ( wants( CritterKindE::FROG ) && g > 0 && f.water( p ) ) add( CritterKindE::FROG, { p.m_x, p.m_level, p.m_z }, 3, 1.5f );
-        if ( wants( CritterKindE::FISH ) && g > 0 && f.water( p ) ) add( CritterKindE::FISH, { p.m_x, p.m_level, p.m_z }, 0, 5.0f );
-        if ( wants( CritterKindE::DRAGONFLY ) && g > 0 )
-            for ( int k = 0; k < pick( 0, 1, 2 ); ++k )
+        if ( wants( CritterKindE::SWAN ) && ( g == 2 || lakes ) && !links && !alpine && f.water( p ) ) add( CritterKindE::SWAN, { p.m_x, p.m_level, p.m_z }, 0, 12.0f );
+        std::vector<Vector2> banks = spots( "pond_bank" );
+        if ( wants( CritterKindE::FROG ) && ( g > 0 || closeup ) && f.water( p, banks.empty() ? nullptr : &banks.front() ) )
+            add( CritterKindE::FROG, { p.m_x, p.m_level, p.m_z }, 3, 1.5f );
+        if ( wants( CritterKindE::FISH ) && ( g > 0 || closeup ) && f.water( p ) ) add( CritterKindE::FISH, { p.m_x, p.m_level, p.m_z }, 0, 5.0f );
+        if ( wants( CritterKindE::DRAGONFLY ) && ( g > 0 || closeup ) )
+            for ( int k = 0; k < std::max( closeup ? 1 : 0, pick( 0, 1, 2 ) ); ++k )
                 if ( f.water( p ) ) add( CritterKindE::DRAGONFLY, { p.m_x, p.m_level + 0.5f, p.m_z }, 0, 6.0f );
     }
-    // Land animals in the rough.
-    Vector3 q;
-    if ( wants( CritterKindE::MOLE ) && g > 0 && f.land( q, 3.0f, 16.0f, 0.2f, 0.8f, false ) ) add( CritterKindE::MOLE, q, 0, 1.2f );
+    // A heron by the water (spots "heron", or any bank on the lakes and in the park).
+    if ( wants( CritterKindE::HERON ) && ( g > 0 || closeup ) )
+    {
+        std::vector<Vector2> hs = spots( "heron" );
+        const bool any = ( lakes || parkland || alpine ) && f.m_rng.below( 3 ) != 0;
+        if ( !hs.empty() || any || closeup )
+            if ( f.bank( q, hs.empty() ? nullptr : &hs.front() ) ) add( CritterKindE::HERON, q, 0, 3.0f );
+    }
+    // Land animals in the rough: one beside the tee, one round the green (seen from the cameras), the rest scattered.
+    auto groundKind = [&]( int i )
+    {
+        // what lives here, in turn
+        static const CritterKindE park[] = { CritterKindE::RABBIT, CritterKindE::HEDGEHOG, CritterKindE::RABBIT };
+        static const CritterKindE lks[] = { CritterKindE::RABBIT, CritterKindE::RABBIT, CritterKindE::FOX };
+        static const CritterKindE alp[] = { CritterKindE::MARMOT, CritterKindE::RABBIT, CritterKindE::MARMOT };
+        static const CritterKindE aut[] = { CritterKindE::HEDGEHOG, CritterKindE::RABBIT, CritterKindE::HEDGEHOG };
+        const CritterKindE *a = links ? lks : alpine ? alp : autumn ? aut : park;
+        return a[i % 3];
+    };
+    for ( int k = 0; k < 2; ++k )
+    {
+        const CritterKindE kind = groundKind( k );
+        if ( !wants( kind ) || ( closeup && k > 0 ) ) continue;
+        const bool okPlace = k == 0 ? f.teeSide( q ) : f.greenSide( q );
+        if ( okPlace ) add( kind, q, k, kind == CritterKindE::FOX ? 12.0f : 4.0f );
+    }
+    if ( wants( CritterKindE::MOLE ) && !links && ( g > 0 || closeup ) && ( f.greenSide( q, 13.0f, 20.0f ) || f.land( q, 3.0f, 16.0f, 0.2f, 0.8f, false ) ) )
+        add( CritterKindE::MOLE, q, 0, 1.2f );
     if ( wants( CritterKindE::RABBIT ) )
-        for ( int k = 0; k < pick( 0, 1, 2 ); ++k )
-            if ( f.land( q, 4.0f, 24.0f, 0.15f, 0.9f ) ) add( CritterKindE::RABBIT, q, k, 7.0f );
-    if ( wants( CritterKindE::HEDGEHOG ) && g > 0 && f.land( q, 6.0f, 22.0f, 0.15f, 0.9f ) ) add( CritterKindE::HEDGEHOG, q, 0, 6.0f );
-    if ( wants( CritterKindE::BUTTERFLY ) )
-        for ( int k = 0; k < pick( 0, 3, 5 ); ++k )
-            if ( f.land( q, 2.0f, 18.0f, 0.1f, 0.9f ) )
+        for ( int k = 0; k < pick( 0, 1, 1 ); ++k )
+            if ( f.land( q, 4.0f, 20.0f, 0.15f, 0.9f ) ) add( CritterKindE::RABBIT, q, k, 6.0f );
+    if ( wants( CritterKindE::HEDGEHOG ) && ( parkland || autumn || orchard || closeup ) && g > 0 && f.land( q, 4.0f, 16.0f, 0.15f, 0.9f ) )
+        add( CritterKindE::HEDGEHOG, q, 0, 5.0f );
+    // The landscape's own animals.
+    if ( wants( CritterKindE::DEER ) && ( parkland || autumn || closeup ) && ( g > 0 || closeup ) )
+    {
+        const int n = closeup ? 1 : pick( 0, 1, 2 );
+        for ( int k = 0; k < n; ++k )
+            if ( f.land( q, 8.0f, 22.0f, k == 0 ? 0.1f : 0.5f, k == 0 ? 0.45f : 0.95f, true ) ) add( CritterKindE::DEER, q, k, 6.0f );
+    }
+    if ( wants( CritterKindE::FOX ) && ( links || closeup ) )
+        for ( Vector2 s : spots( "fox" ) )
+            if ( f.nearLand( s, q ) ) add( CritterKindE::FOX, q, 0, 10.0f );
+    if ( wants( CritterKindE::FOX ) && closeup && v.empty() && f.land( q, 4.0f, 14.0f, 0.2f, 0.8f ) ) add( CritterKindE::FOX, q, 0, 6.0f );
+    if ( wants( CritterKindE::GULL ) && ( links || closeup ) )
+    {
+        std::vector<Vector2> gs = spots( "gulls" );
+        if ( gs.empty() && links ) gs.push_back( f.m_t.centreAt( f.length() * 0.5f ) );
+        if ( closeup && gs.empty() && f.land( q, 4.0f, 10.0f, 0.2f, 0.6f ) ) gs.push_back( { q.x, q.z } );
+        int n = 0;
+        for ( Vector2 s : gs )
+        {
+            if ( n >= pick( 2, 4, 6 ) ) break;
+            // one on a post by the spot (the post is the layer's), one on the ground, one sailing above
+            Vector3 post;
+            if ( f.nearLand( { s.x + 3.0f, s.y }, post, 10.0f ) ) add( CritterKindE::GULL, post, 1, 0.0f ), ++n;
+            if ( closeup ) break;
+            if ( f.nearLand( { s.x - 2.0f, s.y + 2.0f }, q, 10.0f ) ) add( CritterKindE::GULL, q, 2, 4.0f ), ++n;
+            add( CritterKindE::GULL, { s.x, t.heightAt( s.x, s.y ) + 9.0f, s.y }, 0, 14.0f ), ++n;
+        }
+    }
+    if ( wants( CritterKindE::SHEEP ) && ( alpine || closeup ) )
+    {
+        std::vector<Vector2> ss = spots( "sheep" );
+        Vector3 tq;
+        if ( ss.empty() && ( f.teeSide( tq, 8.0f, 16.0f ) || f.land( tq, 6.0f, 18.0f, 0.2f, 0.7f ) ) ) ss.push_back( { tq.x, tq.z } );
+        for ( Vector2 s : ss )
+        {
+            const int n = closeup ? 1 : pick( 2, 3, 5 );
+            for ( int k = 0; k < n; ++k )
+                if ( f.nearLand( { s.x + std::sin( k * 2.4f ) * 2.5f * k, s.y + std::cos( k * 2.4f ) * 2.5f * k }, q, 8.0f ) )
+                    add( CritterKindE::SHEEP, q, k == n - 1 && n > 2 ? 1 : 0, 6.0f );   // the last a lamb
+            if ( closeup ) break;
+        }
+    }
+    if ( wants( CritterKindE::MARMOT ) && ( alpine || closeup ) )
+    {
+        for ( Vector2 s : spots( "marmot" ) )
+            if ( f.nearLand( s, q, 8.0f ) ) add( CritterKindE::MARMOT, q, 0, 1.5f );
+        if ( closeup && v.empty() && f.land( q, 4.0f, 10.0f, 0.2f, 0.6f ) ) add( CritterKindE::MARMOT, q, 0, 1.5f );
+    }
+    if ( wants( CritterKindE::BEE ) && ( orchard || closeup ) )
+    {
+        // round a blossom tree beside the hole (and the hive, which the decor puts by the first spot)
+        const std::vector<TreeS> &trees = t.trees();
+        int n = 0;
+        for ( int i = 0; i < static_cast<int>( trees.size() ) && n < ( closeup ? 1 : pick( 2, 4, 6 ) ); ++i )
+        {
+            const TreeS &tr = trees[static_cast<size_t>( ( i * 7 + 3 ) % trees.size() )];
+            if ( tr.m_conifer || t.fairwayEdgeAt( tr.m_pos.x, tr.m_pos.z ) < 4.0f || t.alongAt( tr.m_pos.x, tr.m_pos.z ) > 60.0f + n * 40.0f ) continue;
+            const float x = tr.m_pos.x + tr.m_crown * 0.8f, z = tr.m_pos.z;
+            if ( t.waterLevelAt( x, z ) != Terrain::NoWater ) continue;
+            add( CritterKindE::BEE, { x, t.heightAt( x, z ) + 1.6f, z }, n, 2.5f ), ++n;
+        }
+        if ( closeup && n == 0 && f.land( q, 3.0f, 8.0f, 0.2f, 0.6f ) ) add( CritterKindE::BEE, { q.x, q.y + 0.8f, q.z }, 0, 1.5f );
+    }
+    if ( wants( CritterKindE::CAT ) && ( orchard || closeup ) )
+    {
+        bool placed = false;
+        for ( const DecorSpotS &d : t.hole().m_decor )
+            if ( d.m_kind == "bench" && !placed )
+            {
+                const int i = add( CritterKindE::CAT, { d.m_pos.x, t.heightAt( d.m_pos.x, d.m_pos.y ) + 0.48f, d.m_pos.y }, 1, 0.0f );
+                v[static_cast<size_t>( i )].m_yaw = d.m_angle * DegToRad + Pi;   // the bench faces its angle's way
+                placed = true;
+            }
+        if ( !placed && ( f.teeSide( q ) || f.land( q, 3.0f, 10.0f, 0.1f, 0.5f ) ) ) add( CritterKindE::CAT, q, 0, 3.0f );
+    }
+    if ( wants( CritterKindE::OWL ) && ( evening || closeup ) && !links )
+    {
+        const std::vector<TreeS> &trees = t.trees();
+        for ( int i = 0; i < static_cast<int>( trees.size() ); ++i )
+        {
+            const TreeS &tr = trees[static_cast<size_t>( i )];
+            const float  e = t.fairwayEdgeAt( tr.m_pos.x, tr.m_pos.z ), al = t.alongAt( tr.m_pos.x, tr.m_pos.z );
+            if ( tr.m_conifer || e < 4.0f || e > 18.0f || al < 15.0f || al > 120.0f ) continue;
+            // on the crown's edge facing the fairway, low enough to be seen
+            const Vector2 c = t.centreAt( al );
+            Vector2       d = { c.x - tr.m_pos.x, c.y - tr.m_pos.z };
+            const float   dl = std::max( std::hypot( d.x, d.y ), 0.01f );
+            d = { d.x / dl, d.y / dl };
+            const float r = tr.m_crown * 0.55f, y = tr.m_pos.y + std::min( tr.m_height * 0.42f, 5.0f );
+            const int   k = add( CritterKindE::OWL, { tr.m_pos.x + d.x * r, y, tr.m_pos.z + d.y * r }, 0, 0.0f );
+            v[static_cast<size_t>( k )].m_yaw = yawOf( d.x, d.y );
+            v[static_cast<size_t>( k )].m_tree = i;
+            break;
+        }
+    }
+    if ( wants( CritterKindE::BUTTERFLY ) && !links )
+        for ( int k = 0; k < std::max( closeup ? 1 : 0, pick( 0, 3, 5 ) ); ++k )
+            if ( ( k == 0 && f.teeSide( q, 2.0f, 6.0f ) ) || f.land( q, 2.0f, 14.0f, 0.1f, 0.9f ) )
             {
                 q.y += 0.8f;
-                add( CritterKindE::BUTTERFLY, q, k, 6.0f );
+                add( CritterKindE::BUTTERFLY, q, k, 5.0f );
             }
-    if ( wants( CritterKindE::FIREFLY ) && evening )
+    if ( wants( CritterKindE::FIREFLY ) && ( evening || closeup ) )
         for ( int k = 0; k < pick( 5, 9, 14 ); ++k )
-            if ( f.land( q, 3.0f, 20.0f, 0.1f, 0.9f ) )
+            if ( f.land( q, 3.0f, 20.0f, 0.05f, 0.9f ) )
             {
                 q.y += 0.7f;
                 add( CritterKindE::FIREFLY, q, k, 3.0f );
             }
-    // The caddie.
-    if ( wants( CritterKindE::DACHSHUND ) )
-    {
-        const Vector3 tee = t.tee();
-        add( CritterKindE::DACHSHUND, { tee.x + 1.6f, tee.y, tee.z - 1.4f }, 0, 0.0f );
-    }
-    if ( !only.empty() )
+    if ( closeup )
     {
         // Close-up: the first of the kind (a duck's whole family).
         std::vector<CritterPlanS> keep;
         std::vector<int>          map( v.size(), -1 );
         for ( size_t i = 0; i < v.size(); ++i )
-            if ( v[i].m_kind == CritterKindE::SPARROW && v[i].m_variant == 1 ) continue;
+            if ( v[i].m_kind == CritterKindE::SPARROW && v[i].m_variant == 1 && only == "sparrow" ) continue;
             else
             {
                 map[i] = static_cast<int>( keep.size() );
@@ -531,6 +1013,9 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
         for ( CritterPlanS &c : keep )
             if ( c.m_parent >= 0 ) c.m_parent = map[static_cast<size_t>( c.m_parent )];
         if ( keep.size() > 1 && keep.front().m_kind != CritterKindE::DUCK ) keep.resize( 1 );
+        // EVERGREEN_CRITTER_VARIANT picks a variant for the look (lamb, kit ...)
+        if ( !keep.empty() && std::getenv( "EVERGREEN_CRITTER_VARIANT" ) && keep.front().m_kind != CritterKindE::DUCK )
+            keep.front().m_variant = std::atoi( std::getenv( "EVERGREEN_CRITTER_VARIANT" ) );
         v = keep;
     }
     return v;
@@ -546,6 +1031,8 @@ CritterS makeCritter( const CritterPlanS &p, const WorldS &w )
     c.m_home = p.m_pos;
     c.m_target = p.m_pos;
     c.m_yaw = p.m_yaw;
+    c.m_prevYaw = p.m_yaw;
+    c.m_prevY = p.m_pos.y;
     c.m_scale = kindOps( p.m_kind ).m_scale;
     c.m_radius = p.m_radius;
     c.m_tree = p.m_tree;
@@ -553,6 +1040,7 @@ CritterS makeCritter( const CritterPlanS &p, const WorldS &w )
     c.m_rng.reseed( static_cast<uint64_t>( std::fabs( p.m_pos.x * 131.0f + p.m_pos.z * 17.0f ) * 1000.0f ) + static_cast<uint64_t>( p.m_kind ) * 977u + 5u );
     c.m_blink = c.m_rng.range( 0.5f, 4.0f );
     c.m_aux[3] = c.m_rng.range( 0.0f, 6.0f );
+    c.m_breath = c.m_rng.range( 0.0f, 6.0f );
     return c;
 }
 
@@ -575,7 +1063,8 @@ public:
     {
         unloadHole();
         for ( ModelS &m : m_models ) m.release();
-        for ( ModelS &m : m_duck ) m.release();
+        for ( ModelS &m : m_variants ) m.release();
+        if ( m_disc.vertexCount > 0 ) UnloadMesh( m_disc );
     }
 
     void loadHole( const Terrain &t ) override
@@ -584,8 +1073,11 @@ public:
         if ( !m_built )
         {
             for ( int k = 0; k < static_cast<int>( CritterKindE::COUNT ); ++k ) kindOps( static_cast<CritterKindE>( k ) ).m_build( m_models[k] );
-            buildDuckVariant( m_duck[0], 1 );
-            buildDuckVariant( m_duck[1], 2 );
+            buildDuckVariant( m_variants[0], 1 );
+            buildDuckVariant( m_variants[1], 2 );
+            buildCritterVariant( m_variants[2], CritterKindE::SHEEP, 1 );
+            buildCritterVariant( m_variants[3], CritterKindE::DEER, 1 );
+            m_disc = makeShadowDisc();
             m_built = true;
         }
         m_terrain = &t;
@@ -611,6 +1103,10 @@ public:
         m_w.m_audio = ctx.m_audio;
         m_w.m_pin = m_terrain->pin();
         m_w.m_all = &m_c;
+        m_w.m_theme = ctx.m_theme;
+        if ( const char *th = std::getenv( "EVERGREEN_CRITTER_THEME" ) ) m_w.m_theme = static_cast<ThemeE>( std::clamp( std::atoi( th ), 0, 5 ) );
+        m_w.m_evening = ctx.m_evening;
+        if ( const char *mood = std::getenv( "EVERGREEN_MOOD" ) ) m_w.m_evening = std::atoi( mood ) == 3;
         if ( !m_spawned ) spawn( ctx );
         const bool closeup = !g_closeupKind.empty();
         if ( closeup ) scriptCloseup( dt );
@@ -646,13 +1142,12 @@ public:
 
     void draw( Renderer &r ) const override
     {
-        if ( m_static.vertexCount > 0 ) r.draw( m_static, LitModeE::PLAIN );
         const bool shadow = r.inShadowPass();
         for ( const CritterS &c : m_c )
         {
             if ( !c.m_visible || !c.m_model ) continue;
             const float d = Vector3Distance( c.m_pos, m_w.m_camera );
-            if ( d > ( shadow ? 45.0f : 120.0f ) ) continue;
+            if ( d > ( shadow ? 45.0f : 140.0f ) ) continue;
             const bool glow = c.m_kind == CritterKindE::FIREFLY;
             if ( glow && shadow ) continue;
             Matrix world[MaxNodes];
@@ -661,6 +1156,8 @@ public:
                                                                 MatrixRotateY( c.m_yaw ) ),
                                                 MatrixTranslate( c.m_pos.x, c.m_pos.y, c.m_pos.z ) );
             const int    n = static_cast<int>( std::min<size_t>( c.m_model->m_nodes.size(), MaxNodes ) );
+            const bool   far = d > 22.0f;
+            const float  outline = c.m_model->m_outline * c.m_scale;
             for ( int i = 0; i < n; ++i )
             {
                 const NodeS &nd = c.m_pose[i];
@@ -670,14 +1167,40 @@ public:
                 const int par = nd.m_parent;
                 world[i] = par >= 0 ? MatrixMultiply( l, world[par] ) : MatrixMultiply( l, root );
                 on[i] = nd.m_on && ( par < 0 || on[par] );
-                if ( on[i] && nd.m_mesh >= 0 )
+                if ( !on[i] || nd.m_mesh < 0 ) continue;
+                const size_t mi = static_cast<size_t>( nd.m_mesh );
+                if ( glow )
                 {
                     Color tint = WHITE;
-                    if ( glow ) tint.a = static_cast<unsigned char>( clampf( c.m_aux[0], 0.0f, 1.0f ) * 255.0f );
-                    if ( !glow || tint.a > 4 ) r.draw( c.m_model->m_meshes[static_cast<size_t>( nd.m_mesh )], glow ? LitModeE::UNLIT : LitModeE::PLAIN, world[i], tint );
+                    tint.a = static_cast<unsigned char>( clampf( c.m_aux[0], 0.0f, 1.0f ) * 255.0f );
+                    if ( tint.a > 4 ) r.draw( c.m_model->m_meshes[mi], LitModeE::UNLIT, world[i], tint );
+                    continue;
+                }
+                if ( shadow && nd.m_part == 1 ) continue;
+                const Mesh &mesh = far && mi < c.m_model->m_lod.size() && c.m_model->m_lod[mi].vertexCount > 0 ? c.m_model->m_lod[mi] : c.m_model->m_meshes[mi];
+                m_toon.add( mesh, world[i], nd.m_part, nd.m_part == 1 ? 0.0f : outline );
+            }
+            if ( glow ) continue;
+            // the contact shadow: a soft dark disc under the feet, smaller and fainter in the air
+            if ( !shadow && c.m_model->m_shadow > 0.0f && m_disc.vertexCount > 0 && d < 80.0f )
+            {
+                const float gy = m_terrain->heightAt( c.m_pos.x, c.m_pos.z );
+                const float wl = m_terrain->waterLevelAt( c.m_pos.x, c.m_pos.z );
+                const float base = wl != Terrain::NoWater ? std::max( wl, gy ) : gy;
+                const float up = std::max( 0.0f, c.m_pos.y - base );
+                const float fade = clampf( 1.0f - up / ( 1.2f * c.m_scale ), 0.0f, 1.0f );
+                if ( fade > 0.05f && !critterAquatic( c.m_kind ) )
+                {
+                    const float rad = c.m_model->m_shadow * c.m_scale * ( 0.75f + 0.25f * fade );
+                    const Color tint = { 255, 255, 255, static_cast<unsigned char>( 120.0f * fade ) };
+                    m_shadows.push_back( { MatrixMultiply( MatrixMultiply( MatrixScale( rad, 1.0f, rad * 1.25f ), MatrixRotateY( c.m_yaw ) ), MatrixTranslate( c.m_pos.x, base + 0.02f, c.m_pos.z ) ), tint } );
                 }
             }
         }
+        if ( m_static.vertexCount > 0 ) m_toon.add( m_static, MatrixIdentity(), 2, 0.012f );
+        m_toon.flush( r );
+        for ( const ShadowS &s : m_shadows ) r.draw( m_disc, LitModeE::DECAL, s.m_at, s.m_tint );
+        m_shadows.clear();
     }
 
     bool cameraShot( Vector3 &pos, Vector3 &target ) const override
@@ -687,20 +1210,28 @@ public:
         const KindOpsS &o = kindOps( c.m_kind );
         const float     a = g_closeupAngle * DegToRad;
         target = { c.m_pos.x, c.m_pos.y + o.m_camLift * c.m_scale / o.m_scale + ( c.m_kind == CritterKindE::SQUIRREL ? c.m_lift * 0.5f : 0.0f ), c.m_pos.z };
-        if ( c.m_kind == CritterKindE::BUTTERFLY || c.m_kind == CritterKindE::DRAGONFLY || c.m_kind == CritterKindE::FIREFLY ) target = c.m_pos;
+        if ( critterFlier( c.m_kind ) || ( c.m_kind == CritterKindE::GULL && c.m_variant == 0 ) ) target = c.m_pos;
         static const float scale = std::getenv( "EVERGREEN_CRITTER_DIST" ) ? static_cast<float>( std::atof( std::getenv( "EVERGREEN_CRITTER_DIST" ) ) ) : 1.0f;   // debug: closer
-        pos = { target.x + std::sin( a ) * o.m_camDist * scale, target.y + 0.25f * scale, target.z + std::cos( a ) * o.m_camDist * scale };
+        pos = { target.x + std::sin( a ) * o.m_camDist * scale, target.y + 0.25f * scale * o.m_camDist / 1.6f, target.z + std::cos( a ) * o.m_camDist * scale };
         return true;
     }
 
 private:
+    struct ShadowS
+    {
+        Matrix m_at;
+        Color  m_tint;
+    };
     ModelS         m_models[static_cast<int>( CritterKindE::COUNT )];
-    ModelS         m_duck[2];   ///< the drake and the duckling
+    ModelS         m_variants[4];   ///< the drake, the duckling, the lamb, the fawn
+    Mesh           m_disc = {};
+    Mesh           m_static = {};   ///< the hole's mole hills, lily pads, gull posts, marmot mounds
     bool           m_built = false;
     const Terrain *m_terrain = nullptr;
     WorldS         m_w;
     std::vector<CritterS> m_c;
-    Mesh           m_static = {};
+    mutable ToonList      m_toon;
+    mutable std::vector<ShadowS> m_shadows;
     bool           m_spawned = false;
     bool           m_inScript = false;
     int            m_stage = -1;
@@ -713,41 +1244,73 @@ private:
         m_spawned = true;
         m_c.clear();
         m_stage = -1;
-        const std::vector<CritterPlanS> plans = planCritters( *m_terrain, ctx.m_graphics, ctx.m_evening, g_closeupKind );
+        const std::vector<CritterPlanS> plans = planCritters( *m_terrain, ctx.m_graphics, m_w.m_evening, g_closeupKind, m_w.m_theme );
         MeshBuilder statics;
         for ( const CritterPlanS &p : plans )
         {
+            addStatic( statics, p );
             CritterS c = makeCritter( p, m_w );
             c.m_model = &m_models[static_cast<int>( p.m_kind )];
-            if ( p.m_kind == CritterKindE::DUCK && p.m_variant > 0 ) c.m_model = &m_duck[p.m_variant - 1];
-            if ( p.m_kind == CritterKindE::DUCK && p.m_variant == 2 ) c.m_scale *= 0.42f;
+            if ( p.m_kind == CritterKindE::DUCK && p.m_variant > 0 ) c.m_model = &m_variants[p.m_variant - 1];
+            if ( p.m_kind == CritterKindE::DUCK && p.m_variant == 2 ) c.m_scale *= 0.5f;
+            if ( p.m_kind == CritterKindE::SHEEP && p.m_variant == 1 ) c.m_model = &m_variants[2], c.m_scale *= 0.62f;
+            if ( p.m_kind == CritterKindE::DEER && p.m_variant == 1 ) c.m_model = &m_variants[3], c.m_scale *= 0.7f;
             if ( !g_closeupKind.empty() && m_stage < 0 )
             {
                 m_stage = static_cast<int>( m_c.size() );
                 c.m_stage = true;
                 c.m_radius = std::min( c.m_radius, 1.4f );
-                c.m_yaw = g_closeupAngle * DegToRad + 0.55f;
-            }
-            if ( p.m_kind == CritterKindE::MOLE )
-            {
-                blob( statics, { p.m_pos.x, p.m_pos.y, p.m_pos.z }, { 0.34f, 0.15f, 0.34f }, { 126, 92, 66, 255 }, { 88, 64, 46, 255 }, 14, 6 );
-                blob( statics, { p.m_pos.x, p.m_pos.y + 0.135f, p.m_pos.z }, { 0.1f, 0.02f, 0.1f }, { 36, 26, 22, 255 }, 10, 3 );
-            }
-            if ( p.m_kind == CritterKindE::FROG )
-            {
-                for ( int k = 0; k < 4; ++k )
-                {
-                    const float x = p.m_pos.x + ( k == 0 ? 0.0f : std::sin( k * 2.1f ) * 1.1f ), z = p.m_pos.z + ( k == 0 ? 0.0f : std::cos( k * 2.1f ) * 1.1f );
-                    if ( !m_w.swimmable( x, z, p.m_pos.y ) ) continue;
-                    const float r = 0.24f + 0.04f * k;
-                    statics.frustum( { x, p.m_pos.y + 0.012f, z }, 0.014f, r, r * 0.97f, 14, { 76, 150, 74, 255 }, { 100, 176, 84, 255 }, true );
-                    if ( k == 2 ) blob( statics, { x + 0.1f, p.m_pos.y + 0.04f, z }, { 0.07f, 0.04f, 0.07f }, { 255, 170, 196, 255 }, { 240, 120, 160, 255 }, 8, 4 );
-                }
+                if ( !critterPerched( p ) ) c.m_yaw = g_closeupAngle * DegToRad + 0.55f;
             }
             m_c.push_back( c );
         }
         m_static = statics.empty() ? Mesh{} : statics.build();
     }
+
+    /** @brief What an animal brings along: a mole's hill, a frog's lily pads, a gull's post, a marmot's mound. */
+    void addStatic( MeshBuilder &mb, const CritterPlanS &p ) const
+    {
+        const Color earth = { 150, 106, 72, 255 }, earthDark = { 112, 78, 54, 255 };
+        if ( p.m_kind == CritterKindE::MOLE || p.m_kind == CritterKindE::MARMOT )
+        {
+            const bool mole = p.m_kind == CritterKindE::MOLE;
+            Sculpt     s;
+            const float r = mole ? 0.36f : 0.5f, h = mole ? 0.16f : 0.14f;
+            s.ellipsoid( { 0.0f, -h * 0.2f, 0.0f }, { r, h, r }, earth, 0.0f );
+            for ( int k = 0; k < 6; ++k ) s.ellipsoid( { std::sin( k * 1.1f ) * r * 0.75f, -h * 0.3f, std::cos( k * 1.1f ) * r * 0.75f }, { r * 0.3f, h * 0.5f, r * 0.3f }, earth, 0.06f );
+            s.carve( { 0.0f, h * 0.75f, mole ? 0.0f : r * 0.4f }, { r * 0.3f, h * 0.45f, r * 0.3f }, 0.03f );
+            s.paint( { 0.0f, h * 0.6f, mole ? 0.0f : r * 0.4f }, { r * 0.4f, h * 0.5f, r * 0.4f }, earthDark, 0.4f );
+            if ( !mole ) s.paint( { 0.0f, h, 0.0f }, { r * 0.7f, h * 0.3f, r * 0.7f }, { 130, 170, 90, 255 }, 0.6f );
+            s.build( mb, 26, p.m_pos, mole ? 0.0f : p.m_yaw + Pi );
+        }
+        if ( p.m_kind == CritterKindE::FROG )
+            for ( int k = 0; k < 4; ++k )
+            {
+                const float x = p.m_pos.x + ( k == 0 ? 0.0f : std::sin( k * 2.1f ) * 1.1f ), z = p.m_pos.z + ( k == 0 ? 0.0f : std::cos( k * 2.1f ) * 1.1f );
+                if ( !m_w.swimmable( x, z, p.m_pos.y ) ) continue;
+                const float r = 0.26f + 0.04f * k;
+                Sculpt      s;
+                s.ellipsoid( {}, { r, 0.012f, r }, { 96, 176, 80, 255 }, 0.0f );
+                s.carve( { r * 0.8f, 0.0f, 0.0f }, { r * 0.45f, 0.05f, r * 0.12f }, 0.01f, { 0.0f, 0.4f * k, 0.0f } );
+                s.paint( {}, { r * 0.5f, 0.05f, r * 0.5f }, { 130, 200, 100, 255 }, 0.6f );
+                if ( k == 2 )
+                {
+                    s.ellipsoid( { r * 0.2f, 0.03f, 0.0f }, { 0.06f, 0.035f, 0.06f }, { 255, 186, 210, 255 }, 0.02f );
+                    s.paint( { r * 0.2f, 0.06f, 0.0f }, { 0.03f, 0.02f, 0.03f }, { 255, 230, 120, 255 }, 0.4f );
+                }
+                s.build( mb, 30, { x, p.m_pos.y + 0.012f, z }, k * 1.3f );
+            }
+        if ( p.m_kind == CritterKindE::GULL && p.m_variant == 1 )
+        {
+            // a weathered post (a groyne's or the fence's) with a rope
+            Sculpt s;
+            s.cone( { 0.0f, -0.3f, 0.0f }, { 0.0f, 1.08f, 0.0f }, 0.09f, 0.08f, { 170, 140, 110, 255 }, 0.0f );
+            s.paint( { 0.0f, 1.08f, 0.0f }, { 0.1f, 0.05f, 0.1f }, { 206, 184, 150, 255 }, 0.4f );
+            s.paint( { 0.0f, 0.75f, 0.0f }, { 0.12f, 0.02f, 0.12f }, { 220, 200, 150, 255 }, 0.3f );
+            s.build( mb, 30, { p.m_pos.x, m_terrain->heightAt( p.m_pos.x, p.m_pos.z ), p.m_pos.z }, 0.0f );
+        }
+    }
+
 
     /** @brief The close-up's script: a shot flies over, lands, a birdie, a bogey (every 17 s: quiet until 4.5 s). */
     void scriptCloseup( float dt )
@@ -757,10 +1320,10 @@ private:
         m_script += dt;
         const float now = std::fmod( m_script, 17.0f );
         const CritterS &s = m_c[static_cast<size_t>( m_stage )];
-        const bool      wet = s.m_kind == CritterKindE::FROG || s.m_kind == CritterKindE::FISH || s.m_kind == CritterKindE::DUCK || s.m_kind == CritterKindE::SWAN;
-        const Vector3   land = { s.m_pos.x + 2.2f, s.m_pos.y, s.m_pos.z + 1.2f };
-        const Vector3   start = { s.m_pos.x - 12.0f, s.m_pos.y + 0.3f, s.m_pos.z - 6.0f };
-        auto crossed = [&]( float t ) { return prev < t && now >= t || ( now < prev && t <= now ); };
+        const bool      wet = critterAquatic( s.m_kind );
+        const Vector3   land = { s.m_home.x + 2.2f, s.m_home.y, s.m_home.z + 1.2f };
+        const Vector3   start = { s.m_home.x - 12.0f, s.m_home.y + 0.3f, s.m_home.z - 6.0f };
+        auto crossed = [&]( float t ) { return ( prev < t && now >= t ) || ( now < prev && t <= now ); };
         m_w.m_ballFlying = now > 4.5f && now < 6.5f;
         if ( m_w.m_ballFlying )
         {
@@ -793,7 +1356,7 @@ private:
         }
         const Vector3 to = c.m_pos - ctx.m_camera, fwd = ctx.m_cameraTarget - ctx.m_camera;
         const float   d = Vector3Length( to );
-        if ( d > 13.0f || d < 0.3f || Vector3Length( fwd ) < 0.01f ) return;
+        if ( d > 16.0f || d < 0.3f || Vector3Length( fwd ) < 0.01f ) return;
         if ( Vector3DotProduct( Vector3Normalize( to ), Vector3Normalize( fwd ) ) < 0.82f ) return;
         m_seenKind[static_cast<int>( c.m_kind )] = true;
         c.m_seen = true;
