@@ -178,3 +178,19 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
 - The ground is indexed chunks of a tensor grid (0.5 m bands through the green, 1 m elsewhere on high quality).
 - Physics and rendering read the same `Terrain` grid (0.5 m); the water surface is a plane per level cut by the
   terrain, faded by depth at the banks.
+
+## Landscapes (themes)
+
+`CourseSpecS::m_look` (`Course.h`) picks the landscape (`ThemeE`) and tints it; `Scenery::setLook()` builds trees,
+ground colours, rough plants (tufts, marram, heather, flower clumps), the backdrop (wooded hills; a lake; dunes and the
+sea with a lighthouse and sailboats; mountains with huts and fences) and the orchard's hedges from it, `lightFor( mood,
+look )` shifts the light (cool lakes, windy coast, low warm autumn sun, crisp mountains, soft spring), the effects take
+leaf fall and petals from `activeLook()`. `m_sunHeight` scales the mood's sun elevation (0.5 keeps it).
+
+To judge a landscape on any course, two environment variables override the course:
+
+    set EVERGREEN_THEME=2      (0 parkland, 1 lakes, 2 links, 3 autumn, 4 alpine, 5 orchard; themeLook() supplies tints)
+    set EVERGREEN_MOOD=3       (0 morning, 1 midday, 2 afternoon, 3 evening)
+
+`tools/theme_shots.sh PREFIX [HOLE] ["COURSES"]` takes tee, flight, approach and green shots of every course (hidden
+windows), `tools/sheet.py OUT.png IN...` puts shots on a contact sheet.
