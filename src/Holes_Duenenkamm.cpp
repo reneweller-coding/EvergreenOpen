@@ -44,7 +44,8 @@ float lineX( const HoleSpecS &h, float z )
 }
 
 /**
- * @brief Rolls dunes along the hole: big ones off the line, low mounds and hollows on and beside it.
+ * @brief Rolls dunes along the hole: tall dunes off the line, a low ridge of mounds at the rough's edge, hollows and
+ *        swells on the line, and far dunes as a horizon.
  * @param[in,out] h     the hole
  * @param[in]     big   how high the big dunes are (m)
  * @param[in]     seaSide  +1 / -1: no dunes on that side (the sea lies there), 0 both
@@ -61,23 +62,42 @@ void dunes( HoleSpecS &h, float big = 1.0f, float seaSide = 0.0f )
         const float   len = Vector2Distance( a, b );
         const Vector2 d = { ( b.x - a.x ) / len, ( b.y - a.y ) / len };
         const Vector2 left = { d.y, -d.x };
-        const float   endDist = Vector2Distance( b, f.back().m_pos );
-        for ( ; carry < len; carry += 34.0f, ++k )
+        for ( ; carry < len; carry += 30.0f, ++k )
         {
             const Vector2 p = { a.x + d.x * carry, a.y + d.y * carry };
             const float   toEnd = Vector2Distance( p, f.back().m_pos ), toTee = Vector2Distance( p, f.front().m_pos );
-            ( void )endDist;
-            const float side = ( k % 2 == 0 ) ? 1.0f : -1.0f;
-            if ( side != seaSide && toEnd > 30.0f && toTee > 20.0f )
+            const float   side = ( k % 2 == 0 ) ? 1.0f : -1.0f;
+            const bool    open = toEnd > 36.0f && toTee > 24.0f;
+            if ( side != seaSide && open )
             {
-                const float off = 36.0f + rng.next() * 26.0f;
-                addHill( h, p.x + left.x * side * off, p.y + left.y * side * off, 20.0f + rng.next() * 14.0f,
-                         big * ( 1.8f + rng.next() * 2.6f ) );
+                const float off = 40.0f + rng.next() * 14.0f;
+                addHill( h, p.x + left.x * side * off, p.y + left.y * side * off, 24.0f + rng.next() * 12.0f,
+                         big * ( 2.4f + rng.next() * 3.0f ) );
             }
-            if ( -side != seaSide && rng.next() < 0.5f && toEnd > 30.0f && toTee > 20.0f )
+            if ( -side != seaSide && rng.next() < 0.6f && open )
             {
-                const float off = 30.0f + rng.next() * 30.0f;
-                addHill( h, p.x - left.x * side * off, p.y - left.y * side * off, 16.0f + rng.next() * 10.0f, big * ( 1.0f + rng.next() * 1.6f ) );
+                const float off = 36.0f + rng.next() * 20.0f;
+                addHill( h, p.x - left.x * side * off, p.y - left.y * side * off, 18.0f + rng.next() * 10.0f, big * ( 1.6f + rng.next() * 2.2f ) );
+            }
+            // the low ridge at the edge of the rough: the fairway runs in a corridor of dunes
+            if ( open && rng.next() < 0.7f )
+            {
+                const float sd = rng.next() < 0.5f ? 1.0f : -1.0f;
+                if ( sd != seaSide )
+                {
+                    const float off = 27.0f + rng.next() * 6.0f;
+                    addHill( h, p.x + left.x * sd * off, p.y + left.y * sd * off, 9.0f + rng.next() * 5.0f, big * ( 0.8f + rng.next() * 1.0f ) );
+                }
+            }
+            // far dunes: the horizon
+            if ( open && ( k % 3 == 1 ) )
+            {
+                const float sd = ( k % 2 == 0 ) ? -1.0f : 1.0f;
+                if ( sd != seaSide )
+                {
+                    const float off = 76.0f + rng.next() * 20.0f;
+                    addHill( h, p.x + left.x * sd * off, p.y + left.y * sd * off, 30.0f + rng.next() * 12.0f, big * ( 3.5f + rng.next() * 3.0f ) );
+                }
             }
             if ( toEnd > 55.0f && toTee > 50.0f )
             {
@@ -91,20 +111,57 @@ void dunes( HoleSpecS &h, float big = 1.0f, float seaSide = 0.0f )
 }
 
 /**
- * @brief The sea beside the hole: overlapping big ponds along the line.
+ * @brief Frames the green with dunes: one behind it and a mound on each side (a side can stay open).
+ * @param[in,out] h     the hole
+ * @param[in]     open  +1 left stays open, -1 right, 0 none
+ * @param[in]     big   how high (m)
+ */
+void frameGreen( HoleSpecS &h, float open = 0.0f, float big = 2.6f )
+{
+    const std::vector<FairwayPointS> &f = h.m_fairway;
+    Vector2     a = f.back().m_pos - f[f.size() - 2].m_pos;
+    const float l = std::sqrt( a.x * a.x + a.y * a.y );
+    a = { a.x / l, a.y / l };
+    const Vector2 left = { a.y, -a.x };
+    const Vector2 c = h.m_green.m_centre;
+    const float   rr = std::max( h.m_green.m_radii.x, h.m_green.m_radii.y );
+    addHill( h, c.x + a.x * ( rr + 20.0f ), c.y + a.y * ( rr + 20.0f ), 17.0f, big );
+    for ( float s : { 1.0f, -1.0f } )
+        if ( s != open ) addHill( h, c.x + a.x * 2.0f + left.x * s * ( rr + 22.0f ), c.y + a.y * 2.0f + left.y * s * ( rr + 22.0f ), 12.0f, big * 0.75f );
+}
+
+/**
+ * @brief The sea beside the hole: one long smooth shore, made of big overlapping ponds along the line.
  * @param[in,out] h     the hole
  * @param[in]     side  +1 left, -1 right
  * @param[in]     near  distance of the shore from the centre line (m)
  * @param[in]     z0    where the sea starts along the hole (m)
  * @param[in]     z1    where it ends (m)
+ * @param[in]     near2 distance of the shore at z1 (the shore runs from near to near2)
  */
-void sea( HoleSpecS &h, float side, float near, float z0, float z1 )
+void sea( HoleSpecS &h, float side, float near, float z0, float z1, float near2 = -1.0f )
 {
-    const float rx = 40.0f;
-    for ( float z = z0 + 25.0f; z < z1 + 25.0f; z += 50.0f )
+    if ( near2 < 0.0f ) near2 = near;
+    const std::vector<FairwayPointS> &f = h.m_fairway;
+    // The ponds must stay inside the terrain grid (it reaches bounds + 45 m beyond the line, the hole check wants 20 m spare).
+    float xlo = f[0].m_pos.x, xhi = xlo;
+    for ( const FairwayPointS &p : f ) xlo = std::min( xlo, p.m_pos.x ), xhi = std::max( xhi, p.m_pos.x );
+    const float reach = h.m_bounds + 45.0f - 22.0f;
+    xlo -= reach;
+    xhi += reach;
+    const float zlo = f.front().m_pos.y - reach, zhi = f.back().m_pos.y + reach;
+    const float rz = 62.0f, step = 30.0f;
+    const float ph = static_cast<float>( h.m_seed % 13u );
+    for ( float z = z0 - 10.0f; z < z1 + 10.0f + step; z += step )
     {
-        const float zc = std::min( z, z1 - 10.0f );
-        addPond( h, lineX( h, zc ) + side * ( near + rx ), zc, rx, 45.0f, 0.0f, 3.5f );
+        const float zc = clampf( std::min( z, z1 + 10.0f ), zlo + rz, zhi - rz );
+        const float t = clampf( ( zc - z0 ) / std::max( 1.0f, z1 - z0 ), 0.0f, 1.0f );
+        const float shore = near + ( near2 - near ) * t + 3.5f * std::sin( zc * 0.021f + ph );
+        const float xin = lineX( h, zc ) + side * shore;
+        const float xout = side > 0.0f ? xhi : xlo;
+        const float rx = clampf( std::fabs( xout - xin ) * 0.5f, 20.0f, 60.0f );
+        h.m_ponds.push_back( { { xin + side * rx, zc }, { rx, rz }, 0.0f, 0.02f, 3.5f } );
+        if ( z >= z1 + 10.0f ) break;
     }
 }
 
@@ -115,17 +172,17 @@ void pot( HoleSpecS &h, float x, float z, float r = 3.2f, float depth = 1.4f )
 }
 
 /** @brief A few small windswept tree groups; the links have hardly any trees. */
-void fewTrees( HoleSpecS &h, float x, float z, int n = 4 )
+void fewTrees( HoleSpecS &h, float x, float z, int n = 3 )
 {
-    addTrees( h, x, z, 7.0f, n, 0.3f, 9.0f );
+    addTrees( h, x, z, 6.0f, n, 0.5f, 9.0f );
 }
 
-/** @brief Common settings of a links hole: firm, wavy ground, steep dune banks. */
-void links( HoleSpecS &h, float bounds )
+/** @brief Common settings of a links hole: firm, wavy ground, steep dune banks (a sea hole: flatter, the sea needs a level shore). */
+void links( HoleSpecS &h, float bounds, bool seaHole = false )
 {
-    h.m_bounds = bounds;
-    h.m_banks = 0.07f;
-    h.m_roughness = 1.35f;
+    h.m_bounds = seaHole ? 84.0f : std::min( bounds, 64.0f );
+    h.m_banks = seaHole ? 0.03f : 0.07f;
+    h.m_roughness = seaHole ? 0.8f : 1.35f;
 }
 
 /** @return hole 1: an opener through a gate of dunes, pot bunkers right and left */
@@ -135,13 +192,15 @@ HoleSpecS duenentor()
                              { { 0, 0, 0, 4.0f }, { 0, 40, 0, 4.0f }, { 0, 85, 30, 3.8f }, { -5, 190, 32, 3.4f },
                                { -12, 290, 28, 3.3f }, { -14, 345, 24, 3.3f }, { -14, 382, 0, 3.3f } } );
     links( h, 90 );
-    shapeGreen( h, 12, 13, -10, 0.15f, 40, { 2, 2 }, { 0.008f, -0.010f }, { { { 4, 3 }, 7, 0.16f } } );
+    shapeGreen( h, 14, 10, -10, 0.22f, 40, { 2, 1 }, { 0.008f, -0.010f }, { { { 4, 3 }, 7, 0.16f }, { { -5, -2 }, 6, -0.12f } } );
     pot( h, 14, 240 );
     pot( h, -26, 262, 3.6f );
     flankBunker( h, -8, 14, 3.6f, 3.0f, 1.2f );
     flankBunker( h, 8, -13, 3.4f, 3.0f, 1.2f );
     dunes( h, 1.4f );
-    fewTrees( h, -78, 110 );
+    frameGreen( h );
+    addHill( h, 38, 78, 20.0f, 5.0f );   // the gate: two big dunes either side of the fairway
+    addHill( h, -40, 84, 20.0f, 5.4f );
     addDecor( h, 40, 190, "fox", 200 );
     h.m_wind = { 40, 5.5f, 0.4f };
     return h;
@@ -161,7 +220,9 @@ HoleSpecS heidewind()
     flankBunker( h, -8, 13, 3.6f, 3.0f, 1.2f );
     flankBunker( h, 6, -12, 3.4f, 3.0f, 1.2f );
     dunes( h, 1.4f );
-    fewTrees( h, 60, 300, 5 );
+    frameGreen( h );
+    addHill( h, -50, 214, 22.0f, 4.5f );   // a big dune on the inside of the bend
+    addDecor( h, 30, 215, "fox", 250 );
     h.m_wind = { 120, 6.0f, 0.45f };
     return h;
 }
@@ -171,13 +232,14 @@ HoleSpecS moewenschrei()
 {
     HoleSpecS h = startHole( "Möwenschrei", "Gull's Cry", 3, 521,
                              { { 0, 0, 0, 4.0f }, { 0, 60, 0, 3.8f }, { 0, 115, 14, 3.5f }, { 0, 168, 0, 3.4f } }, 74.0f );
-    links( h, 100 );
+    links( h, 100, true );
     shapeGreen( h, 12, 11, 0, 0.15f, 130, { 2, 0 }, { 0.010f, -0.012f }, { { { -4, 2 }, 6, 0.13f } } );
-    sea( h, -1, 24, 40, 220 );
+    sea( h, -1, 20, 30, 235, 16 );
     pot( h, 15, 150 );
     pot( h, 0, 186, 3.4f );
     pot( h, -14, 160, 3.0f );
     dunes( h, 1.4f, -1 );
+    frameGreen( h, -1.0f );
     addDecor( h, -12, 90, "gulls", 0 );
     h.m_wind = { 270, 6.5f, 0.45f };
     return h;
@@ -189,15 +251,16 @@ HoleSpecS brandungspfad()
     HoleSpecS h = startHole( "Brandungspfad", "Surf Path", 5, 531,
                              { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 85, 30, 3.0f }, { -4, 190, 32, 3.2f },
                                { -12, 300, 30, 3.4f }, { -6, 400, 30, 3.2f }, { 4, 470, 26, 3.0f }, { 6, 520, 0, 3.0f } } );
-    links( h, 100 );
+    links( h, 100, true );
     shapeGreen( h, 13, 12, 0, 0.14f, 60, { 1, 1 }, { 0.008f, -0.010f }, { { { 4, -3 }, 7, 0.15f } } );
-    sea( h, -1, 30, 130, 470 );
+    sea( h, -1, 34, 90, 500, 30 );
     pot( h, 24, 250, 3.4f );
     pot( h, -22, 332, 3.4f );
     pot( h, 20, 430, 3.4f );
     flankBunker( h, -8, 14, 3.6f, 3.0f, 1.2f );
     flankBunker( h, 6, -13, 3.4f, 3.0f, 1.2f );
     dunes( h, 1.4f, -1 );
+    frameGreen( h, -1.0f );
     addDecor( h, -18, 260, "gulls", 0 );
     addDecor( h, 40, 400, "bench", 90 );
     h.m_wind = { 250, 7.0f, 0.5f };
@@ -211,7 +274,7 @@ HoleSpecS salzwiese()
                              { { 0, 0, 0, 3.4f }, { 0, 40, 0, 3.4f }, { 0, 85, 30, 3.2f }, { 4, 185, 32, 3.0f },
                                { 10, 270, 30, 2.8f }, { 6, 330, 24, 2.8f }, { 4, 368, 0, 2.8f } } );
     links( h, 90 );
-    shapeGreen( h, 12, 12, 20, 0.15f, 20, { -2, 1 }, { 0.006f, -0.010f }, { { { 3, 3 }, 7, 0.15f } } );
+    shapeGreen( h, 13, 10, 20, 0.22f, 20, { -2, 1 }, { 0.006f, -0.010f }, { { { 3, 3 }, 7, 0.15f }, { { -5, -3 }, 6, -0.13f } } );
     h.m_streams = { { { { 70, 225 }, { 40, 238 }, { 10, 248 }, { -30, 256 }, { -75, 262 } }, 3.6f, 0.8f } };
     h.m_path = { { 24, 222 }, { 24, 244 }, { 24, 268 } };
     addDecor( h, 24, 241, "bridge", 90 );
@@ -220,7 +283,8 @@ HoleSpecS salzwiese()
     flankBunker( h, -8, 13, 3.6f, 3.0f, 1.2f );
     flankBunker( h, 6, -12, 3.4f, 3.0f, 1.2f );
     dunes( h, 1.4f );
-    fewTrees( h, -70, 200 );
+    frameGreen( h );
+    fewTrees( h, -44, 150, 3 );
     h.m_wind = { 300, 5.5f, 0.4f };
     return h;
 }
@@ -242,6 +306,7 @@ HoleSpecS kesselrand()
     flankBunker( h, 8, -12, 3.4f, 3.0f, 1.3f );
     addHill( h, 26, 412, 24, 2.0f );
     dunes( h, 1.4f );
+    frameGreen( h );
     h.m_wind = { 200, 6.0f, 0.45f };
     return h;
 }
@@ -279,6 +344,7 @@ HoleSpecS windfang()
     flankBunker( h, -6, 12, 3.4f, 3.0f, 1.3f );
     flankBunker( h, 6, -11, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.6f );
+    frameGreen( h );
     addDecor( h, 40, 200, "fox", 200 );
     h.m_wind = { 180, 8.0f, 0.55f };
     return h;
@@ -290,15 +356,16 @@ HoleSpecS strandhafer()
     HoleSpecS h = startHole( "Strandhafer", "Marram Grass", 5, 581,
                              { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 85, 30, 3.0f }, { -6, 190, 32, 3.2f },
                                { -14, 300, 30, 3.4f }, { -6, 410, 30, 3.2f }, { 4, 480, 26, 3.0f }, { 4, 530, 0, 3.0f } } );
-    links( h, 100 );
+    links( h, 100, true );
     shapeGreen( h, 13, 12, 10, 0.15f, 100, { 1, 1 }, { -0.006f, -0.010f }, { { { 4, 3 }, 7, 0.15f }, { { -4, -4 }, 6, -0.10f } } );
-    sea( h, 1, 30, 120, 400 );
+    sea( h, 1, 30, 100, 430, 24 );
     h.m_streams = { { { { 55, 436 }, { 25, 444 }, { -15, 450 }, { -55, 458 } }, 3.6f, 0.8f } };
     pot( h, -22, 250, 3.4f );
     pot( h, 22, 340, 3.4f );
     flankBunker( h, -8, 14, 3.6f, 3.0f, 1.3f );
     flankBunker( h, 6, -13, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.4f, 1 );
+    frameGreen( h, 1.0f );
     addDecor( h, 8, 210, "gulls", 0 );
     addDecor( h, -22, 538, "bench", 180 );
     h.m_wind = { 90, 6.5f, 0.5f };
@@ -311,14 +378,15 @@ HoleSpecS muschelbank()
     HoleSpecS h = startHole( "Muschelbank", "Shell Bank", 4, 591,
                              { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 85, 30, 3.0f }, { 3, 180, 30, 3.0f },
                                { 14, 260, 26, 3.0f }, { 22, 315, 22, 3.0f }, { 24, 350, 0, 3.0f } } );
-    links( h, 100 );
+    links( h, 100, true );
     shapeGreen( h, 11, 12, 20, 0.16f, 10, { 0, 1 }, { -0.008f, -0.010f }, { { { 3, 3 }, 6, 0.14f } } );
-    sea( h, 1, 26, 60, 330 );
+    sea( h, 1, 26, 50, 335, 20 );
     pot( h, 26, 214, 3.4f );
     pot( h, -22, 250, 3.4f );
     flankBunker( h, -6, 12, 3.4f, 3.0f, 1.3f );
     flankBunker( h, 6, -12, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.4f, 1 );
+    frameGreen( h, 1.0f );
     addDecor( h, 6, 240, "gulls", 0 );
     h.m_wind = { 80, 6.0f, 0.5f };
     return h;
@@ -331,13 +399,14 @@ HoleSpecS ginsterhang()
                              { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.4f }, { 0, 90, 28, 4.2f }, { -4, 190, 30, 6.0f },
                                { -14, 280, 28, 8.0f }, { -22, 345, 24, 9.0f }, { -22, 380, 0, 9.2f } } );
     links( h, 90 );
-    shapeGreen( h, 12, 12, -20, 0.15f, 60, { 0, 1 }, { 0.008f, 0.004f }, { { { 3, -3 }, 6, 0.14f } } );
+    shapeGreen( h, 14, 10, -20, 0.2f, 60, { 0, 1 }, { 0.008f, 0.004f }, { { { 3, -3 }, 6, 0.14f }, { { -5, 3 }, 6, -0.12f } } );
     addHill( h, -6, 235, 26, 2.2f );
     pot( h, 14, 236, 3.4f );
     pot( h, -28, 300, 3.4f );
     flankBunker( h, -7, 12, 3.6f, 3.0f, 1.3f );
     flankBunker( h, 6, -12, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.4f );
+    frameGreen( h );
     addDecor( h, 20, 240, "fox", 180 );
     h.m_wind = { 200, 5.5f, 0.4f };
     return h;
@@ -369,7 +438,7 @@ HoleSpecS prielschlaengel()
                              { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 85, 30, 3.0f }, { 8, 190, 32, 3.0f },
                                { 20, 300, 30, 3.0f }, { 10, 400, 28, 3.0f }, { -4, 465, 26, 3.0f }, { -4, 505, 0, 3.0f } } );
     links( h, 90 );
-    shapeGreen( h, 12, 12, 0, 0.15f, 150, { 1, 0 }, { 0.006f, -0.010f }, { { { 3, 3 }, 6, 0.14f } } );
+    shapeGreen( h, 14, 11, 25, 0.22f, 150, { 1, 0 }, { 0.006f, -0.010f }, { { { 3, 3 }, 6, 0.14f }, { { -4, -3 }, 6, -0.11f } } );
     h.m_streams = { { { { -60, 230 }, { -30, 245 }, { 0, 252 }, { 30, 262 }, { 65, 278 } }, 3.8f, 0.8f },
                     { { { 60, 410 }, { 30, 420 }, { -5, 428 }, { -40, 440 }, { -75, 455 } }, 3.8f, 0.8f } };
     h.m_path = { { 24, 244 }, { 26, 270 }, { 26, 300 } };
@@ -379,7 +448,8 @@ HoleSpecS prielschlaengel()
     flankBunker( h, -8, 13, 3.6f, 3.0f, 1.3f );
     flankBunker( h, 6, -12, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.4f );
-    fewTrees( h, 70, 150 );
+    frameGreen( h );
+    fewTrees( h, 46, 150, 3 );
     h.m_wind = { 300, 5.5f, 0.45f };
     return h;
 }
@@ -391,7 +461,7 @@ HoleSpecS kaninchenwiese()
                              { { 0, 0, 0, 4.0f }, { 0, 40, 0, 4.0f }, { 0, 80, 30, 4.2f }, { -3, 170, 30, 4.0f },
                                { -10, 255, 26, 4.0f }, { -12, 305, 22, 4.0f }, { -12, 335, 0, 4.2f } } );
     links( h, 90 );
-    shapeGreen( h, 11, 12, 0, 0.16f, 20, { 0, 1 }, { 0.006f, -0.010f }, { { { 3, 2 }, 6, 0.14f }, { { -3, -3 }, 5, -0.10f } } );
+    shapeGreen( h, 10, 15, 0, 0.2f, 20, { 0, 1 }, { 0.006f, -0.010f }, { { { 3, 2 }, 6, 0.14f }, { { -3, -4 }, 5, -0.10f } } );
     pot( h, 8, 190, 3.2f );
     pot( h, -22, 210, 3.2f );
     pot( h, 18, 240, 3.0f );
@@ -400,6 +470,7 @@ HoleSpecS kaninchenwiese()
     flankBunker( h, -6, 12, 3.4f, 3.0f, 1.3f );
     flankBunker( h, 6, -11, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.1f );
+    frameGreen( h );
     addDecor( h, 30, 150, "fox", 200 );
     h.m_wind = { 150, 5.0f, 0.4f };
     return h;
@@ -421,6 +492,7 @@ HoleSpecS sturmhaube()
     flankBunker( h, 6, -12, 3.4f, 3.0f, 1.4f );
     addHill( h, 34, 412, 24, 2.5f );
     dunes( h, 1.5f );
+    frameGreen( h );
     h.m_wind = { 185, 7.5f, 0.55f };
     return h;
 }
@@ -430,14 +502,15 @@ HoleSpecS leuchtfeuer()
 {
     HoleSpecS h = startHole( "Leuchtfeuer", "Beacon Fire", 3, 651,
                              { { 0, 0, 0, 14.0f }, { 0, 50, 0, 11.0f }, { 0, 110, 12, 6.5f }, { 0, 155, 0, 5.0f } }, 74.0f );
-    links( h, 100 );
+    links( h, 100, true );
     h.m_tees[0].m_raise = 0.8f;
-    shapeGreen( h, 12, 11, 0, 0.15f, 70, { -2, 0 }, { -0.006f, 0.004f }, { { { 4, 3 }, 6, 0.14f } } );
-    sea( h, 1, 22, 80, 200 );
+    shapeGreen( h, 13, 10, 70, 0.22f, 70, { -2, 0 }, { -0.006f, 0.004f }, { { { 4, 3 }, 6, 0.14f }, { { -4, -3 }, 5, -0.11f } } );
+    sea( h, 1, 18, 55, 215, 28 );
     pot( h, -14, 168, 3.4f );
     pot( h, 14, 140, 3.0f );
     pot( h, 0, 180, 3.0f );
     dunes( h, 1.4f, 1 );
+    frameGreen( h, 1.0f );
     addDecor( h, 6, 10, "bench", 270 );
     addDecor( h, -16, 120, "gulls", 0 );
     h.m_wind = { 90, 6.5f, 0.5f };
@@ -460,7 +533,8 @@ HoleSpecS duenenreiter()
     flankBunker( h, -8, 14, 3.6f, 3.0f, 1.3f );
     flankBunker( h, 6, -13, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.6f );
-    fewTrees( h, 66, 330, 5 );
+    frameGreen( h );
+    fewTrees( h, 46, 336, 3 );
     h.m_wind = { 240, 6.5f, 0.5f };
     return h;
 }
@@ -471,14 +545,15 @@ HoleSpecS hafenlicht()
     HoleSpecS h = startHole( "Hafenlicht", "Harbour Light", 4, 671,
                              { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 85, 30, 3.0f }, { -4, 185, 32, 3.0f },
                                { -14, 280, 30, 3.2f }, { -26, 350, 26, 3.2f }, { -30, 395, 0, 3.2f } } );
-    links( h, 100 );
+    links( h, 100, true );
     shapeGreen( h, 13, 12, -20, 0.15f, 110, { 2, 1 }, { 0.010f, -0.008f }, { { { -4, 3 }, 7, 0.15f } } );
-    sea( h, -1, 34, 200, 440 );
+    sea( h, -1, 36, 150, 445, 34 );
     pot( h, 22, 240, 3.4f );
     pot( h, -28, 296, 3.4f );
     flankBunker( h, -8, 14, 3.6f, 3.0f, 1.3f );
     flankBunker( h, 8, -13, 3.4f, 3.0f, 1.3f );
     dunes( h, 1.4f, -1 );
+    frameGreen( h, -1.0f );
     addDecor( h, -4, 412, "bench", 180 );
     addDecor( h, -46, 300, "gulls", 0 );
     h.m_wind = { 70, 6.0f, 0.5f };
