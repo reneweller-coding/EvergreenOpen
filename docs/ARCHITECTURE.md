@@ -38,7 +38,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Scenery` | meshes of a hole: ground chunks (fine around the green), water, instanced trees, flag, cup, tee markers, backdrop | yes |
 | `Golfer`, `Skin` | the golfer on the Quaternius skeleton with the procedural swing and putting stroke, reactions, faces | yes |
 | `FigureBody`, `FigureMesh`, `Outfit`, `FigureShaders.h` | the round toy bodies built as one skinned mesh per character (clothes, hair, headwear), the painted face, cel shading | yes |
-| `CameraRig` | aim, flight, landing, putt, flyover, closeup, title cameras | yes |
+| `CameraRig` | aim, follow, landing, side, green-side, putt, flyover (green back to the tee), closeup, title, free cameras; `clearView()` | yes |
+| `Showcase` | the presentation: per-shot camera choice, slow motion near the cup, instant replays (depth of field), banners, shot tags, distance read-out, longest-drive markers, confetti, divots, photo mode (F12) | yes |
 | `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
 | `Audio` | the engine: mixes event sounds (`SoundE`), the ambience and the music, three mixer volumes + master | audio device |
 | `Synth`, `Sfx`, `Ambience`, `Music` | the sound itself, all synthesized in code: building blocks and instruments, the event recipes, the soundscapes, the scores and the band | no |
@@ -185,6 +186,8 @@ window width, meter speed, wind and rough factors and the rivals' skill. Mulliga
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
 | `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms` ... look at a decor piece); env `EVERGREEN_CRITTER_THEME=0..5` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
+| `--show slowmo,replay,banners,fx,photo` | force presentation moments for screenshots: slow motion from the first bounce, a replay after every shot, every banner in turn while aiming (use `--play`), effects in front of the camera, the photo mode |
+| `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 
 Runs with `--screenshot` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
@@ -258,5 +261,17 @@ To judge a landscape on any course, two environment variables override the cours
     set EVERGREEN_THEME=2      (0 parkland, 1 lakes, 2 links, 3 autumn, 4 alpine, 5 orchard; themeLook() supplies tints)
     set EVERGREEN_MOOD=3       (0 morning, 1 midday, 2 afternoon, 3 evening)
 
+`tools/show_shots.sh PREFIX` takes the presentation's series (flyover, each ball camera, a putt, slow motion and a replay, the banners in DE and EN); `EVERGREEN_FX=1` puffs, splashes and divots in front of the camera every 2 s; `EVERGREEN_NO_PAINT=1` leaves out the painted detail textures (to compare).
+
 `tools/theme_shots.sh PREFIX [HOLE] ["COURSES"]` takes tee, flight, approach and green shots of every course (hidden
 windows), `tools/sheet.py OUT.png IN...` puts shots on a contact sheet.
+
+## Painted detail and the water's mirror
+
+`tools/make_textures.py` paints eight pictures with the local image generator (FLUX in WSL, always under
+`G:\Tools\Games\gpu_card.py`), makes them seamless and packs their brightness into `assets/textures/ground_detail.png`
+(turf, meadow, sand, rock) and `nature_detail.png` (bark, leaves, ripples, blossom). The shaders only modulate the
+course's own colours with them (slots 13 and 14; missing files: the procedural look alone). On high quality
+`Scenery::reflect()` has the renderer draw the hole mirrored about the pond nearest the view (slot 12); medium and low
+keep the painted sky and the woods' band. The setting `flyover=0` in settings.ini switches the hole flyover off (no
+menu row yet).
