@@ -1,0 +1,328 @@
+/**
+ * @file Touch.cpp
+ * @brief The touch layer's layout, finger tracking and drawing (see Touch.h).
+ * @author Rene Weller
+ */
+#include "Touch.h"
+
+#include "Lang.h"
+#include "Platform.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace evergreen
+{
+
+namespace
+{
+
+constexpr int   ControlCount = static_cast<int>( ControlE::COUNT );
+constexpr float AimRange = 0.7f;           ///< radians of aim per screen width dragged (putting: half)
+constexpr float AimRate = 0.45f;           ///< the game's aim speed at full input (rad/s), Game::updateAim()
+constexpr float AimRatePutt = 0.22f;
+constexpr float ImpactRate = 1.6f;         ///< the game's impact speed at full input (1/s), Game::updateAim()
+constexpr float Forgiving = 1.12f;         ///< a finger counts this much outside a control's rim
+
+/** @return the control with this id in the list, or nullptr */
+const TouchControlS *find( const std::vector<TouchControlS> &list, ControlE id )
+{
+    for ( const TouchControlS &c : list )
+        if ( c.m_id == id ) return &c;
+    return nullptr;
+}
+
+/** @return the action a control presses (SWING for the spin pad is never asked) */
+ActionE actionOf( ControlE c )
+{
+    switch ( c )
+    {
+    case ControlE::SWING:
+    case ControlE::OK: return ActionE::SWING;
+    case ControlE::CLUB_LONGER:
+    case ControlE::UP: return ActionE::CLUB_UP;
+    case ControlE::CLUB_SHORTER:
+    case ControlE::DOWN: return ActionE::CLUB_DOWN;
+    case ControlE::SHOT_TYPE: return ActionE::SHOT_TYPE;
+    case ControlE::POWER: return ActionE::POWER_SHOT;
+    case ControlE::LOOK: return ActionE::LOOK;
+    case ControlE::PAUSE: return ActionE::PAUSE;
+    case ControlE::LEFT: return ActionE::AIM_LEFT;
+    case ControlE::RIGHT: return ActionE::AIM_RIGHT;
+    case ControlE::BACK: return ActionE::BACK;
+    default: return ActionE::COUNT;
+    }
+}
+
+/** @return a control repeats while held (menus, the club) */
+bool repeats( ControlE c )
+{
+    return c == ControlE::UP || c == ControlE::DOWN || c == ControlE::LEFT || c == ControlE::RIGHT || c == ControlE::CLUB_LONGER ||
+           c == ControlE::CLUB_SHORTER;
+}
+
+}   // namespace
+
+std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe )
+{
+    std::vector<TouchControlS> out;
+    if ( mode == TouchModeE::OFF || mode == TouchModeE::TAP ) return out;
+    const float mm = dpi / 25.4f;
+    // The usable area: the safe area, and a margin where the thumbs and the system's edge gestures are.
+    const float L = std::max( safe.x, 0.0f ) + 4.0f * mm, T = std::max( safe.y, 0.0f ) + 3.0f * mm;
+    const float R = width - std::max( safe.z, 0.0f ) - 4.0f * mm, B = height - std::max( safe.w, 0.0f ) - 5.0f * mm;
+    auto        add = [&]( ControlE id, float x, float y, float rMm ) { out.push_back( { id, { x, y }, std::max( rMm, 4.5f ) * mm } ); };
+    if ( mode == TouchModeE::SWING )
+    {
+        add( ControlE::SWING, R - 12.0f * mm, B - 12.0f * mm, 12.0f );
+        return out;
+    }
+    if ( mode == TouchModeE::MENU )
+    {
+        const float cx = L + 24.0f * mm, cy = B - 22.0f * mm;
+        add( ControlE::UP, cx, cy - 14.0f * mm, 7.5f );
+        add( ControlE::DOWN, cx, cy + 14.0f * mm, 7.5f );
+        add( ControlE::LEFT, cx - 14.0f * mm, cy, 7.5f );
+        add( ControlE::RIGHT, cx + 14.0f * mm, cy, 7.5f );
+        add( ControlE::OK, R - 11.0f * mm, B - 11.0f * mm, 11.0f );
+        add( ControlE::BACK, R - 36.0f * mm, B - 8.0f * mm, 8.0f );
+        return out;
+    }
+    // AIM: the right thumb swings, the left thumb picks the club and the spin.
+    const float sx = R - 12.0f * mm, sy = B - 12.0f * mm;
+    add( ControlE::SWING, sx, sy, 12.0f );
+    const float rowY = sy - 19.0f * mm;
+    if ( !putt )
+    {
+        add( ControlE::POWER, sx - 14.0f * mm, rowY, 7.0f );
+        add( ControlE::SHOT_TYPE, sx - 31.0f * mm, rowY, 7.0f );
+    }
+    const float y1 = std::max( height * 0.33f, T + 9.0f * mm );
+    add( ControlE::CLUB_LONGER, L + 7.0f * mm, y1, 7.0f );
+    add( ControlE::CLUB_SHORTER, L + 7.0f * mm, y1 + 16.0f * mm, 7.0f );
+    if ( !putt ) add( ControlE::SPIN, L + 32.0f * mm, y1 + 8.0f * mm, 11.0f );
+    add( ControlE::PAUSE, R - 29.0f * mm, T + 5.0f * mm, 5.0f );
+    add( ControlE::LOOK, R - 42.0f * mm, T + 5.0f * mm, 5.0f );
+    return out;
+}
+
+void Touch::init( bool forced )
+{
+    m_forced = forced;
+    m_enabled = forced || onAndroid();
+}
+
+void Touch::update( InputS &in, float dt, const TouchViewS &view )
+{
+    if ( !m_enabled ) return;
+    std::vector<PointerS> fingers;
+    if ( onAndroid() )
+    {
+        for ( int i = 0; i < GetTouchPointCount(); ++i ) fingers.push_back( { GetTouchPointId( i ), GetTouchPosition( i ) } );
+    }
+    else if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) )
+        fingers.push_back( { 0, GetMousePosition() } );
+    const SafeAreaS s = safeArea();
+    process( in, dt, view, fingers, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ), screenDpi(),
+             { s.m_left, s.m_top, s.m_right, s.m_bottom } );
+}
+
+void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::vector<PointerS> &fingers, float width, float height,
+                     float dpi, Vector4 safe )
+{
+    m_view = view;
+    m_width = width;
+    m_height = height;
+    // A gamepad takes over on a device that has one; the layer comes back at the first touch.
+    const bool padInUse = in.m_gamepad && !m_forced && fingers.empty();
+    m_visible = view.m_mode != TouchModeE::OFF && !padInUse;
+    if ( view.m_mode != m_lastMode )
+    {
+        m_modeTime = 0.0f;
+        if ( view.m_mode == TouchModeE::AIM ) m_hintShown += 1;
+        for ( TrackS &t : m_tracks ) t.m_owner = -2;   // fingers down across a change grab nothing new until lifted
+        m_lastMode = view.m_mode;
+    }
+    m_modeTime += dt;
+    m_controls = m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe ) : std::vector<TouchControlS>();
+    for ( bool &d : m_down ) d = false;
+    m_spinHeld = false;
+    m_spinDot = view.m_impact;
+
+    auto press = [&]( ActionE a, bool pressed, bool down )
+    {
+        if ( a == ActionE::COUNT ) return;
+        const int i = static_cast<int>( a );
+        in.m_pressed[i] = in.m_pressed[i] || pressed;
+        in.m_down[i] = in.m_down[i] || down;
+    };
+
+    // Forget the fingers that left; follow the new ones.
+    for ( size_t i = 0; i < m_tracks.size(); )
+    {
+        bool still = false;
+        for ( const PointerS &f : fingers ) still = still || f.m_id == m_tracks[i].m_id;
+        if ( still ) ++i;
+        else m_tracks.erase( m_tracks.begin() + static_cast<long>( i ) );
+    }
+    if ( !m_visible ) return;
+    for ( const PointerS &f : fingers )
+    {
+        TrackS *tr = nullptr;
+        for ( TrackS &t : m_tracks )
+            if ( t.m_id == f.m_id ) tr = &t;
+        const bool fresh = tr == nullptr;
+        if ( fresh )
+        {
+            m_tracks.push_back( { f.m_id, -1, f.m_pos, 0.0f } );
+            tr = &m_tracks.back();
+            // Which control did it land on? The nearest one whose rim (a little forgiving) holds it.
+            float best = 1e9f;
+            for ( size_t k = 0; k < m_controls.size(); ++k )
+            {
+                const float d = std::hypot( f.m_pos.x - m_controls[k].m_centre.x, f.m_pos.y - m_controls[k].m_centre.y );
+                if ( d <= m_controls[k].m_radius * Forgiving && d / m_controls[k].m_radius < best )
+                {
+                    best = d / m_controls[k].m_radius;
+                    tr->m_owner = static_cast<int>( k );
+                }
+            }
+        }
+        tr->m_age += dt;
+        if ( tr->m_owner == -2 ) continue;   // grabbed before a mode change
+        const Vector2 delta = { f.m_pos.x - tr->m_last.x, f.m_pos.y - tr->m_last.y };
+        tr->m_last = f.m_pos;
+
+        if ( tr->m_owner >= 0 )
+        {
+            const TouchControlS &c = m_controls[static_cast<size_t>( tr->m_owner )];
+            const int            ci = static_cast<int>( c.m_id );
+            m_down[ci] = true;
+            if ( c.m_id == ControlE::SPIN )
+            {
+                Vector2 t = { ( f.m_pos.x - c.m_centre.x ) / c.m_radius, -( f.m_pos.y - c.m_centre.y ) / c.m_radius };
+                const float len = std::hypot( t.x, t.y );
+                if ( len > 1.0f ) t = { t.x / len, t.y / len };
+                m_spinDot = t;
+                m_spinHeld = true;
+                // The game moves the impact point by input * 1.6 * dt: ask for exactly the way to the finger.
+                if ( dt > 0.0f )
+                {
+                    in.m_impact.x += ( t.x - view.m_impact.x ) / ( ImpactRate * dt );
+                    in.m_impact.y += ( t.y - view.m_impact.y ) / ( ImpactRate * dt );
+                }
+                continue;
+            }
+            const ActionE a = actionOf( c.m_id );
+            bool          pulse = fresh;
+            if ( repeats( c.m_id ) )
+            {
+                float &timer = m_repeat[ci];
+                if ( fresh ) timer = 0.4f;
+                else if ( ( timer -= dt ) <= 0.0f )
+                {
+                    timer = 0.13f;
+                    pulse = true;
+                }
+            }
+            press( a, pulse, true );
+            continue;
+        }
+        // The scene.
+        switch ( view.m_mode )
+        {
+        case TouchModeE::SWING:
+            press( ActionE::SWING, fresh, true );
+            break;
+        case TouchModeE::TAP:
+            press( ActionE::SWING, fresh, true );
+            press( ActionE::SKIP, fresh, true );   // a finger held speeds things up
+            break;
+        case TouchModeE::AIM:
+        {
+            // Drag to aim: the finger's way across the screen turns the aim; the game turns it at AimRate per unit of input.
+            const float rate = view.m_putt ? AimRatePutt : AimRate;
+            const float range = view.m_putt ? AimRange * 0.5f : AimRange;
+            if ( dt > 0.0f && width > 0.0f ) in.m_aim += delta.x / width * range / ( rate * dt );
+            break;
+        }
+        default: break;
+        }
+    }
+}
+
+void Touch::draw( const Ui &ui ) const
+{
+    if ( !m_enabled || !m_visible ) return;
+    const Color ink = { 252, 249, 240, 255 };
+    for ( const TouchControlS &c : m_controls )
+    {
+        const bool  held = m_down[static_cast<int>( c.m_id )];
+        const float r = c.m_radius;
+        Color       fill = { 40, 52, 40, held ? static_cast<unsigned char>( 170 ) : static_cast<unsigned char>( 105 ) };
+        Color       ring = { 252, 249, 240, held ? static_cast<unsigned char>( 255 ) : static_cast<unsigned char>( 190 ) };
+        if ( c.m_id == ControlE::SWING || c.m_id == ControlE::OK ) fill = { 70, 140, 62, held ? static_cast<unsigned char>( 225 ) : static_cast<unsigned char>( 170 ) };
+        if ( c.m_id == ControlE::POWER && m_view.m_powerOn ) fill = { 232, 140, 40, 215 };
+        if ( c.m_id == ControlE::POWER && !m_view.m_powerOn && !m_view.m_powerAvail ) ring.a = 90;
+        if ( c.m_id == ControlE::SPIN )
+        {
+            // A ball seen from behind: the dot is where the club meets it.
+            DrawCircleV( c.m_centre, r, { 246, 244, 236, held ? static_cast<unsigned char>( 215 ) : static_cast<unsigned char>( 160 ) } );
+            DrawRing( c.m_centre, r * 0.96f, r, 0.0f, 360.0f, 48, { 60, 70, 60, 200 } );
+            DrawCircleLinesV( c.m_centre, r * 0.5f, { 120, 130, 120, 120 } );
+            DrawLineEx( { c.m_centre.x - r * 0.9f, c.m_centre.y }, { c.m_centre.x + r * 0.9f, c.m_centre.y }, 1.5f, { 120, 130, 120, 110 } );
+            DrawLineEx( { c.m_centre.x, c.m_centre.y - r * 0.9f }, { c.m_centre.x, c.m_centre.y + r * 0.9f }, 1.5f, { 120, 130, 120, 110 } );
+            const Vector2 dot = { c.m_centre.x + m_spinDot.x * r * 0.82f, c.m_centre.y - m_spinDot.y * r * 0.82f };
+            DrawCircleV( dot, r * 0.17f, { 232, 120, 40, 255 } );
+            DrawCircleLinesV( dot, r * 0.17f, { 255, 255, 255, 255 } );
+            ui.text( L( "Effet", "Spin" ), c.m_centre.x, c.m_centre.y + r * 1.04f, r * 0.38f, ink, AlignE::CENTER );
+            continue;
+        }
+        DrawCircleV( c.m_centre, r, fill );
+        DrawRing( c.m_centre, r * 0.93f, r, 0.0f, 360.0f, 48, ring );
+        const auto label = [&]( const char *text, float size )
+        { ui.text( text, c.m_centre.x, c.m_centre.y - size * 0.62f, size, ink, AlignE::CENTER ); };
+        switch ( c.m_id )
+        {
+        case ControlE::SWING: label( L( "Schlag", "Swing" ), r * 0.46f ); break;
+        case ControlE::OK: label( "OK", r * 0.62f ); break;
+        case ControlE::BACK: label( L( "Zurück", "Back" ), r * 0.42f ); break;
+        case ControlE::CLUB_LONGER: label( "+", r * 1.1f ); break;
+        case ControlE::CLUB_SHORTER: label( "-", r * 1.1f ); break;
+        case ControlE::SHOT_TYPE: label( L( "Typ", "Type" ), r * 0.58f ); break;
+        case ControlE::POWER: label( "Power", r * 0.48f ); break;
+        case ControlE::LOOK: label( L( "Blick", "Look" ), r * 0.5f ); break;
+        case ControlE::PAUSE:
+        {
+            const float bw = r * 0.22f, bh = r * 0.8f;
+            DrawRectangleRounded( { c.m_centre.x - r * 0.34f, c.m_centre.y - bh * 0.5f, bw, bh }, 0.4f, 4, ink );
+            DrawRectangleRounded( { c.m_centre.x + r * 0.12f, c.m_centre.y - bh * 0.5f, bw, bh }, 0.4f, 4, ink );
+            break;
+        }
+        case ControlE::UP:
+        case ControlE::DOWN:
+        case ControlE::LEFT:
+        case ControlE::RIGHT:
+        {
+            const float   k = r * 0.5f;
+            const Vector2 o = c.m_centre;
+            if ( c.m_id == ControlE::UP ) DrawTriangle( { o.x, o.y - k }, { o.x - k, o.y + k * 0.7f }, { o.x + k, o.y + k * 0.7f }, ink );
+            if ( c.m_id == ControlE::DOWN ) DrawTriangle( { o.x - k, o.y - k * 0.7f }, { o.x, o.y + k }, { o.x + k, o.y - k * 0.7f }, ink );
+            if ( c.m_id == ControlE::LEFT ) DrawTriangle( { o.x - k, o.y }, { o.x + k * 0.7f, o.y + k }, { o.x + k * 0.7f, o.y - k }, ink );
+            if ( c.m_id == ControlE::RIGHT ) DrawTriangle( { o.x + k, o.y }, { o.x - k * 0.7f, o.y - k }, { o.x - k * 0.7f, o.y + k }, ink );
+            break;
+        }
+        default: break;
+        }
+    }
+    // The first times: how to aim.
+    if ( m_lastMode == TouchModeE::AIM && m_hintShown <= 3 && m_modeTime < 5.0f )
+    {
+        const float a = std::clamp( 5.0f - m_modeTime, 0.0f, 1.0f );
+        const float s = m_height / 800.0f;
+        ui.text( L( "<   Wischen zum Zielen   >", "<   Drag to aim   >" ), m_width * 0.5f, m_height * 0.30f, 30.0f * s,
+                 { 255, 255, 255, static_cast<unsigned char>( 230.0f * a ) }, AlignE::CENTER );
+    }
+}
+
+}   // namespace evergreen

@@ -67,7 +67,7 @@ if( EVERGREEN_GLES )
 endif()
 if( ANDROID )
     target_include_directories( evergreen_core PRIVATE ${ANDROID_NDK}/sources/android/native_app_glue )
-    target_link_libraries( evergreen_core PUBLIC android log EGL GLESv2 OpenSLES m )
+    target_link_libraries( evergreen_core PUBLIC android log EGL GLESv3 GLESv2 OpenSLES m )
 endif()
 target_link_libraries( evergreen_core PUBLIC raylib )
 # The assets (the golfer's body and its motion capture) are read from beside the program, else from the source tree.
@@ -107,7 +107,7 @@ enable_testing()
 # The checks without a window (src/Sim*.cpp), one test per suite. Each runs with a scratch settings folder, so the
 # player's own settings are never touched.
 set( EVERGREEN_TEST_SETTINGS ${CMAKE_BINARY_DIR}/test-settings )
-foreach( suite physics holes settings critters )
+foreach( suite physics holes settings critters touch )
     add_test( NAME ${suite} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS} )
     set_tests_properties( ${suite} PROPERTIES ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}" )
 endforeach()

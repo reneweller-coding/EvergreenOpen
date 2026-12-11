@@ -61,7 +61,14 @@ public:
      */
     InputS read( float dt );
 
+    /**
+     * @brief The touch layer is on: the mouse (which an Android touch also acts as) no longer swings or scrolls.
+     * @param[in] on  touch mode
+     */
+    void setTouchMode( bool on ) { m_touch = on; }
+
 private:
+    bool  m_touch = false;    ///< see setTouchMode()
     int   m_stickDir = 0;     ///< menu direction of the stick last frame
     float m_repeat = 0.0f;    ///< menu repeat timer
 };

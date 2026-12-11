@@ -54,6 +54,8 @@ const CharacterS &Game::golfer() const
 
 void Game::init()
 {
+    m_touch.init( m_launch.m_touch );
+    m_input.setTouchMode( m_touch.enabled() );
     if ( m_launch.m_language >= 0 ) m_settings.m_language = m_launch.m_language;
     setLanguage( m_settings.m_language == 1 ? LangE::EN : LangE::DE );
     if ( m_launch.m_difficulty >= 0 )
@@ -486,6 +488,17 @@ void Game::frame( float realDt )
     m_bannerAge += dt;
     if ( m_launch.m_bench ) m_frameTimes.push_back( realDt );
     m_in = m_input.read( dt );
+    {   // The touch layer (Touch.h) adds the fingers to the input; the computer's demo needs no controls.
+        TouchViewS tv;
+        const bool menu = m_screen == ScreenE::TITLE || m_screen == ScreenE::OPTIONS || m_screen == ScreenE::SCORECARD || m_screen == ScreenE::PAUSE;
+        tv.m_mode = m_demo ? TouchModeE::OFF : menu ? TouchModeE::MENU : m_screen == ScreenE::AIM ? TouchModeE::AIM
+                    : m_screen == ScreenE::SWING ? TouchModeE::SWING : TouchModeE::TAP;
+        tv.m_putt = m_setup.m_type == ShotTypeE::PUTT;
+        tv.m_powerOn = m_setup.m_powerShot;
+        tv.m_powerAvail = m_powerShots > 0;
+        tv.m_impact = m_setup.m_impact;
+        m_touch.update( m_in, dt, tv );
+    }
     if ( m_in.m_fullscreen ) ToggleBorderlessWindowed();
 
     switch ( m_screen )
@@ -950,6 +963,7 @@ void Game::draw()
     h.m_flying = m_screen == ScreenE::FLIGHT || m_screen == ScreenE::RESULT;
     h.m_demo = m_demo;
     h.m_gamepad = m_in.m_gamepad;
+    h.m_touch = m_touch.enabled();
     h.m_banner = m_banner;
     h.m_subBanner = m_subBanner;
     h.m_bannerAge = m_bannerAge;
@@ -972,6 +986,7 @@ void Game::draw()
     if ( m_demo && play && !m_launch.m_closeup )
         m_ui.text( "Demo", static_cast<float>( GetScreenWidth() ) - 20 * Ui::scale(), static_cast<float>( GetScreenHeight() ) - 40 * Ui::scale(),
                    22 * Ui::scale(), { 255, 255, 255, 160 }, AlignE::RIGHT );
+    m_touch.draw( m_ui );
     if ( m_settings.m_showFps ) DrawFPS( 10, 10 );
     EndDrawing();
     takeScreenshot();
