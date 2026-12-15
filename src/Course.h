@@ -173,7 +173,9 @@ enum class ThemeE : int
     LINKS = 2,      ///< dunes and heather by the sea, few trees, the sea as the backdrop (Duenenkamm)
     AUTUMN = 3,     ///< hilly beech woods in autumn colours (Goldbuche)
     ALPINE = 4,     ///< a mountain valley: flower meadows, a mountain brook, huts, peaks behind (Almwiese)
-    ORCHARD = 5     ///< an orchard in spring: cherry blossom, hedges, ponds with jetties (Kirschgarten)
+    ORCHARD = 5,    ///< an orchard in spring: cherry blossom, hedges, ponds with jetties (Kirschgarten)
+    HEATH = 6,      ///< open heathland: purple heather, sandy paths, juniper, birch and pine groves, a moor pond (Heidekamp)
+    VINEYARD = 7    ///< vine terraces above a river valley: rows of vines, dry-stone walls, a wine village, the river (Rebenhang)
 };
 
 /** @brief The look of a course, for the graphics (palette tints are multipliers; 1 leaves the default). */
