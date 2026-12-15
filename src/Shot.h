@@ -139,6 +139,28 @@ struct PinPowerS
  */
 PinPowerS powerToPin( const BallWorldS &world, Vector3 ball, const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie );
 
+/** @brief Where to aim a putt so that the green's slope brings it to the hole. */
+struct PuttAimS
+{
+    float   m_aim = 0.0f;       ///< the aim (rad from +z towards +x)
+    Vector3 m_point{};          ///< the aim point: on the aim line at the hole's distance, on the green
+    float   m_miss = 0.0f;      ///< m the best line still passes the hole by (sideways)
+    float   m_break = 0.0f;     ///< m between the aim point and the hole
+    bool    m_valid = false;    ///< worked out
+};
+
+/**
+ * @brief Reads a putt: rolls it on the real green at a power and turns the aim until the ball passes through the hole
+ *        (the cup itself taken away), as a player reads the break.
+ * @param[in] world   the hole and the pin
+ * @param[in] ball    where the ball lies
+ * @param[in] setup   the putt's setup (its range; the aim is ignored)
+ * @param[in] golfer  the character
+ * @param[in] power   the stroke's power (the power mark: powerToPin())
+ * @return the line and its aim point
+ */
+PuttAimS puttAimPoint( const BallWorldS &world, Vector3 ball, const ShotSetupS &setup, const CharacterS &golfer, float power );
+
 /**
  * @brief The metres the meter's scale shows at a power: what the ball carries (a putt: rolls) on flat ground without
  *        wind from a perfect strike (the same number the preview and the recommended power use).

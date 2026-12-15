@@ -16,9 +16,12 @@
 #include "Ui.h"
 
 #include <string>
+#include <vector>
 
 namespace evergreen
 {
+
+struct TouchControlS;
 
 /** @brief What the HUD shows this frame. */
 struct HudContextS
@@ -51,6 +54,10 @@ struct HudContextS
     bool              m_demo = false;          ///< the computer plays
     bool              m_gamepad = false;       ///< a gamepad is in use
     bool              m_touch = false;         ///< the touch layer is on (Touch.h): no key hints
+    const std::vector<TouchControlS> *m_touchControls = nullptr;   ///< the touch buttons on the screen now (the HUD keeps clear)
+    bool              m_puttAimOn = false;     ///< a putt's aim point is shown (assist)
+    float             m_puttAim = 0.0f;        ///< its line (rad)
+    Vector3           m_puttAimPoint{};        ///< the point on the green
     std::string       m_banner;                ///< a big friendly message ("Birdie!")
     std::string       m_subBanner;             ///< a line under it
     float             m_bannerAge = 99.0f;     ///< seconds since it came
@@ -73,6 +80,7 @@ struct HudContextS
     bool              m_result = false;        ///< the result screen shows (the ball is still)
     bool              m_canReplay = false;     ///< a replay can be started now
     float             m_toastY = 0.0f;         ///< where toasts in the round go (pixels from the top; drawHud sets it)
+    float             m_toastX = -1.0f;        ///< their left edge (pixels; < 0: centred; drawHud sets it while aiming)
     bool              m_photo = false;         ///< the photo mode is on (no HUD)
     Vector2           m_pinScreen{};           ///< where the pin's foot shows (HUD pixels; valid when m_pinInView)
     bool              m_pinInView = false;     ///< the pin is in front of the camera and inside the picture

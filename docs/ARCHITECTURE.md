@@ -114,7 +114,9 @@ const HudRegistrarS g_streak( "streak", 70, &drawStreak );
 
 `HudContextS` (`src/GameHud.h`) is a read-only snapshot of what the game shows (hole, strokes, wind, setup, meter,
 round, minimap, banner, flags). Built-in orders: hole 10, wind 20, shot 30, impact point 40, meter 50, minimap 60,
-banner 80, hints 90.
+banner 80, hints 90. While aiming the toasts go left under the hole panel
+(`m_toastX`, `m_toastY`), else clear of the pin beacon (`beaconPlace()`); with touch (`m_touchControls`) the wind gauge,
+the edge arrow and the weather pill keep clear of the buttons (`clearOfTouch()`).
 
 ### Decoration and critters
 
@@ -159,9 +161,11 @@ Run it with `Evergreen --sim --check --suite greens`; add its name to the `forea
 ### Assists and difficulty
 
 `AssistsS` in `src/Config.h` is the one struct the shot code, the HUD and the autopilot read: auto club, auto shot
-type, preview (full / landing circle / off), wind in the preview, putt line, slope grid, power mark, auto aim, mulligans,
-two-click swing. `assistsFor( difficulty )` presets them; the options page changes each. `difficultyFor()` gives the
-window width, meter speed, wind and rough factors and the rivals' skill. Mulligans are wired
+type, preview (full / landing circle / off), wind in the preview, putt line, slope grid, power mark, putt aim point, pin
+beacon, edge arrow, guide line, aim offset, auto aim, mulligans, two-click swing. `assistsFor( difficulty )` presets them; the options page changes each. `difficultyFor()` gives the
+window width, meter speed, wind and rough factors and the rivals' skill. A settings file without the keys of the later assists (`assist_pin_beacon`, `assist_edge_arrow`,
+`assist_guide_line`, `assist_aim_offset`, `assist_putt_aim`) takes them from `assistsFor( difficulty )` (`readSettings()`;
+the settings suite checks it). Mulligans are wired
 (`HolePlay::takeBack()`, M / left stick press / pause menu). Auto aim takes the line, the club and (with the auto shot type) the shot from an error-free `Autopilot`'s plan for the player's character.
 
 ## Command line
@@ -277,7 +281,8 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
 ground colours, rough plants (tufts, marram, heather, flower clumps), the backdrop (wooded hills; a lake; dunes and the
 sea with a lighthouse and sailboats; mountains with huts and fences) and the orchard's hedges from it, `lightFor( mood,
 look )` shifts the light (cool lakes, windy coast, low warm autumn sun, crisp mountains, soft spring), the effects take
-leaf fall and petals from `activeLook()`. `m_sunHeight` scales the mood's sun elevation (0.5 keeps it).
+leaf fall and petals from `activeLook()`. `LightS::m_figureSky`/`m_figureGround` scale the light the figures (golfers, animals) get: the autumn
+landscape lifts its sky and ground light for the shaded fairways but takes the lift back for the figures. `m_sunHeight` scales the mood's sun elevation (0.5 keeps it).
 
 To judge a landscape on any course, two environment variables override the course:
 
@@ -345,8 +350,15 @@ rules above).
   a lofted club with backspin asked for draws back a little.
 - **On the green** a ball out of the air skids first (`Skid`, `SkidSpeed`), putts roll from the start.
 - **The power mark** (`powerToPin()` in `Shot.cpp`) is simulated on the hole: the run-out, slopes and wet grass are in it;
-  putts are meant to get up to 0.4 m past the hole. The meter's scale stays in flat metres; a line above it says so
-  when the pin plays longer or shorter than it is.
+  putts are meant to get up to 0.4 m past the hole. The wind is always in it: the wind's clock is frozen when the shot
+  is set up (`Game::m_shotWindTime`), so gusts while aiming do not move the mark; the assist "wind in the preview" only
+  bends the drawn flight. The meter's scale stays in flat metres; a line above it says so when the pin plays longer or
+  shorter than it is.
+- **The putt aim point** (`puttAimPoint()` in `Shot.cpp`, assist `m_puttAim`, easy and medium): the putt rolled on the
+  real green at the mark's power with the cup taken away, the aim turned until the ball passes through the hole; drawn
+  as a teal ring and pennant (`Game::drawPuttAim()`), the aim offset read-out measures against it, the pin key aims at
+  it. Worked out in `Game::clubChanged()` (a new ball, club, range or mark), never per frame.
 - **The help at the cup** (`BallWorldS::m_cupHelp`): the player's dying balls tumble in (easy 1, medium 0.75, hard 0.35);
   computer golfers and the suites play without it.
-- Sim suite `roll`: no club runs back, putts at the mark seldom die just short, approaches end at the pin.
+- Sim suite `roll`: no club runs back, putts at the mark seldom die just short, approaches end at the pin, putts aimed
+  at the aim point at the mark's power drop, shots at the mark in a steady 6 m/s wind end at the pin.

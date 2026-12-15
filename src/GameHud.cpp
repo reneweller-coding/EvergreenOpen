@@ -11,6 +11,7 @@
 #include "Clubs.h"
 #include "Lang.h"
 #include "Showcase.h"
+#include "Touch.h"
 #include "Weather.h"
 
 #include <algorithm>
@@ -69,7 +70,7 @@ bool quiet( const HudContextS &h )
 bool aimOffsetShown( const HudContextS &h )
 {
     return h.m_settings && h.m_settings->m_assists.m_aimOffset && h.m_hole && ( h.m_aiming || h.m_swinging ) && !h.m_demo && !quiet( h ) &&
-           h.m_distance > 2.0f;
+           ( h.m_distance > 2.0f || ( h.m_puttAimOn && h.m_distance > 0.8f ) );
 }
 
 /** @return an elastic pop 0 -> 1 with a small overshoot */
@@ -78,6 +79,16 @@ float pop( float t )
     if ( t <= 0.0f ) return 0.0f;
     if ( t >= 1.0f ) return 1.0f;
     return 1.0f + std::pow( 2.0f, -9.0f * t ) * std::sin( ( t * 9.0f - 0.75f ) * 2.0944f ) * 0.9f - std::pow( 1.0f - t, 6.0f ) * 0.0f;
+}
+
+/** @return a rectangle keeps a margin from every touch button on the screen (none: true) */
+bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
+{
+    if ( !h.m_touchControls ) return true;
+    const InsetS in = Ui::inset();   // the buttons are in screen pixels, the HUD inside the safe area
+    for ( const TouchControlS &c : *h.m_touchControls )
+        if ( CheckCollisionCircleRec( { c.m_centre.x - in.m_left, c.m_centre.y - in.m_top }, c.m_radius + margin, r ) ) return false;
+    return true;
 }
 
 /** @brief A soft rounded rectangle with a slightly darker rim. */
@@ -179,7 +190,13 @@ void windGauge( const HudContextS &h )
     if ( quiet( h ) ) return;
     const Ui     &ui = *h.m_ui;
     const float   w = Ui::viewW();
-    const Vector2 c = { w * 0.5f, S( 62 ) };
+    Vector2       c = { w * 0.5f, S( 62 ) };
+    // The touch buttons at the top (pin, look, pause) may stand in the middle: it slides to the nearest free place.
+    for ( int k = 1; k <= 40 && !clearOfTouch( h, { c.x - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, S( 4 ) ); ++k )
+    {
+        const float dx = S( 6 ) * static_cast<float>( ( k + 1 ) / 2 ) * ( k % 2 ? -1.0f : 1.0f );
+        if ( clearOfTouch( h, { w * 0.5f + dx - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, S( 4 ) ) ) c.x = w * 0.5f + dx;
+    }
     ui.panel( { c.x - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, Paper );
     const float speed = std::sqrt( h.m_wind.x * h.m_wind.x + h.m_wind.z * h.m_wind.z );
     // The wind's direction relative to where the camera looks: up the screen is away from the camera.
@@ -422,7 +439,7 @@ void swingMeter( const HudContextS &h )
     if ( note )
     {
         const char *why = putting ? ( differs > 0.0f ? L( "Bergauf", "Uphill" ) : L( "Bergab", "Downhill" ) )
-                                  : ( differs > 0.0f ? L( "Liegt höher", "Plays longer" ) : L( "Ball rollt aus", "Ball runs on" ) );
+                                  : ( differs > 0.0f ? L( "Spielt länger", "Plays longer" ) : L( "Spielt kürzer", "Plays shorter" ) );
         h.m_ui->text( TextFormat( L( "%s · schlag wie %s", "%s · hit it like %s" ), why, metres( like ).c_str() ), x0, y - S( 84 ), S( 18 ), Soft,
                       AlignE::LEFT, false );
     }
@@ -907,6 +924,17 @@ void flagIcon( Vector2 foot, float size, float a, float dirn = 1.0f )
     DrawTriangle( p0, p2, p1, fade( Berry, a ) );
 }
 
+/** @brief The putt's aim point as a small picture: a ring on the ground and a tick with a teal pennant (foot: the ring's middle). */
+void aimPointIcon( Vector2 foot, float size )
+{
+    DrawEllipseLines( static_cast<int>( foot.x ), static_cast<int>( foot.y - size * 0.06f ), size * 0.42f, size * 0.14f, { 70, 160, 152, 255 } );
+    const Vector2 tip = { foot.x, foot.y - size * 0.9f };
+    DrawLineEx( foot, tip, std::max( 2.0f, size * 0.08f ), { 84, 72, 62, 255 } );
+    const Vector2 p0 = tip, p1 = { tip.x, tip.y + size * 0.36f }, p2 = { tip.x + size * 0.5f, tip.y + size * 0.18f };
+    DrawTriangle( p0, p1, p2, { 70, 196, 188, 255 } );
+    DrawTriangle( p0, p2, p1, { 70, 196, 188, 255 } );
+}
+
 /** @return a pill's width for a flag and a distance */
 float pinPillWidth( const HudContextS &h, const std::string &t, float size )
 {
@@ -927,17 +955,48 @@ bool pinHelpersOn( const HudContextS &h )
     return h.m_settings && h.m_hole && ( h.m_aiming || h.m_swinging ) && !h.m_demo && !quiet( h );
 }
 
+/** @brief Where the pin beacon stands on the screen. */
+struct BeaconS
+{
+    float       m_alpha = 0.0f;   ///< 0: not shown
+    float       m_topY = 0.0f;    ///< the column's top (the flag's foot)
+    std::string m_text;           ///< the distance
+    float       m_size = 0.0f;    ///< its text size
+    Rectangle   m_label{};        ///< the distance's pill
+    bool        m_left = false;   ///< the pill is left of the column
+    Rectangle   m_area{};         ///< the flag and the pill together (what nothing else may cover)
+};
+
+/** @return the pin beacon's place this frame (m_alpha 0: not shown) */
+BeaconS beaconPlace( const HudContextS &h )
+{
+    BeaconS out;
+    if ( !pinHelpersOn( h ) || !h.m_settings->m_assists.m_pinBeacon || !h.m_pinInView || h.m_lie == SurfaceE::PUTTING_GREEN ) return out;
+    out.m_alpha = smooth01( ( h.m_pinCamDist - 40.0f ) / 20.0f );   // gone when the pin is near anyway
+    if ( out.m_alpha <= 0.0f ) return out;
+    const float   W = Ui::viewW();
+    const Vector2 p = h.m_pinScreen;
+    // The column stands on the pin's foot and rises as far as the panels at the top leave room.
+    out.m_topY = std::min( std::max( p.y - S( 150 ), S( 244 ) ), p.y - S( 44 ) );
+    out.m_text = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
+    out.m_size = S( 19 );
+    const float pw = pinPillWidth( h, out.m_text, out.m_size ) + S( 20 ), ph = S( 34 );
+    out.m_left = p.x + pw + S( 20 ) > W;
+    out.m_label = { out.m_left ? p.x - pw - S( 6 ) : p.x + S( 6 ), out.m_topY - ph * 0.5f, pw, ph };
+    const float x0 = std::min( out.m_label.x, p.x - S( 22 ) ), x1 = std::max( out.m_label.x + pw, p.x + S( 22 ) );
+    out.m_area = { x0, out.m_topY - S( 34 ), x1 - x0, ph * 0.5f + S( 34 ) + S( 24 ) };
+    return out;
+}
+
 /** @brief The pin beacon: a slim soft column of light over the hole with a flag and the distance, seen through trees and hills. */
 void pinBeacon( const HudContextS &h )
 {
-    if ( !pinHelpersOn( h ) || !h.m_settings->m_assists.m_pinBeacon || !h.m_pinInView || h.m_lie == SurfaceE::PUTTING_GREEN ) return;
-    const float a = smooth01( ( h.m_pinCamDist - 40.0f ) / 20.0f );   // gone when the pin is near anyway
+    const BeaconS bc = beaconPlace( h );
+    const float   a = bc.m_alpha;
     if ( a <= 0.0f ) return;
-    const float W = Ui::viewW();
     const Vector2 p = h.m_pinScreen;
-    // The column stands on the pin's foot and rises as far as the panels at the top leave room.
-    const float topY = std::min( std::max( p.y - S( 150 ), S( 244 ) ), p.y - S( 44 ) );
-    const float len = p.y - topY;
+    const float   topY = bc.m_topY;
+    const float   len = p.y - topY;
     for ( int k = 0; k < 3; ++k )
     {
         const float w = S( k == 0 ? 16 : k == 1 ? 8 : 3 );
@@ -947,11 +1006,8 @@ void pinBeacon( const HudContextS &h )
     }
     DrawCircleGradient( static_cast<int>( p.x ), static_cast<int>( p.y ), S( 16 ), fade( { 255, 244, 190, 140 }, a ), fade( { 255, 244, 190, 0 }, a ) );
     // The flag at its top and the distance beside it.
-    const std::string t = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
-    const float       size = S( 19 ), pw = pinPillWidth( h, t, size ) + S( 20 ), ph = S( 34 );
-    const bool        left = p.x + pw + S( 20 ) > W;
-    pinPill( h, { left ? p.x - pw - S( 6 ) : p.x + S( 6 ), topY - ph * 0.5f, pw, ph }, t, size, a );
-    flagIcon( { p.x, topY + S( 2 ) }, S( 30 ), a, left ? -1.0f : 1.0f );
+    pinPill( h, bc.m_label, bc.m_text, bc.m_size, a );
+    flagIcon( { p.x, topY + S( 2 ) }, S( 30 ), a, bc.m_left ? -1.0f : 1.0f );
 }
 
 /** @brief The edge arrow: the pin is out of the picture (or behind the camera), an arrow at the edge points the way. */
@@ -966,13 +1022,52 @@ void edgeArrow( const HudContextS &h )
     const float   tx = std::fabs( d.x ) > 1e-3f ? ( ( right - left ) * 0.5f ) / std::fabs( d.x ) : 1e9f;
     const float   ty = std::fabs( d.y ) > 1e-3f ? ( ( bottom - top ) * 0.5f ) / std::fabs( d.y ) : 1e9f;
     Vector2       p = c + d * std::min( tx, ty );
-    if ( p.x > W - S( 80 ) )
-    {
-        p.y = std::max( p.y, S( 444 ) );   // not under the minimap and the weather
-        if ( h.m_touch ) p = { W - S( 330 ), top };   // the swing button fills the right edge there
-    }
+    if ( p.x > W - S( 80 ) ) p.y = std::max( p.y, S( 444 ) );   // not under the minimap and the weather
     p.x = clampf( p.x, left, right );
     p.y = clampf( p.y, top, bottom );
+    // The label inside of it (a flag and the distance), or above or below it.
+    const std::string txt = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
+    const float       size = S( 20 ), pw = pinPillWidth( h, txt, size ) + S( 20 ), ph = S( 36 );
+    auto              labelAt = [&]( Vector2 at, int where )
+    {
+        Vector2 q;
+        if ( where == 0 ) q = at - d * ( S( 22 ) + std::fabs( d.x ) * pw * 0.5f + std::fabs( d.y ) * ph * 0.5f );
+        else q = { at.x, at.y + ( where == 1 ? -1.0f : 1.0f ) * ( S( 26 ) + ph * 0.5f ) };
+        q.x = clampf( q.x, pw * 0.5f + S( 6 ), W - pw * 0.5f - S( 6 ) );
+        return Rectangle{ q.x - pw * 0.5f, q.y - ph * 0.5f, pw, ph };
+    };
+    Rectangle label = labelAt( p, 0 );
+    if ( h.m_touchControls )
+    {
+        // The touch buttons fill the edges: the nearest place along the edge, or further in, where the arrow and its
+        // label keep clear of every button.
+        const Vector2 along = std::fabs( d.x ) * ( right - left ) > std::fabs( d.y ) * ( bottom - top ) ? Vector2{ 0.0f, 1.0f } : Vector2{ 1.0f, 0.0f };
+        const Rectangle corner = { W - S( 260 ), 0.0f, S( 260 ), S( 444 ) };   // the minimap and the weather
+        auto            clear = [&]( Rectangle r ) { return clearOfTouch( h, r, S( 6 ) ) && !CheckCollisionRecs( r, corner ); };
+        float           best = 1e9f;
+        Vector2         bestP = p;
+        Rectangle       bestL = label;
+        for ( int in = 0; in <= 24; ++in )
+            for ( int k = 0; k <= 60; ++k )
+                for ( int sgn : { 1, -1 } )
+                {
+                    if ( k == 0 && sgn < 0 ) continue;
+                    Vector2 q = p - d * ( S( 20 ) * static_cast<float>( in ) ) + along * ( S( 12 ) * static_cast<float>( k * sgn ) );
+                    if ( q.x < left || q.x > right || q.y < top || q.y > bottom ) continue;
+                    const float cost = S( 20 ) * static_cast<float>( in ) * 1.5f + S( 12 ) * static_cast<float>( k );
+                    if ( cost >= best ) continue;
+                    if ( !clear( { q.x - S( 24 ), q.y - S( 24 ), S( 48 ), S( 48 ) } ) ) continue;
+                    for ( int where = 0; where < 3; ++where )
+                    {
+                        const Rectangle l = labelAt( q, where );
+                        if ( l.y < top - S( 30 ) || l.y + l.height > bottom + S( 30 ) || !clear( l ) ) continue;
+                        best = cost, bestP = q, bestL = l;
+                        break;
+                    }
+                }
+        p = bestP;
+        label = bestL;
+    }
     const float t = static_cast<float>( GetTime() );
     p = p + d * ( std::sin( t * 4.0f ) * S( 3 ) );   // a gentle nudge in its direction
     // The arrow: a rounded triangle pointing at the pin.
@@ -983,13 +1078,7 @@ void edgeArrow( const HudContextS &h )
     DrawTriangle( tip + d * S( 3 ), r + n * S( 1 ) - d * S( 2 ), l - n * S( 1 ) - d * S( 2 ), { 255, 255, 255, 230 } );
     DrawTriangle( tip, l, r, Berry );
     DrawTriangle( tip, r, l, Berry );
-    // The label inside of it: a flag and the distance.
-    const std::string txt = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
-    const float       size = S( 20 ), pw = pinPillWidth( h, txt, size ) + S( 20 ), ph = S( 36 );
-    const float       off = S( 22 ) + std::fabs( d.x ) * pw * 0.5f + std::fabs( d.y ) * ph * 0.5f;
-    Vector2           q = p - d * off;
-    q.x = clampf( q.x, pw * 0.5f + S( 6 ), W - pw * 0.5f - S( 6 ) );
-    pinPill( h, { q.x - pw * 0.5f, q.y - ph * 0.5f, pw, ph }, txt, size, 1.0f );
+    pinPill( h, label, txt, size, 1.0f );
 }
 
 /** @brief The aim read-out: how far the aim line passes left or right of the pin, with a little picture of it. */
@@ -998,18 +1087,24 @@ void aimOffsetLine( const HudContextS &h )
     if ( !aimOffsetShown( h ) ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW();
-    // Where the aim line is at the pin's distance.
+    // Where the aim line is at the pin's distance (a putt with the aim point: against the aim point).
+    const bool    point = h.m_puttAimOn;
+    const Vector3 target = point ? h.m_puttAimPoint : h.m_pin;
     const Vector3 aim = { std::sin( h.m_aim ), 0.0f, std::cos( h.m_aim ) };
-    const float   dist = Vector2Distance( { h.m_ball.x, h.m_ball.z }, { h.m_pin.x, h.m_pin.z } );
-    const PinOffsetS off = pinOffset( h.m_ball, h.m_pin, h.m_ball + aim * dist );
+    const float   dist = Vector2Distance( { h.m_ball.x, h.m_ball.z }, { target.x, target.z } );
+    const PinOffsetS off = pinOffset( h.m_ball, target, h.m_ball + aim * dist );
     const float   side = off.m_right;
-    const bool    onPin = std::fabs( side ) < 1.0f;
-    const std::string n = number( std::fabs( side ), std::fabs( side ) < 10.0f ? 1 : 0 );
+    const bool    onPin = std::fabs( side ) < ( point ? std::max( 0.04f, 0.008f * dist ) : 1.0f );
+    const std::string n = number( std::fabs( side ), std::fabs( side ) < 10.0f ? ( point && std::fabs( side ) < 1.0f ? 2 : 1 ) : 0 );
     // Far off the pin (a dogleg's line, or turned away) metres at the pin's distance say little: the angle then.
     const bool        wide = std::fabs( side ) > std::max( 25.0f, 0.15f * dist );
     const std::string a = number( std::asin( std::min( 1.0f, std::fabs( side ) / std::max( dist, 1.0f ) ) ) * 57.29578f, 0 );
     const std::string text =
-        onPin ? std::string( L( "Ziel: genau auf die Fahne", "Aim: right on the pin" ) )
+        point ? ( onPin ? std::string( L( "Ziel: auf den Zielpunkt", "Aim: on the aim point" ) )
+                        : std::string( TextFormat( side > 0.0f ? L( "Ziel: %s m rechts vom Zielpunkt", "Aim: %s m right of the aim point" )
+                                                               : L( "Ziel: %s m links vom Zielpunkt", "Aim: %s m left of the aim point" ),
+                                                   n.c_str() ) ) )
+        : onPin ? std::string( L( "Ziel: genau auf die Fahne", "Aim: right on the pin" ) )
         : wide ? std::string( TextFormat( side > 0.0f ? L( "Ziel: %s Grad rechts der Fahne", "Aim: %s degrees right of the pin" )
                                                      : L( "Ziel: %s Grad links der Fahne", "Aim: %s degrees left of the pin" ),
                                           a.c_str() ) )
@@ -1022,8 +1117,11 @@ void aimOffsetLine( const HudContextS &h )
     // The picture: a ruler with the flag in its middle and a tick where the aim passes.
     const float   cx = r.x + S( 36 ), by = r.y + ph - S( 9 );
     DrawLineEx( { cx - S( 22 ), by }, { cx + S( 22 ), by }, S( 2 ), { 150, 140, 128, 255 } );
-    flagIcon( { cx, by }, S( 20 ), 1.0f );
-    const float   k = clampf( side / std::max( 8.0f, dist * 0.12f ), -1.0f, 1.0f );
+    if ( point )
+        aimPointIcon( { cx, by }, S( 20 ) );
+    else
+        flagIcon( { cx, by }, S( 20 ), 1.0f );
+    const float   k = clampf( side / ( point ? std::max( 0.5f, dist * 0.1f ) : std::max( 8.0f, dist * 0.12f ) ), -1.0f, 1.0f );
     const Color   tick = onPin ? Color{ 60, 146, 66, 255 } : Color{ 214, 108, 36, 255 };
     const Vector2 tp = { cx + k * S( 20 ), by };
     DrawTriangle( { tp.x, tp.y + S( 1 ) }, { tp.x + S( 5 ), tp.y + S( 8 ) }, { tp.x - S( 5 ), tp.y + S( 8 ) }, tick );
@@ -1046,10 +1144,17 @@ void weatherLine( const HudContextS &h )
     else if ( wh.m_gustPercent != 0 ) how.push_back( TextFormat( L( "Böen %+d %%", "Gusts %+d %%" ), wh.m_gustPercent ) );
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW();
-    float       w = ui.width( wh.m_name, S( 20 ) );
-    for ( const std::string &s : how ) w = std::max( w, ui.width( s, S( 17 ) ) );
-    w += S( 28 );
-    const Rectangle r = { W - S( 14 ) - w, S( 332 ), w, S( 32 ) + S( 21 ) * static_cast<float>( how.size() ) };
+    Rectangle   r;
+    while ( true )
+    {
+        float w = ui.width( wh.m_name, S( 20 ) );
+        for ( const std::string &s : how ) w = std::max( w, ui.width( s, S( 17 ) ) );
+        w += S( 28 );
+        r = { W - S( 14 ) - w, S( 332 ), w, S( 32 ) + S( 21 ) * static_cast<float>( how.size() ) };
+        // Over the touch buttons (the swing button below it): the first line goes, the numbers stay.
+        if ( how.empty() || clearOfTouch( h, r, S( 8 ) ) ) break;
+        how.erase( how.begin() );
+    }
     ui.panel( r, Paper );
     ui.text( wh.m_name, r.x + r.width - S( 14 ), r.y + S( 4 ), S( 20 ), Ink, AlignE::RIGHT, false );
     for ( size_t i = 0; i < how.size(); ++i )
@@ -1098,6 +1203,19 @@ void drawHud( const HudContextS &h0 )
     // Toasts in the round go under the wind panel (and under a standing note), never over the gauges.
     if ( h.m_toastY <= 0.0f )
         h.m_toastY = S( !h.m_note.empty() && ( h.m_aiming || h.m_swinging ) ? ( aimOffsetShown( h ) ? 220 : 182 ) : aimOffsetShown( h ) ? 166 : 128 );
+    if ( ( h.m_aiming || h.m_swinging ) && h.m_hole && !quiet( h ) )
+    {
+        // While aiming the middle belongs to the wind, the aim read-out and the pin beacon: toasts go left under the
+        // hole panel; where a touch button or the beacon is, in the middle, or under the beacon's flag.
+        const BeaconS bc = beaconPlace( h );
+        const float   tw = S( 440 ), th = S( 50 );   // as wide as a long discovery ("Discovered: Common frog")
+        auto          free = [&]( Rectangle r ) { return clearOfTouch( h, r, S( 8 ) ) && ( bc.m_alpha <= 0.0f || !CheckCollisionRecs( r, bc.m_area ) ); };
+        const float   below = S( 18 + ( h.m_playerCount > 1 && h.m_golfer ? 144 : 112 ) + 12 );
+        const float   W = Ui::viewW();
+        if ( free( { S( 20 ), below, tw, th } ) ) h.m_toastX = S( 20 ), h.m_toastY = below;
+        else if ( !free( { W * 0.5f - tw * 0.5f, h.m_toastY, tw, th } ) && bc.m_alpha > 0.0f )
+            h.m_toastY = bc.m_area.y + bc.m_area.height + S( 8 );
+    }
     for ( const ElementS &e : elements() ) e.m_fn( h );
 }
 

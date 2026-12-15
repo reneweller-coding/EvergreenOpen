@@ -217,6 +217,10 @@ LightS lightFor( MoodE mood, const CourseLookS &look )
         // readable and cosy (the sun still throws its long golden shadows).
         l.m_skyAmbient = { l.m_skyAmbient.x * 1.6f, l.m_skyAmbient.y * 1.4f, l.m_skyAmbient.z * 1.12f };
         l.m_groundAmbient = { l.m_groundAmbient.x * 2.0f, l.m_groundAmbient.y * 1.7f, l.m_groundAmbient.z * 1.3f };
+        // The golfers and the animals stand in the sun's full light: for them the lift is taken back, or faces and shirts
+        // wash out to white in the warm evening light.
+        l.m_figureSky = { 1.0f / 1.6f, 1.0f / 1.4f, 1.0f / 1.12f };
+        l.m_figureGround = { 1.0f / 2.0f, 1.0f / 1.7f, 1.0f / 1.3f };
     }
     l.m_zenith = tinted( l.m_zenith, look.m_skyTint );
     l.m_horizon = tinted( l.m_horizon, look.m_skyTint );
@@ -603,9 +607,10 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
         // The figures (their own programs, addLitShader): never muddy in the shade. A floor under the sky light
         // they get, a little more light from below, so faces and clothes keep their colours under trees and in
         // the low evening sun.
-        const float   l = 0.2126f * light.m_skyAmbient.x + 0.7152f * light.m_skyAmbient.y + 0.0722f * light.m_skyAmbient.z;
+        const Vector3 sky0 = Vector3Multiply( light.m_skyAmbient, light.m_figureSky );
+        const float   l = 0.2126f * sky0.x + 0.7152f * sky0.y + 0.0722f * sky0.z;
         const float   k = std::max( 1.0f, 0.6f / std::max( l, 0.05f ) );
-        const Vector3 sky = light.m_skyAmbient * k, ground = light.m_groundAmbient * std::max( k, 1.25f );
+        const Vector3 sky = sky0 * k, ground = Vector3Multiply( light.m_groundAmbient, light.m_figureGround ) * std::max( k, 1.25f );
         for ( Shader &s : m_extra )
         {
             SetShaderValue( s, GetShaderLocation( s, "skyAmbient" ), &sky, SHADER_UNIFORM_VEC3 );

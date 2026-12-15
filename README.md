@@ -25,13 +25,16 @@ Freischaltungen in beiden Fällen.
 **Hilfen und Schwierigkeit:** *leicht / mittel / schwer* stellt das Treffer-Fenster, das Tempo des Balkens, Wind und
 Rough ein und setzt die Hilfen voreingestellt; jede Hilfe lässt sich unter *Optionen → Hilfen & Regeln* einzeln
 schalten: Schlägerwahl, Schlagart, Flugbahn-Vorschau (voll / Landekreis / aus), Wind in der Vorschau, Putt-Linie,
-Gefälle auf dem Grün (Farben und Pfeile), Kraft-Marke, Fahnen-Leuchtturm, Fahnen-Pfeil am Rand, Hilfslinie zur Fahne, Zielabweichung,
+Gefälle auf dem Grün (Farben und Pfeile), Kraft-Marke, Zielpunkt beim Putten, Fahnen-Leuchtturm, Fahnen-Pfeil am Rand, Hilfslinie zur Fahne, Zielabweichung,
 automatisch zielen, Zwei-Klick-Schwung, Zurücknahmen (Mulligans), geschenkte Putts,
-Aufnehmen bei dreifachem Par.
+Aufnehmen bei dreifachem Par. Eine ältere Einstellungsdatei ohne die neueren Hilfen übernimmt diese aus ihrer
+Schwierigkeit.
 
 **Der Schwungbalken sagt dir die Weite:** unter dem Balken stehen Meter (bei Viertel, Dreiviertel und voller Kraft; beim
 Putten die Rolllänge), eine Fahne auf dem Balken zeigt die Kraft, die bis zur Fahne reicht (Kraft-Marke; reicht der
-Schläger nicht, sitzt sie am rechten Ende mit „Volle Kraft · noch X m bis zur Fahne“). Beim Steigen zeigt eine große
+Schläger nicht, sitzt sie am rechten Ende mit „Volle Kraft · noch X m bis zur Fahne“). Der Wind, wie er beim
+Aufsetzen des Schlags weht, ist immer eingerechnet (Böen danach verschieben die Marke nicht); „Wind in der Vorschau“
+biegt nur noch die gezeigte Flugbahn. Beim Steigen zeigt eine große
 Zahl, wie weit der Ball so ginge (grün im Ziel, orange „zu weit“, blaugrau „zu kurz“), der Landekreis in der Szene
 wandert mit; nach dem Kraft-Klick bleibt sie mit dem Unterschied zur Fahne stehen. Nach dem Schlag steht unter den
 Weiten, wo der Ball zur Fahne liegt („12 m zu kurz, 4 m rechts“).
@@ -39,7 +42,11 @@ Weiten, wo der Ball zur Fahne liegt („12 m zu kurz, 4 m rechts“).
 Fahnen-Pfeil am Bildrand, wenn die Fahne nicht im Bild ist, gestrichelte Hilfslinie vom Ball zur Fahne,
 Zielabweichung („Ziel: 9 m rechts der Fahne“) und die Taste **F** (rechter Stick drücken, Fahnen-Knopf), die das Ziel auf
 die Fahne – mit den Zielhilfen auf die geplante Linie – zurückdreht. Auf *schwer* bleiben Leuchtturm und Pfeil an,
-Hilfslinie, Zielabweichung und Kraft-Marke aus.
+Hilfslinie, Zielabweichung, Kraft-Marke und Zielpunkt aus.
+**Zielpunkt beim Putten** (leicht und mittel): das Spiel liest den Putt auf dem echten Grün bei der Kraft-Marke und
+zeigt mit einem türkisen Ring und Fähnchen, wohin du zielen musst, damit das Gefälle den Ball ins Loch bringt, dazu eine
+dünne Linie vom Ball dorthin; die Zielabweichung misst dann gegen den Zielpunkt („Ziel: auf den Zielpunkt“), und **F**
+zielt genau darauf.
 
 ## Steuerung
 

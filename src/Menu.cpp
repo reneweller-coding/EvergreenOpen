@@ -373,7 +373,11 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Gefälle auf dem Grün", "Slope on the green" ), onOff( a.m_slopeGrid ), [&]( int ) { a.m_slopeGrid = !a.m_slopeGrid; }, true,
              L( "Pfeile zeigen bergab. Orange liegt höher als das Loch, Blau tiefer.", "Arrows point downhill. Orange lies higher than the hole, blue lower." ) );
         add( L( "Kraft-Marke", "Power mark" ), onOff( a.m_powerMark ), [&]( int ) { a.m_powerMark = !a.m_powerMark; }, true,
-             L( "Eine Marke auf dem Balken für die passende Kraft.", "A mark on the meter for the right power." ) );
+             L( "Eine Marke auf dem Balken für die passende Kraft, Wind und Gefälle eingerechnet.",
+                "A mark on the meter for the right power, wind and slopes included." ) );
+        add( L( "Zielpunkt beim Putten", "Putt aim point" ), onOff( a.m_puttAim ), [&]( int ) { a.m_puttAim = !a.m_puttAim; }, true,
+             L( "Ein Ring mit Fähnchen auf dem Grün: dorthin zielen, und das Gefälle bringt den Ball bei der Kraft-Marke ins Loch. Die Fahnen-Taste zielt darauf.",
+                "A ring with a pennant on the green: aim there and the slope takes the ball into the hole at the power mark. The pin key aims at it." ) );
         add( L( "Fahnen-Leuchtturm", "Pin beacon" ), onOff( a.m_pinBeacon ), [&]( int ) { a.m_pinBeacon = !a.m_pinBeacon; }, true,
              L( "Ein Lichtstrahl mit Fahne und Entfernung über dem Loch, auch hinter Bäumen und Hügeln.",
                 "A light column with a flag and the distance over the hole, even behind trees and hills." ) );
