@@ -290,6 +290,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_COURSE;
              },
              true, L( "Das Licht auf dem Platz.", "The light on the course." ) );
+        add( L( "Jahreszeit", "Season" ), seasonName( st.m_season ),
+             [&]( int d )
+             {
+                 st.m_season = cyc( st.m_season + 1, d, seasonCount() + 1 ) - 1;
+                 out.m_changed |= CH_COURSE;
+             },
+             true, L( "Frühlingsblüte, Sommergrün, Herbstlaub oder Schnee – im Winter rollen die Fairways etwas weiter.",
+                      "Spring blossom, summer green, autumn leaves or snow – in winter the fairways roll a little further." ) );
         add( L( "Wetter", "Weather" ), weatherName( st.m_weather ),
              [&]( int d ) { st.m_weather = cyc( st.m_weather + 1, d, weatherCount() + 1 ) - 1; }, true,
              L( "Regen macht die Grüns langsamer, eine steife Brise die Böen stärker.", "Rain slows the greens, a stiff breeze makes the gusts stronger." ) );

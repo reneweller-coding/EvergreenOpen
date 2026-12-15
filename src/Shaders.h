@@ -183,7 +183,9 @@ void main()
  * @brief Fragment stage of everything lit. Modes (LitModeE): 0 plain, 1 terrain (grass, stripes, sand), 2 the golfer's
  *        body (clothes by the rest pose's position, the face from the texture), 3 foliage and bark, 4 water, 5 unlit
  *        (markers), 6 the flag's cloth, 7 a soft dark decal (the ball's shadow), 8 the hole's ground (masks from a
- *        texture, baked tree shade).
+ *        texture, baked tree shade), 9 a lamp (dark glass by day, lit warm at dusk: weatherFx.w). seasonLook brings
+ *        winter's snow (ground, foliage), the frost on the mown grass, the ice at the ponds' banks and spring's fresh
+ *        green; waterHint the brighter shore band while aiming near water.
  */
 inline const char *LitFs = R"(
 in vec3 fragPos;
@@ -232,7 +234,9 @@ uniform sampler2D detailTex; // painted brush detail: r turf, g meadow, b sand, 
 uniform sampler2D natureTex; // r bark, g leaves, b water ripples, a blossom
 uniform float texDetail;     // the painted detail is loaded
 uniform float backFog;       // the backdrop's haze factor
-uniform vec4 weatherFx;      // x rain falling, y wet grass, z the rainbow (Weather.h)
+uniform vec4 weatherFx;      // x rain falling, y wet grass, z the rainbow, w the evening's dusk (Weather.h)
+uniform vec4 seasonLook;     // x snow lying, y frost on the mown grass, z ice at the banks, w fresh spring green (Season.h)
+uniform float waterHint;     // water near the line of play while aiming: the shore band brighter, glinting (WaterHint.h)
 out vec4 finalColor;
 
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -401,6 +405,24 @@ void main()
                 base = mix( base, base * vec3( 1.06, 0.92, 0.78 ), under * groundTheme.z * 0.35 * ( theme == 5 ? 0.0 : 1.0 ) );
             }
         }
+        // Spring: young, light green grass in the rough.
+        if ( seasonLook.w > 0.0 ) base = mix( base, base * vec3( 1.03, 1.08, 0.9 ), seasonLook.w * 0.6 * wild );
+        if ( seasonLook.x > 0.0 )
+        {
+            // Winter: light snow on the rough and the woods' floor, thinner under the trees, on steep banks and towards
+            // the cleared fairway, the grass poking through; a glitter of ice crystals close by.
+            float drift = noise( p * 0.21 + 3.0 ) * 0.6 + noise( p * 1.3 ) * 0.4;
+            float cover = seasonLook.x * clamp( 0.5 + 0.55 * wild + ( drift - 0.5 ) * 0.9, 0.0, 1.0 );
+            cover *= mix( 0.55, 1.0, smoothstep( 0.45, 0.9, fragUv2.x ) );
+            cover *= 1.0 - 0.7 * smoothstep( 0.08, 0.45, m.r );
+            cover *= smoothstep( 0.3, 0.62, n.y );
+            cover *= 1.0 - 0.45 * smoothstep( 0.55, 0.75, noise( p * 6.5 ) ) * near;
+            vec3 snowCol = vec3( 0.86, 0.89, 0.94 ) * ( 0.95 + 0.07 * noise( p * 0.9 ) );
+            base = mix( base, snowCol, cover );
+            float glit = step( 0.985, hash( floor( p * 30.0 ) ) ) * near * cover;
+            spec = max( spec, glit * 0.9 );
+            specPow = mix( specPow, 120.0, glit );
+        }
         // Mown grass: the fairway's and tee's stripes; seen from the side lighter and darker (the blades lean).
         float lean = 0.5 + 0.5 * abs( dot( normalize( vec2( v.x, v.z ) + vec2( 1e-4 ) ), vec2( 0.0, 1.0 ) ) );
         float s = fragUv.x;
@@ -422,6 +444,14 @@ void main()
         if ( paint > 0.0 ) gcol *= 1.0 + ( texture( detailTex, p * 0.8 ).r - 0.5 ) * 0.16 * paint;
         base = mix( base, fringe, collar * ( 1.0 - green ) );
         base = mix( base, gcol, green );
+        if ( seasonLook.y > 0.0 )
+        {
+            // Winter: the cleared fairways, tees and greens keep a fine frosty sheen.
+            float fr = seasonLook.y * max( mown, max( green, collar ) ) * ( 0.75 + 0.25 * noise( p * 2.3 ) );
+            base = mix( base, base * vec3( 0.94, 1.0, 1.04 ) + vec3( 0.05, 0.06, 0.08 ), 0.5 * fr );
+            wetSheen = max( wetSheen, 0.45 * fr );
+            spec = max( spec, 0.1 * fr );
+        }
         // The gravel path.
         if ( path > 0.0 )
         {
@@ -429,6 +459,7 @@ void main()
             float pebble = dots( p, 0.09, 0.03, 0.6, fw, pk );
             vec3 grav = vec3( 0.82, 0.74, 0.60 ) * ( 0.9 + 0.15 * noise( p * 3.0 ) ) * ( 1.0 + ( pk - 0.5 ) * 0.35 * pebble );
             float worn = smoothstep( 0.4, 0.9, m.a + ( noise( p * 0.9 ) - 0.5 ) * 0.4 );
+            grav = mix( grav, vec3( 0.84, 0.86, 0.9 ), 0.45 * seasonLook.x * noise( p * 1.7 + 4.0 ) );   // winter: a dusting of snow
             base = mix( base, mix( base * vec3( 1.1, 1.0, 0.85 ), grav, worn ), path );
         }
         // Sand: rake lines, grain, a darker lip in the shade of the bank.
@@ -549,11 +580,25 @@ void main()
             float fade = 1.0 - smoothstep( 25.0, 70.0, length( camPos - fragPos ) );
             base *= 1.0 + ( lv - 0.5 ) * 0.55 * fade;
         }
+        if ( seasonLook.x > 0.0 )
+        {
+            // Winter: snow on the upward faces (the conifers' tiers, the tops of the twig tufts, the bushes), less low down.
+            float up = normalize( fragNormal ).y + ( noise( objPos.xz * 23.0 + objPos.y * 7.0 ) - 0.5 ) * 0.35;
+            float lay = smoothstep( 0.5, 0.85, up ) * ( 0.55 + 0.45 * smoothstep( 0.05, 0.6, objPos.y ) );
+            base = mix( base, vec3( 0.88, 0.9, 0.95 ), lay * seasonLook.x * 0.9 );
+        }
         ao = 0.75 + 0.25 * fragColor.a;
         wrap = 0.45;
     }
     if ( mode == 6 )
         wrap = 0.6;
+    if ( mode == 9 )
+    {
+        // A window or a lamp's glass: dark by day (the glow comes after the light).
+        base = vec3( 0.22, 0.21, 0.23 );
+        spec = 0.3;
+        specPow = 40.0;
+    }
 
     float ndl = max( ( dot( n, sunDir ) + wrap ) / ( 1.0 + wrap ), 0.0 );
     vec2 ms = mapShadow( n );
@@ -578,6 +623,12 @@ void main()
         // The wet grass mirrors a little of the bright sky at a glancing view.
         float fr = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
         col = mix( col, mix( skyHorizon, skyZenith, 0.35 ) * 0.85, fr * 0.3 * wetSheen );
+    }
+    if ( mode == 9 )
+    {
+        // Lit as the evening comes: windows warm (a few stay dark; alpha 255 marks a lantern, always lit).
+        float keep = fragColor.a > 0.999 ? 1.0 : step( 0.3, hash( floor( fragPos.xz * 0.35 ) + floor( fragPos.y * 0.5 ) * 7.0 ) );
+        col = mix( col, fragColor.rgb * ( 1.4 + 1.8 * weatherFx.w ), smoothstep( 0.05, 0.45, weatherFx.w ) * keep );
     }
 
     if ( mode == 4 )
@@ -650,10 +701,10 @@ void main()
         }
         // Seen at a glancing angle (a low camera over flat water) a pond reads by its brightness: more of the bright
         // horizon sky, a soft glitter towards the sun.
-        float grazing = 1.0 - smoothstep( 0.04, 0.3, v.y );
+        float grazing = 1.0 - smoothstep( 0.04, 0.34, v.y );
         if ( !sea )
         {
-            sky = mix( sky, skyHorizon * 1.08 + sunColor * 0.04, grazing * 0.45 );
+            sky = mix( sky, skyHorizon * 1.08 + sunColor * 0.04, grazing * ( 0.5 + 0.2 * waterHint ) );
             sky += sunColor * grazing * 0.18 * pow( max( dot( r, sunDir ), 0.0 ), 6.0 ) * sh;
         }
         vec3 deep = vec3( 0.05, 0.19, 0.21 ), shallow = vec3( 0.20, 0.38, 0.28 );
@@ -679,12 +730,28 @@ void main()
         if ( !sea )
         {
             // The shoreline: a pale band of shallows along the bank, wider far away so the outline reads from the tee.
-            float shoreW = 0.25 + length( fragPos - camPos ) * 0.006;
+            // While aiming near water the band is wider and brighter and glints gently (waterHint).
+            float shoreW = ( 0.25 + length( fragPos - camPos ) * 0.006 ) * ( 1.0 + 0.6 * waterHint );
             float shore = ( 1.0 - smoothstep( 0.0, shoreW, depth ) ) * smoothstep( 0.0, 0.03, depth );
-            col = mix( col, vec3( 0.70, 0.80, 0.74 ) * ( amb + sunColor * 0.55 * sh ), shore * 0.4 );
+            float glintBand = 1.0 + waterHint * ( 0.3 + 0.3 * sin( time * 1.6 + p.x * 0.45 + p.y * 0.3 ) );
+            vec3 shoreCol = mix( vec3( 0.70, 0.80, 0.74 ), vec3( 0.80, 0.86, 0.92 ), seasonLook.z );   // icy in winter
+            col = mix( col, shoreCol * ( amb + sunColor * 0.55 * sh ) * glintBand, shore * ( 0.4 + 0.3 * waterHint ) );
+        }
+        float ice = 0.0;
+        if ( seasonLook.z > 0.0 && !sea )
+        {
+            // Winter: a rim of ice along the banks, whiter where snow lies on it; the middle stays open water.
+            float edge = depth + ( noise( p * 0.7 ) - 0.5 ) * 0.14 + ( noise( p * 3.1 ) - 0.5 ) * 0.04;
+            ice = seasonLook.z * ( 1.0 - smoothstep( 0.2, 0.3, edge ) );
+            float crack = 1.0 - smoothstep( 0.0, 0.035, abs( noise( p * 1.9 + 5.0 ) - 0.5 ) );
+            vec3 iceCol = mix( vec3( 0.66, 0.76, 0.84 ), vec3( 0.90, 0.92, 0.96 ), clamp( 1.0 - edge / 0.1 + 0.3 * noise( p * 4.0 ), 0.0, 1.0 ) );
+            iceCol *= 1.0 - 0.12 * crack;
+            iceCol = iceCol * ( amb + sunColor * 0.6 * sh ) + sunColor * pow( max( dot( reflect( -v, vec3( 0.0, 1.0, 0.0 ) ), sunDir ), 0.0 ), 40.0 ) * 0.3 * sh;
+            col = mix( col, iceCol, ice );
         }
         float alpha = clamp( smoothstep( 0.0, 0.35, depth ) * 0.88 + fres * 0.3 + foam * 0.3, 0.0, 1.0 );
         if ( sea ) alpha = clamp( smoothstep( 0.0, 0.6, depth ) + foam, 0.0, 1.0 );
+        alpha = max( alpha, ice * 0.97 );
         float dist = length( fragPos - camPos );
         float drift = mist.x > 0.0 ? 0.7 + 0.6 * noise( fragPos.xz * 0.012 + vec2( time * 0.012, time * 0.007 ) ) : 1.0;
         float wf = max( 1.0 - exp( -dist * fogDensity ), mist.x * drift * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
@@ -700,7 +767,7 @@ void main()
     float drift = mist.x > 0.0 ? 0.7 + 0.6 * noise( fragPos.xz * 0.012 + vec2( time * 0.012, time * 0.007 ) ) : 1.0;
     f = max( f, mist.x * drift * ( 1.0 - exp( -dist * 0.006 ) ) * exp( -max( fragPos.y - mist.y, 0.0 ) / 7.0 ) );
     col = mix( col, haze, clamp( f, 0.0, 1.0 ) );
-    finalColor = vec4( col, mode == 8 || mode == 3 ? 1.0 : fragColor.a * colDiffuse.a );
+    finalColor = vec4( col, mode == 8 || mode == 3 || mode == 9 ? 1.0 : fragColor.a * colDiffuse.a );
 }
 )";
 
@@ -725,7 +792,7 @@ uniform vec3 horizon;
 uniform vec3 fogColor;
 uniform float clouds;
 uniform vec2 drift;
-uniform vec4 weatherFx;   // x rain, y wet, z the rainbow
+uniform vec4 weatherFx;   // x rain, y wet, z the rainbow, w the evening's dusk
 out vec4 finalColor;
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 // The rainbow's colours across its band, t 0 inside (violet) .. 1 outside (red).
@@ -766,6 +833,7 @@ void main()
         float lit = clamp( ( base - fbm( uv + normalize( sunDir.xz + vec2( 1e-4 ) ) * 0.12 ) ) * 4.0 + 0.55, 0.0, 1.0 );
         vec3 shade = mix( horizon * vec3( 0.78, 0.78, 0.86 ), zenith * 0.4 + vec3( 0.5, 0.5, 0.55 ), 0.35 );
         vec3 bright = mix( vec3( 1.0, 0.98, 0.95 ), vec3( 1.0, 0.9, 0.74 ), pow( s, 3.0 ) * 0.8 + ( 1.0 - sunDir.y ) * 0.25 );
+        bright = mix( bright, horizon * vec3( 0.85, 0.8, 0.95 ), 0.55 * weatherFx.w );   // the evening's clouds take the dusk's colours
         vec3 cloud = mix( shade, bright, lit );
         cloud += vec3( 1.0, 0.85, 0.65 ) * pow( s, 8.0 ) * ( 1.0 - c ) * 0.6;
         col = mix( col, cloud, c * 0.92 * smoothstep( 0.02, 0.2, d.y ) );
@@ -773,7 +841,21 @@ void main()
         col = mix( col, bright, veil * 0.25 * ( 1.0 - c ) * smoothstep( 0.05, 0.4, d.y ) );
         // Rain: a soft, light grey veil hangs under the clouds, thickest towards the horizon.
         col = mix( col, mix( horizon, vec3( 0.82, 0.84, 0.88 ), 0.5 ), weatherFx.x * 0.35 * ( 1.0 - smoothstep( 0.0, 0.5, d.y ) ) );
+        // The evening round: stars come out faintly overhead on the last holes, twinkling softly between the clouds.
+        float st = smoothstep( 0.55, 1.0, weatherFx.w ) * smoothstep( 0.12, 0.45, d.y ) * ( 1.0 - c );
+        if ( st > 0.0 )
+        {
+            vec2 sp = vec2( atan( d.z, d.x ), asin( clamp( d.y, -1.0, 1.0 ) ) ) * 120.0;
+            vec2 cell = floor( sp );
+            float hs = hash( cell );
+            vec2 at = ( vec2( hash( cell + 3.1 ), hash( cell + 7.7 ) ) - 0.5 ) * 0.6;
+            float star = step( 0.972, hs ) * ( 1.0 - smoothstep( 0.06, 0.22, length( fract( sp ) - 0.5 - at ) ) );
+            star *= 0.65 + 0.35 * sin( drift.x * 900.0 + hs * 60.0 );
+            col += vec3( 1.0, 0.96, 0.88 ) * star * st * ( 0.6 + 0.8 * hash( cell + 1.3 ) );
+        }
     }
+    // The setting sun: a warmer, wider glow along the horizon on its side as the evening goes on.
+    col += vec3( 1.0, 0.55, 0.35 ) * pow( az, 2.0 ) * ( 1.0 - smoothstep( 0.0, 0.25, h ) ) * 0.22 * weatherFx.w;
     if ( weatherFx.z > 0.001 )
     {
         // The rainbow opposite the sun (its centre held a little under the horizon so the bow always stands tall),

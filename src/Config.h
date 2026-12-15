@@ -108,6 +108,7 @@ struct SettingsS
     int   m_playerOutfit[4] = { -1, -1, -1, -1 };   ///< hot seat, players 2-4: -1 automatic (see playerOutfit()), else an outfit; not saved
     int   m_teeMood = -1;                ///< tee time: -1 the course's own, else MoodE 0 morning .. 3 evening
     int   m_weather = -1;                ///< weather: -1 as the course likes (per round), else WeatherE (Weather.h)
+    int   m_season = -1;                 ///< season: -1 the course's own look, else SeasonE 0 spring .. 3 winter (Season.h)
     bool  m_practice = false;            ///< a practice round: no records, a hole may be restarted
     bool  m_tutorialSeen = false;        ///< the short how-to was shown once
     AssistsS m_assists = assistsFor( 1 );   ///< the assists (preset by the difficulty, then changed by the player)
@@ -183,6 +184,7 @@ struct LaunchS
     std::string m_show;                 ///< --show slowmo,replay,banners,fx,photo: force presentation moments (Showcase.h)
     std::string m_cam;                  ///< --cam follow|landing|side|green: every long shot with that camera
     int         m_weather = -1;         ///< --weather N: the round's weather (WeatherE), this run only
+    int         m_season = -1;          ///< --season N: the season (SeasonE 0..3), this run only
     float       m_aimOffset = 0.0f;     ///< --aim-offset DEG: every shot's aim turned this many degrees from the pin (tests, screenshots)
     float       m_meterPower = -1.0f;   ///< --meter P: the meter held rising at power P 0..1 (screenshots of the scale)
     bool        m_meterFalling = false; ///< --meter-set: with --meter, the power is set (the marker falls)

@@ -17,6 +17,7 @@
 
 #include "Course.h"
 #include "MathUtil.h"
+#include "Season.h"
 
 #include <string>
 
@@ -73,6 +74,7 @@ struct ConditionsS
     float m_bounce = 1.0f;   ///< the bounce kept on grass (< 1: softer, the ball stops sooner)
     float m_gusts = 1.0f;    ///< the wind's gustiness (> 1: stronger gusts)
     float m_wind = 1.0f;     ///< the wind's mean speed
+    float m_fairwayRoll = 1.0f;   ///< the rolling resistance on fairways and tees on top of m_roll (winter: firm, < 1)
 };
 
 /**
@@ -124,6 +126,21 @@ WeatherHudS weatherHud();
  */
 int weatherForHole( int current, int wish, ThemeE theme, MoodE mood, int hole, unsigned seed );
 
+/**
+ * @brief The season of the round (Season.h): call before weatherForHole(). Winter turns rain into snowfall, keeps
+ *        the grass dry and makes the fairways firmer (ConditionsS::m_fairwayRoll); its light is cold but cosy, the
+ *        other seasons shift the light a little (only where the course's own look is another season).
+ * @param[in] season  the season shown
+ * @param[in] native  the course's own season (nativeSeason())
+ */
+void weatherSetSeason( SeasonE season, SeasonE native );
+
+/**
+ * @param[in] w  a weather (WeatherE as a number)
+ * @return its name as the round shows it: in winter the showers are snow ("Schneeschauer" / "Snow showers")
+ */
+const char *weatherShownName( int w );
+
 /** @brief Calm weather again (the title, the menus' pages). */
 void weatherReset();
 
@@ -150,6 +167,10 @@ struct WeatherNowS
     float    m_mist = 0.0f;                 ///< the weather's own mist, 0..1
     float    m_breeze = 0.0f;               ///< extra wind for the trees, the grass and the drifting things, 0..1
     float    m_progress = 0.0f;             ///< the round's time of day, 0 (hole 1) .. 1 (hole 18)
+    SeasonE  m_season = SeasonE::SUMMER;    ///< the season (weatherSetSeason())
+    SeasonE  m_native = SeasonE::SUMMER;    ///< the course's own season
+    float    m_snow = 0.0f;                 ///< snow falling, 0..1 (winter)
+    float    m_dusk = 0.0f;                 ///< the evening round's twilight, 0 (day) .. 1 (stars, lit windows, fireflies)
     Vector3  m_wind{};                      ///< the hole's mean wind (m/s)
     float    m_clock = 0.0f;                ///< the weather's clock (s)
     bool     m_active = false;              ///< a round's weather is set (else calm)

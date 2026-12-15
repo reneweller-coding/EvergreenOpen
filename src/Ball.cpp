@@ -58,7 +58,8 @@ Vector2 weatherOnGround( SurfaceE s )
     const bool grass = s == SurfaceE::TEE || s == SurfaceE::FAIRWAY || s == SurfaceE::SEMIROUGH || s == SurfaceE::ROUGH ||
                        s == SurfaceE::FRINGE || s == SurfaceE::PUTTING_GREEN;
     const ConditionsS &c = activeConditions();
-    return grass ? Vector2{ c.m_bounce, c.m_roll } : Vector2{ 1.0f, 1.0f };
+    const float        firm = s == SurfaceE::FAIRWAY || s == SurfaceE::TEE ? c.m_fairwayRoll : 1.0f;   // winter's frozen fairways (Season.h)
+    return grass ? Vector2{ c.m_bounce, c.m_roll * firm } : Vector2{ 1.0f, 1.0f };
 }
 // ---- end of the weather hook -----------------------------------------------------------------------------------
 
