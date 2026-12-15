@@ -9,7 +9,7 @@ die Plattformen in `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
 | Modus | Was |
 |---|---|
-| Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Wetter, Übungsrunde |
+| Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde |
 | Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle sechs Plätze mit Punkten und Siegerehrung) |
 | Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesaufgabe |
 | Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur |
@@ -17,6 +17,16 @@ die Plattformen in `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
 Die sechs Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling) – je 18 Löcher.
+
+**Jahreszeiten und Abendrunde:** *Spielen → Jahreszeit* lässt jeden Platz im **Frühling** (frisches Grün, Blüten,
+Rapsfelder), **Sommer**, **Herbst** (Laubfarben, fallende Blätter) oder **Winter** spielen (Schnee auf Rough und Bäumen,
+geräumte, leicht bereifte Fairways und Grüns, Eis am Teichrand bei offenem Wasser, Schneefall; die Fairways rollen
+etwas weiter); *Wie der Platz* zeigt ihn, wie er gebaut ist. Mit der Tageszeit *Abend* wird die Runde zur
+**Abendrunde**: die Sonne sinkt von Loch zu Loch, auf den letzten Löchern Dämmerung mit ersten Sternen, erleuchteten
+Fenstern, Laternen am Abschlag, dem Clubhaus und Glühwürmchen.
+**Wasser ist zu sehen:** liegt Wasser in Reichweite des Landekreises, die Kamera sieht es aber nicht (hinter einer
+Kuppe, hinter Bäumen, nur ein schmaler Streif), färbt sich der Landekreis blau und ein Wassertropfen mit „Wasser“ zeigt,
+wo es liegt; beim Zielen leuchtet das Ufer in der Nähe der Spiellinie sanft auf.
 
 Alles ist von Anfang an spielbar. Wer es lieber verdient: *Spielen → Freischalten durch Spielen* (oder unter
 *Turnier*) sperrt die Plätze 3–6 und die Figuren 5–8, bis die Evergreen Tour sie freischaltet; die Tour meldet ihre
@@ -94,7 +104,7 @@ Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`,
 |---|---|
 | `--lang de\|en`, `--size WxH`, `--windowed`, `--fullscreen`, `--graphics 0..2`, `--mute` | nur für diesen Start |
 | `--demo` | der Computer spielt Runden in Folge (mit `--players N` mehrere) |
-| `--play`, `--course N`, `--hole N`, `--holes 3\|9\|9b\|18`, `--no-intro`, `--weather N` | direkt in eine Runde |
+| `--play`, `--course N`, `--hole N`, `--holes 3\|9\|9b\|18`, `--no-intro`, `--weather N`, `--season N` (0 Frühling … 3 Winter) | direkt in eine Runde |
 | `--settings-dir PFAD` | anderer Einstellungsordner (auch `EVERGREEN_SETTINGS_DIR`) |
 | `--sim --check [--suite NAME]` | die Prüfungen ohne Fenster |
 | `--shader-check [--glsl es\|desktop]` | alle Shader übersetzen und binden |

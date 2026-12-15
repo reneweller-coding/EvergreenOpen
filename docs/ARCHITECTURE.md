@@ -190,6 +190,7 @@ window width, meter speed, wind and rough factors and the rivals' skill. Mulliga
 | `--show slowmo,replay,banners,fx,photo` | force presentation moments for screenshots: slow motion from the first bounce, a replay after every shot, every banner in turn while aiming (use `--play`), effects in front of the camera, the photo mode |
 | `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
+| `--season N` | the season (0 spring, 1 summer, 2 autumn, 3 winter; see "Seasons"); this run only, the setup's row is `SettingsS::m_season` |
 | `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
 | `--soak`, `--demo-speed N` | test runs: the computer plays one round or event (`EVERGREEN_EVENT=...`) to its end, exit code 0; a screen held for 60 simulated seconds fails with a dump (exit 2), `--quit-after` first: exit 3. `--demo-speed N` runs N fixed steps per drawn frame without vsync |
 
@@ -288,6 +289,62 @@ To judge a landscape on any course, two environment variables override the cours
 
 `tools/theme_shots.sh PREFIX [HOLE] ["COURSES"]` takes tee, flight, approach and green shots of every course (hidden
 windows), `tools/sheet.py OUT.png IN...` puts shots on a contact sheet.
+
+### Seasons
+
+`src/Season.*`: `SeasonE` (spring, summer, autumn, winter). The wish is `SettingsS::m_season` (settings key `season`,
+-1 "Wie der Platz" / "As the course", the setup's row "Jahreszeit"), `--season N` overrides it for a run.
+`resolveSeason( wish, theme )` gives the season to show; a landscape's own season is `nativeSeason()` (ORCHARD spring,
+AUTUMN autumn, the others summer), and in its own season every course looks exactly as it was made. `Game::loadHole()`
+hands the season to `Scenery::setSeason( season, hole, holes )` (rebuilds the hole when it changes; `activeSeason()` for
+the effects and the critters) and to `weatherSetSeason()` before `weatherForHole()`.
+
+- Scenery (`Scenery.cpp`): `seasonLook()` lets go of a look's seasonal tint (Goldbuche's orange, Kirschgarten's pink)
+  and sets the leaf fall; `seasonPalette()` shifts the palette: spring fresh light greens, blossoming accent trees,
+  more flowers, a rapeseed field; autumn gold/orange/red woods (one in three still half green), golden birches and
+  larches, a red maple, stubble and ploughed fields, leaf litter; winter `PaletteS::m_bare`: the broadleaves, birches
+  and orchard trees are built bare (`bareTree()`: limbs, forks, snowy twig tufts, snow along the limbs), the accent is a
+  holly with red berries, frosted straw tufts (fewer), no flowers or water lilies, snowy fields, roofs and spires, the
+  mountains white down to the valley. The ground's snow, the frost on mown grass, the ice and spring's fresh green are
+  the shader's (`GroundLookS::m_snow`, `m_frost`, `m_ice`, `m_fresh` -> uniform `seasonLook`): snow on the rough and
+  the woods' floor (thinner under trees, on steep banks and towards the cleared fairway, glitter close by), snow on the
+  upward faces of all foliage (conifers' tiers, twig tufts, bushes), a frosty sheen on fairways, tees and greens, a rim
+  of ice along the banks with open water in the middle (the ball still splashes).
+- Light (`Weather.cpp`, `seasonLight()` in `weatherLight()`, only where the season is not the course's own): spring
+  softer and fresher, summer clearer (the autumn course), autumn warmer and hazier, winter a lower pale warm sun, much
+  light thrown back by the snow, a faint frost mist, cold but cosy grade. `lightFor()` itself is untouched.
+- Weather: in winter the showers fall as snow ("Schneeschauer", "Leichter Schneefall", `WeatherNowS::m_snow`), the grass
+  stays dry; `WeatherLayer` draws the snowfall (flakes in a box wrapping round the camera) and the golfer's breath.
+  Leaves follow the season (autumn colours, spring petals and young leaves, a little snow slipping off bare branches).
+- Play: winter only, `ConditionsS::m_fairwayRoll` 0.86 on fairways and tees (the ball's weather hook in `Ball.cpp`; the
+  HUD's weather line says "Gefrorener Boden: Fairways rollen weiter"). The sims never set a season.
+- Critters: in winter no butterflies, bees, dragonflies, fireflies, frogs, fish, and the hedgehog, marmot and mole
+  sleep (`Critters.cpp`, after `planCritters()`).
+
+### The evening round
+
+The tee time "Abend" (or a course whose mood is evening) makes `weatherForHole()` set `WeatherNowS::m_dusk` from the
+hole's place in the course (0.12 on hole 1 rising to 1 on hole 18; `LightS::m_dusk`, `weatherFx.w` in the shaders).
+`weatherLight()` lets the sun sink from about 17 degrees to 2.5 degrees over the round; `twilight()` dims and reddens
+the sun, deepens the zenith to blue, lays a violet haze, turns the clouds to dusk colours and keeps a floor under the
+sky light (the course, the ball and the flag stay readable; the figures have their own floor). The sky shader shows
+faint twinkling stars from about hole 12 on and a wider glow on the sunset's side. `LitModeE::LAMP` windows (villages,
+mountain huts, the lighthouse's lamp, the clubhouse, the tee's lanterns) are dark glass by day and glow warm at dusk (a
+few stay dark), with soft halos (`Scenery::m_glows`). Two lanterns stand by every tee of an evening round; the
+clubhouse stands in a clearing behind the first tee and the last green (`Scenery::findClubhouse()`). The
+`FireflyLayer` (`Effects.cpp`) puts fireflies over the rough and the banks as the dusk comes; the critters' own
+fireflies and owls now follow the tee time too.
+
+### Water you can see
+
+`src/WaterHint.*`: `Game::drawScene()` calls `waterHintUpdate()` every frame while a shot with a preview is set up. It
+finds the nearest water within reach of the landing point, its roll and the flight's last 40 % (the reach grows with
+the shot, 12 to 50 m) and judges whether the camera sees it: rays to points of the pond against the terrain and the
+trees, and how tall the sheet stands in the picture (under about a degree it is a sliver). Hidden water turns the
+landing ring blue (`Game::drawPreview()`) and the HUD element `waterdrop` (order 9, `HudWater.cpp`) draws a water drop
+with "Wasser" / "Water" at its place. `WaterHintS::m_near` (water within 40-70 m of the shot's line) widens and
+brightens the ponds' shore band with a gentle glint (`Renderer::setWaterHint()`, uniform `waterHint`); the water is a
+little lighter at grazing angles anyway, and the banks near the line of play carry more and taller reeds.
 
 ## Weather and the time of day
 

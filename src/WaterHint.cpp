@@ -18,6 +18,17 @@ namespace
 
 WaterHintS g_hint;            ///< this frame's hint
 float      g_seen = 1.0f;     ///< the visibility, smoothed (no flicker while the aim moves)
+Vector3    g_lastEye{}, g_lastLand{}, g_lastBall{};   ///< what the last judgement was made for (a still view keeps it)
+const Terrain *g_lastHole = nullptr;
+float      g_lastVis = 1.0f;  ///< the last judgement's visibility (before smoothing)
+
+/** @brief Smooths the visibility towards a judgement and shows the hint under 0.35, hides it again over 0.5. */
+void settle( float vis )
+{
+    g_seen = lerpf( g_seen, vis, 0.35f );
+    g_hint.m_visible = g_seen;
+    g_hint.m_show = g_hint.m_show ? g_seen < 0.5f : g_seen < 0.35f;
+}
 
 /** @return there is open water at a point (its level above the ground) */
 bool wet( const Terrain &t, float x, float z, float &level )
@@ -83,8 +94,17 @@ void waterHintUpdate( const Terrain &t, const Camera3D &camera, bool aiming, Vec
         h.m_show = false;
         h.m_near = 0.0f;
         g_seen = 1.0f;
+        g_lastHole = nullptr;
         return;
     }
+    // Nothing moved (the view while aiming mostly stands): keep the judgement.
+    if ( g_lastHole == &t && Vector3Distance( camera.position, g_lastEye ) < 0.25f && Vector3Distance( landing, g_lastLand ) < 0.5f &&
+         Vector3Distance( ball, g_lastBall ) < 0.05f )
+    {
+        if ( g_lastVis >= 0.0f ) settle( g_lastVis );
+        return;
+    }
+    g_lastHole = &t, g_lastEye = camera.position, g_lastLand = landing, g_lastBall = ball;
     // Water near the line of play: within 40 m of the shot's line from the ball to where it rests (fading out by 70 m).
     const Vector2 b2 = { ball.x, ball.z }, l2 = { landing.x, landing.z }, r2 = { rest.x, rest.z };
     const float   shot = Vector2Distance( b2, l2 );
@@ -124,6 +144,7 @@ void waterHintUpdate( const Terrain &t, const Camera3D &camera, bool aiming, Vec
     }
     if ( best > 1e8f )
     {
+        g_lastVis = -1.0f;
         h.m_show = false;
         g_seen = 1.0f;
         return;
@@ -159,10 +180,8 @@ void waterHintUpdate( const Terrain &t, const Camera3D &camera, bool aiming, Vec
     }
     const float sliver = smooth01( ( angular - 0.5f ) / 1.5f );
     const float vis = tried > 0 ? static_cast<float>( seen ) / tried * sliver : 0.0f;
-    g_seen = lerpf( g_seen, vis, 0.35f );
-    h.m_visible = g_seen;
-    // Hysteresis: shown under 0.35, gone again over 0.5.
-    h.m_show = h.m_show ? g_seen < 0.5f : g_seen < 0.35f;
+    g_lastVis = vis;
+    settle( vis );
     if ( tried > 0 ) water.x = lerpf( water.x, sumX / tried, 0.4f ), water.z = lerpf( water.z, sumZ / tried, 0.4f );
     h.m_water = water;
 }
