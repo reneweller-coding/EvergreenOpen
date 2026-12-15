@@ -853,6 +853,7 @@ MenuEnvS Game::menuEnv()
     e.m_round = &m_round;
     e.m_minimap = &m_minimap;
     e.m_inRound = m_screen != ScreenE::TITLE;
+    e.m_touch = m_touch.enabled();
     e.m_canTakeBack = canTakeBack();
     e.m_mulligansLeft = m_round.m_mulligans[m_player];
     e.m_time = m_time;

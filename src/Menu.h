@@ -96,6 +96,7 @@ struct MenuEnvS
     const RoundS    *m_round = nullptr;      ///< the round (the scorecard page)
     const Texture2D *m_minimap = nullptr;    ///< the first hole of the chosen course from above
     bool             m_inRound = false;      ///< the menu is a pause menu
+    bool             m_touch = false;        ///< played by touch (the hints say tap)
     bool             m_canTakeBack = false;  ///< a mulligan is possible now
     int              m_mulligansLeft = 0;    ///< the player's take-backs left
     float            m_time = 0.0f;          ///< seconds (animation)

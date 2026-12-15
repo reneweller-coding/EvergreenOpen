@@ -358,7 +358,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         const float pulse = 0.55f + 0.45f * std::sin( env.m_time * 3.0f );
         ui.text( "Evergreen Open", W * 0.5f, H * 0.22f, S( 110 ), White, AlignE::CENTER );
         ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), W * 0.5f, H * 0.22f + S( 120 ), S( 30 ), { 255, 250, 235, 235 }, AlignE::CENTER );
-        ui.text( env.m_in && env.m_in->m_gamepad ? L( "A drücken", "Press A" ) : L( "Leertaste oder Klick", "Press Space or click" ), W * 0.5f, H * 0.72f,
+        ui.text( env.m_touch ? L( "Zum Starten tippen", "Tap to start" ) : env.m_in && env.m_in->m_gamepad ? L( "A drücken", "Press A" ) : L( "Leertaste oder Klick", "Press Space or click" ), W * 0.5f, H * 0.72f,
                  S( 30 ), { 255, 252, 240, static_cast<unsigned char>( 255 * pulse ) }, AlignE::CENTER );
         ui.text( "v" EVERGREEN_VERSION, W * 0.5f, H - S( 34 ), S( 16 ), { 255, 252, 240, 150 }, AlignE::CENTER );   // CMake's project version
         return;
