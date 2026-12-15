@@ -51,6 +51,9 @@ struct LightS
     float   m_wet = 0.0f;                               ///< wet grass: darker, with a sheen, 0..1
     float   m_rainbow = 0.0f;                           ///< a rainbow opposite the sun, 0..1
     float   m_mistHeight = 1.5f;                        ///< how high the mist lies over the hole's lowest ground (m)
+    Vector3 m_figureSky = { 1.0f, 1.0f, 1.0f };         ///< factor on the sky light the figures get (a landscape that lifts
+                                                        ///< its shade for the ground keeps the figures as they were)
+    Vector3 m_figureGround = { 1.0f, 1.0f, 1.0f };      ///< factor on the light from below the figures get
 };
 
 /** @brief The look of the ground and the water for a landscape (Renderer::setGroundLook()). */
