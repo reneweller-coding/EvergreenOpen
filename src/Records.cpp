@@ -6,6 +6,7 @@
 #include "Records.h"
 
 #include "Achievements.h"
+#include "Steam.h"
 #include "Album.h"
 
 #include <algorithm>
@@ -128,6 +129,8 @@ unsigned recordHole( SettingsS &s, const CourseSpecS &c, int hole, const HoleSco
     if ( h.m_holedPutt >= 10.0f ) achievementUnlock( "long_putt" );
     if ( flags != REC_NONE && flags != REC_ACE ) s.count( "records_set" );
     achievementsCheck();
+    if ( flags & REC_DRIVE ) steamDrive( drive / 10 );
+    steamStats( s );
     return flags;
 }
 
@@ -158,6 +161,8 @@ unsigned recordRound( SettingsS &s, const RoundS &r, int player )
     // A "dry" round: no ball in the water (out of bounds counts here too; a kind rule of thumb).
     if ( penalties == 0 && !r.m_card[player].empty() ) achievementUnlock( "dry_round" );
     achievementsCheck();
+    steamRound( c.m_id, roundLength( r ), r.m_players, total );
+    steamStats( s );
     return flags;
 }
 

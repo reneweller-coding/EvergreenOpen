@@ -12,6 +12,7 @@
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Rivals.h"
+#include "Steam.h"
 
 #include <raylib.h>
 
@@ -524,6 +525,7 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
                 s.m_stats["daily:last"] = static_cast<float>( d.m_dailyDate );
                 s.count( "daily:days" );
                 achievementUnlock( "daily_done" );
+                steamDaily( d.m_dailyDate, strokes );
                 res.m_lines.push_back( L( "Der Versuch von heute ist eingetragen.", "Today's attempt is in the book." ) );
             }
             else

@@ -15,6 +15,7 @@
 #include "MeshBuilder.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "Steam.h"
 #include "Voice.h"
 #include "Weather.h"
 
@@ -107,6 +108,7 @@ void Game::init()
         setCharacterOutfit( c, m_launch.m_outfit >= 0 ? m_launch.m_outfit : it != m_settings.m_outfits.end() ? it->second : 0 );
     }
     achievementsBind( &m_settings );
+    if ( !m_launch.m_demo && !m_launch.m_sim && m_launch.m_page.empty() && !m_launch.background() && steamInit() ) steamCatchUp( m_settings );   // Steam.h: only real runs
     setColorBlind( m_settings.m_colorBlind );
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
@@ -159,6 +161,7 @@ void Game::init()
 
 void Game::shutdown()
 {
+    steamShutdown();
     eventShutdown();   // the tournament field's worker ends before anything it reads goes away
     if ( m_launch.m_bench && !m_frameTimes.empty() )
     {
@@ -923,6 +926,9 @@ void Game::frame( float realDt, bool render )
     }
     if ( m_in.m_fullscreen ) ToggleBorderlessWindowed();
     toastsUpdate( dt );
+    steamUpdate();
+    steamPresence( m_screen == ScreenE::TITLE || m_round.m_holes.empty() ? nullptr : course( m_round.m_course ).m_id.c_str(),
+                   m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )] + 1 );
     // The photo mode (F12 / Select while aiming or after a shot): the round stands still, the camera roams.
     if ( m_holeLoaded && ( m_show.photo() || ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE ) && m_show.photoKey() ) ) )
     {

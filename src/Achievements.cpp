@@ -8,6 +8,7 @@
 #include "Album.h"
 #include "Lang.h"
 #include "Showcase.h"
+#include "Steam.h"
 
 #include <algorithm>
 #include <deque>
@@ -111,6 +112,7 @@ bool achievementUnlock( const std::string &id )
         if ( id == a.m_id )
         {
             g_settings->m_achieved.insert( id );
+            steamUnlock( a.m_id );
             toastShow( L( a.m_nameDe, a.m_nameEn ), L( "Neuer Erfolg!", "New achievement!" ), { 246, 186, 72, 255 } );
             return true;
         }

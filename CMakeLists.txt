@@ -74,6 +74,31 @@ target_link_libraries( evergreen_core PUBLIC raylib )
 target_compile_definitions( evergreen_core PUBLIC EVERGREEN_VERSION="${PROJECT_VERSION}" EVERGREEN_ROOT="${CMAKE_SOURCE_DIR}" )
 evergreen_options( evergreen_core )
 
+# Steamworks (achievements, leaderboards, rich presence): only with the SDK from partner.steamgames.com and the game's
+# App ID (docs/STEAM.md).
+#   cmake --preset msvc -DEVERGREEN_STEAM=ON -DSTEAMWORKS_SDK=C:/sdk/steamworks/sdk
+# Without it src/Steam.cpp does nothing and the achievements stay in the settings file only.
+option( EVERGREEN_STEAM "Build with Steamworks" OFF )
+set( STEAMWORKS_SDK "" CACHE PATH "The Steamworks SDK's sdk folder" )
+if( EVERGREEN_STEAM )
+    if( ANDROID )
+        message( FATAL_ERROR "EVERGREEN_STEAM: Steam is for Windows and Linux, not Android" )
+    endif()
+    if( NOT EXISTS "${STEAMWORKS_SDK}/public/steam/steam_api.h" )
+        message( FATAL_ERROR "EVERGREEN_STEAM: STEAMWORKS_SDK does not point at the SDK's sdk folder" )
+    endif()
+    if( WIN32 )
+        set( STEAM_LIB "${STEAMWORKS_SDK}/redistributable_bin/win64/steam_api64.lib" )
+        set( STEAM_DLL "${STEAMWORKS_SDK}/redistributable_bin/win64/steam_api64.dll" )
+    else()
+        set( STEAM_LIB "${STEAMWORKS_SDK}/redistributable_bin/linux64/libsteam_api.so" )
+        set( STEAM_DLL "${STEAM_LIB}" )
+    endif()
+    target_include_directories( evergreen_core PUBLIC "${STEAMWORKS_SDK}/public" )
+    target_compile_definitions( evergreen_core PUBLIC EVERGREEN_STEAM=1 )
+    target_link_libraries( evergreen_core PUBLIC "${STEAM_LIB}" )
+endif()
+
 if( ANDROID )
     # NativeActivity loads libmain.so; raylib's android_main (in its static library, kept by -u) calls main().
     add_library( Evergreen SHARED src/main.cpp )
@@ -102,6 +127,12 @@ if( EVERGREEN_BIN_DIR )
     add_custom_command( TARGET Evergreen POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E make_directory "${EVERGREEN_BIN_DIR}"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Evergreen> "${EVERGREEN_BIN_DIR}" )
+endif()
+
+if( EVERGREEN_STEAM )
+    # The Steam library beside the program.
+    add_custom_command( TARGET Evergreen POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${STEAM_DLL}" $<TARGET_FILE_DIR:Evergreen> )
 endif()
 
 if( ANDROID )
