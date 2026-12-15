@@ -116,7 +116,7 @@ struct SettingsS
     std::map<std::string, int>   m_outfits;     ///< the outfit each character wears, by its id ("outfit:<id>")
     std::string m_custom[4];                    ///< the custom golfers made in the editor (keys custom0..custom3, the
                                                 ///< compact form of CharacterEditor.h; empty: the slot is free)
-    bool        m_goldenTrail = true;           ///< the golden ball trail when it is open (album reward; golden_trail)
+    bool        m_goldenTrail = false;          ///< the golden ball trail (album reward; golden_trail): switched on when earned, or in the album
 
     /**
      * @brief Counts for the statistics.

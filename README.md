@@ -12,11 +12,29 @@ die Plattformen in `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 | Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Wetter, Übungsrunde |
 | Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle sechs Plätze mit Punkten und Siegerehrung) |
 | Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesaufgabe |
-| Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur |
-| Album & Rekorde | Sammlung (Plätze und entdeckte Tiere), Erfolge, Rekorde und Statistik |
+| Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur; dazu bis zu vier **eigene Figuren** (*+ Eigene Figur gestalten*) |
+| Album & Rekorde | Sammlung (Album-Belohnungen je Platz, Plätze, entdeckte Tiere), Erfolge, Rekorde und Statistik |
 
 Die sechs Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling) – je 18 Löcher.
+
+**Eigene Figur:** unter *Figuren → + Eigene Figur gestalten* entsteht eine Figur aus denselben Bausteinen wie die acht:
+Gestalt, Größe, Rundlichkeit, Kopf, Arme & Beine, Bauch, Hautton; Augen, Brauen, Mund, Lächeln, Wangen (Sommersprossen,
+Grübchen), Nase, Ohren, Brille, Lachfältchen; Frisur, Haarfarbe, Bart; Kopfbedeckung, Oberteil mit Muster, Hose/Rock,
+Socken, Schuhe, Handschuh, Accessoire und ihre Farben, die Golftasche; Angewohnheit, Jubel und „Oh je“; Name (Buchstaben
+auf dem Schirm für Gamepad und Touch, die Tastatur tippt auch). Die Werte sind 22 Punkte zum Verteilen (höchstens 10 je
+Wert) – so stark wie ein guter Profi, nie stärker als die besten der acht. *Zufall* würfelt eine ganz neue Figur, die
+Vorschau dreht sich und zeigt Angewohnheit, Jubel und „Oh je“ (Tab / X oder die Knöpfe). *Speichern & spielen* legt sie
+ab (bis zu vier, in `settings.ini` als `custom0` … `custom3`) und wählt sie für Spieler 1; in der Spielauswahl, im Turnier,
+im Lochspiel und auf der Tour steht sie allen Spielern offen. Links/Rechts auf einer eigenen Figur öffnet sie wieder im
+Editor (dort auch *Figur löschen*).
+
+**Album-Belohnungen:** Wer alle Tiere eines Platzes im Album hat, bekommt ein Stück zum Anziehen – für die eigenen
+Figuren im Editor und für die acht als zusätzliches Outfit: Lindenhain die Eichhörnchenmütze, Silbersee den
+entengelben Regenhut, Dünenkamm die möwenweiße Kappe, Goldbuche den Eichelpulli, Almwiese den Edelweiß-Anstecker,
+Kirschgarten die Kirschblüten-Spange; alle Tiere zusammen die goldene Ballspur (an/aus im Album). Das Album zeigt je Platz
+„Lindenhain: 7 von 9 Tieren“ und die Belohnung, die wartet. Mit *Alles freigeschaltet* (Standard) sind die Belohnungen
+gleich tragbar und als „Album-Belohnung“ markiert; mit *Freischalten durch Spielen* warten sie auf die Tiere.
 
 Alles ist von Anfang an spielbar. Wer es lieber verdient: *Spielen → Freischalten durch Spielen* (oder unter
 *Turnier*) sperrt die Plätze 3–6 und die Figuren 5–8, bis die Evergreen Tour sie freischaltet; die Tour meldet ihre
@@ -101,7 +119,8 @@ Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`,
 | `--touch` | die Touch-Steuerung am PC (Maus = Finger) |
 | `--aim-offset GRAD` | das Ziel jedes Schlags um GRAD von der Fahne weggedreht (Screenshots der Fahnenhilfen) |
 | `--meter P [--meter-set]` | der Balken bei Kraft P (0..1) angehalten; mit `--meter-set` ist die Kraft gesetzt |
-| `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`) |
+| `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`); `editor`, `editorname`, `lineup` (drei Zufallsfiguren nebeneinander; `EVERGREEN_EDITOR_SEED`, `EVERGREEN_EDITOR_ROW`, `EVERGREEN_EDITOR_ACT`) |
+| `--character N\|customK` | Spieler 1 spielt Figur N oder die eigene Figur K (0..3; ein freier Platz bekommt für diesen Start eine Zufallsfigur) |
 | `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…`) |
 
 Testläufe mit `--screenshot`, `--quit-after` oder `--soak` öffnen ein verstecktes Fenster ohne Fokus und speichern keine

@@ -1577,7 +1577,7 @@ void Game::drawScene()
         for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
             if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
         if ( goldenTrailOn() )   // the album's reward for every animal (CritterAlbum.h)
-            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.07f, { 255, 206, 84, 215 }, 0.006f, 0.0f );
+            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.09f, { 255, 204, 72, 235 }, 0.007f, 0.0f );
         else
             m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.05f, { 255, 255, 255, 170 }, 0.004f, 0.0f );
     }

@@ -317,7 +317,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
             const bool        album = outfitReward( i, o ) >= 0;
             std::string       value = own ? L( "bearbeiten", "edit" )
                                       : !open ? L( "gesperrt", "locked" )
-                                      : n > 1 ? outfitName( i, o, language() == LangE::DE ) + ( album ? L( " · Album", " · album" ) : "" )
+                                      : n > 1 ? outfitName( i, o, language() == LangE::DE )   // an album reward is marked beside (drawCharacterSide())
                                               : "";
             if ( open && st.m_playerChar[0] == i ) value = std::string( L( "gewählt", "chosen" ) ) + ( value.empty() ? "" : " · " + value );
             const int k = add( c.m_name, value,

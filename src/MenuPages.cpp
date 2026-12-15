@@ -9,6 +9,7 @@
 #include "Album.h"
 #include "Characters.h"
 #include "Course.h"
+#include "CritterAlbum.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Records.h"
@@ -183,6 +184,17 @@ void Menu::drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) cons
         ui.text( L( s.m_de, s.m_en ), r.x + S( 26 ), y, S( 22 ), Ink, AlignE::LEFT, false );
         bar( r.x + S( 150 ), y + S( 6 ), r.width - S( 180 ), S( 16 ), s.m_v, s.m_c );
         y += S( 44 );
+    }
+    // An album reward's outfit is marked (the reward from a course's animals, CritterAlbum.h).
+    const int reward = outfitReward( index, characterOutfit( index ) );
+    if ( reward >= 0 )
+    {
+        DrawCircleV( { r.x + S( 34 ), y + S( 12 ) }, S( 8 ), Sun );
+        ui.text( L( "Album-Belohnung", "Album reward" ), r.x + S( 50 ), y, S( 22 ), { 180, 130, 40, 255 }, AlignE::LEFT, false );
+        y += S( 30 );
+        ui.text( albumRewardEarned( reward ) ? L( "verdient – alle Tiere gefunden", "earned – every animal found" )
+                                              : L( "mit „Alles freigeschaltet“ schon tragbar", "wearable now (everything unlocked)" ),
+                 r.x + S( 50 ), y, S( 18 ), Soft, AlignE::LEFT, false );
     }
 }
 
@@ -364,7 +376,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         break;
     case PageE::CHARACTERS:
         listDraw( env, rs, area, rowH );
-        drawCharacterSide( env, { x0 + cw - S( 380 ), area.y, S( 380 ), S( 390 ) }, previewCharacter() );
+        drawCharacterSide( env, { x0 + cw - S( 380 ), area.y, S( 380 ), S( 440 ) }, previewCharacter() );
         break;
     case PageE::ALBUM:
     {

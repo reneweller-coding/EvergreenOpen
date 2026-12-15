@@ -86,6 +86,22 @@ Stats are 0..1, 0.5 average (power 0.5 → driver carry 230 m). `character( i )`
 through `Golfer::draw( renderer, world, character )`; the characters agent can replace `Golfer`'s insides (proportions,
 cel shading, outfits) behind `Golfer::update( const SwingPoseS &, const CharacterS &, dt )`, `draw`, `ballOffset`.
 
+The custom golfers (`CharacterEditor.*`): a `CustomS` is one choice per `FieldE` (body, face, hair, clothes, habits,
+stats as points: `StatBudget` 22, at most `StatMaxPoints` 10 each, `StatBase` 0.30 + `StatStep` 0.04 a point, so never
+stronger than the best built-in; the settings suite checks it). Settings keys `custom0`..`custom3`, compact
+`1|Name|v0.v1...` in `FieldE`'s order (append fields, never reorder). `customLoadAll()` puts them into the registry after
+the built-in ones (`setCustomCharacters()`, ids `custom0`... by slot, slots packed to the front; `customRemove()` moves the
+later ones and the players up). `CharacterS::m_rev` (a hash of the choices) makes `Golfer` rebuild a changed figure. The
+editor pages are `PageE::EDITOR` / `EDITOR_NAME` (`MenuEditor.cpp`); `Menu::previewGolfer()` / `previewAction()` tell the
+game what to show in 3D.
+
+The album rewards (`CritterAlbum.h`, `AlbumRewardE`): `themeCritters( theme )` lists a landscape's animals; all of them
+found earns its reward (`albumRewardEarned()`), `albumRewardOpen()` is earned or "Alles freigeschaltet"; announced once
+by `albumRewardsCheck()` (stats `reward:<n>`, achievement `album_reward`). The six pieces (HeadwearE EARHAT, SOUWESTER,
+SKIPPER; pattern 5 acorns; ACC_EDELWEISS, ACC_BLOSSOM) are choices in the editor and, for the built-in golfers, extra
+outfits after their own (`baseOutfitCount()`, `outfitReward()`, `nextOutfit()` skips locked ones). Every animal: the
+golden ball trail (settings `golden_trail`, `goldenTrailOn()`).
+
 ### A sound
 
 Add an entry to `SoundE` (`src/Audio.h`, before `COUNT`), a name in `soundName()` and a recipe in `renderSfx()`'s switch
@@ -176,7 +192,7 @@ window width, meter speed, wind and rough factors and the rivals' skill. Mulliga
 | `--no-intro` | no flyover |
 | `--closeup [--angle A]` | the camera close by the golfer (0 behind, 180 face-on, 270 a side view) |
 | `--pose P [--putt]` | the golfer held at swing phase P (0 address, 1 top, 2 impact, 3 finish) |
-| `--character N`, `--difficulty N`, `--lang de\|en`, `--graphics N` | this run only |
+| `--character N`, `--difficulty N`, `--lang de\|en`, `--graphics N` | this run only; `--character customK` plays custom golfer K (a free slot gets a random one) |
 | `--size WxH`, `--windowed`, `--fullscreen`, `--mute`, `--bench` | display, sound, frame times |
 | `--screenshot F.png --shot-at S [--shot-every S]` | one picture at S seconds, or a series `F_000.png ...` |
 | `--quit-after S` | end after S seconds |
