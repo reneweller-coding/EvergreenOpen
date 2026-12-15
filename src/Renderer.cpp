@@ -869,6 +869,35 @@ void Renderer::drawGroundRing( Vector3 centre, float radius, float width, Color 
     rlEnableDepthMask();
 }
 
+void Renderer::drawGroundTriangles( const Vector3 *points, const Color *colors, int count )
+{
+    if ( m_inShadowPass || count < 3 ) return;
+    rlDrawRenderBatchActive();
+    rlDisableDepthMask();
+    rlDisableBackfaceCulling();
+    BeginBlendMode( BLEND_ALPHA );
+    for ( int i = 0; i + 2 < count; i += 3 )
+    {
+        // The batch flushes itself between whole triangles.
+        if ( i % 3000 == 0 )
+        {
+            if ( i > 0 ) rlEnd();
+            rlCheckRenderBatchLimit( 3000 );
+            rlBegin( RL_TRIANGLES );
+        }
+        for ( int k = i; k < i + 3; ++k )
+        {
+            rlColor4ub( colors[k].r, colors[k].g, colors[k].b, colors[k].a );
+            rlVertex3f( points[k].x, points[k].y, points[k].z );
+        }
+    }
+    rlEnd();
+    rlDrawRenderBatchActive();
+    EndBlendMode();
+    rlEnableBackfaceCulling();
+    rlEnableDepthMask();
+}
+
 void Renderer::drawSoftDot( Vector3 p, float radius, Color color )
 {
     drawSoftDots( &p, &color, 1, radius );

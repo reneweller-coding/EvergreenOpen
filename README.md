@@ -25,7 +25,7 @@ Freischaltungen in beiden Fällen.
 **Hilfen und Schwierigkeit:** *leicht / mittel / schwer* stellt das Treffer-Fenster, das Tempo des Balkens, Wind und
 Rough ein und setzt die Hilfen voreingestellt; jede Hilfe lässt sich unter *Optionen → Hilfen & Regeln* einzeln
 schalten: Schlägerwahl, Schlagart, Flugbahn-Vorschau (voll / Landekreis / aus), Wind in der Vorschau, Putt-Linie,
-Gefällegitter, Kraft-Marke, Fahnen-Leuchtturm, Fahnen-Pfeil am Rand, Hilfslinie zur Fahne, Zielabweichung,
+Gefälle auf dem Grün (Farben und Pfeile), Kraft-Marke, Fahnen-Leuchtturm, Fahnen-Pfeil am Rand, Hilfslinie zur Fahne, Zielabweichung,
 automatisch zielen, Zwei-Klick-Schwung, Zurücknahmen (Mulligans), geschenkte Putts,
 Aufnehmen bei dreifachem Par.
 

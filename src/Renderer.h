@@ -202,6 +202,14 @@ public:
     void drawGroundRing( Vector3 centre, float radius, float width, Color color, const std::function<float( float, float )> &height );
 
     /**
+     * @brief Coloured triangles lying on the ground (blended, unlit, both sides; inside begin()/end()).
+     * @param[in] points  three a triangle
+     * @param[in] colors  one a point (they run into each other)
+     * @param[in] count   how many points
+     */
+    void drawGroundTriangles( const Vector3 *points, const Color *colors, int count );
+
+    /**
      * @brief A soft round dot facing the camera (blended; inside begin()/end()).
      * @param[in] p       where
      * @param[in] radius  metres

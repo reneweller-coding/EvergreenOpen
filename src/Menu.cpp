@@ -370,8 +370,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              L( "Die Vorschau rechnet den Wind mit ein.", "The preview takes the wind into account." ) );
         add( L( "Putt-Linie", "Putt line" ), onOff( a.m_puttLine ), [&]( int ) { a.m_puttLine = !a.m_puttLine; }, true,
              L( "Eine Hilfslinie für die ersten Meter des Putts.", "A guide for the first metres of a putt." ) );
-        add( L( "Gefällegitter", "Slope grid" ), onOff( a.m_slopeGrid ), [&]( int ) { a.m_slopeGrid = !a.m_slopeGrid; }, true,
-             L( "Wandernde Punkte zeigen das Gefälle des Grüns.", "Wandering dots show the green's slope." ) );
+        add( L( "Gefälle auf dem Grün", "Slope on the green" ), onOff( a.m_slopeGrid ), [&]( int ) { a.m_slopeGrid = !a.m_slopeGrid; }, true,
+             L( "Pfeile zeigen bergab. Orange liegt höher als das Loch, Blau tiefer.", "Arrows point downhill. Orange lies higher than the hole, blue lower." ) );
         add( L( "Kraft-Marke", "Power mark" ), onOff( a.m_powerMark ), [&]( int ) { a.m_powerMark = !a.m_powerMark; }, true,
              L( "Eine Marke auf dem Balken für die passende Kraft.", "A mark on the meter for the right power." ) );
         add( L( "Fahnen-Leuchtturm", "Pin beacon" ), onOff( a.m_pinBeacon ), [&]( int ) { a.m_pinBeacon = !a.m_pinBeacon; }, true,

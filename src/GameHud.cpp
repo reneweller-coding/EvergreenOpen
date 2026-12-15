@@ -353,6 +353,19 @@ void shotPanel( const HudContextS &h )
                              h.m_setup->m_powerShot ? L( "an", "on" ) : L( "aus", "off" ), h.m_powerShots ),
                  x + S( 16 ), y + S( 110 ), S( 20 ), pc, AlignE::LEFT, false );
     }
+    else if ( h.m_settings && h.m_settings->m_assists.m_slopeGrid )
+    {
+        // What the colours on the green say.
+        float lx = x + S( 16 );
+        auto  entry = [&]( Color c, const char *txt )
+        {
+            DrawRectangleRounded( { lx, y + S( 114 ), S( 14 ), S( 14 ) }, 0.3f, 4, c );
+            ui.text( txt, lx + S( 20 ), y + S( 111 ), S( 18 ), Soft, AlignE::LEFT, false );
+            lx += S( 34 ) + ui.width( txt, S( 18 ) );
+        };
+        entry( { 240, 130, 50, 255 }, L( "höher", "higher" ) );
+        entry( { 60, 120, 240, 255 }, L( "tiefer als das Loch", "lower than the hole" ) );
+    }
     if ( h.m_golfer ) ui.text( h.m_golfer->m_name, x + S( 16 ), y + S( 136 ), S( 20 ), Soft, AlignE::LEFT, false );
 }
 

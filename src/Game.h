@@ -205,7 +205,13 @@ private:
     void draw();
     void drawScene();
     void drawPreview();
+    /** @brief The green's slope for a putt: heights against the hole as colours, arrows wandering downhill. */
     void drawSlopeGrid();
+    /** @brief Works out the colours of drawSlopeGrid() for the ball's place. */
+    void buildSlopeMap();
+    std::vector<Vector3> m_slopePoints;   ///< its triangles
+    std::vector<Color>   m_slopeColors;   ///< their colours
+    Vector3              m_slopeFor{};    ///< the ball's place they were built for
     /** @brief The dashed guide line on the ground from the ball to the pin (aiming only). */
     void drawGuideLine();
     void drawOtherBalls( const Camera3D &cam );

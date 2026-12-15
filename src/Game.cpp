@@ -319,6 +319,7 @@ void Game::loadHole()
     }
     eventHoleStart( m_play, holeSeed(), difficultyFor( m_settings.m_difficulty ).m_wind );   // a drill's first ball
     beginHolePlayers();
+    m_slopePoints.clear();   // another green
     m_holeLoaded = true;
     {
         const auto rec = m_settings.m_best.find( "drive:" + c.m_id );
@@ -1604,52 +1605,101 @@ void Game::drawGuideLine()
     }
 }
 
+void Game::buildSlopeMap()
+{
+    // The green round ball and hole in colours: warm where it lies higher than the hole, blue where lower, clear at
+    // the hole's own height. Built once a putt; the ground does not move.
+    const Vector3 ball = m_play.ballPos(), pin = m_terrain.pin();
+    m_slopeFor = ball;
+    m_slopePoints.clear();
+    m_slopeColors.clear();
+    const Vector3 mid = Vector3Lerp( ball, pin, 0.5f );
+    const float   reach = std::min( 17.0f, Vector3Distance( ball, pin ) * 0.5f + 6.0f ), cell = 0.5f;
+    const int     n = static_cast<int>( std::ceil( 2.0f * reach / cell ) ) + 1;
+    const float   x0 = std::floor( ( mid.x - reach ) / cell ) * cell, z0 = std::floor( ( mid.z - reach ) / cell ) * cell;
+    std::vector<float> dh( n * n );
+    std::vector<char>  on( n * n );
+    float              most = 0.0f;
+    for ( int j = 0; j < n; ++j )
+        for ( int i = 0; i < n; ++i )
+        {
+            const float x = x0 + i * cell, z = z0 + j * cell;
+            dh[j * n + i] = m_terrain.heightAt( x, z ) - pin.y;
+            on[j * n + i] = m_terrain.surfaceAt( x, z ) == SurfaceE::PUTTING_GREEN;
+            if ( on[j * n + i] ) most = std::max( most, std::fabs( dh[j * n + i] ) );
+        }
+    // Full colour at the green's largest height here, but never for less than 12 cm: a flat green stays clear.
+    const float scale = 1.0f / std::max( most, 0.12f );
+    auto        put = [&]( int i, int j )
+    {
+        const float x = x0 + i * cell, z = z0 + j * cell, h = dh[j * n + i] * scale;
+        const float reachFade = clampf( ( reach - Vector2Distance( { x, z }, { mid.x, mid.z } ) ) / 2.5f, 0.0f, 1.0f );
+        const float k = std::sqrt( std::min( std::fabs( h ), 1.0f ) ) * reachFade;
+        Color       c = h > 0.0f ? Color{ 255, 128, 40, 0 } : Color{ 40, 110, 255, 0 };
+        c.a = static_cast<unsigned char>( 140.0f * k );
+        m_slopePoints.push_back( { x, dh[j * n + i] + pin.y + 0.012f, z } );
+        m_slopeColors.push_back( c );
+    };
+    for ( int j = 0; j + 1 < n; ++j )
+        for ( int i = 0; i + 1 < n; ++i )
+        {
+            if ( !on[j * n + i] || !on[j * n + i + 1] || !on[( j + 1 ) * n + i] || !on[( j + 1 ) * n + i + 1] ) continue;
+            put( i, j ), put( i, j + 1 ), put( i + 1, j + 1 );
+            put( i, j ), put( i + 1, j + 1 ), put( i + 1, j );
+        }
+}
+
 void Game::drawSlopeGrid()
 {
-    // A grid over the green, its lines lying on the ground, dots wandering downhill: the faster, the steeper.
     const Vector3 a = m_play.ballPos(), b = m_terrain.pin();
+    if ( m_slopePoints.empty() || Vector3Distance( m_slopeFor, a ) > 0.01f ) buildSlopeMap();
+    m_renderer.drawGroundTriangles( m_slopePoints.data(), m_slopeColors.data(), static_cast<int>( m_slopePoints.size() ) );
+    // Arrows lying on the green that wander downhill: the steeper, the larger and the faster.
     const Vector3 mid = Vector3Lerp( a, b, 0.5f );
-    const float   reach = std::min( 14.0f, Vector3Distance( a, b ) * 0.5f + 5.0f );
-    const float   step = 1.0f;
-    const float   x0 = std::floor( mid.x - reach ), z0 = std::floor( mid.z - reach );
-    auto          onGreen = [&]( float x, float z ) { return m_terrain.surfaceAt( x, z ) == SurfaceE::PUTTING_GREEN; };
-    auto          at = [&]( float x, float z ) { return Vector3{ x, m_terrain.heightAt( x, z ) + 0.015f, z }; };
-    // The lines as soft ribbons along the rows and columns (each run over the green in one piece).
-    for ( int axis = 0; axis < 2; ++axis )
-        for ( float u = 0.0f; u <= 2.0f * reach; u += step * 2.0f )   // every second metre: calmer
-        {
-            std::vector<Vector3> run;
-            for ( float v = 0.0f; v <= 2.0f * reach + 0.01f; v += 0.5f )
-            {
-                const float x = axis == 0 ? x0 + v : x0 + u, z = axis == 0 ? z0 + u : z0 + v;
-                if ( onGreen( x, z ) ) run.push_back( at( x, z ) );
-                else if ( !run.empty() )
-                {
-                    m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 42 } );
-                    run.clear();
-                }
-            }
-            m_renderer.drawRibbon( run.data(), static_cast<int>( run.size() ), 0.03f, { 255, 255, 255, 42 } );
-        }
-    // Dots wandering downhill: the faster, the steeper.
-    std::vector<Vector3> dots;
+    const float   reach = std::min( 15.0f, Vector3Distance( a, b ) * 0.5f + 5.0f );
+    const float   step = 1.35f;
+    const float   x0 = std::floor( ( mid.x - reach ) / step ) * step, z0 = std::floor( ( mid.z - reach ) / step ) * step;
+    std::vector<Vector3> pts;
     std::vector<Color>   cols;
-    for ( float z = z0; z <= mid.z + reach; z += step )
-        for ( float x = x0; x <= mid.x + reach; x += step )
+    const Vector3 eye = m_renderer.cameraPosition();
+    auto arrow = [&]( Vector2 p, Vector2 d, float size, float grow, float lift, Color c )
+    {
+        // A shaft and a head. The camera looks along the ground, which flattens what lies in its direction: there the
+        // arrow is drawn longer (or, across, wider), so it reads as an arrow; its direction stays true.
+        const Vector2 r = { -d.y, d.x }, view = Vector2Normalize( { p.x - eye.x, p.y - eye.z } );
+        const float   high = std::max( eye.y - m_terrain.heightAt( p.x, p.y ), 0.3f );
+        const float   flat = clampf( Vector2Distance( p, { eye.x, eye.z } ) / high * 0.45f, 1.0f, 3.2f );
+        const float   len = size * lerpf( 1.0f, flat, std::fabs( Vector2DotProduct( d, view ) ) );
+        const float   wide = size * lerpf( 1.0f, flat, std::fabs( Vector2DotProduct( r, view ) ) );
+        auto          at = [&]( float along, float side )
         {
-            if ( !onGreen( x, z ) ) continue;
+            const Vector2 q = p + d * ( along * len + ( along > 0.0f ? grow : -grow ) ) + r * ( side * wide + ( side > 0.0f ? grow : side < 0.0f ? -grow : 0.0f ) );
+            pts.push_back( { q.x, m_terrain.heightAt( q.x, q.y ) + lift, q.y } );
+            cols.push_back( c );
+        };
+        at( -1.0f, -0.13f ), at( 0.25f, -0.17f ), at( 0.25f, 0.17f );
+        at( -1.0f, -0.13f ), at( 0.25f, 0.17f ), at( -1.0f, 0.13f );
+        at( 0.2f, -0.52f ), at( 1.0f, 0.0f ), at( 0.2f, 0.52f );
+    };
+    int row = 0;
+    for ( float z = z0; z <= mid.z + reach; z += step, ++row )
+        for ( float x = x0 + ( row & 1 ) * step * 0.5f; x <= mid.x + reach; x += step )
+        {
+            if ( m_terrain.surfaceAt( x, z ) != SurfaceE::PUTTING_GREEN ) continue;
             const Vector3 n = m_terrain.normalAt( x, z );
-            const Vector2 down = { n.x, n.z };
-            const float   slope = Vector2Length( down ) / n.y;
-            if ( slope < 0.002f ) continue;
-            const Vector2 d = Vector2Normalize( down );
-            const float   t = std::fmod( m_time * ( 0.25f + slope * 18.0f ) + std::fmod( x * 0.37f + z * 0.71f, 1.0f ), 1.0f );
-            const Vector2 p = Vector2{ x, z } + d * ( t * step * 0.9f );
-            const unsigned char al = static_cast<unsigned char>( 230.0f * std::sin( t * Pi ) );
-            dots.push_back( { p.x, m_terrain.heightAt( p.x, p.y ) + 0.03f, p.y } );
-            cols.push_back( slope > 0.025f ? Color{ 255, 190, 140, al } : slope > 0.012f ? Color{ 255, 240, 190, al } : Color{ 235, 250, 255, al } );
+            const float   slope = std::sqrt( n.x * n.x + n.z * n.z ) / n.y;
+            if ( slope < 0.004f ) continue;   // flat: no arrow
+            const Vector2 d = Vector2Normalize( { n.x, n.z } );
+            const float   steep = clampf( slope / 0.05f, 0.0f, 1.0f );
+            const float   t = std::fmod( m_time * ( 0.3f + 1.1f * steep ) + std::fmod( std::fabs( x * 0.37f + z * 0.71f ), 1.0f ), 1.0f );
+            const Vector2 p = Vector2{ x, z } + d * ( ( t - 0.5f ) * step * 0.7f );
+            if ( m_terrain.surfaceAt( p.x, p.y ) != SurfaceE::PUTTING_GREEN ) continue;
+            const float   alpha = std::sin( t * Pi ) * ( 0.55f + 0.45f * steep );
+            const float   size = 0.14f + 0.17f * steep;
+            arrow( p, d, size, 0.025f, 0.020f, { 16, 34, 40, static_cast<unsigned char>( 130.0f * alpha ) } );
+            arrow( p, d, size, 0.0f, 0.028f, { 255, 255, 255, static_cast<unsigned char>( 245.0f * alpha ) } );
         }
-    m_renderer.drawSoftDots( dots.data(), cols.data(), static_cast<int>( dots.size() ), 0.045f );
+    m_renderer.drawGroundTriangles( pts.data(), cols.data(), static_cast<int>( pts.size() ) );
 }
 
 void Game::takeScreenshot()
