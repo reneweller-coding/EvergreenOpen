@@ -16,6 +16,7 @@
 #include "Records.h"
 #include "Scorecard.h"
 #include "Voice.h"
+#include "WaterHint.h"
 #include "Weather.h"
 
 #include <rlgl.h>
@@ -277,12 +278,17 @@ void Game::loadHole()
     // EVERGREEN_MOOD=0..3 overrides the course's mood (to look at the light of every mood).
     const MoodE mood = moodFor( c );
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
+    // The season (Season.h): the wish (--season, the setup's row) or the course's own look.
+    const ThemeE  theme = resolveLook( c.m_look ).m_theme;
+    const SeasonE season = resolveSeason( m_launch.m_season >= 0 ? m_launch.m_season : m_settings.m_season, theme );
+    if ( season != activeSeason() ) m_loadedHole = -1;   // another season: build the hole again
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
+        m_scenery.setSeason( season, idx, static_cast<int>( c.m_holes.size() ) );
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
         m_minimap = makeMinimap( m_terrain );
@@ -291,6 +297,7 @@ void Game::loadHole()
         m_loadedCourse = m_round.m_course;
     }
     // The round's weather and the hour of this hole (Weather.h): before the light and the wind are made.
+    weatherSetSeason( season, nativeSeason( theme ) );
     m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : m_settings.m_weather, m_scenery.look().m_theme, mood, idx,
                                         m_launch.background() ? m_launch.m_seed : 0u );
     m_light = lightFor( mood, m_scenery.look() );
@@ -1020,7 +1027,7 @@ void Game::frame( float realDt, bool render )
         ctx.m_settings = &m_settings;
         ctx.m_audio = &m_audio;
         ctx.m_graphics = m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics;
-        ctx.m_evening = course( m_round.m_course ).m_mood == MoodE::EVENING;
+        ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;   // the tee time too (an evening round)
         ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
         for ( auto &d : m_decor ) d->update( dt, ctx );
         updateCamera( dt );
@@ -1488,6 +1495,13 @@ void Game::drawScene()
                                for ( auto &d : m_decor ) d->draw( m_renderer );
                            } );
     if ( !charPage ) m_scenery.reflect( m_renderer, cam, m_light, m_time, sway );
+    {
+        // Water within reach of the shot but out of sight (WaterHint.h): the ring turns blue, the HUD marks it.
+        const bool aiming = ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_preview.size() > 1 && m_setup.m_type != ShotTypeE::PUTT &&
+                            m_settings.m_assists.m_preview != PreviewE::OFF && !charPage;
+        const Vector3 land = aiming ? m_preview[std::min( m_previewLand, m_preview.size() - 1 )] : Vector3{};
+        waterHintUpdate( m_terrain, cam, aiming, m_play.ballPos(), land, aiming ? m_preview.back() : land );
+    }
     m_renderer.begin( cam, m_light, m_time, sway );
     m_scenery.draw( m_renderer, cam );
     for ( auto &d : m_decor ) d->draw( m_renderer );
@@ -1578,9 +1592,10 @@ void Game::drawPreview()
         const float   r = 2.0f + Vector3Distance( m_play.ballPos(), l ) * 0.02f;
         const float   w = clampf( 0.25f + Vector3Distance( cam.position, l ) * 0.004f, 0.25f, 1.6f );
         auto          height = [&]( float x, float z ) { return m_terrain.heightAt( x, z ); };
-        m_renderer.drawGroundRing( l, r, w * 2.2f, { 255, 236, 190, 70 }, height );
-        m_renderer.drawGroundRing( l, r, w, { 255, 244, 214, 235 }, height );
-        dot( l + Vector3{ 0, 0.05f, 0 }, 0.08f, { 255, 240, 200, 255 } );
+        const bool    water = waterHint().m_show;   // hidden water in reach: a blue-ish ring (WaterHint.h)
+        m_renderer.drawGroundRing( l, r, w * 2.2f, water ? Color{ 150, 206, 255, 80 } : Color{ 255, 236, 190, 70 }, height );
+        m_renderer.drawGroundRing( l, r, w, water ? Color{ 196, 228, 255, 240 } : Color{ 255, 244, 214, 235 }, height );
+        dot( l + Vector3{ 0, 0.05f, 0 }, 0.08f, water ? Color{ 200, 230, 255, 255 } : Color{ 255, 240, 200, 255 } );
     }
 }
 

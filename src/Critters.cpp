@@ -9,6 +9,7 @@
 
 #include "CritterShaders.h"
 #include "Lang.h"
+#include "Season.h"
 #include "Shaders.h"
 
 #include <rlgl.h>
@@ -1265,7 +1266,25 @@ private:
         m_spawned = true;
         m_c.clear();
         m_stage = -1;
-        const std::vector<CritterPlanS> plans = planCritters( *m_terrain, ctx.m_graphics, m_w.m_evening, g_closeupKind, m_w.m_theme );
+        std::vector<CritterPlanS> plans = planCritters( *m_terrain, ctx.m_graphics, m_w.m_evening, g_closeupKind, m_w.m_theme );
+        if ( activeSeason() == SeasonE::WINTER && g_closeupKind.empty() )
+        {
+            // Winter (Season.h): no insects, frogs or fish; the hedgehog, the marmot and the mole sleep. Robins and
+            // sparrows, squirrels, ducks on the open water, deer, foxes and the owl stay.
+            auto sleeps = []( CritterKindE k )
+            {
+                return k == CritterKindE::BUTTERFLY || k == CritterKindE::BEE || k == CritterKindE::DRAGONFLY || k == CritterKindE::FIREFLY ||
+                       k == CritterKindE::FROG || k == CritterKindE::FISH || k == CritterKindE::HEDGEHOG || k == CritterKindE::MARMOT ||
+                       k == CritterKindE::MOLE;
+            };
+            std::vector<int>          moved( plans.size(), -1 );   // old index -> new (the ducklings' m_parent)
+            std::vector<CritterPlanS> kept;
+            for ( size_t i = 0; i < plans.size(); ++i )
+                if ( !sleeps( plans[i].m_kind ) ) moved[i] = static_cast<int>( kept.size() ), kept.push_back( plans[i] );
+            for ( CritterPlanS &p : kept )
+                if ( p.m_parent >= 0 ) p.m_parent = p.m_parent < static_cast<int>( moved.size() ) ? moved[p.m_parent] : -1;
+            plans = kept;
+        }
         MeshBuilder statics;
         for ( const CritterPlanS &p : plans )
         {

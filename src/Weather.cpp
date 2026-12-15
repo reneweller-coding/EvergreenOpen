@@ -65,13 +65,24 @@ float showerPhase( float clock )
     return std::fmod( clock, ShowerCycle ) - 10.0f;
 }
 
+/** @return winter is being played (rain falls as snow, the ground is frozen) */
+bool winter()
+{
+    return g_now.m_season == SeasonE::WINTER;
+}
+
 /** @brief Sets the conditions of a weather. */
 void conditionsFor( WeatherE w )
 {
     ConditionsS c;
-    if ( w == WeatherE::SUMMER_RAIN ) c.m_roll = 1.25f, c.m_bounce = 0.86f;
-    if ( w == WeatherE::DRIZZLE ) c.m_roll = 1.12f, c.m_bounce = 0.93f;
+    if ( !winter() )
+    {
+        if ( w == WeatherE::SUMMER_RAIN ) c.m_roll = 1.25f, c.m_bounce = 0.86f;
+        if ( w == WeatherE::DRIZZLE ) c.m_roll = 1.12f, c.m_bounce = 0.93f;
+    }
     if ( w == WeatherE::BREEZY ) c.m_gusts = 1.7f, c.m_wind = 1.2f;
+    // Winter: frozen, firm fairways; the ball runs out a little further (the cleared greens play as ever).
+    if ( winter() ) c.m_fairwayRoll = 0.86f;
     g_conditions = c;
 }
 
@@ -83,6 +94,7 @@ void evaluate()
     n.m_rainbow = 0.0f;
     n.m_mist = 0.0f;
     n.m_breeze = 0.0f;
+    n.m_snow = 0.0f;
     if ( !n.m_active ) return;
     switch ( n.m_weather )
     {
@@ -108,6 +120,97 @@ void evaluate()
         break;
     default: break;
     }
+    if ( winter() )
+    {
+        // Winter: the showers come as snow; gentle flakes drift in almost any weather (a few glittering ones when clear).
+        const float base = n.m_weather == WeatherE::CLEAR ? 0.06f : n.m_weather == WeatherE::GOLDEN_HOUR ? 0.1f
+                         : n.m_weather == WeatherE::MORNING_MIST ? 0.16f : 0.28f;
+        n.m_snow = clampf( base + n.m_rain * 0.9f + 0.05f * std::sin( n.m_clock * 0.11f ), 0.0f, 1.0f );
+        n.m_rain = 0.0f;
+        n.m_rainbow = 0.0f;
+    }
+}
+
+/** @return the luminance of a colour */
+float luma( Vector3 c )
+{
+    return 0.2126f * c.x + 0.7152f * c.y + 0.0722f * c.z;
+}
+
+/**
+ * @brief The season's light where the course's own look is another season.
+ * @param[in,out] l  the light
+ * @param[in]     s  the season shown
+ */
+void seasonLight( LightS &l, SeasonE s )
+{
+    switch ( s )
+    {
+    case SeasonE::SPRING:
+        // Soft, fresh spring light: a gentler sun, a pastel horizon.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.10f, 1.02f, 0.90f }, 0.4f );
+        l.m_skyAmbient = l.m_skyAmbient * 1.04f;
+        l.m_horizon = mix3( l.m_horizon, { 0.94f, 0.92f, 0.90f }, 0.35f );
+        l.m_grade = mix3( l.m_grade, { 1.01f, 1.01f, 0.98f }, 0.6f );
+        break;
+    case SeasonE::SUMMER:
+        // Back from the autumn woods' low gold: a clearer, whiter sun.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.18f, 1.0f, 0.80f }, 0.45f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.84f, 0.85f, 0.82f }, 0.4f );
+        l.m_grade = mix3( l.m_grade, { 1.02f, 1.0f, 0.96f }, 0.6f );
+        break;
+    case SeasonE::AUTUMN:
+        // A warmer, lower-feeling sun and a golden haze.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.30f, 0.98f, 0.68f }, 0.45f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.90f, 0.83f, 0.70f }, 0.45f );
+        l.m_horizon = mix3( l.m_horizon, { 0.98f, 0.86f, 0.72f }, 0.35f );
+        l.m_grade = mix3( l.m_grade, { 1.05f, 1.0f, 0.93f }, 0.6f );
+        l.m_mist = std::max( l.m_mist, 0.18f );
+        break;
+    case SeasonE::WINTER:
+    {
+        // Cold but cosy: a pale warm sun, a clear pale blue sky, much light thrown back by the snow, a faint frost mist.
+        const float sky = std::max( luma( l.m_skyAmbient ), 0.5f );
+        l.m_sunColor = mix3( l.m_sunColor, { 1.12f, 1.0f, 0.88f }, 0.6f );
+        l.m_skyAmbient = mix3( l.m_skyAmbient, Vector3{ 0.94f, 1.0f, 1.12f } * ( sky * 1.08f ), 0.65f );
+        l.m_groundAmbient = mix3( l.m_groundAmbient * 1.5f, { 0.50f, 0.52f, 0.56f }, 0.6f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.85f, 0.88f, 0.93f }, 0.6f );
+        l.m_horizon = mix3( l.m_horizon, { 0.90f, 0.91f, 0.93f }, 0.55f );
+        l.m_zenith = mix3( l.m_zenith, { 0.40f, 0.56f, 0.80f }, 0.5f );
+        l.m_fogDensity *= 1.15f;
+        l.m_clouds = std::max( l.m_clouds, 0.35f );
+        l.m_grade = mix3( l.m_grade, { 1.03f, 1.0f, 0.98f }, 0.7f );
+        l.m_bloom = std::max( l.m_bloom, 1.1f );
+        l.m_mist = std::max( l.m_mist, 0.3f );
+        break;
+    }
+    default: break;
+    }
+}
+
+/**
+ * @brief The evening round's twilight: the sun dims and reddens as it sets, the sky deepens to blue, a violet haze;
+ *        a floor under the sky light keeps the course, the ball and the flag readable.
+ * @param[in,out] l     the light
+ * @param[in]     dusk  0 day .. 1 the last hole
+ */
+void twilight( LightS &l, float dusk )
+{
+    const float t = smooth01( ( dusk - 0.12f ) / 0.88f );
+    l.m_sunColor = mix3( l.m_sunColor, { 1.30f, 0.66f, 0.40f }, 0.75f * t ) * ( 1.0f - 0.35f * t );
+    l.m_zenith = mix3( l.m_zenith, { 0.10f, 0.15f, 0.36f }, 0.85f * t );
+    l.m_horizon = mix3( l.m_horizon, { 0.92f, 0.62f, 0.58f }, 0.55f * t );
+    l.m_fogColor = mix3( l.m_fogColor, { 0.56f, 0.54f, 0.70f }, 0.6f * t );
+    l.m_skyAmbient = mix3( l.m_skyAmbient, { 0.42f, 0.46f, 0.74f }, 0.7f * t );
+    l.m_groundAmbient = mix3( l.m_groundAmbient, { 0.34f, 0.30f, 0.32f }, 0.4f * t );
+    l.m_grade = mix3( l.m_grade, { 1.04f, 0.98f, 0.97f }, t );
+    l.m_clouds = std::min( l.m_clouds, lerpf( l.m_clouds, 0.3f, t ) );
+    l.m_cloudShadow *= 1.0f - t;
+    l.m_bloom = std::max( l.m_bloom, 1.25f + 0.25f * t );
+    // Never dark: the sky light keeps a floor (the figures get their own on top, Renderer::frameUniforms()).
+    const float floor = 0.5f;
+    const float sky = luma( l.m_skyAmbient );
+    if ( sky < floor ) l.m_skyAmbient = l.m_skyAmbient * ( floor / std::max( sky, 0.05f ) );
 }
 
 }   // namespace
@@ -194,11 +297,14 @@ int weatherForHole( int current, int wish, ThemeE theme, MoodE mood, int hole, u
         if ( !weatherAllowed( static_cast<WeatherE>( current ), theme ) ) current = static_cast<int>( WeatherE::SUMMER_RAIN );
         g_now.m_clock = envFloat( "EVERGREEN_WEATHER_T", 6.0f );
         g_now.m_wet = current == static_cast<int>( WeatherE::SUMMER_RAIN ) ? 0.55f : current == static_cast<int>( WeatherE::DRIZZLE ) ? 0.8f : 0.0f;
+        if ( winter() ) g_now.m_wet = 0.0f;   // snow on frozen ground: the grass stays dry
         g_clockSpeed = envFloat( "EVERGREEN_WEATHER_SPEED", 1.0f );
     }
     g_now.m_weather = static_cast<WeatherE>( std::clamp( current, 0, weatherCount() - 1 ) );
     g_now.m_theme = theme;
     g_now.m_progress = clampf( static_cast<float>( hole ) / 17.0f, 0.0f, 1.0f );
+    // The evening round: the sun sets over the holes, the twilight comes on the last ones (lit windows, stars).
+    g_now.m_dusk = mood == MoodE::EVENING ? 0.12f + 0.88f * smooth01( ( g_now.m_progress - 0.4f ) / 0.6f ) : 0.0f;
     g_now.m_active = true;
     g_mood = mood;
     g_holeClock = 0.0f;
@@ -211,6 +317,25 @@ void weatherReset()
 {
     g_now = WeatherNowS{};
     g_conditions = ConditionsS{};
+}
+
+void weatherSetSeason( SeasonE season, SeasonE native )
+{
+    g_now.m_season = season;
+    g_now.m_native = native;
+}
+
+const char *weatherShownName( int w )
+{
+    if ( g_now.m_season == SeasonE::WINTER )
+    {
+        if ( w == static_cast<int>( WeatherE::SUMMER_RAIN ) ) return L( "Schneeschauer", "Snow showers" );
+        if ( w == static_cast<int>( WeatherE::DRIZZLE ) ) return L( "Leichter Schneefall", "Light snowfall" );
+        if ( w == static_cast<int>( WeatherE::MORNING_MIST ) ) return L( "Raureif und Nebel", "Hoarfrost and mist" );
+    }
+    // "Summer rain" only in summer: a spring or an autumn shower is just a shower.
+    if ( g_now.m_season != SeasonE::SUMMER && w == static_cast<int>( WeatherE::SUMMER_RAIN ) ) return L( "Regenschauer", "Showers" );
+    return weatherName( w );
 }
 
 void weatherUpdate( float dt )
@@ -250,19 +375,23 @@ WeatherHudS weatherHud()
     WeatherHudS h;
     if ( !g_now.m_active ) return h;
     h.m_weather = static_cast<int>( g_now.m_weather );
-    h.m_name = weatherName( h.m_weather );
+    h.m_name = weatherShownName( h.m_weather );
     const ConditionsS &c = g_conditions;
     // The roll on grass shrinks roughly with the rolling resistance; the bounce with the restitution.
     h.m_rollPercent = c.m_roll != 1.0f ? static_cast<int>( std::lround( ( 1.0f / c.m_roll - 1.0f ) * 100.0f ) ) : 0;
     h.m_bouncePercent = c.m_bounce != 1.0f ? static_cast<int>( std::lround( ( c.m_bounce - 1.0f ) * 100.0f ) ) : 0;
     h.m_gustPercent = c.m_gusts != 1.0f ? static_cast<int>( std::lround( ( c.m_gusts - 1.0f ) * 100.0f ) ) : 0;
-    h.m_wet = g_now.m_weather == WeatherE::SUMMER_RAIN || g_now.m_weather == WeatherE::DRIZZLE;
+    h.m_wet = !winter() && ( g_now.m_weather == WeatherE::SUMMER_RAIN || g_now.m_weather == WeatherE::DRIZZLE );
     h.m_rain = g_now.m_rain;
     h.m_rainbow = g_now.m_rainbow > 0.3f;
     if ( h.m_wet )
         h.m_condition = L( "Nasses Gras: Grüns und Fairways langsamer, weicher", "Wet grass: slower, softer greens and fairways" );
     else if ( g_now.m_weather == WeatherE::BREEZY )
         h.m_condition = L( "Frische Brise: stärkere Böen", "Breezy: stronger gusts" );
+    else if ( winter() )
+        h.m_condition = L( "Gefrorener Boden: Fairways rollen weiter", "Frozen ground: fairways roll further" );
+    if ( winter() && c.m_fairwayRoll != 1.0f )
+        h.m_rollPercent = static_cast<int>( std::lround( ( 1.0f / c.m_fairwayRoll - 1.0f ) * 100.0f ) );
     return h;
 }
 
@@ -285,13 +414,15 @@ LightS weatherLight( const LightS &base )
         case MoodE::MIDDAY: elev -= p * 4.0f * DegToRad; break;
         case MoodE::AFTERNOON: elev -= p * 9.0f * DegToRad; break;
         case MoodE::EVENING:
-            elev -= p * 8.0f * DegToRad;
+            // The evening round: the sun sinks from hole to hole until it touches the hills on the last ones.
+            elev += ( 4.0f - 14.0f * n.m_progress ) * DegToRad;
             l.m_sunColor = mix3( l.m_sunColor, { 1.55f, 0.92f, 0.58f }, clampf( p * 0.5f + 0.1f, 0.0f, 0.35f ) );
             l.m_horizon = mix3( l.m_horizon, { 1.0f, 0.66f, 0.54f }, clampf( p * 0.4f + 0.05f, 0.0f, 0.25f ) );
             break;
         }
         if ( n.m_weather == WeatherE::GOLDEN_HOUR ) elev = std::min( elev, std::max( 11.0f * DegToRad, elev * 0.55f ) );
-        elev = clampf( elev, 7.0f * DegToRad, 72.0f * DegToRad );
+        if ( n.m_season == SeasonE::WINTER && n.m_native != SeasonE::WINTER ) elev *= 0.8f;   // the low winter sun
+        elev = clampf( elev, ( g_mood == MoodE::EVENING ? 2.5f : 7.0f ) * DegToRad, 72.0f * DegToRad );
         const float   turn = p * 22.0f * DegToRad;
         const Vector2 h0 = Vector2Normalize( { d.x, d.z } );
         const Vector2 h = { h0.x * std::cos( turn ) + h0.y * std::sin( turn ), -h0.x * std::sin( turn ) + h0.y * std::cos( turn ) };
@@ -365,9 +496,12 @@ LightS weatherLight( const LightS &base )
         break;
     default: break;
     }
+    if ( n.m_season != n.m_native ) seasonLight( l, n.m_season );
+    if ( n.m_dusk > 0.0f ) twilight( l, n.m_dusk );
     l.m_rain = n.m_rain;
     l.m_wet = n.m_wet;
     l.m_rainbow = n.m_rainbow;
+    l.m_dusk = n.m_dusk;
     if ( n.m_mist > 0.0f )
     {
         l.m_mist = std::max( l.m_mist, n.m_mist );

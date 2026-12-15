@@ -8,6 +8,7 @@
 #pragma once
 
 #include "Renderer.h"
+#include "Season.h"
 #include "Terrain.h"
 #include "Weather.h"
 
@@ -82,6 +83,19 @@ public:
      */
     void setLook( const CourseLookS &look );
 
+    /**
+     * @brief The season for the next build() (Season.h): the palette, the trees (bare and snowy in winter), the
+     *        ground's snow and frost, the ice on the ponds. Also makes it the active season (activeSeason()). The hole's
+     *        place in the course puts a clubhouse behind the first tee and the last green.
+     * @param[in] season  the season
+     * @param[in] hole    the hole's index on the course (0-based)
+     * @param[in] holes   how many holes the course has
+     */
+    void setSeason( SeasonE season, int hole, int holes );
+
+    /** @return the season the scenery is built for */
+    SeasonE season() const { return m_season; }
+
     /** @return the look the scenery is built for */
     const CourseLookS &look() const { return m_look; }
 
@@ -137,6 +151,14 @@ private:
     Mesh                m_lilies = {};                  ///< water lilies
     Mesh                m_props = {};                   ///< huts, fences, the lighthouse, sailboats, hedges' posts
     Mesh                m_sea = {};                     ///< the sea (LINKS) or a far lake (LAKES), drawn with the water
+    Mesh                m_windows = {};                 ///< the houses' and the clubhouse's windows, the lanterns' lamps (lit at dusk)
+    Mesh                m_lanterns = {};                ///< the lanterns' posts by the tee, the clubhouse
+    std::vector<Vector3> m_glows;                       ///< where a warm halo shows at dusk (lanterns, lit windows)
+    std::vector<float>  m_glowSize;                     ///< each halo's radius (m)
+    SeasonE             m_season = SeasonE::SUMMER;     ///< the season
+    Vector3             m_clubAt{};                     ///< where the clubhouse stands (m_club)
+    bool                m_club = false;                 ///< the hole has the clubhouse (the first and the last)
+    int                 m_hole = 0, m_holes = 18;       ///< the hole's index on the course and the course's length
     CourseLookS         m_look;                         ///< the landscape and its tints
     float               m_seaLevel = -1e9f;             ///< the sea's or far lake's level (-1e9: none)
     Texture2D           m_mask = {};                    ///< the ground's masks (Renderer::setGround)
@@ -160,6 +182,10 @@ private:
     void buildPlants();
     /** @brief Builds the theme's props (huts, fences, the lighthouse, sailboats) and the sea. */
     void buildProps( const std::vector<Vector3> &sites );
+    /** @brief Finds the clubhouse's place (the first and the last hole): a clearing out of play behind the tee or the green. */
+    void findClubhouse();
+    /** @brief Builds the lanterns by the tee and the clubhouse (first and last hole). */
+    void buildLanterns();
     /** @brief Builds the far versions of the trees and bushes (fewer, coarser blobs and tiers). */
     void buildLods();
     /** @brief Sorts the trees into cells (culling, far versions). */

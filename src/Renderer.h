@@ -26,7 +26,8 @@ enum class LitModeE : int
     UNLIT = 5,     ///< markers, the preview
     CLOTH = 6,     ///< the flag
     DECAL = 7,     ///< a soft dark disc (blended)
-    GROUND = 8     ///< the hole's ground: masks from setGround(), baked tree shade (Scenery)
+    GROUND = 8,    ///< the hole's ground: masks from setGround(), baked tree shade (Scenery)
+    LAMP = 9       ///< lit like PLAIN by day, glowing warm at dusk (lit windows, lanterns; LightS::m_dusk)
 };
 
 /** @brief The light of a scene. */
@@ -51,6 +52,7 @@ struct LightS
     float   m_wet = 0.0f;                               ///< wet grass: darker, with a sheen, 0..1
     float   m_rainbow = 0.0f;                           ///< a rainbow opposite the sun, 0..1
     float   m_mistHeight = 1.5f;                        ///< how high the mist lies over the hole's lowest ground (m)
+    float   m_dusk = 0.0f;                              ///< the evening round's twilight 0..1: stars, lit windows (Weather.h)
 };
 
 /** @brief The look of the ground and the water for a landscape (Renderer::setGroundLook()). */
@@ -65,6 +67,10 @@ struct GroundLookS
     Vector3 m_water = { 1.0f, 1.0f, 1.0f };        ///< multiplies the water's colour
     float   m_calm = 0.0f;                         ///< 0 rippled .. 1 a calm mirror
     float   m_backFog = 1.0f;                      ///< the backdrop's haze (1 as the light says, less: crisper far hills)
+    float   m_snow = 0.0f;                         ///< winter: snow lying on the rough, the woods' floor, the trees 0..1
+    float   m_frost = 0.0f;                        ///< winter: a frosty sheen on the cleared fairways and greens 0..1
+    float   m_ice = 0.0f;                          ///< winter: ice along the ponds' banks (the water stays open) 0..1
+    float   m_fresh = 0.0f;                        ///< spring: young, light green grass 0..1
 };
 
 /**
@@ -179,6 +185,13 @@ public:
      * @param[in] look  the colours
      */
     void setGroundLook( const GroundLookS &look );
+
+    /**
+     * @brief How strongly the water near the line of play is marked this frame (a brighter, glinting shore band and a
+     *        lighter surface at grazing angles; Scenery::drawWater() sets it from waterHint()).
+     * @param[in] strength  0 the plain look .. 1 marked
+     */
+    void setWaterHint( float strength );
 
     /**
      * @brief A soft, unlit ribbon through points that faces the camera (blended; inside begin()/end()).

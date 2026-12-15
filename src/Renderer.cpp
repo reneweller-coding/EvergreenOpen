@@ -234,6 +234,13 @@ void Renderer::setGroundLook( const GroundLookS &g )
     uniform( "groundTheme", &theme, SHADER_UNIFORM_VEC4 );
     uniform( "waterLook", &water, SHADER_UNIFORM_VEC4 );
     uniform( "backFog", &g.m_backFog, SHADER_UNIFORM_FLOAT );
+    const Vector4 season = { g.m_snow, g.m_frost, g.m_ice, g.m_fresh };
+    uniform( "seasonLook", &season, SHADER_UNIFORM_VEC4 );
+}
+
+void Renderer::setWaterHint( float strength )
+{
+    uniform( "waterHint", &strength, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::init()
@@ -591,7 +598,7 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     }
     const Vector2 mist = { light.m_mist, m_mistBase + light.m_mistHeight };
     uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
-    const Vector4 fx = { light.m_rain, light.m_wet, light.m_rainbow, 0.0f };
+    const Vector4 fx = { light.m_rain, light.m_wet, light.m_rainbow, light.m_dusk };
     uniform( "weatherFx", &fx, SHADER_UNIFORM_VEC4 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "weatherFx" ), &fx, SHADER_UNIFORM_VEC4 );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
