@@ -377,10 +377,10 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         {
             const float   a = 2.0f * Pi * k / 5.0f + 0.3f;
             const Vector3 d = tx * std::cos( a ) + ty * std::sin( a );
-            ellipsoid( sb, c + d * ( 0.085f * Rh ) + n * ( 0.01f * Rh ), d, Vector3CrossProduct( n, d ), n, 0.08f * Rh, 0.06f * Rh, 0.022f * Rh, w1( hd ),
+            ellipsoid( sb, c + d * ( 0.13f * Rh ) + n * ( 0.015f * Rh ), d, Vector3CrossProduct( n, d ), n, 0.12f * Rh, 0.09f * Rh, 0.03f * Rh, w1( hd ),
                        { 248, 182, 202, 255 }, PLAIN, 0.5f, 3, 8 );
         }
-        ellipsoid( sb, c + n * ( 0.03f * Rh ), tx, ty, n, 0.04f * Rh, 0.04f * Rh, 0.025f * Rh, w1( hd ), { 250, 214, 96, 255 }, PLAIN, 0.3f, 3, 8 );
+        ellipsoid( sb, c + n * ( 0.045f * Rh ), tx, ty, n, 0.055f * Rh, 0.055f * Rh, 0.03f * Rh, w1( hd ), { 250, 214, 96, 255 }, PLAIN, 0.3f, 3, 8 );
     }
 
     // ---- Things at the neck: a scarf, a bow tie, a neckerchief. ----
@@ -478,7 +478,7 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         // An edelweiss pin on the left of the chest: a star of woolly white petals round a cluster of yellow dots.
         const float   t = 0.80f;
         const float   y = y0 + t * H;
-        const Vector3 c = { 0.42f * beanX( t ), y, beanC( t ) + beanZ( t ) * 0.93f + 0.006f };
+        const Vector3 c = { 0.48f * beanX( t ), y, beanC( t ) + beanZ( t ) * 0.90f + 0.008f };
         const Vector3 n = Vector3Normalize( { 0.35f, 0.15f, 1.0f } );
         Vector3       tx, ty;
         across( n, tx, ty );
@@ -487,9 +487,9 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         {
             const float   a = 2.0f * Pi * k / 7.0f;
             const Vector3 d = tx * std::cos( a ) + ty * std::sin( a );
-            ellipsoid( sb, c + d * 0.017f, d, Vector3CrossProduct( n, d ), n, 0.016f, 0.0065f, 0.004f, w, { 246, 246, 236, 255 }, PLAIN, 0.4f, 3, 8 );
+            ellipsoid( sb, c + d * 0.024f, d, Vector3CrossProduct( n, d ), n, 0.022f, 0.009f, 0.005f, w, { 246, 246, 236, 255 }, PLAIN, 0.4f, 3, 8 );
         }
-        ellipsoid( sb, c + n * 0.003f, tx, ty, n, 0.0075f, 0.0075f, 0.0045f, w, { 226, 206, 96, 255 }, PLAIN, 0.2f, 3, 8 );
+        ellipsoid( sb, c + n * 0.004f, tx, ty, n, 0.010f, 0.010f, 0.006f, w, { 226, 206, 96, 255 }, PLAIN, 0.2f, 3, 8 );
     }
 
     // ---- Arms: soft tubes, sleeves over them, mitten hands (the lead one in its glove). ----

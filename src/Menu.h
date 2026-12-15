@@ -166,7 +166,7 @@ public:
      */
     PreviewActE previewAction( float *t ) const;
 
-    /** @return the preview golfer stands right of the middle (the editor's list is on the left) */
+    /** @return the preview golfer stands left of the middle (the editor's list is on the right) */
     bool previewAside() const { return page() == PageE::EDITOR || page() == PageE::EDITOR_NAME; }
 
     /**

@@ -183,9 +183,9 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
             const Vector3 ax = Vector3Normalize( Vector3CrossProduct( up, { 0.0f, 0.0f, 1.0f } ) );
             Vector3       az = Vector3CrossProduct( ax, up );
             if ( az.z < 0.0f ) az = az * -1.0f;   // the ear's hollow faces the front
-            ellipsoid( sb, base + up * ( 0.15f * R ), ax, up, az, 0.13f * R, 0.21f * R, 0.06f * R, w1( bone ), main, HAIR, 0.9f, 6, 10 );
-            ellipsoid( sb, base + up * ( 0.14f * R ) + az * ( 0.04f * R ), ax, up, az, 0.075f * R, 0.14f * R, 0.03f * R, w1( bone ), second, PLAIN, 0.0f, 4, 8 );
-            ellipsoid( sb, base + up * ( 0.36f * R ) - az * ( 0.01f * R ), ax, up, az, 0.05f * R, 0.11f * R, 0.04f * R, w1( bone ), scaleColor( main, 0.68f ),
+            ellipsoid( sb, base + up * ( 0.24f * R ), ax, up, az, 0.17f * R, 0.30f * R, 0.075f * R, w1( bone ), main, HAIR, 0.9f, 6, 10 );
+            ellipsoid( sb, base + up * ( 0.24f * R ) + az * ( 0.05f * R ), ax, up, az, 0.10f * R, 0.20f * R, 0.035f * R, w1( bone ), second, PLAIN, 0.0f, 4, 8 );
+            ellipsoid( sb, base + up * ( 0.55f * R ) - az * ( 0.01f * R ), ax, up, az, 0.07f * R, 0.15f * R, 0.05f * R, w1( bone ), scaleColor( main, 0.62f ),
                        HAIR, 0.7f, 4, 8 );
         }
         break;
@@ -214,16 +214,16 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
             },
             w1( bone ), main, PLAIN );
         zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.30f; }, [&]( float ph ) { return edge( ph ) - 0.01f; }, sc + 0.02f, second );
-        peakOn( sb, h, bone, edge, sc + 0.02f, 0.40f, 0.10f, 1.0f, second );
-        // The gull: two little wings in a flat "V" on the band's front.
-        const Color   gull = { 236, 240, 244, 255 };
-        const Vector3 mid = fromCrown( h, edge( 0.0f ) - 0.15f, 0.0f, sc + 0.035f );
+        peakOn( sb, h, bone, edge, sc + 0.03f, 0.50f, 0.06f, 1.05f, scaleColor( second, 0.8f ) );
+        // The gull: two little wings in a flat "V" on the crown's front, in the band's colour.
+        const Color   gull = scaleColor( second, 1.1f );
+        const Vector3 mid = fromCrown( h, 0.70f, 0.0f, sc + 0.185f );
         for ( int s = 0; s < 2; ++s )
         {
             const float   sx = s == 0 ? 1.0f : -1.0f;
             const Vector3 wing = Vector3Normalize( { sx * 1.0f, 0.38f, 0.0f } );
-            ellipsoid( sb, mid + wing * ( 0.07f * R ), wing, Vector3Normalize( Vector3CrossProduct( { 0, 0, 1 }, wing ) ), { 0, 0, 1 }, 0.08f * R, 0.022f * R,
-                       0.015f * R, w1( bone ), gull, PLAIN, 0.0f, 3, 8 );
+            ellipsoid( sb, mid + wing * ( 0.09f * R ), wing, Vector3Normalize( Vector3CrossProduct( { 0, 0, 1 }, wing ) ), { 0, 0, 1 }, 0.10f * R, 0.028f * R,
+                       0.02f * R, w1( bone ), gull, PLAIN, 0.0f, 3, 8 );
         }
         break;
     }

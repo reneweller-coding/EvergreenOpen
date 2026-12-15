@@ -592,7 +592,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 168 ), S( 500 ), S( 8 * 52 + 28 ) };
     case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
     case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };
-    case PageE::EDITOR: return { x0, S( 30 ), S( 540 ), H - S( 100 ) };
+    case PageE::EDITOR: return { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) };   // on the right: the golfer on the left
     case PageE::ALBUM: return { x0, S( 100 ), S( 470 ), H - S( 180 ) };
     case PageE::OPTIONS: return { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) };
     case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
@@ -606,7 +606,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
 
 bool Menu::rowsTappable() const
 {
-    return listArea( MenuEnvS{} ).width > 0.0f;
+    return page() == PageE::EDITOR_NAME || listArea( MenuEnvS{} ).width > 0.0f;   // the name page's keys take taps too
 }
 
 float Menu::rowHeight() const

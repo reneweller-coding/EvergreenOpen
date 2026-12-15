@@ -66,7 +66,7 @@ Rectangle namePanel()
 {
     const float W = Ui::viewW();
     const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
-    return { x0, S( 60 ), S( 640 ), S( 560 ) };
+    return { x0 + cw - S( 640 ), S( 60 ), S( 640 ), S( 520 ) };
 }
 
 /** @return a key's rectangle on the name page */
@@ -82,8 +82,8 @@ Rectangle keyRect( int k )
 /** @return the editor's preview buttons (under the golfer) */
 Rectangle previewButton( Rectangle list, int i )
 {
-    const float W = Ui::viewW(), H = Ui::viewH();
-    const float x0 = list.x + list.width + S( 30 ), x1 = W - S( 40 );
+    const float H = Ui::viewH();
+    const float x0 = S( 40 ), x1 = list.x - S( 30 );
     const float gap = S( 10 ), w = std::min( S( 170 ), ( x1 - x0 - 3 * gap ) / 4.0f );
     const float total = 4 * w + 3 * gap, left = ( x0 + x1 ) * 0.5f - total * 0.5f;
     return { left + i * ( w + gap ), H - S( 150 ), w, S( 48 ) };
@@ -390,7 +390,7 @@ void Menu::drawEditorPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     const float     W = Ui::viewW(), H = Ui::viewH();
     const Rectangle area = listArea( env );
     listDraw( env, rs, area, rowHeight() );
-    const float x0 = area.x + area.width + S( 30 ), x1 = W - S( 40 ), cx = ( x0 + x1 ) * 0.5f;
+    const float x0 = S( 40 ), x1 = area.x - S( 30 ), cx = ( x0 + x1 ) * 0.5f;   // the golfer's side (the list is on the right)
     // The name over the golfer, a line under it.
     ui.text( m_draft.m_name, cx, S( 30 ), S( 56 ), White, AlignE::CENTER );
     const std::string sub = m_draftSlot >= 0 ? TextFormat( L( "Eigene Figur %d von %d", "Own golfer %d of %d" ), m_draftSlot + 1, CustomSlots )
@@ -401,12 +401,12 @@ void Menu::drawEditorPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         const char *names[4] = { L( "Weite", "Power" ), L( "Präzision", "Accuracy" ), L( "Spin", "Spin" ), L( "Putten", "Putting" ) };
         const Color cols[4] = { { 232, 150, 80, 255 }, { 96, 168, 84, 255 }, { 120, 150, 220, 255 }, { 200, 120, 180, 255 } };
         const float vals[4] = { m_draftLook.m_power, m_draftLook.m_accuracy, m_draftLook.m_spin, m_draftLook.m_putting };
-        const float pw = std::min( S( 300 ), x1 - x0 ), px = x1 - pw, py = S( 130 );
-        ui.panel( { px, py, pw, S( 150 ) }, { 252, 247, 236, 200 } );
+        const float pw = std::min( S( 280 ), x1 - x0 ), px = x1 - pw, py = S( 128 );
+        ui.panel( { px, py, pw, S( 116 ) }, { 252, 247, 236, 200 } );
         for ( int i = 0; i < 4; ++i )
         {
-            ui.text( names[i], px + S( 16 ), py + S( 12 ) + i * S( 32 ), S( 19 ), Ink, AlignE::LEFT, false );
-            bar( px + S( 120 ), py + S( 18 ) + i * S( 32 ), pw - S( 136 ), S( 12 ), vals[i], cols[i] );
+            ui.text( names[i], px + S( 14 ), py + S( 9 ) + i * S( 25 ), S( 17 ), Ink, AlignE::LEFT, false );
+            bar( px + S( 110 ), py + S( 14 ) + i * S( 25 ), pw - S( 124 ), S( 10 ), vals[i], cols[i] );
         }
     }
     // The preview's buttons.
@@ -599,6 +599,10 @@ bool Menu::drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const
     const AlbumRewardS &a = albumReward( rw );
     float               y = side.y + S( 24 );
     const float         x = side.x + S( 28 ), w = side.width - S( 56 );
+    ui.text( rw == REWARD_GOLDEN_TRAIL ? std::string( L( "Belohnung für alle Tiere im Album", "Reward for every animal in the album" ) )
+                                       : TextFormat( L( "Belohnung für alle Tiere in %s", "Reward for every animal in %s" ), rewardCourseName( rw ).c_str() ),
+             x, y, S( 18 ), Soft, AlignE::LEFT, false );
+    y += S( 26 );
     ui.text( L( a.m_nameDe, a.m_nameEn ), x, y, S( 38 ), Ink, AlignE::LEFT, false );
     y += S( 56 );
     for ( const std::string &l : wrap( ui, L( a.m_descDe, a.m_descEn ), S( 22 ), w ) )

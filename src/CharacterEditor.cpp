@@ -180,12 +180,18 @@ bool allowed( FieldE f, int v )
 /** @brief A tiny random source (the editor's dice). */
 struct DiceS
 {
-    unsigned m_s;   ///< state
+    unsigned m_s;   ///< state (xorshift32, never 0)
     /** @return 0 .. n - 1 */
     int below( int n )
     {
-        m_s = m_s * 1664525u + 1013904223u;
-        return static_cast<int>( ( m_s >> 8 ) % static_cast<unsigned>( std::max( 1, n ) ) );
+        m_s ^= m_s << 13, m_s ^= m_s >> 17, m_s ^= m_s << 5;
+        return static_cast<int>( ( ( m_s >> 4 ) * 2654435761u >> 8 ) % static_cast<unsigned>( std::max( 1, n ) ) );
+    }
+    /** @return a well-mixed start from a seed (murmur3's finaliser) */
+    static unsigned mix( unsigned h )
+    {
+        h ^= h >> 16, h *= 0x85ebca6bu, h ^= h >> 13, h *= 0xc2b2ae35u, h ^= h >> 16;
+        return h == 0 ? 0x9e3779b9u : h;
     }
 };
 
@@ -295,7 +301,7 @@ bool stepField( CustomS &c, FieldE f, int d )
 
 CustomS randomCustom( unsigned seed )
 {
-    DiceS   d{ seed * 2654435761u + 12345u };
+    DiceS   d{ DiceS::mix( seed * 2654435761u + 12345u ) };
     CustomS c;
     for ( int i = 0; i < 5; ++i ) d.below( 7 );   // stir
     for ( int i = 0; i < FieldCount; ++i )

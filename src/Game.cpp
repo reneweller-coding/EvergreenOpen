@@ -1453,12 +1453,12 @@ Camera3D Game::characterCamera() const
     cam.target = { at.x, at.y + 0.95f, at.z };
     if ( m_menuUi.previewAside() )
     {
-        // The editor: the camera still and the golfer right of the middle (the list is on the left).
+        // The editor: the camera still and the golfer left of the middle (the list is on the right).
         const float   b = 0.55f;
         const Vector3 side = { std::cos( b ), 0.0f, -std::sin( b ) };
-        cam.position = { at.x + std::sin( b ) * 4.3f, at.y + 1.25f, at.z + std::cos( b ) * 4.3f };
-        cam.target = Vector3{ at.x, at.y + 0.9f, at.z } - side * 1.05f;
-        cam.position = cam.position - side * 1.05f;
+        cam.position = { at.x + std::sin( b ) * 5.3f, at.y + 1.2f, at.z + std::cos( b ) * 5.3f };
+        cam.target = Vector3{ at.x, at.y + 0.68f, at.z } + side * 1.25f;
+        cam.position = cam.position + side * 1.25f;
     }
     cam.up = { 0, 1, 0 };
     cam.fovy = 38.0f;
