@@ -72,6 +72,7 @@ AssistsS assistsFor( int difficulty )
         a.m_autoAim = false;
         a.m_guideLine = false;
         a.m_aimOffset = false;
+        a.m_puttAim = false;
         break;
     default:   // medium
         a.m_puttLine = false;
@@ -246,6 +247,10 @@ bool loadSettings( SettingsS &s )
 
 void readSettings( std::istream &in, SettingsS &s )
 {
+    // The assists added after the first files were written: a file without their key takes them from its difficulty's
+    // preset, not from the struct (an older file on hard must not switch on the guide line).
+    bool        seen[5] = {};
+    const char *later[5] = { "assist_pin_beacon", "assist_edge_arrow", "assist_guide_line", "assist_aim_offset", "assist_putt_aim" };
     std::string line;
     while ( std::getline( in, line ) )
     {
@@ -311,10 +316,19 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "assist_edge_arrow" ) as.m_edgeArrow = v != 0.0f;
         if ( key == "assist_guide_line" ) as.m_guideLine = v != 0.0f;
         if ( key == "assist_aim_offset" ) as.m_aimOffset = v != 0.0f;
+        if ( key == "assist_putt_aim" ) as.m_puttAim = v != 0.0f;
         if ( key == "assist_two_click" ) as.m_twoClick = v != 0.0f;
         if ( key.compare( 0, 5, "best:" ) == 0 ) s.m_best[key.substr( 5 )] = n;
         if ( key.compare( 0, 5, "stat:" ) == 0 ) s.m_stats[key.substr( 5 )] = v;
+        for ( int i = 0; i < 5; ++i ) seen[i] |= key == later[i];
     }
+    const AssistsS preset = assistsFor( s.m_difficulty );
+    AssistsS      &as = s.m_assists;
+    if ( !seen[0] ) as.m_pinBeacon = preset.m_pinBeacon;
+    if ( !seen[1] ) as.m_edgeArrow = preset.m_edgeArrow;
+    if ( !seen[2] ) as.m_guideLine = preset.m_guideLine;
+    if ( !seen[3] ) as.m_aimOffset = preset.m_aimOffset;
+    if ( !seen[4] ) as.m_puttAim = preset.m_puttAim;
 }
 
 bool saveSettings( const SettingsS &s )
@@ -378,6 +392,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "assist_edge_arrow=" << ( as.m_edgeArrow ? 1 : 0 ) << "\n";
     out << "assist_guide_line=" << ( as.m_guideLine ? 1 : 0 ) << "\n";
     out << "assist_aim_offset=" << ( as.m_aimOffset ? 1 : 0 ) << "\n";
+    out << "assist_putt_aim=" << ( as.m_puttAim ? 1 : 0 ) << "\n";
     out << "assist_two_click=" << ( as.m_twoClick ? 1 : 0 ) << "\n";
     for ( const auto &[key, value] : s.m_best ) out << "best:" << key << "=" << value << "\n";
     for ( const auto &[key, value] : s.m_stats ) out << "stat:" << key << "=" << value << "\n";

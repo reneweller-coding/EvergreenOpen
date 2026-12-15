@@ -56,6 +56,21 @@ void settingsSuite( SimLog &log, unsigned seed )
     log.check( back.m_assists.m_twoClick && back.m_assists.m_preview == PreviewE::LANDING && !back.m_assists.m_puttLine,
                "assists survive a round trip" );
     log.check( back.m_best["course:lindenhain:3"] == 11, "best scores survive a round trip" );
+    {   // An older file without the newer assists' keys: they follow its difficulty, not the struct's defaults.
+        std::stringstream old( "difficulty=2\nassist_auto_club=1\nassist_preview=1\n" );
+        SettingsS         o;
+        readSettings( old, o );
+        const AssistsS &a = o.m_assists;
+        log.check( !a.m_guideLine && !a.m_aimOffset && !a.m_puttAim && a.m_pinBeacon == assistsFor( 2 ).m_pinBeacon &&
+                       a.m_edgeArrow == assistsFor( 2 ).m_edgeArrow,
+                   "an older file on hard takes the missing assists from the hard preset" );
+        std::stringstream easyFile( "assist_guide_line=0\ndifficulty=0\n" );
+        SettingsS         e;
+        readSettings( easyFile, e );
+        log.check( !e.m_assists.m_guideLine && e.m_assists.m_aimOffset && e.m_assists.m_puttAim,
+                   "a key in the file wins over the preset, wherever the difficulty stands" );
+        log.check( back.m_assists.m_puttAim == s.m_assists.m_puttAim, "the putt aim point survives a round trip" );
+    }
 
     const AssistsS easy = assistsFor( 0 ), hard = assistsFor( 2 );
     log.check( easy.m_preview == PreviewE::FULL && easy.m_windAim && hard.m_preview == PreviewE::LANDING && !hard.m_powerMark,

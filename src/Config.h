@@ -52,6 +52,8 @@ struct AssistsS
     bool     m_edgeArrow = true;         ///< an arrow at the screen's edge pointing to the pin when it is out of view
     bool     m_guideLine = true;         ///< a dashed line on the ground from the ball to the pin while aiming
     bool     m_aimOffset = true;         ///< a read-out of how far the aim passes left or right of the pin
+    bool     m_puttAim = true;           ///< a putt's aim point: where to aim on the green so the slope brings the ball
+                                         ///< to the hole at the power mark
 };
 
 /** @brief What a difficulty changes besides the assists. */
