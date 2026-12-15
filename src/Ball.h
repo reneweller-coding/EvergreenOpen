@@ -87,6 +87,8 @@ struct BallWorldS
     bool           m_flagstick = true;    ///< the flagstick is in
     bool           m_trees = true;        ///< trees collide
     Rng           *m_rng = nullptr;       ///< deflections in the trees (nullptr: none)
+    SurfaceE       m_flat = SurfaceE::FAIRWAY;   ///< the ground without a terrain (the tests)
+    float          m_cupHelp = 0.0f;      ///< 0..1: how far a dying ball is let reach the cup (the player's help)
 };
 
 /**

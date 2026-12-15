@@ -65,10 +65,10 @@ float skillOf( SkillLevelE level )
     // Calibrated with --sim --suite balance (see docs/ARCHITECTURE.md for the table).
     switch ( level )
     {
-    case SkillLevelE::BEGINNER: return 0.39f;
-    case SkillLevelE::CLUB: return 0.57f;
-    case SkillLevelE::GOOD: return 0.77f;
-    case SkillLevelE::PRO: return 0.95f;
+    case SkillLevelE::BEGINNER: return 0.36f;
+    case SkillLevelE::CLUB: return 0.52f;
+    case SkillLevelE::GOOD: return 0.71f;
+    case SkillLevelE::PRO: return 0.92f;
     default: return 0.5f;
     }
 }

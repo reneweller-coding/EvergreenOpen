@@ -8,6 +8,7 @@
 #include "Ball.h"
 #include "Clubs.h"
 #include "Lang.h"
+#include "Weather.h"
 
 #include <algorithm>
 #include <cmath>
@@ -72,7 +73,9 @@ BallLaunchS computeLaunch( const ShotSetupS &setup, const SwingResultS &swing, c
     {
         // A putt rolls: the speed that brings it the power's share of the range on a flat green.
         const float d = clampf( swing.m_power, 0.0f, 1.05f ) * setup.m_puttRange;
-        const float v = std::sqrt( 2.0f * surfaceProps( SurfaceE::PUTTING_GREEN ).m_rolling * std::max( d, 0.0f ) ) * 1.01f;
+        // (on the grass as it is: in the rain the same metres need a firmer stroke).
+        const float grass = surfaceProps( SurfaceE::PUTTING_GREEN ).m_rolling * activeConditions().m_roll;
+        const float v = std::sqrt( 2.0f * grass * std::max( d, 0.0f ) ) * 1.01f;
         const float off = e * ( ae <= 1.0f ? 0.9f : 2.2f ) * ( 1.2f - 0.4f * golfer.m_putting ) * DegToRad;
         const float yaw = setup.m_aim + off;
         out.m_vel = Vector3{ std::sin( yaw ), 0.0f, std::cos( yaw ) } * v;
@@ -172,10 +175,62 @@ float puttRangeFor( float distance )
     return 45.0f;
 }
 
-float recommendedPower( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float distance )
+PinPowerS powerToPin( const BallWorldS &world, Vector3 ball, const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie )
 {
-    const float range = nominalCarry( setup, golfer, lie );
-    return range > 0.1f ? clampf( distance / range, 0.0f, 1.0f ) : 1.0f;
+    const float dx = world.m_pin.x - ball.x, dz = world.m_pin.z - ball.z;
+    const float d = std::sqrt( dx * dx + dz * dz );
+    PinPowerS   out;
+    if ( d < 0.05f ) return out.m_power = 0.02f, out;
+    const bool putt = setup.m_type == ShotTypeE::PUTT || club( setup.m_club ).m_kind == ClubKindE::PUTTER;
+    ShotSetupS s = setup;
+    s.m_aim = std::atan2( dx, dz );
+    BallWorldS w = world;
+    w.m_trees = false;
+    w.m_flagstick = false;
+    w.m_cupHelp = 0.0f;
+    w.m_pin.y += 1000.0f;                          // the cup must not stop the ball here ...
+    w.m_pin.x += 1000.0f;                          // ... so it is taken away
+    // A putt that would die at the hole misses half the time: it is meant to get a foot past it.
+    const float target = d + ( putt ? std::min( 0.4f, 0.1f + 0.1f * d ) : 0.0f );
+    auto        rest = [&]( float power )
+    {
+        SwingResultS r;
+        r.m_power = power;
+        const BallLaunchS l = computeLaunch( s, r, golfer, lie );
+        BallS             b;
+        launchBall( b, ball, l.m_vel, l.m_spin );
+        // Past the target the rest does not matter (a putt down a slope may run for long).
+        while ( ( b.m_phase == BallPhaseE::FLIGHT || b.m_phase == BallPhaseE::ROLL ) && b.m_time < 40.0f )
+        {
+            stepBall( b, w, 1.0f / 120.0f, nullptr );
+            if ( b.m_phase == BallPhaseE::ROLL && ( ( b.m_pos.x - ball.x ) * dx + ( b.m_pos.z - ball.z ) * dz ) / d > target + 3.0f && putt ) break;
+        }
+        return ( ( b.m_pos.x - ball.x ) * dx + ( b.m_pos.z - ball.z ) * dz ) / d;
+    };
+    // The smallest power that gets there: first in steps, then halved down.
+    constexpr int Steps = 16;
+    float         lo = 0.0f, far = 0.0f;
+    for ( int i = 1; i <= Steps; ++i )
+    {
+        const float p = static_cast<float>( i ) / Steps, r = rest( p );
+        far = std::max( far, r );
+        if ( r < target )
+        {
+            lo = p;
+            continue;
+        }
+        float hi = p;
+        for ( int k = 0; k < 7; ++k )
+        {
+            const float mid = 0.5f * ( lo + hi );
+            ( rest( mid ) < target ? lo : hi ) = mid;
+        }
+        out.m_power = std::max( hi, 0.02f );
+        return out;
+    }
+    out.m_reach = false;
+    out.m_short = std::max( d - far, 0.0f );
+    return out;
 }
 
 void SwingMeter::arm( float window, float riseTime, bool twoClick, float recommend )

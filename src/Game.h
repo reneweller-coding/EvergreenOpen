@@ -138,6 +138,10 @@ private:
     float        m_spinBudget = 1.0f;          ///< seconds of in-flight spin left
     std::vector<Vector3> m_preview;            ///< the preview's path
     size_t       m_previewLand = 0;            ///< where in it the ball first lands
+    /** @brief Works out where the pin is on the power meter (powerToPin()) for the setup as it is. */
+    void updatePinPower();
+    PinPowerS    m_pinPower;                   ///< the pin on the power meter
+    Vector2      m_pinPowerImpact{};           ///< the impact point it was worked out for
     bool         m_previewDirty = true;
     Vector3      m_aimFocus{};                 ///< the aim camera's focus (the preview's landing, kept still while the marker rises)
     std::vector<Vector3> m_trail;             ///< the ball's recent path in flight

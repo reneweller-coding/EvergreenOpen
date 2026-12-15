@@ -395,13 +395,24 @@ void swingMeter( const HudContextS &h )
     const float       full = h.m_carry;
     auto              metres = [&]( float v ) { return std::string( TextFormat( "%s m", number( v, v < 10.0f ? 1 : 0 ).c_str() ) ); };
     const bool        mark = h.m_settings && h.m_settings->m_assists.m_powerMark && full > 0.1f;
-    const bool        out = mark && h.m_distance > full + 0.4f;   // the club cannot reach the pin
-    const float       rec = out ? 1.0f : clampf( h.m_distance / std::max( full, 0.1f ), 0.0f, 1.0f );
-    const float       top = S( out ? 92 : 70 );
+    const bool        out = mark && !h.m_pinPower.m_reach;   // the club cannot reach the pin
+    const float       rec = out ? 1.0f : clampf( h.m_pinPower.m_power, 0.0f, 1.0f );
+    // On a slope, or where the ball runs on, the pin's place on the scale is not its distance: then a line says so.
+    const bool        putting = h.m_setup->m_type == ShotTypeE::PUTT;
+    const float       like = full * rec, differs = like - h.m_distance;
+    const bool        note = mark && !out && std::fabs( differs ) > std::max( putting ? 0.6f : 2.0f, 0.06f * h.m_distance );
+    const float       top = S( out || note ? 92 : 70 );
     h.m_ui->panel( { x0 - S( 14 ), y - top, bw + S( 28 ), bh + top + S( 34 ) }, Paper );
     if ( out )
-        h.m_ui->text( TextFormat( L( "Volle Kraft · noch %s m bis zur Fahne", "Full power · %s m left to the pin" ), number( h.m_distance - full, 0 ).c_str() ),
+        h.m_ui->text( TextFormat( L( "Volle Kraft · noch %s m bis zur Fahne", "Full power · %s m left to the pin" ), number( h.m_pinPower.m_short, 0 ).c_str() ),
                       x0, y - S( 84 ), S( 18 ), Soft, AlignE::LEFT, false );
+    if ( note )
+    {
+        const char *why = putting ? ( differs > 0.0f ? L( "Bergauf", "Uphill" ) : L( "Bergab", "Downhill" ) )
+                                  : ( differs > 0.0f ? L( "Liegt höher", "Plays longer" ) : L( "Ball rollt aus", "Ball runs on" ) );
+        h.m_ui->text( TextFormat( L( "%s · schlag wie %s", "%s · hit it like %s" ), why, metres( like ).c_str() ), x0, y - S( 84 ), S( 18 ), Soft,
+                      AlignE::LEFT, false );
+    }
     // The bar: a soft gradient from the impact line to full power, ticks every quarter.
     DrawRectangleRounded( { x0, y, bw, bh }, 0.4f, 8, { 236, 228, 214, 255 } );
     DrawRectangleGradientH( static_cast<int>( X( 0.0f ) ), static_cast<int>( y + S( 4 ) ), static_cast<int>( X( 1.0f ) - X( 0.0f ) ),
@@ -461,7 +472,7 @@ void swingMeter( const HudContextS &h )
         const bool  rising = m.state() == SwingMeter::StateE::RISING;
         const float p = rising ? m.marker() : m.power();
         const float dist = full * clampf( p, 0.0f, 1.0f );
-        const float over = dist - h.m_distance;   // positive: too far
+        const float over = out ? dist - full - h.m_pinPower.m_short : dist - like;   // positive: too far
         Color       tint = Ink;
         std::string small;
         if ( mark )

@@ -94,6 +94,8 @@ public:
     float windTime() const { return m_windTime; }
     /** @return the difficulty's wind factor */
     float windScale() const { return m_windScale; }
+    /** @param[in] help  0..1: the help at the cup for the coming shot (BallWorldS::m_cupHelp) */
+    void setCupHelp( float help ) { m_cupHelp = help; }
     /** @return the flagstick is in (it comes out once the ball is on the green) */
     bool flagIn() const { return m_flagIn; }
     /** @return the world the ball flies through now (for previews and the planner) */
@@ -174,6 +176,7 @@ private:
     int            m_limit = 0;
     Wind           m_wind;
     float          m_windTime = 0.0f;
+    float          m_cupHelp = 0.0f;      ///< the help at the cup
     float          m_windScale = 1.0f;
     BallS          m_ball;
     Vector3        m_origin{};

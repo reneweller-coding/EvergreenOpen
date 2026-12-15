@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "Ball.h"
 #include "Characters.h"
 #include "Config.h"
 #include "MathUtil.h"
@@ -118,15 +119,25 @@ ShotTypeE suggestType( float distanceToPin, SurfaceE lie );
  */
 float puttRangeFor( float distance );
 
+/** @brief Where the pin is on the power meter. */
+struct PinPowerS
+{
+    float m_power = 1.0f;     ///< the power after which the ball comes to rest at the pin (a putt: a little past it)
+    bool  m_reach = true;     ///< it gets there at all
+    float m_short = 0.0f;     ///< m left to the pin after full power, if not
+};
+
 /**
- * @brief The power that carries (or, putting, rolls) a distance: the power mark on the meter.
- * @param[in] setup     the setup
- * @param[in] golfer    the character
- * @param[in] lie       the lie
- * @param[in] distance  m
- * @return 0..1
+ * @brief The power for the pin from the ball's real way over the ground: the run after the landing, slopes and wet
+ *        grass are in it (trees are not; the wind only as far as the world carries any).
+ * @param[in] world   the hole, the wind and the pin
+ * @param[in] ball    where the ball lies
+ * @param[in] setup   the setup (the aim is ignored: straight at the pin)
+ * @param[in] golfer  the character
+ * @param[in] lie     the lie
+ * @return the power
  */
-float recommendedPower( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float distance );
+PinPowerS powerToPin( const BallWorldS &world, Vector3 ball, const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie );
 
 /**
  * @brief The metres the meter's scale shows at a power: what the ball carries (a putt: rolls) on flat ground without
@@ -203,6 +214,8 @@ public:
     float window() const { return m_window; }
     /** @return the power mark (negative: none) */
     float recommend() const { return m_recommend; }
+    /** @param[in] power  the power mark (negative: none) */
+    void setRecommend( float power ) { m_recommend = power; }
     /** @return the swing's result (valid when DONE) */
     const SwingResultS &result() const { return m_result; }
     /** @return seconds since the first click */

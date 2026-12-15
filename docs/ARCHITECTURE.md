@@ -337,3 +337,16 @@ with the environment variable `EVERGREEN_EVENT=tournament|match|career|range|put
 together with `--demo`. Pages for screenshots: `career`, `tourney`, `match`, `standings`, `prizes`, `prizesmatch`,
 `trainingdone` (the result pages with sample results). Sim suites: `balance` (course x skill table), `career` (the
 rules above).
+
+## The ball on the ground
+
+- **Landing** (`Ball.cpp`): the turf takes some speed, then friction (`TurfFriction`, Coulomb) works against the slip of
+  the ball's lowest point and takes from the spin what it takes from the speed. The ball never runs back by itself; only
+  a lofted club with backspin asked for draws back a little.
+- **On the green** a ball out of the air skids first (`Skid`, `SkidSpeed`), putts roll from the start.
+- **The power mark** (`powerToPin()` in `Shot.cpp`) is simulated on the hole: the run-out, slopes and wet grass are in it;
+  putts are meant to get up to 0.4 m past the hole. The meter's scale stays in flat metres; a line above it says so
+  when the pin plays longer or shorter than it is.
+- **The help at the cup** (`BallWorldS::m_cupHelp`): the player's dying balls tumble in (easy 1, medium 0.75, hard 0.35);
+  computer golfers and the suites play without it.
+- Sim suite `roll`: no club runs back, putts at the mark seldom die just short, approaches end at the pin.

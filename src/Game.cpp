@@ -437,13 +437,25 @@ void Game::clubChanged()
     if ( m_setup.m_type == ShotTypeE::PUTT ) m_setup.m_powerShot = false;
     const DifficultyS diff = difficultyFor( m_settings.m_difficulty );
     const float window = meterWindow( m_setup, g, lie, diff );
-    const float d = m_play.distanceToPin();
-    const float carry = nominalCarry( m_setup, g, lie );
-    const float rec = m_settings.m_assists.m_powerMark && ( carry >= d || m_setup.m_type == ShotTypeE::PUTT )
-                          ? recommendedPower( m_setup, g, lie, d )
-                          : -1.0f;
+    updatePinPower();
+    // A putt up a slope needs more than its metres: the meter's range grows until the pin sits well inside of it.
+    if ( m_setup.m_type == ShotTypeE::PUTT && !computerTurn() )
+        for ( int k = 0; k < 6 && m_pinPower.m_power > 0.86f && m_setup.m_puttRange < 44.0f; ++k )
+        {
+            m_setup.m_puttRange = puttRangeFor( m_setup.m_puttRange + 0.1f );
+            updatePinPower();
+        }
+    const float rec = m_settings.m_assists.m_powerMark && m_pinPower.m_reach ? m_pinPower.m_power : -1.0f;
     m_meter.arm( window, diff.m_meterTime, m_settings.m_assists.m_twoClick && !m_demo, rec );
     m_previewDirty = true;
+}
+
+void Game::updatePinPower()
+{
+    BallWorldS w = m_play.world();
+    if ( !m_settings.m_assists.m_windAim ) w.m_windScale = 0.0f;
+    m_pinPower = powerToPin( w, m_play.ballPos(), m_setup, golfer(), m_play.lie() );
+    m_pinPowerImpact = m_setup.m_impact;
 }
 
 void Game::aimAtPin()
@@ -495,10 +507,15 @@ void Game::updatePreview()
     if ( putt && !as.m_puttLine ) return;
     const CharacterS &g = golfer();
     const SurfaceE    lie = m_play.lie();
-    const float       d = m_play.distanceToPin();
     SwingResultS      sw;
-    const float       carry = nominalCarry( m_setup, g, lie );
-    sw.m_power = ( putt || carry > d ) ? recommendedPower( m_setup, g, lie, d ) : 1.0f;
+    if ( m_meter.state() == SwingMeter::StateE::IDLE &&
+         ( m_pinPowerImpact.x != m_setup.m_impact.x || m_pinPowerImpact.y != m_setup.m_impact.y ) )
+    {
+        // Another impact point runs out differently.
+        updatePinPower();
+        m_meter.setRecommend( as.m_powerMark && m_pinPower.m_reach ? m_pinPower.m_power : -1.0f );
+    }
+    sw.m_power = m_pinPower.m_power;
     if ( !putt && ( m_meter.state() == SwingMeter::StateE::FALLING || m_meter.state() == SwingMeter::StateE::RISING ) )
         sw.m_power = std::max( m_meter.power(), 0.02f );   // while it rises the ring follows the marker
     const BallLaunchS l = computeLaunch( m_setup, sw, g, lie );
@@ -539,6 +556,9 @@ void Game::strike()
     const BallLaunchS  l = computeLaunch( m_setup, r, g, lie );
     if ( m_setup.m_powerShot ) m_powerShots = std::max( 0, m_powerShots - 1 );
     m_note.clear();
+    // The player's dying balls are let tumble in, the more the easier the game.
+    static const float help[3] = { 1.0f, 0.75f, 0.35f };
+    m_play.setCupHelp( computerTurn() ? 0.0f : help[std::clamp( m_settings.m_difficulty, 0, 2 )] );
     m_play.hit( l );
     if ( r.m_perfect && recording() && !m_round.m_computer[m_player] ) m_settings.count( "perfects" );
     if ( r.m_perfect ) rumble( 0.35f, 0.14f );
@@ -1318,6 +1338,7 @@ void Game::draw()
     h.m_strokes = m_play.strokes();
     h.m_distance = m_play.distanceToPin();
     h.m_carry = nominalCarry( m_setup, golfer(), m_play.lie() );
+    h.m_pinPower = m_pinPower;
     h.m_lie = m_play.lie();
     h.m_wind = m_play.wind().shown( m_play.windTime() ) * m_play.windScale();
     h.m_aim = m_setup.m_aim;

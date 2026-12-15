@@ -54,6 +54,7 @@ BallWorldS HolePlay::world() const
     w.m_windScale = m_windScale;
     w.m_pin = m_terrain->pin();
     w.m_flagstick = m_flagIn;
+    w.m_cupHelp = m_cupHelp;
     return w;
 }
 

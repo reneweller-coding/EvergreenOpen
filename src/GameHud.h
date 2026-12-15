@@ -36,6 +36,7 @@ struct HudContextS
     int               m_holeCount = 1;         ///< holes in the round
     int               m_strokes = 0;           ///< strokes on this hole
     float             m_distance = 0.0f;       ///< ball to pin (m)
+    PinPowerS         m_pinPower;              ///< where the pin is on the power meter
     float             m_carry = 0.0f;          ///< the setup's full carry (m)
     SurfaceE          m_lie = SurfaceE::TEE;   ///< where the ball lies
     Vector3           m_wind{};                ///< the wind (m/s, world)

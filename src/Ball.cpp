@@ -23,6 +23,10 @@ constexpr float AirDensity = 1.2f;
 constexpr float BallMass = 0.0459f;
 constexpr float BallArea = Pi * BallRadius * BallRadius;
 constexpr float SpinDecay = 0.045f;   ///< per second in the air
+constexpr float TurfFriction = 0.42f;   ///< turf against a landing ball (Coulomb)
+constexpr float Skid = 0.85f;           ///< a landed ball faster than it can roll skids: extra braking per m/s above SkidSpeed
+constexpr float SkidSpeed = 1.8f;      ///< m/s
+constexpr float TurfBite = 0.85f;       ///< how much of the spin the soft turf takes up (times the surface's spin grip)
 
 /** @return the ground height under a point */
 float groundAt( const BallWorldS &w, float x, float z )
@@ -39,7 +43,7 @@ Vector3 normalAt( const BallWorldS &w, float x, float z )
 /** @return the surface */
 SurfaceE surfaceAt( const BallWorldS &w, float x, float z )
 {
-    return w.m_terrain ? w.m_terrain->surfaceAt( x, z ) : SurfaceE::FAIRWAY;
+    return w.m_terrain ? w.m_terrain->surfaceAt( x, z ) : w.m_flat;
 }
 
 // ---- WEATHER HOOK (Weather.h, activeConditions()) ---------------------------------------------------------------
@@ -134,6 +138,31 @@ void treeContacts( BallS &b, const BallWorldS &w, float dt, bool crowns, std::ve
 }
 
 /**
+ * @brief The help at the cup: a slow ball on the green that heads for the hole and would stop just short is braked a
+ *        little less, so it tumbles in (or over the edge) instead of dying on the lip.
+ * @param[in] b   the ball
+ * @param[in] w   the world (m_cupHelp: how much may be missing)
+ * @param[in] v   its speed along the ground
+ * @param[in] s   the ground
+ * @param[in] rr  the rolling resistance (m/s^2)
+ * @return the factor on the rolling resistance
+ */
+float dyingPutt( const BallS &b, const BallWorldS &w, Vector3 v, SurfaceE s, float rr )
+{
+    if ( w.m_cupHelp <= 0.0f || !w.m_terrain || s != SurfaceE::PUTTING_GREEN ) return 1.0f;
+    const float dx = w.m_pin.x - b.m_pos.x, dz = w.m_pin.z - b.m_pos.z;
+    const float d = std::sqrt( dx * dx + dz * dz ), speed = std::sqrt( v.x * v.x + v.z * v.z );
+    if ( d > 1.2f || d < 0.5f * CupRadius || speed < 0.02f || speed > 1.1f ) return 1.0f;
+    const float ahead = ( v.x * dx + v.z * dz ) / speed;
+    const float miss = std::fabs( v.x * dz - v.z * dx ) / speed;
+    if ( ahead <= 0.0f || miss > CupRadius * ( 0.9f + 0.5f * w.m_cupHelp ) ) return 1.0f;
+    // What slope and grass leave it.
+    const float stop = speed * speed / ( 2.0f * rr ), need = d + 0.04f;
+    if ( stop >= need || need - stop > 0.4f * w.m_cupHelp ) return 1.0f;
+    return clampf( stop / need, 0.15f, 1.0f );
+}
+
+/**
  * @brief The cup while the ball rolls: it drops when slow enough for where it crosses, else it lips out.
  * @return it dropped
  */
@@ -142,14 +171,16 @@ bool cupContact( BallS &b, const BallWorldS &w, std::vector<BallEventS> *events 
     if ( !w.m_terrain ) return false;
     const float dx = b.m_pos.x - w.m_pin.x, dz = b.m_pos.z - w.m_pin.z;
     const float d = std::sqrt( dx * dx + dz * dz );
-    if ( d > CupRadius + 0.01f )
+    const float speed = Vector3Length( b.m_vel );
+    // With the help the cup takes a slow ball at its very edge too.
+    const float rim = CupRadius * ( 1.0f + 0.45f * w.m_cupHelp * clampf( 1.5f - speed, 0.0f, 1.0f ) );
+    if ( d > rim + 0.01f )
     {
         b.m_lip = false;
         return false;
     }
-    if ( d > CupRadius ) return false;
-    const float speed = Vector3Length( b.m_vel );
-    const float off = d / CupRadius;
+    if ( d > rim ) return false;
+    const float off = d / rim;
     // The faster, the nearer the middle it must cross to drop; the flagstick catches a little more.
     float capture = 1.45f * std::sqrt( std::max( 0.0f, 1.0f - off * off ) ) + 0.12f;
     if ( w.m_flagstick ) capture *= 1.3f;
@@ -306,13 +337,24 @@ void stepBall( BallS &b, const BallWorldS &w, float dt, std::vector<BallEventS> 
                 const Vector3 across = vts > 1e-4f ? Vector3Normalize( Vector3CrossProduct( f, n ) ) : Vector3{ 1, 0, 0 };
                 const float   back = Vector3DotProduct( b.m_spin, across );
                 const float   e = p.m_restitution * weatherOnGround( s ).x / ( 1.0f + std::fabs( vn ) * 0.025f );   // weather hook
-                vt = vt * ( 1.0f - p.m_impactGrip );
-                // Backspin bites (the ball checks, a high wedge even pulls back a little); topspin pushes it on.
-                float along = Vector3DotProduct( vt, f ) - back * BallRadius * p.m_spinGrip * 0.45f;
-                along = std::max( along, -1.6f );
+                // The turf gives and takes some of the speed; then friction works against the slip of the ball's lowest
+                // point until it grips and rolls. Backspin makes it slip forward, so it checks; what friction takes
+                // from the speed it also takes from the spin, so the next bounces do not pull again.
+                const float  bite = TurfBite * p.m_spinGrip;
+                float        along = vts * ( 1.0f - 0.7f * p.m_impactGrip );
+                const float  rim = back * BallRadius * bite;
+                const float  slip = along + rim;
+                const float  push = std::min( TurfFriction * ( 1.0f + e ) * -vn, 2.0f / 7.0f * std::fabs( slip ) );
+                along -= slip > 0.0f ? push : -push;
+                // It never runs back by itself: only a wedge with backspin asked for (far more than any club gives
+                // alone) draws back a step or two.
+                const float  asked = back * BallRadius - 27.0f;
+                const float  least = asked > 0.0f ? -std::min( 0.09f * asked, 1.2f ) : 0.0f;
+                along = std::max( along, least );
                 vt = f * along;
                 b.m_vel = vt - n * ( vn * e );
-                b.m_spin = b.m_spin * 0.45f;
+                const float  left = bite > 0.01f ? ( rim - ( slip > 0.0f ? 2.5f : -2.5f ) * push ) / ( BallRadius * bite ) : back;
+                b.m_spin = ( b.m_spin + across * ( ( back > 0.0f ? clampf( left, 0.0f, back ) : left ) - back ) ) * 0.6f;
                 const float strength = -vn / 25.0f;
                 if ( !b.m_landed )
                 {
@@ -364,7 +406,10 @@ void stepBall( BallS &b, const BallWorldS &w, float dt, std::vector<BallEventS> 
     Vector3 nv = v + slope * dt;
     if ( speed > 1e-4f )
     {
-        const float brake = rr * dt;
+        // A ball out of the air does not roll yet but skids over the short grass, which takes the speed quickly.
+        const bool  turf = s == SurfaceE::PUTTING_GREEN || s == SurfaceE::FRINGE;
+        const float skid = b.m_landed && turf ? Skid * std::max( speed - SkidSpeed, 0.0f ) : 0.0f;
+        const float brake = ( rr * dyingPutt( b, w, v, s, rr ) + skid ) * dt;
         const float ns = Vector3Length( nv );
         nv = ns > brake ? nv * ( ( ns - brake ) / ns ) : Vector3{ 0, 0, 0 };
     }

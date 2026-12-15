@@ -8,7 +8,7 @@ set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
 set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
 set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
 
-project( Evergreen VERSION 0.2.1 LANGUAGES C CXX )
+project( Evergreen VERSION 0.2.2 LANGUAGES C CXX )
 
 set( CMAKE_CXX_STANDARD 20 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
@@ -111,7 +111,7 @@ enable_testing()
 # The checks without a window (src/Sim*.cpp), one test per suite. Each runs with a scratch settings folder, so the
 # player's own settings are never touched.
 set( EVERGREEN_TEST_SETTINGS ${CMAKE_BINARY_DIR}/test-settings )
-foreach( suite physics holes settings critters rules touch career balance voices )
+foreach( suite physics holes settings critters rules touch career balance voices roll )
     add_test( NAME ${suite} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS} )
     set_tests_properties( ${suite} PROPERTIES ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}" )
 endforeach()
