@@ -6,9 +6,11 @@
  */
 #pragma once
 
+#include "Course.h"
 #include "Ui.h"
 
 #include <string>
+#include <vector>
 
 namespace evergreen
 {
@@ -46,5 +48,68 @@ int critterAlbumFound();
  * @param[in] size  text height (pixels)
  */
 void drawCritterAlbum( const Ui &ui, float x, float y, float w, float size );
+
+/**
+ * @brief The album's rewards: when every animal of a course's landscape is in the album, the course gives a piece to
+ *        wear (for the built-in golfers as an extra outfit, and in the editor); all animals give the golden ball
+ *        trail. The first six follow ThemeE's order.
+ */
+enum AlbumRewardE : int
+{
+    REWARD_EARHAT = 0,     ///< Lindenhain: the squirrel-ear bobble hat
+    REWARD_SOUWESTER,      ///< Silbersee: the duck-yellow rain hat
+    REWARD_SKIPPER,        ///< Dünenkamm: the gull-white skipper's cap
+    REWARD_ACORNS,         ///< Goldbuche: the acorn jumper
+    REWARD_EDELWEISS,      ///< Almwiese: the edelweiss pin
+    REWARD_BLOSSOM,        ///< Kirschgarten: the cherry-blossom hair clip
+    REWARD_GOLDEN_TRAIL,   ///< every animal: the golden ball trail
+    REWARD_COUNT           ///< how many
+};
+
+/** @brief One album reward. */
+struct AlbumRewardS
+{
+    const char *m_nameDe;   ///< what it is (German)
+    const char *m_nameEn;   ///< ... (English)
+    const char *m_descDe;   ///< a line about it (German)
+    const char *m_descEn;   ///< ... (English)
+};
+
+/**
+ * @param[in] r  AlbumRewardE (clamped)
+ * @return the reward
+ */
+const AlbumRewardS &albumReward( int r );
+
+/**
+ * @param[in] theme  a landscape
+ * @return the animals that live there (album kinds, CritterKindE as int; the dachshund caddie, the owl and the fireflies
+ *         of the evening count only for "all animals")
+ */
+std::vector<int> themeCritters( ThemeE theme );
+
+/**
+ * @param[in] theme  a landscape
+ * @return how many of its animals are in the album
+ */
+int themeCrittersFound( ThemeE theme );
+
+/**
+ * @param[in] r  AlbumRewardE
+ * @return its animals are all in the album (the golden trail: every animal)
+ */
+bool albumRewardEarned( int r );
+
+/**
+ * @param[in] r  AlbumRewardE
+ * @return it may be used: earned, or "Alles freigeschaltet" is on (then it is marked as an album reward)
+ */
+bool albumRewardOpen( int r );
+
+/** @brief Announces rewards earned since the last call (a toast each, once; kept as "reward:<n>" in the stats). */
+void albumRewardsCheck();
+
+/** @return the golden ball trail is open and switched on (settings golden_trail) */
+bool goldenTrailOn();
 
 }   // namespace evergreen

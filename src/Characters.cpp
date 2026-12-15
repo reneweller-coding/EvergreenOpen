@@ -5,6 +5,8 @@
  */
 #include "Characters.h"
 
+#include "CritterAlbum.h"
+
 #include <algorithm>
 #include <initializer_list>
 #include <vector>
@@ -22,8 +24,17 @@ std::vector<CharacterS ( * )()> &makers()
     return m;
 }
 
-/** @return the characters, built on first use, sorted */
-const std::vector<CharacterS> &characters()
+unsigned g_customGen = 1;   ///< counts the changes of the custom golfers
+
+/** @return the custom golfers (setCustomCharacters()) */
+std::vector<CharacterS> &customs()
+{
+    static std::vector<CharacterS> c;
+    return c;
+}
+
+/** @return the built-in characters, built on first use, sorted, each with the album rewards' outfits after its own */
+const std::vector<CharacterS> &builtins()
 {
     static std::vector<CharacterS> c;
     static bool                    built = false;
@@ -32,8 +43,34 @@ const std::vector<CharacterS> &characters()
         built = true;
         for ( auto make : makers() ) c.push_back( make() );
         std::stable_sort( c.begin(), c.end(), []( const CharacterS &a, const CharacterS &b ) { return a.m_order < b.m_order; } );
+        for ( CharacterS &ch : c )
+        {
+            if ( ch.m_outfits.empty() ) ch.m_outfits.push_back( outfitOf( ch ) );
+            const OutfitS first = ch.m_outfits.front();
+            for ( int r = 0; r < REWARD_GOLDEN_TRAIL; ++r )
+            {
+                OutfitS o = first;
+                wearReward( o, r );
+                ch.m_outfits.push_back( o );
+            }
+        }
     }
     return c;
+}
+
+/** @return all characters: the built-in ones, then the custom golfers */
+std::vector<CharacterS> &characters()
+{
+    static std::vector<CharacterS> all;
+    static unsigned                stamp = 0;
+    const std::vector<CharacterS> &b = builtins();
+    if ( stamp != g_customGen )
+    {
+        all = b;
+        for ( const CharacterS &c : customs() ) all.push_back( c );
+        stamp = g_customGen;
+    }
+    return all;
 }
 
 /** @return the selected outfit per character (by registry index) */
@@ -55,6 +92,16 @@ std::vector<CharacterS> &dressedAll()
         for ( size_t i = 0; i < c.size(); ++i ) d.push_back( dressed( c[i], selected()[i] ) );
     }
     return d;
+}
+
+/** @brief The registry's views are rebuilt (the custom golfers changed). */
+void rebuildDressed()
+{
+    std::vector<CharacterS> &d = dressedAll();
+    const std::vector<CharacterS> &c = characters();
+    selected().resize( c.size(), 0 );
+    d.clear();
+    for ( size_t i = 0; i < c.size(); ++i ) d.push_back( dressed( c[i], std::clamp( selected()[i], 0, std::max( 0, static_cast<int>( c[i].m_outfits.size() ) - 1 ) ) ) );
 }
 
 /**
@@ -461,6 +508,97 @@ int characterCount()
     return static_cast<int>( characters().size() );
 }
 
+int builtinCharacterCount()
+{
+    return static_cast<int>( builtins().size() );
+}
+
+void setCustomCharacters( const std::vector<CharacterS> &custom )
+{
+    // The outfit choices by id, kept over the change.
+    std::vector<std::pair<std::string, int>> keep;
+    {
+        const std::vector<CharacterS> &c = characters();
+        dressedAll();
+        for ( size_t i = 0; i < c.size(); ++i ) keep.push_back( { c[i].m_id, selected()[i] } );
+    }
+    customs() = custom;
+    ++g_customGen;
+    for ( CharacterS &c : customs() )
+    {
+        c.m_custom = true;
+        if ( c.m_outfits.empty() ) c.m_outfits.push_back( outfitOf( c ) );
+    }
+    const std::vector<CharacterS> &c = characters();
+    selected().assign( c.size(), 0 );
+    for ( size_t i = 0; i < c.size(); ++i )
+        for ( const auto &[id, o] : keep )
+            if ( id == c[i].m_id ) selected()[i] = o;
+    rebuildDressed();
+}
+
+int baseOutfitCount( int c )
+{
+    const std::vector<CharacterS> &all = characters();
+    if ( all.empty() ) return 1;
+    const CharacterS &ch = all[std::clamp( c, 0, static_cast<int>( all.size() ) - 1 )];
+    int n = 0;
+    for ( const OutfitS &o : ch.m_outfits ) n += o.m_reward < 0 ? 1 : 0;
+    return std::max( 1, n );
+}
+
+int outfitReward( int c, int outfit )
+{
+    const std::vector<CharacterS> &all = characters();
+    if ( all.empty() ) return -1;
+    const CharacterS &ch = all[std::clamp( c, 0, static_cast<int>( all.size() ) - 1 )];
+    if ( outfit < 0 || outfit >= static_cast<int>( ch.m_outfits.size() ) ) return -1;
+    return ch.m_outfits[outfit].m_reward;
+}
+
+bool outfitAvailable( int c, int outfit )
+{
+    const int r = outfitReward( c, outfit );
+    return r < 0 || albumRewardOpen( r );
+}
+
+int nextOutfit( int c, int from, int d )
+{
+    const int n = outfitCount( c );
+    int       o = std::clamp( from, 0, n - 1 );
+    for ( int k = 0; k < n; ++k )
+    {
+        o = ( ( o + ( d == 0 ? 1 : d ) ) % n + n ) % n;
+        if ( outfitAvailable( c, o ) ) return o;
+    }
+    return from;
+}
+
+void wearReward( OutfitS &o, int reward )
+{
+    const AlbumRewardS &w = albumReward( reward );
+    o.m_nameDe = w.m_nameDe, o.m_nameEn = w.m_nameEn;
+    o.m_reward = reward;
+    switch ( reward )
+    {
+    case REWARD_EARHAT:
+        o.m_headwear = HeadwearE::EARHAT, o.m_cap = { 178, 96, 52, 255 }, o.m_headwear2 = { 246, 226, 196, 255 };
+        break;
+    case REWARD_SOUWESTER:
+        o.m_headwear = HeadwearE::SOUWESTER, o.m_cap = { 252, 206, 58, 255 }, o.m_headwear2 = { 232, 160, 48, 255 };
+        break;
+    case REWARD_SKIPPER:
+        o.m_headwear = HeadwearE::SKIPPER, o.m_cap = { 248, 248, 244, 255 }, o.m_headwear2 = { 48, 62, 96, 255 };
+        break;
+    case REWARD_ACORNS:
+        o.m_top = TopE::SWEATER, o.m_pattern = 5, o.m_shirt = { 222, 170, 84, 255 }, o.m_top2 = { 118, 78, 44, 255 };
+        break;
+    case REWARD_EDELWEISS: o.m_accessories |= ACC_EDELWEISS; break;
+    case REWARD_BLOSSOM: o.m_accessories |= ACC_BLOSSOM; break;
+    default: break;
+    }
+}
+
 const CharacterS &character( int i )
 {
     static const CharacterS none = averageCharacter();
@@ -502,6 +640,7 @@ void setCharacterOutfit( int c, int outfit )
     if ( d.empty() ) return;
     c = std::clamp( c, 0, static_cast<int>( d.size() ) - 1 );
     outfit = std::clamp( outfit, 0, outfitCount( c ) - 1 );
+    if ( !outfitAvailable( c, outfit ) ) outfit = 0;   // an album reward not (or no longer) open
     if ( selected()[c] == outfit ) return;
     selected()[c] = outfit;
     d[c] = dressed( characters()[c], outfit );
@@ -520,9 +659,12 @@ int playerOutfit( const int chars[4], const int wish[4], int p )
     const int c = chars[p], n = outfitCount( c ), own = characterOutfit( c );
     if ( p == 0 ) return own;
     if ( wish[p] >= 0 ) return std::clamp( wish[p], 0, n - 1 );
+    (void)n;
     int same = 0;
     for ( int q = 0; q < p; ++q ) same += chars[q] == c ? 1 : 0;
-    return ( own + same ) % n;
+    if ( same == 0 ) return own;
+    const int base = baseOutfitCount( c );   // the automatic choice stays among its own outfits
+    return ( ( own < base ? own : 0 ) + same ) % base;
 }
 
 CharacterS dressed( const CharacterS &base, int outfit )

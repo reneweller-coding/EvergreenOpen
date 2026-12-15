@@ -250,7 +250,8 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
     {
         const int hd = B.m_head;
         HairE     style = f.m_hair;
-        const bool cap = f.m_headwear == HeadwearE::CAP || f.m_headwear == HeadwearE::FLATCAP || f.m_headwear == HeadwearE::BOBBLE;
+        const bool cap = f.m_headwear == HeadwearE::CAP || f.m_headwear == HeadwearE::FLATCAP || f.m_headwear == HeadwearE::BOBBLE ||
+                         f.m_headwear == HeadwearE::EARHAT || f.m_headwear == HeadwearE::SKIPPER;
         auto front = [&]( float ph, float f0, float s0, float b0 )
         {
             // The edge's angle from the crown: f0 over the face, s0 at the sides, b0 at the back.
@@ -363,6 +364,24 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
     }
     if ( f.m_glasses ) addGlasses( sb, hb, B.m_head );
     if ( f.m_accessories & ACC_SUNGLASSES ) addSunglasses( sb, hb, B.m_head, f.m_accessory, f.m_headwear );
+    if ( f.m_accessories & ACC_BLOSSOM )
+    {
+        // A cherry blossom clipped in the hair over the left ear: five pink petals round a yellow heart.
+        const int     hd = B.m_head;
+        const float   Rh = hb.m_radii.y;
+        const Vector3 c = onFace( hb, 1.05f, 0.42f, hb.m_hair + 0.015f );
+        const Vector3 n = Vector3Normalize( c - hb.m_centre );
+        Vector3       tx, ty;
+        across( n, tx, ty );
+        for ( int k = 0; k < 5; ++k )
+        {
+            const float   a = 2.0f * Pi * k / 5.0f + 0.3f;
+            const Vector3 d = tx * std::cos( a ) + ty * std::sin( a );
+            ellipsoid( sb, c + d * ( 0.085f * Rh ) + n * ( 0.01f * Rh ), d, Vector3CrossProduct( n, d ), n, 0.08f * Rh, 0.06f * Rh, 0.022f * Rh, w1( hd ),
+                       { 248, 182, 202, 255 }, PLAIN, 0.5f, 3, 8 );
+        }
+        ellipsoid( sb, c + n * ( 0.03f * Rh ), tx, ty, n, 0.04f * Rh, 0.04f * Rh, 0.025f * Rh, w1( hd ), { 250, 214, 96, 255 }, PLAIN, 0.3f, 3, 8 );
+    }
 
     // ---- Things at the neck: a scarf, a bow tie, a neckerchief. ----
     {
@@ -452,6 +471,25 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
             sb.surface( gv, rows, cols, false, true );
             ellipsoid( sb, k, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.017f, 0.014f, 0.012f, w, scaleColor( a1, 0.85f ), PLAIN, 0.6f, 4, 8 );
         }
+    }
+
+    if ( f.m_accessories & ACC_EDELWEISS )
+    {
+        // An edelweiss pin on the left of the chest: a star of woolly white petals round a cluster of yellow dots.
+        const float   t = 0.80f;
+        const float   y = y0 + t * H;
+        const Vector3 c = { 0.42f * beanX( t ), y, beanC( t ) + beanZ( t ) * 0.93f + 0.006f };
+        const Vector3 n = Vector3Normalize( { 0.35f, 0.15f, 1.0f } );
+        Vector3       tx, ty;
+        across( n, tx, ty );
+        const WeightS w = spineW( y );
+        for ( int k = 0; k < 7; ++k )
+        {
+            const float   a = 2.0f * Pi * k / 7.0f;
+            const Vector3 d = tx * std::cos( a ) + ty * std::sin( a );
+            ellipsoid( sb, c + d * 0.017f, d, Vector3CrossProduct( n, d ), n, 0.016f, 0.0065f, 0.004f, w, { 246, 246, 236, 255 }, PLAIN, 0.4f, 3, 8 );
+        }
+        ellipsoid( sb, c + n * 0.003f, tx, ty, n, 0.0075f, 0.0075f, 0.0045f, w, { 226, 206, 96, 255 }, PLAIN, 0.2f, 3, 8 );
     }
 
     // ---- Arms: soft tubes, sleeves over them, mitten hands (the lead one in its glove). ----

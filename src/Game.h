@@ -154,6 +154,7 @@ private:
     SwingPoseS m_pose;
     Vector3    m_golferAt{};
     float      m_golferYaw = 0.0f;
+    std::vector<int> m_lineup;                 ///< `--page lineup`: these characters side by side on the tee (screenshots)
     float      m_follow = 0.0f;                ///< the follow-through's time
     float      m_react = 0.0f;                 ///< the reaction's target (-1 .. 1)
 

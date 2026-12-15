@@ -57,6 +57,7 @@ struct SwingPoseS
     float     m_groundL = 0.0f;      ///< the ground under the left (target side) foot, relative to the origin
     float     m_groundR = 0.0f;      ///< ... under the right foot
     bool      m_tee = false;         ///< a tee shot: the ball sits on a tee peg
+    bool      m_habitNow = false;    ///< at address: the character's habit now (the editor's preview button)
 };
 
 /** @brief The skinned golfer. */
@@ -157,9 +158,10 @@ public:
     };
 
 private:
-    /** @brief What a character's figure needs, made once per character. */
+    /** @brief What a character's figure needs, made once per character (and look revision). */
     struct FigureCacheS
     {
+        unsigned               m_rev = 0;  ///< the look's revision it was made for (CharacterS::m_rev)
         std::vector<Matrix>    m_scales;   ///< per bone, in its rest frame (moves the joints to the proportions)
         std::vector<Transform> m_rest;     ///< the figure's rest pose: the bind pose in these proportions
         FigureBodyS            m_body;     ///< the mesh and its measures
@@ -221,6 +223,7 @@ private:
     float                  m_squash = 0.0f;      ///< squash (+) and stretch (-) of the whole figure this frame
     float                  m_spin = 0.0f;        ///< the whole figure turned about its feet this frame (deg)
     float                  m_habitClock = 0.0f;  ///< the habits' clock at address
+    bool                   m_habitAsked = false; ///< m_habitNow last frame (a new ask starts the habit)
     bool                   m_putt = false;       ///< this frame's stroke is a putt (no bag beside it)
     bool                   m_tee = false;        ///< a tee shot: the tee peg under the ball
     float                  m_phase = 0.0f;       ///< this frame's swing phase (the tee knocked over after impact)

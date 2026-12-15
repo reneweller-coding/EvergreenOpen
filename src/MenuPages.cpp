@@ -389,7 +389,8 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             {
                 ui.text( TextFormat( "%d / %d", albumFoundCount(), albumCount() ), side.x + side.width - S( 24 ), side.y + S( 20 ), S( 22 ), Soft,
                          AlignE::RIGHT, false );
-                if ( id >= 0 )
+                if ( drawRewardSide( env, side, id ) ) {}   // a course's animals and its reward (MenuEditor.cpp)
+                else if ( id >= 0 )
                 {
                     const AlbumEntryS e = albumEntry( id );
                     const bool        found = albumFound( e.m_id );
@@ -471,6 +472,8 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::PRIZES:
     case PageE::TRAINING_DONE: drawEventPage( env, rs ); break;
     case PageE::TUTORIAL: drawTutorial( env ); return;
+    case PageE::EDITOR: drawEditorPage( env, rs ); return;
+    case PageE::EDITOR_NAME: drawNamePage( env ); return;
     default: break;
     }
     ui.text( navHint, W * 0.5f, H - S( 36 ), S( 18 ), { 255, 255, 255, 200 }, AlignE::CENTER );

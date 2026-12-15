@@ -166,6 +166,67 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
         brimRound( sb, h, bone, edge, sc + 0.005f, 0.30f, 0.42f, 0.20f, scaleColor( main, 0.96f ) );
         break;
     }
+    case HeadwearE::EARHAT:
+    {
+        // The bobble hat's knitted crown and cuff, no bobble: two squirrel ears with tufted tips instead.
+        auto        edge = []( float ph ) { return edgeAt( ph, 1.08f, 1.42f, 1.55f ); };
+        const float sc = hs + 0.05f;
+        shell( sb, h, edge, [&]( float th, float ph ) { return sc + 0.05f * std::cos( th ) + 0.012f * std::cos( ph * 18.0f ) * std::sin( th ); }, w1( bone ),
+               main, PLAIN );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.30f; }, [&]( float ph ) { return edge( ph ) + 0.04f; }, sc + 0.075f, second );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float   sx = s == 0 ? 1.0f : -1.0f;
+            const Vector3 base = fromCrown( h, 0.62f, sx * 1.35f, sc + 0.02f );
+            const Vector3 n = Vector3Normalize( base - h.m_centre );
+            const Vector3 up = Vector3Normalize( n * 0.55f + Vector3{ 0.0f, 1.0f, 0.0f } );
+            const Vector3 ax = Vector3Normalize( Vector3CrossProduct( up, { 0.0f, 0.0f, 1.0f } ) );
+            Vector3       az = Vector3CrossProduct( ax, up );
+            if ( az.z < 0.0f ) az = az * -1.0f;   // the ear's hollow faces the front
+            ellipsoid( sb, base + up * ( 0.15f * R ), ax, up, az, 0.13f * R, 0.21f * R, 0.06f * R, w1( bone ), main, HAIR, 0.9f, 6, 10 );
+            ellipsoid( sb, base + up * ( 0.14f * R ) + az * ( 0.04f * R ), ax, up, az, 0.075f * R, 0.14f * R, 0.03f * R, w1( bone ), second, PLAIN, 0.0f, 4, 8 );
+            ellipsoid( sb, base + up * ( 0.36f * R ) - az * ( 0.01f * R ), ax, up, az, 0.05f * R, 0.11f * R, 0.04f * R, w1( bone ), scaleColor( main, 0.68f ),
+                       HAIR, 0.7f, 4, 8 );
+        }
+        break;
+    }
+    case HeadwearE::SOUWESTER:
+    {
+        // A round oilskin crown, a band, a brim short at the front and long and drooping at the back.
+        auto        edge = []( float ph ) { return edgeAt( ph, 1.0f, 1.38f, 1.52f ); };
+        const float sc = hs + 0.045f;
+        shell( sb, h, edge, [&]( float th, float ) { return sc + 0.05f * std::cos( th ) - 0.03f * std::pow( std::cos( th ), 6.0f ); }, w1( bone ), main, PLAIN );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.14f; }, [&]( float ph ) { return edge( ph ) - 0.02f; }, sc + 0.012f, second );
+        brimRound( sb, h, bone, edge, sc + 0.005f, 0.22f, 0.62f, 0.42f, scaleColor( main, 0.97f ) );
+        break;
+    }
+    case HeadwearE::SKIPPER:
+    {
+        // A skipper's cap: a soft, flat crown wider than the head over a dark band, a short dark peak, a little gull.
+        auto        edge = []( float ph ) { return edgeAt( ph, 1.0f, 1.34f, 1.48f ); };
+        const float sc = hs + 0.04f;
+        shell(
+            sb, h, edge,
+            [&]( float th, float )
+            {
+                const float crown = std::min( ( sc + 0.07f ) / std::max( std::cos( th ), 0.15f ), sc + 0.17f );
+                return lerpf( crown, sc + 0.01f, sstep( 0.80f, 1.08f, th ) );
+            },
+            w1( bone ), main, PLAIN );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.30f; }, [&]( float ph ) { return edge( ph ) - 0.01f; }, sc + 0.02f, second );
+        peakOn( sb, h, bone, edge, sc + 0.02f, 0.40f, 0.10f, 1.0f, second );
+        // The gull: two little wings in a flat "V" on the band's front.
+        const Color   gull = { 236, 240, 244, 255 };
+        const Vector3 mid = fromCrown( h, edge( 0.0f ) - 0.15f, 0.0f, sc + 0.035f );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float   sx = s == 0 ? 1.0f : -1.0f;
+            const Vector3 wing = Vector3Normalize( { sx * 1.0f, 0.38f, 0.0f } );
+            ellipsoid( sb, mid + wing * ( 0.07f * R ), wing, Vector3Normalize( Vector3CrossProduct( { 0, 0, 1 }, wing ) ), { 0, 0, 1 }, 0.08f * R, 0.022f * R,
+                       0.015f * R, w1( bone ), gull, PLAIN, 0.0f, 3, 8 );
+        }
+        break;
+    }
     default: break;
     }
     return swayed;
@@ -174,7 +235,8 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
 void addSunglasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color frame, HeadwearE kind )
 {
     // Pushed up: two dark lenses resting on the hair above the forehead (on a cap, above the peak), the bridge between.
-    const bool  capped = kind == HeadwearE::CAP || kind == HeadwearE::BUCKET || kind == HeadwearE::BOBBLE || kind == HeadwearE::FLATCAP;
+    const bool  capped = kind == HeadwearE::CAP || kind == HeadwearE::BUCKET || kind == HeadwearE::BOBBLE || kind == HeadwearE::FLATCAP ||
+                        kind == HeadwearE::EARHAT || kind == HeadwearE::SOUWESTER || kind == HeadwearE::SKIPPER;
     const float R = h.m_radii.y, v = capped ? 0.62f : 0.50f, sc = h.m_hair + ( capped ? 0.075f : 0.03f );
     const Color lens = { 34, 40, 52, 255 };
     Vector3     inner[2];

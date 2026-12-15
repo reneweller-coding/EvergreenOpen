@@ -135,7 +135,11 @@ LaunchS parseCommandLine( int argc, char **argv )
         else if ( a == "--height" )
             o.m_closeHeight = nextF();
         else if ( a == "--character" )
-            o.m_character = nextI();
+        {
+            const std::string v = next();
+            if ( !v.empty() && ( v[0] < '0' || v[0] > '9' ) ) o.m_characterId = v;
+            else o.m_character = std::atoi( v.c_str() );
+        }
         else if ( a == "--difficulty" )
             o.m_difficulty = nextI();
         else if ( a == "--windowed" )
@@ -297,6 +301,8 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key.compare( 0, 4, "ach:" ) == 0 ) s.m_achieved.insert( key.substr( 4 ) );
         if ( key.compare( 0, 5, "disc:" ) == 0 ) s.m_discovered.insert( key.substr( 5 ) );
         if ( key.compare( 0, 7, "outfit:" ) == 0 ) s.m_outfits[key.substr( 7 )] = std::max( 0, n );
+        if ( key.size() == 7 && key.compare( 0, 6, "custom" ) == 0 && key[6] >= '0' && key[6] <= '3' ) s.m_custom[key[6] - '0'] = value;
+        if ( key == "golden_trail" ) s.m_goldenTrail = v != 0.0f;
         AssistsS &as = s.m_assists;
         if ( key == "assist_auto_club" ) as.m_autoClub = v != 0.0f;
         if ( key == "assist_auto_type" ) as.m_autoShotType = v != 0.0f;
@@ -364,6 +370,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     for ( const std::string &id : s.m_achieved ) out << "ach:" << id << "=1\n";
     for ( const std::string &id : s.m_discovered ) out << "disc:" << id << "=1\n";
     for ( const auto &[id, o] : s.m_outfits ) out << "outfit:" << id << "=" << o << "\n";
+    for ( int i = 0; i < 4; ++i )
+        if ( !s.m_custom[i].empty() ) out << "custom" << i << "=" << s.m_custom[i] << "\n";
+    out << "golden_trail=" << ( s.m_goldenTrail ? 1 : 0 ) << "\n";
     const AssistsS &as = s.m_assists;
     out << "assist_auto_club=" << ( as.m_autoClub ? 1 : 0 ) << "\n";
     out << "assist_auto_type=" << ( as.m_autoShotType ? 1 : 0 ) << "\n";

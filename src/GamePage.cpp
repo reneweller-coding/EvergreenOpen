@@ -13,10 +13,13 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "CharacterEditor.h"
+#include "CritterAlbum.h"
 #include "Lang.h"
 #include "Records.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 namespace evergreen
 {
@@ -100,6 +103,33 @@ void Game::preparePage()
         loadHole();
         m_screen = ScreenE::TITLE;
     };
+    if ( name == "album" )
+    {
+        // Some animals found: Lindenhain's all (its reward earned), a few elsewhere.
+        for ( int k : themeCritters( ThemeE::PARKLAND ) ) st.m_discovered.insert( "critter:" + critterAlbumEntry( k ).m_id );
+        for ( const char *id : { "gull", "fox", "bee", "swan", "marmot" } ) st.m_discovered.insert( std::string( "critter:" ) + id );
+    }
+    if ( name == "editor" || name == "editorname" || name == "lineup" )
+    {
+        // The editor with a random golfer (EVERGREEN_EDITOR_SEED, EVERGREEN_EDITOR_ROW selects a row,
+        // EVERGREEN_EDITOR_ACT 0..3 a preview move); the lineup: three random golfers side by side.
+        const char    *e = std::getenv( "EVERGREEN_EDITOR_SEED" );
+        const unsigned seed = e ? static_cast<unsigned>( std::max( 1, std::atoi( e ) ) ) : 3u;
+        backdrop();
+        if ( name == "lineup" )
+        {
+            for ( int k = 0; k < 3; ++k ) st.m_custom[k] = customToText( randomCustom( seed + static_cast<unsigned>( k ) * 11u ) );
+            customLoadAll( st );
+            m_lineup = { builtinCharacterCount(), builtinCharacterCount() + 1, builtinCharacterCount() + 2 };
+            m_menuUi.close();
+            return;
+        }
+        m_menuUi.open( PageE::CHARACTERS );
+        m_menuUi.openEditor( st, -1, seed, name == "editorname" );
+        if ( const char *row = std::getenv( "EVERGREEN_EDITOR_ROW" ) ) m_menuUi.select( PageE::EDITOR, std::atoi( row ) );
+        if ( const char *act = std::getenv( "EVERGREEN_EDITOR_ACT" ) ) m_menuUi.setPreviewAction( std::clamp( std::atoi( act ), 0, 3 ) );
+        return;
+    }
     if ( pg != PageE::COUNT && pg != PageE::TUTORIAL && pg != PageE::PAUSE && pg != PageE::CARD )
     {
         backdrop();

@@ -114,6 +114,9 @@ struct SettingsS
     std::set<std::string>        m_achieved;    ///< ids of the achievements unlocked (Achievements.h)
     std::set<std::string>        m_discovered;  ///< ids of the album entries found (Album.h)
     std::map<std::string, int>   m_outfits;     ///< the outfit each character wears, by its id ("outfit:<id>")
+    std::string m_custom[4];                    ///< the custom golfers made in the editor (keys custom0..custom3, the
+                                                ///< compact form of CharacterEditor.h; empty: the slot is free)
+    bool        m_goldenTrail = true;           ///< the golden ball trail when it is open (album reward; golden_trail)
 
     /**
      * @brief Counts for the statistics.
@@ -144,6 +147,7 @@ struct LaunchS
     float       m_closeAngle = 180.0f;  ///< --angle A: from where the closeup looks (0 behind the golfer, 90 from the target side, 180 face-on, 270 down the line)
     std::string m_critterCloseup;       ///< --critter-closeup KIND: the camera 2 m from one animal (squirrel, sparrow ...)
     int         m_character = -1;       ///< --character N
+    std::string m_characterId;          ///< --character custom0..custom3: a custom golfer (a random one for this run when the slot is free)
     int         m_difficulty = -1;      ///< --difficulty N (0 easy .. 2 hard)
     int         m_width = 0;            ///< --size WxH
     int         m_height = 0;           ///< --size WxH

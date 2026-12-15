@@ -7,6 +7,7 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "CharacterEditor.h"
 #include "Characters.h"
 #include "Career.h"
 #include "Course.h"
@@ -45,7 +46,8 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "career", PageE::CAREER, 0 },         { "tourney", PageE::TOURNEY_SETUP, 0 },
                   { "match", PageE::MATCH_SETUP, 0 },     { "standings", PageE::STANDINGS, 0 },
                   { "prizes", PageE::PRIZES, 0 },         { "prizesmatch", PageE::PRIZES, 1 },
-                  { "trainingdone", PageE::TRAINING_DONE, 0 } };
+                  { "trainingdone", PageE::TRAINING_DONE, 0 }, { "editor", PageE::EDITOR, 0 },
+                  { "editorname", PageE::EDITOR_NAME, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -99,15 +101,18 @@ void Menu::pop()
 int Menu::previewCharacter() const
 {
     if ( page() != PageE::CHARACTERS ) return -1;
-    return std::clamp( m_sel[static_cast<int>( PageE::CHARACTERS )], 0, std::max( 0, characterCount() - 1 ) );
+    // The rows: the built-in golfers, a heading, the own golfers, "+ design", back.
+    const int sel = m_sel[static_cast<int>( PageE::CHARACTERS )], builtin = builtinCharacterCount();
+    const int c = sel <= builtin ? sel : sel - 1;
+    return std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
 }
 
 std::vector<Menu::RowS> Menu::albumRows( const MenuEnvS &env )
 {
-    (void)env;
     std::vector<RowS> r;
     if ( m_tab == 0 )
     {
+        if ( env.m_settings ) rewardRows( r, *env.m_settings );   // the rewards first: each course's animals (MenuEditor.cpp)
         std::string group;
         for ( int i = 0; i < albumCount(); ++i )
         {
@@ -251,10 +256,11 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
             const int o = playerOutfit( st.m_playerChar, st.m_playerOutfit, p ), n = outfitCount( c );
             if ( n > 1 )
             {
-                const int k = add( std::string( "      " ) + L( "Outfit", "Outfit" ), outfitName( c, o, language() == LangE::DE ),
-                                   [&st, p, c, o, n]( int d )
+                const bool album = outfitReward( c, o ) >= 0;
+                const int  k = add( std::string( "      " ) + L( "Outfit", "Outfit" ), outfitName( c, o, language() == LangE::DE ) + ( album ? L( " · Album", " · album" ) : "" ),
+                                   [&st, p, c, o]( int d )
                                    {
-                                       const int next = cyc( o, d == 0 ? 1 : d, n );
+                                       const int next = nextOutfit( c, o, d );
                                        if ( p == 0 )
                                        {
                                            setCharacterOutfit( c, next );
@@ -262,7 +268,9 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                        }
                                        else st.m_playerOutfit[p] = next;
                                    },
-                                   true, L( "Zwei Spieler mit derselben Figur tragen verschiedene Outfits.", "Two players with the same character wear different outfits." ) );
+                                   true, album ? L( "Album-Belohnung: entdecke alle Tiere eines Platzes (mit „Alles freigeschaltet“ schon jetzt tragbar).",
+                                                    "Album reward: find every animal of a course (wearable now with everything unlocked)." )
+                                               : L( "Zwei Spieler mit derselben Figur tragen verschiedene Outfits.", "Two players with the same character wear different outfits." ) );
                 r[k].m_chip = dressed( character( c ), o ).m_shirt;
             }
         }
@@ -298,20 +306,32 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     }
     case PageE::CHARACTERS:
     {
+        const int builtin = builtinCharacterCount();
         for ( int i = 0; i < characterCount(); ++i )
         {
             const CharacterS &c = character( i );
             const bool        open = characterUnlocked( st, i );
+            const bool        own = i >= builtin;
+            if ( i == builtin ) head( L( "Eigene Figuren", "Your own golfers" ) );
             const int         n = outfitCount( i ), o = characterOutfit( i );
-            std::string       value = !open ? L( "gesperrt", "locked" ) : n > 1 ? outfitName( i, o, language() == LangE::DE ) : "";
+            const bool        album = outfitReward( i, o ) >= 0;
+            std::string       value = own ? L( "bearbeiten", "edit" )
+                                      : !open ? L( "gesperrt", "locked" )
+                                      : n > 1 ? outfitName( i, o, language() == LangE::DE ) + ( album ? L( " · Album", " · album" ) : "" )
+                                              : "";
             if ( open && st.m_playerChar[0] == i ) value = std::string( L( "gewählt", "chosen" ) ) + ( value.empty() ? "" : " · " + value );
             const int k = add( c.m_name, value,
-                               [&st, i, open, n, o]( int d )
+                               [this, &st, i, open, n, o, own, builtin]( int d )
                                {
                                    if ( !open ) return;
+                                   if ( d != 0 && own )   // left/right on an own golfer: the editor
+                                   {
+                                       openEditor( st, i - builtin );
+                                       return;
+                                   }
                                    if ( d != 0 && n > 1 )   // left/right: the outfit
                                    {
-                                       const int next = cyc( o, d, n );
+                                       const int next = nextOutfit( i, o, d );
                                        setCharacterOutfit( i, next );
                                        st.m_outfits[character( i ).m_id] = next;
                                        return;
@@ -319,15 +339,30 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                    st.m_playerChar[0] = i;
                                    st.m_character = i;
                                },
-                               open && n > 1,
-                               open && n > 1 ? L( "Links/Rechts: Outfit wechseln · Bestätigen: diese Figur spielen", "Left/right: change outfit · Confirm: play this character" )
-                                             : "" );
+                               open && ( n > 1 || own ),
+                               own ? L( "Links/Rechts: bearbeiten · Bestätigen: diese Figur spielen", "Left/right: edit · Confirm: play this golfer" )
+                               : album
+                                   ? L( "Album-Belohnung – Links/Rechts: Outfit wechseln · Bestätigen: diese Figur spielen",
+                                        "Album reward – Left/right: change outfit · Confirm: play this character" )
+                               : open && n > 1 ? L( "Links/Rechts: Outfit wechseln · Bestätigen: diese Figur spielen", "Left/right: change outfit · Confirm: play this character" )
+                                               : "" );
             r[k].m_chip = c.m_shirt;
+            r[k].m_id = i;
+        }
+        if ( customCount( st ) < CustomSlots )
+        {
+            if ( characterCount() == builtin ) head( L( "Eigene Figuren", "Your own golfers" ) );
+            const int k = add( L( "+ Eigene Figur gestalten", "+ Design your own golfer" ), "", [this, &st]( int ) { openEditor( st, -1 ); } );
+            r[k].m_center = true;
+            r[k].m_hint = TextFormat( L( "Körper, Gesicht, Frisur, Kleidung und Werte – bis zu %d eigene Figuren.",
+                                         "Body, face, hair, clothes and stats – up to %d golfers of your own." ),
+                                      CustomSlots );
         }
         back();
         break;
     }
     case PageE::ALBUM: r = albumRows( env ); break;
+    case PageE::EDITOR: r = editorRows( env, out ); break;
     case PageE::TOURNAMENT:
     case PageE::TRAINING:
     case PageE::CAREER:
@@ -557,6 +592,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 168 ), S( 500 ), S( 8 * 52 + 28 ) };
     case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
     case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };
+    case PageE::EDITOR: return { x0, S( 30 ), S( 540 ), H - S( 100 ) };
     case PageE::ALBUM: return { x0, S( 100 ), S( 470 ), H - S( 180 ) };
     case PageE::OPTIONS: return { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) };
     case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
@@ -577,7 +613,7 @@ float Menu::rowHeight() const
 {
     const PageE pg = page();
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING
+                   pg == PageE::TRAINING || pg == PageE::EDITOR
                ? S( 44 )
                : S( 52 );
 }
@@ -748,6 +784,16 @@ MenuOutS Menu::update( const MenuEnvS &env )
             pop();
         }
         if ( m_stack.empty() ) out.m_event = MenuEventE::RESUME;
+        return out;
+    }
+    if ( pg == PageE::EDITOR )
+    {
+        editorUpdate( env, out );
+        return out;
+    }
+    if ( pg == PageE::EDITOR_NAME )
+    {
+        nameUpdate( env, out );
         return out;
     }
     if ( pg == PageE::CARD )
