@@ -142,6 +142,7 @@ private:
     void updatePinPower();
     PinPowerS    m_pinPower;                   ///< the pin on the power meter
     Vector2      m_pinPowerImpact{};           ///< the impact point it was worked out for
+    float        m_shotWindTime = 0.0f;        ///< the wind's clock when the shot was set up (the mark's wind: no gusts later)
     bool         m_previewDirty = true;
     Vector3      m_aimFocus{};                 ///< the aim camera's focus (the preview's landing, kept still while the marker rises)
     std::vector<Vector3> m_trail;             ///< the ball's recent path in flight

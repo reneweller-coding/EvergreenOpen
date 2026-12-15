@@ -422,7 +422,7 @@ void swingMeter( const HudContextS &h )
     if ( note )
     {
         const char *why = putting ? ( differs > 0.0f ? L( "Bergauf", "Uphill" ) : L( "Bergab", "Downhill" ) )
-                                  : ( differs > 0.0f ? L( "Liegt höher", "Plays longer" ) : L( "Ball rollt aus", "Ball runs on" ) );
+                                  : ( differs > 0.0f ? L( "Spielt länger", "Plays longer" ) : L( "Spielt kürzer", "Plays shorter" ) );
         h.m_ui->text( TextFormat( L( "%s · schlag wie %s", "%s · hit it like %s" ), why, metres( like ).c_str() ), x0, y - S( 84 ), S( 18 ), Soft,
                       AlignE::LEFT, false );
     }

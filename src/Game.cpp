@@ -387,7 +387,8 @@ void Game::beginShot()
     m_setup.m_impact = { 0, 0 };
     m_setup.m_powerShot = false;
     m_setup.m_puttRange = puttRangeFor( d );
-    const Vector3 wind = m_play.wind().shown( m_play.windTime() ) * m_play.windScale();
+    m_shotWindTime = m_play.windTime();
+    const Vector3 wind = m_play.wind().shown( m_shotWindTime ) * m_play.windScale();
     const float   tail = wind.x * std::sin( toPin ) + wind.z * std::cos( toPin );
     if ( m_setup.m_type == ShotTypeE::PUTT )
         m_setup.m_club = putterIndex();
@@ -453,8 +454,10 @@ void Game::clubChanged()
 
 void Game::updatePinPower()
 {
+    // The wind is always in the mark (the preview's wind assist only draws the curve): the wind as it blew when the shot
+    // was set up, so a gust while aiming does not move the mark.
     BallWorldS w = m_play.world();
-    if ( !m_settings.m_assists.m_windAim ) w.m_windScale = 0.0f;
+    w.m_windTime = m_shotWindTime;
     m_pinPower = powerToPin( w, m_play.ballPos(), m_setup, golfer(), m_play.lie() );
     m_pinPowerImpact = m_setup.m_impact;
 }
@@ -523,6 +526,7 @@ void Game::updatePreview()
     BallS             b;
     launchBall( b, m_play.ballPos(), l.m_vel, l.m_spin );
     BallWorldS w = m_play.world();
+    w.m_windTime = m_shotWindTime;
     if ( !as.m_windAim ) w.m_windScale = 0.0f;
     w.m_flagstick = !putt;
     int k = 0;

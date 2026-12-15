@@ -15,6 +15,7 @@
 #include "Round.h"
 #include "Terrain.h"
 #include "Weather.h"
+#include "Wind.h"
 
 #include <algorithm>
 #include <cmath>
@@ -181,6 +182,56 @@ void greens( SimLog &log, WeatherE weather, float help )
     log.check( close * 10 >= shots * 8, "the power mark brings approaches to the pin (%d of %d within 4 m)", close, shots );
 }
 
+/**
+ * @brief The power mark knows the wind: shots at the mark into, with and across a steady wind on flat ground end near
+ *        the pin; the same shots at a calm mark would not.
+ * @param[in] log  the log
+ */
+void windMark( SimLog &log )
+{
+    int   near = 0, shots = 0, calmNear = 0;
+    float worst = 0.0f;
+    for ( int c : { 3, 6, 9 } )
+        for ( float dir : { 0.0f, 90.0f, 180.0f } )
+        {
+            Wind wind;
+            wind.steady( Vector3{ std::sin( dir * DegToRad ), 0.0f, std::cos( dir * DegToRad ) } * 6.0f );
+            BallWorldS w;
+            w.m_wind = &wind;
+            w.m_trees = false;
+            w.m_flagstick = false;
+            const float d = club( c ).m_carry * 0.85f;
+            w.m_pin = { 0.0f, 0.0f, d };
+            ShotSetupS s;
+            s.m_club = c;
+            const Vector3 ball = { 0.0f, BallRadius, 0.0f };
+            BallWorldS    calm = w;
+            calm.m_windScale = 0.0f;
+            auto end = [&]( float power )
+            {
+                SwingResultS r;
+                r.m_power = power;
+                const BallLaunchS l = computeLaunch( s, r, averageCharacter(), SurfaceE::FAIRWAY );
+                BallS             b;
+                launchBall( b, ball, l.m_vel, l.m_spin );
+                BallWorldS live = w;
+                live.m_pin = { 1e5f, 0.0f, 1e5f };
+                simulateBall( b, live, PhysicsStep, nullptr );
+                return pinOffset( ball, w.m_pin, b.m_pos ).m_along;
+            };
+            const PinPowerS p = powerToPin( w, ball, s, averageCharacter(), SurfaceE::FAIRWAY );
+            const PinPowerS q = powerToPin( calm, ball, s, averageCharacter(), SurfaceE::FAIRWAY );
+            if ( !p.m_reach || !q.m_reach ) continue;
+            ++shots;
+            const float e = end( p.m_power ), ec = end( q.m_power );
+            worst = std::max( worst, std::fabs( e ) );
+            if ( std::fabs( e ) < 4.0f ) ++near;
+            if ( std::fabs( ec ) < 4.0f ) ++calmNear;
+        }
+    std::printf( "  wind 6 m/s: %d of %d shots at the mark within 4 m along the line (worst %.1f m); at a calm mark %d\n", near, shots, worst, calmNear );
+    log.check( shots > 0 && near == shots, "the power mark carries the wind: %d of %d within 4 m", near, shots );
+}
+
 /** @brief The suite. */
 void rollSuite( SimLog &log, unsigned int )
 {
@@ -201,6 +252,7 @@ void rollSuite( SimLog &log, unsigned int )
     greens( log, WeatherE::CLEAR, 0.0f );
     greens( log, WeatherE::CLEAR, 0.75f );
     greens( log, WeatherE::SUMMER_RAIN, 0.75f );
+    windMark( log );
 }
 
 const SimSuiteRegistrarS g_roll( "roll", &rollSuite );
