@@ -8,6 +8,7 @@
 #include "Ball.h"
 #include "Clubs.h"
 #include "Lang.h"
+#include "Terrain.h"
 #include "Weather.h"
 
 #include <algorithm>
@@ -230,6 +231,44 @@ PinPowerS powerToPin( const BallWorldS &world, Vector3 ball, const ShotSetupS &s
     }
     out.m_reach = false;
     out.m_short = std::max( d - far, 0.0f );
+    return out;
+}
+
+PuttAimS puttAimPoint( const BallWorldS &world, Vector3 ball, const ShotSetupS &setup, const CharacterS &golfer, float power )
+{
+    PuttAimS      out;
+    const Vector3 pin = world.m_pin;
+    const float   d = std::sqrt( ( pin.x - ball.x ) * ( pin.x - ball.x ) + ( pin.z - ball.z ) * ( pin.z - ball.z ) );
+    if ( d < 0.05f ) return out;
+    ShotSetupS s = setup;
+    s.m_aim = std::atan2( pin.x - ball.x, pin.z - ball.z );
+    BallWorldS ghost = world;
+    ghost.m_trees = false;
+    ghost.m_flagstick = false;
+    ghost.m_cupHelp = 0.0f;
+    ghost.m_pin = { pin.x + 1e5f, pin.y, pin.z + 1e5f };   // no cup: the ball rolls through where the hole is
+    SwingResultS even;
+    even.m_power = power;
+    float bestAim = s.m_aim, best = 1e9f;
+    for ( int n = 0; n < 8; ++n )
+    {
+        const BallLaunchS l = computeLaunch( s, even, golfer, SurfaceE::PUTTING_GREEN );
+        BallS             b;
+        launchBall( b, ball, l.m_vel, l.m_spin );
+        // Rolled until it passes the hole's distance (or stops short of it): how far right of the hole it is there.
+        while ( ( b.m_phase == BallPhaseE::ROLL || b.m_phase == BallPhaseE::FLIGHT ) && b.m_time < 30.0f && pinOffset( ball, pin, b.m_pos ).m_along < 0.0f )
+            stepBall( b, ghost, 1.0f / 120.0f, nullptr );
+        const float right = pinOffset( ball, pin, b.m_pos ).m_right;
+        if ( std::fabs( right ) < best ) best = std::fabs( right ), bestAim = s.m_aim;
+        if ( std::fabs( right ) < 0.01f ) break;
+        s.m_aim += right / d;   // right of the hole: turn left (the aim turns from +z towards +x, the player's left)
+    }
+    out.m_aim = bestAim;
+    out.m_miss = best;
+    const float x = ball.x + std::sin( bestAim ) * d, z = ball.z + std::cos( bestAim ) * d;
+    out.m_point = { x, world.m_terrain ? world.m_terrain->heightAt( x, z ) : pin.y, z };
+    out.m_break = std::sqrt( ( x - pin.x ) * ( x - pin.x ) + ( z - pin.z ) * ( z - pin.z ) );
+    out.m_valid = true;
     return out;
 }
 

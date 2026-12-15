@@ -142,6 +142,9 @@ private:
     void updatePinPower();
     PinPowerS    m_pinPower;                   ///< the pin on the power meter
     Vector2      m_pinPowerImpact{};           ///< the impact point it was worked out for
+    PuttAimS     m_puttAim;                    ///< the putt's aim point (assist; worked out with the mark's power)
+    void updatePuttAim();
+    void drawPuttAim();
     float        m_shotWindTime = 0.0f;        ///< the wind's clock when the shot was set up (the mark's wind: no gusts later)
     bool         m_previewDirty = true;
     Vector3      m_aimFocus{};                 ///< the aim camera's focus (the preview's landing, kept still while the marker rises)

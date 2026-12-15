@@ -416,6 +416,7 @@ void Game::beginShot()
     else if ( m_launch.m_aimOffset != 0.0f )
         m_setup.m_aim += m_launch.m_aimOffset * DegToRad;   // --aim-offset: the pin is out of the picture
     clubChanged();
+    if ( !ap && as.m_autoAim && m_puttAim.m_valid && m_launch.m_aimOffset == 0.0f ) m_setup.m_aim = m_puttAim.m_aim;   // read as the aim point shows it
     if ( ap ) m_aiSwing = ap->swing( m_plan, m_meter.window() );
     placeGolfer();
     m_screen = ScreenE::AIM;
@@ -449,7 +450,16 @@ void Game::clubChanged()
         }
     const float rec = m_settings.m_assists.m_powerMark && m_pinPower.m_reach ? m_pinPower.m_power : -1.0f;
     m_meter.arm( window, diff.m_meterTime, m_settings.m_assists.m_twoClick && !m_demo, rec );
+    updatePuttAim();
     m_previewDirty = true;
+}
+
+void Game::updatePuttAim()
+{
+    // Worked out once a setup (the ball, the putt's range, the mark), never every frame: a few rolls on the green.
+    m_puttAim = PuttAimS{};
+    if ( m_setup.m_type != ShotTypeE::PUTT || !m_settings.m_assists.m_puttAim || computerTurn() || m_demo || !m_pinPower.m_reach ) return;
+    m_puttAim = puttAimPoint( m_play.world(), m_play.ballPos(), m_setup, golfer(), m_pinPower.m_power );
 }
 
 void Game::updatePinPower()
@@ -466,6 +476,12 @@ void Game::aimAtPin()
 {
     const AssistsS &as = m_settings.m_assists;
     const Vector3   ball = m_play.ballPos(), pin = m_terrain.pin();
+    m_previewDirty = true;
+    if ( m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT )
+    {
+        m_setup.m_aim = m_puttAim.m_aim;   // the putt's aim point: the line that brings it to the hole at the mark
+        return;
+    }
     m_setup.m_aim = std::atan2( pin.x - ball.x, pin.z - ball.z );
     if ( as.m_autoAim || as.m_windAim )
     {
@@ -1376,6 +1392,10 @@ void Game::draw()
     h.m_demo = m_demo;
     h.m_gamepad = m_in.m_gamepad;
     h.m_touch = m_touch.enabled();
+    h.m_touchControls = m_touch.enabled() && !m_touch.controls().empty() ? &m_touch.controls() : nullptr;
+    h.m_puttAimOn = m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT;
+    h.m_puttAim = m_puttAim.m_aim;
+    h.m_puttAimPoint = m_puttAim.m_point;
     h.m_banner = m_banner;
     h.m_subBanner = m_subBanner;
     h.m_bannerAge = m_bannerAge;
@@ -1514,6 +1534,8 @@ void Game::drawScene()
     if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( m_screen == ScreenE::AIM && m_settings.m_assists.m_guideLine && !m_show.photo() && !m_launch.m_closeup && !computerTurn() ) drawGuideLine();
+    if ( m_screen == ScreenE::AIM && m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT && !m_show.photo() && !m_launch.m_closeup && !computerTurn() )
+        drawPuttAim();
     if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_setup.m_type == ShotTypeE::PUTT && m_settings.m_assists.m_slopeGrid )
         drawSlopeGrid();
     // A short, fading trail behind the ball (not near the camera, where it would be a band across the screen).
@@ -1607,6 +1629,41 @@ void Game::drawGuideLine()
         }
         if ( pts.size() >= 2 ) m_renderer.drawRibbon( pts.data(), static_cast<int>( pts.size() ), 0.07f, { 255, 246, 176, 205 }, 0.0042f );
     }
+}
+
+void Game::drawPuttAim()
+{
+    // The aim point: a soft teal ring lying on the green and a short tick with a little pennant standing in it (the pin
+    // is white and red), and a thin line on the grass from the ball to it.
+    const Vector3 a = m_play.ballPos(), p = m_puttAim.m_point;
+    auto          height = [&]( float x, float z ) { return m_terrain.heightAt( x, z ); };
+    const Color   teal = { 70, 196, 188, 255 };
+    const float   len = std::sqrt( ( p.x - a.x ) * ( p.x - a.x ) + ( p.z - a.z ) * ( p.z - a.z ) );
+    if ( len > 0.6f )
+    {
+        std::vector<Vector3> line;
+        for ( float t = 0.25f; t <= len - 0.2f; t += 0.15f )
+        {
+            const float x = a.x + ( p.x - a.x ) * t / len, z = a.z + ( p.z - a.z ) * t / len;
+            line.push_back( { x, height( x, z ) + 0.012f, z } );
+        }
+        if ( line.size() >= 2 ) m_renderer.drawRibbon( line.data(), static_cast<int>( line.size() ), 0.016f, { 210, 250, 244, 170 }, 0.0012f, 0.3f );
+    }
+    m_renderer.drawGroundRing( p, 0.26f, 0.2f, { 60, 190, 180, 105 }, height );
+    m_renderer.drawGroundRing( p, 0.26f, 0.05f, { 110, 236, 224, 245 }, height );
+    m_renderer.drawGroundRing( p, 0.26f, 0.014f, { 250, 255, 252, 255 }, height );
+    const float   t = static_cast<float>( GetTime() );
+    const Vector3 foot = { p.x, p.y + 0.005f, p.z }, top = { p.x, p.y + 0.55f, p.z };
+    const Vector3 pole[2] = { foot, top };
+    m_renderer.drawRibbon( pole, 2, 0.018f, { 250, 250, 246, 240 }, 0.0015f );
+    // The pennant flutters a little and points to the hole: the way the slope will take the ball.
+    const Vector3 pin = m_terrain.pin();
+    Vector3       n = { pin.x - p.x, 0.0f, pin.z - p.z };
+    n = Vector3Length( n ) > 0.02f ? Vector3Normalize( n ) : Vector3{ 1.0f, 0.0f, 0.0f };
+    const float   wave = 0.012f * std::sin( t * 3.0f );
+    const Vector3 tri[3] = { top, { top.x, top.y - 0.14f, top.z }, top + n * 0.19f + Vector3{ 0.0f, -0.07f + wave, 0.0f } };
+    const Color   cols[3] = { teal, teal, teal };
+    m_renderer.drawGroundTriangles( tri, cols, 3 );
 }
 
 void Game::buildSlopeMap()

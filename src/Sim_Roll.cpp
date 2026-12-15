@@ -82,6 +82,7 @@ void greens( SimLog &log, WeatherE weather, float help )
     setActiveConditions( wet );
     Rng   rng( 11u );
     int   putts = 0, holed = 0, missed = 0, shy = 0, shots = 0, back = 0, close = 0;
+    int   aimed = 0, aimedIn = 0, breaking = 0, breakingIn = 0;
     float off = 0.0f, worst = 0.0f;
         for ( const auto &tp : terrains() )
         {
@@ -107,18 +108,24 @@ void greens( SimLog &log, WeatherE weather, float help )
                     p = powerToPin( w, ball, s, averageCharacter(), SurfaceE::PUTTING_GREEN );
                     if ( p.m_power < 0.86f || s.m_puttRange > 44.0f ) break;
                 }
-                // It is aimed as a player reads it: at the point from which the slope brings it to the hole.
-                for ( int n = 0; n < 5; ++n )
+                // It is aimed as a player reads it (the aim point assist's reading): at the point from which the slope
+                // brings it to the hole.
+                const PuttAimS aim = puttAimPoint( w, ball, s, averageCharacter(), p.m_power );
+                s.m_aim = aim.m_aim;
                 {
-                    SwingResultS even;
-                    even.m_power = p.m_power;
-                    const BallLaunchS l = computeLaunch( s, even, averageCharacter(), SurfaceE::PUTTING_GREEN );
+                    // Aimed at the point and struck at the mark's power without a fault, it drops (no help at the cup).
+                    SwingResultS clean;
+                    clean.m_power = p.m_power;
+                    const BallLaunchS l = computeLaunch( s, clean, averageCharacter(), SurfaceE::PUTTING_GREEN );
                     BallS             b;
                     launchBall( b, ball, l.m_vel, l.m_spin );
-                    BallWorldS ghost = w;
-                    ghost.m_pin = { 1e5f, 0, 1e5f };
-                    while ( b.m_phase == BallPhaseE::ROLL && pinOffset( ball, pin, b.m_pos ).m_along < 0.0f ) stepBall( b, ghost, PhysicsStep, nullptr );
-                    s.m_aim += pinOffset( ball, pin, b.m_pos ).m_right / d;
+                    BallWorldS live = w;
+                    live.m_cupHelp = 0.0f;
+                    live.m_flagstick = false;
+                    simulateBall( b, live, PhysicsStep, nullptr );
+                    ++aimed;
+                    if ( b.m_phase == BallPhaseE::HOLED ) ++aimedIn;
+                    if ( aim.m_break > 0.15f ) ++breaking, breakingIn += b.m_phase == BallPhaseE::HOLED ? 1 : 0;
                 }
                 SwingResultS r;
                 r.m_power = clampf( p.m_power * ( 1.0f + rng.range( -0.06f, 0.06f ) ), 0.02f, 1.0f );
@@ -178,6 +185,9 @@ void greens( SimLog &log, WeatherE weather, float help )
     std::printf( "  %d approaches at the mark: %.1f m off on average, %d within 4 m; %d ran back over 1 m (worst %.1f m)\n", shots, off / std::max( shots, 1 ),
                  close, back, worst );
     log.check( shy * 10 < putts, "putts at the mark seldom die just short (%d of %d)", shy, putts );
+    std::printf( "  aimed at the aim point, struck at the mark: %d of %d holed (of them breaking over 15 cm: %d of %d)\n", aimedIn, aimed, breakingIn, breaking );
+    log.check( aimedIn * 10 >= aimed * 9, "putts aimed at the aim point at the mark's power drop (%d of %d)", aimedIn, aimed );
+    log.check( breakingIn * 10 >= breaking * 8, "breaking putts aimed at the aim point drop too (%d of %d)", breakingIn, breaking );
     log.check( back * 20 <= shots, "approaches do not run back, but for steep banks (%d of %d)", back, shots );
     log.check( close * 10 >= shots * 8, "the power mark brings approaches to the pin (%d of %d within 4 m)", close, shots );
 }

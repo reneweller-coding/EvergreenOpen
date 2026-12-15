@@ -69,7 +69,7 @@ bool quiet( const HudContextS &h )
 bool aimOffsetShown( const HudContextS &h )
 {
     return h.m_settings && h.m_settings->m_assists.m_aimOffset && h.m_hole && ( h.m_aiming || h.m_swinging ) && !h.m_demo && !quiet( h ) &&
-           h.m_distance > 2.0f;
+           ( h.m_distance > 2.0f || ( h.m_puttAimOn && h.m_distance > 0.8f ) );
 }
 
 /** @return an elastic pop 0 -> 1 with a small overshoot */
@@ -907,6 +907,17 @@ void flagIcon( Vector2 foot, float size, float a, float dirn = 1.0f )
     DrawTriangle( p0, p2, p1, fade( Berry, a ) );
 }
 
+/** @brief The putt's aim point as a small picture: a ring on the ground and a tick with a teal pennant (foot: the ring's middle). */
+void aimPointIcon( Vector2 foot, float size )
+{
+    DrawEllipseLines( static_cast<int>( foot.x ), static_cast<int>( foot.y - size * 0.06f ), size * 0.42f, size * 0.14f, { 70, 160, 152, 255 } );
+    const Vector2 tip = { foot.x, foot.y - size * 0.9f };
+    DrawLineEx( foot, tip, std::max( 2.0f, size * 0.08f ), { 84, 72, 62, 255 } );
+    const Vector2 p0 = tip, p1 = { tip.x, tip.y + size * 0.36f }, p2 = { tip.x + size * 0.5f, tip.y + size * 0.18f };
+    DrawTriangle( p0, p1, p2, { 70, 196, 188, 255 } );
+    DrawTriangle( p0, p2, p1, { 70, 196, 188, 255 } );
+}
+
 /** @return a pill's width for a flag and a distance */
 float pinPillWidth( const HudContextS &h, const std::string &t, float size )
 {
@@ -998,18 +1009,24 @@ void aimOffsetLine( const HudContextS &h )
     if ( !aimOffsetShown( h ) ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW();
-    // Where the aim line is at the pin's distance.
+    // Where the aim line is at the pin's distance (a putt with the aim point: against the aim point).
+    const bool    point = h.m_puttAimOn;
+    const Vector3 target = point ? h.m_puttAimPoint : h.m_pin;
     const Vector3 aim = { std::sin( h.m_aim ), 0.0f, std::cos( h.m_aim ) };
-    const float   dist = Vector2Distance( { h.m_ball.x, h.m_ball.z }, { h.m_pin.x, h.m_pin.z } );
-    const PinOffsetS off = pinOffset( h.m_ball, h.m_pin, h.m_ball + aim * dist );
+    const float   dist = Vector2Distance( { h.m_ball.x, h.m_ball.z }, { target.x, target.z } );
+    const PinOffsetS off = pinOffset( h.m_ball, target, h.m_ball + aim * dist );
     const float   side = off.m_right;
-    const bool    onPin = std::fabs( side ) < 1.0f;
-    const std::string n = number( std::fabs( side ), std::fabs( side ) < 10.0f ? 1 : 0 );
+    const bool    onPin = std::fabs( side ) < ( point ? std::max( 0.04f, 0.008f * dist ) : 1.0f );
+    const std::string n = number( std::fabs( side ), std::fabs( side ) < 10.0f ? ( point && std::fabs( side ) < 1.0f ? 2 : 1 ) : 0 );
     // Far off the pin (a dogleg's line, or turned away) metres at the pin's distance say little: the angle then.
     const bool        wide = std::fabs( side ) > std::max( 25.0f, 0.15f * dist );
     const std::string a = number( std::asin( std::min( 1.0f, std::fabs( side ) / std::max( dist, 1.0f ) ) ) * 57.29578f, 0 );
     const std::string text =
-        onPin ? std::string( L( "Ziel: genau auf die Fahne", "Aim: right on the pin" ) )
+        point ? ( onPin ? std::string( L( "Ziel: auf den Zielpunkt", "Aim: on the aim point" ) )
+                        : std::string( TextFormat( side > 0.0f ? L( "Ziel: %s m rechts vom Zielpunkt", "Aim: %s m right of the aim point" )
+                                                               : L( "Ziel: %s m links vom Zielpunkt", "Aim: %s m left of the aim point" ),
+                                                   n.c_str() ) ) )
+        : onPin ? std::string( L( "Ziel: genau auf die Fahne", "Aim: right on the pin" ) )
         : wide ? std::string( TextFormat( side > 0.0f ? L( "Ziel: %s Grad rechts der Fahne", "Aim: %s degrees right of the pin" )
                                                      : L( "Ziel: %s Grad links der Fahne", "Aim: %s degrees left of the pin" ),
                                           a.c_str() ) )
@@ -1022,8 +1039,11 @@ void aimOffsetLine( const HudContextS &h )
     // The picture: a ruler with the flag in its middle and a tick where the aim passes.
     const float   cx = r.x + S( 36 ), by = r.y + ph - S( 9 );
     DrawLineEx( { cx - S( 22 ), by }, { cx + S( 22 ), by }, S( 2 ), { 150, 140, 128, 255 } );
-    flagIcon( { cx, by }, S( 20 ), 1.0f );
-    const float   k = clampf( side / std::max( 8.0f, dist * 0.12f ), -1.0f, 1.0f );
+    if ( point )
+        aimPointIcon( { cx, by }, S( 20 ) );
+    else
+        flagIcon( { cx, by }, S( 20 ), 1.0f );
+    const float   k = clampf( side / ( point ? std::max( 0.5f, dist * 0.1f ) : std::max( 8.0f, dist * 0.12f ) ), -1.0f, 1.0f );
     const Color   tick = onPin ? Color{ 60, 146, 66, 255 } : Color{ 214, 108, 36, 255 };
     const Vector2 tp = { cx + k * S( 20 ), by };
     DrawTriangle( { tp.x, tp.y + S( 1 ) }, { tp.x + S( 5 ), tp.y + S( 8 ) }, { tp.x - S( 5 ), tp.y + S( 8 ) }, tick );
