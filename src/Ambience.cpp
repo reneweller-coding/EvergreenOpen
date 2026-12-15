@@ -33,6 +33,12 @@ enum SpeciesE : int
     MARMOT,
     COWBELL,
     BEE,
+    LARK,         ///< a skylark high over the heath
+    SHEEP,        ///< a far bleat
+    RAVEN,        ///< a raven's hoarse call
+    SWALLOW,      ///< a swallow's twitter
+    SPARROW,      ///< house sparrows' chirps
+    CHURCHBELL,   ///< the village clock striking the hour, far down the valley
     SPECIES_COUNT
 };
 
@@ -45,13 +51,15 @@ struct ThemeSoundS
     float m_species[SPECIES_COUNT];   ///< weights
 };
 
-const ThemeSoundS Themes[6] = {
+const ThemeSoundS Themes[8] = {
     /* PARKLAND */ { 1.0f, 1.0f, 0.20f, { 3, 3, 2, 1.0f, 0.7f, 0, 0, 0, 0 } },
     /* LAKES    */ { 1.0f, 0.5f, 0.15f, { 1, 2.5f, 1.5f, 1.2f, 0.8f, 0, 0, 0, 0 } },
     /* LINKS    */ { 1.4f, 0.1f, 0.15f, { 0.15f, 0.3f, 0, 0, 0, 4, 0, 0, 0 } },
     /* AUTUMN   */ { 1.0f, 1.2f, 0.17f, { 2, 1.5f, 1, 0.6f, 1.5f, 0, 0, 0, 0 } },
     /* ALPINE   */ { 1.1f, 0.25f, 0.13f, { 0.8f, 2, 1, 0.5f, 0, 0, 0.8f, 3, 0 } },
-    /* ORCHARD  */ { 0.8f, 1.0f, 0.24f, { 3, 2.5f, 2, 0.7f, 0, 0, 0, 0, 2.5f } } };
+    /* ORCHARD  */ { 0.8f, 1.0f, 0.24f, { 3, 2.5f, 2, 0.7f, 0, 0, 0, 0, 2.5f } },
+    /* HEATH    */ { 1.35f, 0.3f, 0.17f, { 0.3f, 0.6f, 0, 0, 0, 0, 0, 0, 1.6f, 3.2f, 1.1f, 0.5f, 0, 0, 0 } },
+    /* VINEYARD */ { 0.75f, 1.15f, 0.2f, { 1.8f, 1.2f, 1, 0.4f, 0, 0, 0, 0, 0.7f, 0, 0, 0, 1.6f, 2, 0.4f } } };
 
 /**
  * @brief Adds a smooth tone with a pitch glide and a few harmonics to a mono buffer (a bird's note).
@@ -277,6 +285,140 @@ Stereo owl( Rng &rng )
     return placed( m, rng.range( 0.1f, 0.9f ), 1300.0f, rng.range( 0.35f, 0.5f ), 0.35f, 0.3f );
 }
 
+Stereo lark( Rng &rng )
+{
+    // A skylark's song from far up: a long, unbroken warble that wanders high and low, trilling, swelling and ending in a few notes.
+    const float  dur = rng.range( 5.0f, 9.0f );
+    const size_t n = static_cast<size_t>( dur * Rate );
+    Mono         m( n, 0.0f );
+    float        ph = 0.0f, f = rng.range( 3000.0f, 3600.0f ), target = f, trill = 0.0f;
+    const float  trillHz = rng.range( 14.0f, 22.0f);
+    for ( size_t i = 0; i < n; ++i )
+    {
+        const float x = static_cast<float>( i ) / static_cast<float>( n ), t = static_cast<float>( i ) / Rate;
+        if ( ( i % 3600 ) == 0 ) target = rng.range( 2500.0f, 4300.0f );
+        f += ( target - f ) * 0.0009f;
+        trill += TwoPi * trillHz / Rate;
+        const float fm = f * ( 1.0f + 0.16f * std::sin( trill ) + 0.07f * std::sin( 2.3f * trill + t ) );
+        ph += TwoPi * fm / Rate;
+        const float gate = 0.55f + 0.45f * std::sin( trill * 0.5f + 0.8f );
+        const float env = std::pow( std::sin( Pi * x ), 0.7f ) * ( 0.8f + 0.2f * std::sin( TwoPi * 0.7f * t ) );
+        m[i] = 0.5f * env * gate * ( std::sin( ph ) + 0.25f * std::sin( 2.0f * ph ) );
+    }
+    return placed( m, rng.range( 0.1f, 0.9f ), 5200.0f, rng.range( 0.3f, 0.45f ), 0.3f, 0.3f );
+}
+
+Stereo sheep( Rng &rng )
+{
+    // One to three bleats from a far flock: a nasal "meh-eh-eh", a trembling voice with a formant near 1 kHz.
+    Mono        m;
+    const int   count = 1 + rng.index( 3 );
+    float       at = 0.0f;
+    const float base = rng.range( 330.0f, 470.0f );
+    for ( int b = 0; b < count; ++b )
+    {
+        const float  dur = rng.range( 0.55f, 0.95f );
+        const size_t n = static_cast<size_t>( dur * Rate ), s0 = static_cast<size_t>( at * Rate );
+        if ( s0 + n > m.size() ) m.resize( s0 + n, 0.0f );
+        const float f0 = base * rng.range( 0.9f, 1.1f ), formant = rng.range( 900.0f, 1250.0f), tremHz = rng.range( 24.0f, 34.0f );
+        float       ph = 0.0f;
+        for ( size_t i = 0; i < n; ++i )
+        {
+            const float x = static_cast<float>( i ) / static_cast<float>( n ), t = static_cast<float>( i ) / Rate;
+            const float f = f0 * ( 1.12f - 0.3f * x ) * ( 1.0f + 0.03f * std::sin( TwoPi * 6.0f * t ) );
+            ph += TwoPi * f / Rate;
+            float v = 0.0f;
+            for ( int h = 1; h <= 14; ++h )
+            {
+                const float fh = static_cast<float>( h ) * f, d = ( fh - formant ) / 520.0f;
+                v += std::sin( static_cast<float>( h ) * ph ) * ( std::exp( -d * d ) + 0.15f / static_cast<float>( h ) );
+            }
+            const float trem = 0.5f + 0.5f * std::sin( TwoPi * tremHz * t );
+            const float env = std::pow( std::max( 0.0f, std::sin( Pi * std::min( 1.0f, x * 1.15f ) ) ), 0.45f ) * ( 0.55f + 0.45f * trem );
+            m[s0 + i] += 0.22f * v * env;
+        }
+        at += dur + rng.range( 0.25f, 0.6f );
+    }
+    return placed( m, rng.range( 0.1f, 0.9f ), 2600.0f, rng.range( 0.3f, 0.45f ), 0.3f, 0.3f );
+}
+
+Stereo raven( Rng &rng )
+{
+    // A raven: one to three hoarse, rolling "kraah" calls from a far tree.
+    Mono        m;
+    const int   count = 1 + rng.index( 3 );
+    float       at = 0.0f;
+    const float base = rng.range( 330.0f, 430.0f );
+    for ( int b = 0; b < count; ++b )
+    {
+        const float  dur = rng.range( 0.35f, 0.55f );
+        const size_t n = static_cast<size_t>( dur * Rate ), s0 = static_cast<size_t>( at * Rate );
+        if ( s0 + n > m.size() ) m.resize( s0 + n, 0.0f );
+        const float roll = rng.range( 55.0f, 90.0f );
+        float       ph = 0.0f;
+        for ( size_t i = 0; i < n; ++i )
+        {
+            const float x = static_cast<float>( i ) / static_cast<float>( n ), t = static_cast<float>( i ) / Rate;
+            const float f = base * ( 1.0f + 0.25f * ( 1.0f - x ) * std::exp( -3.0f * x ) ) * ( 0.85f + 0.15f * std::sin( Pi * x ) );
+            ph += TwoPi * f / Rate;
+            float v = 0.0f;
+            for ( int h = 1; h <= 12; ++h ) v += std::sin( static_cast<float>( h ) * ph ) / std::pow( static_cast<float>( h ), 0.8f );
+            v *= 0.45f + 0.55f * std::fabs( std::sin( Pi * roll * t ) );
+            v += 0.35f * rng.white();
+            const float env = std::pow( std::sin( Pi * x ), 0.35f ) * ( 1.0f - 0.4f * x );
+            m[s0 + i] += 0.12f * v * env;
+        }
+        at += dur + rng.range( 0.25f, 0.5f );
+    }
+    return placed( m, rng.range( 0.1f, 0.9f ), 2200.0f, rng.range( 0.4f, 0.6f ), 0.35f, 0.35f );
+}
+
+Stereo swallow( Rng &rng )
+{
+    // Swallows on the wing: a quick, soft twitter of little glides.
+    Mono        m;
+    const int   n = 8 + rng.index( 8 );
+    float       t = 0.0f;
+    for ( int i = 0; i < n; ++i )
+    {
+        const float f = rng.range( 3200.0f, 5200.0f ), dur = rng.range( 0.035f, 0.09f );
+        addTone( m, t, dur, f * rng.range( 0.85f, 1.1f ), f * rng.range( 0.85f, 1.25f ), 0.6f, 0.15f, 0.0f, 0.0f, 0.0f, 0.55f );
+        t += dur + rng.range( 0.01f, 0.07f );
+    }
+    return placed( m, rng.range( 0.1f, 0.9f ), 6800.0f, rng.range( 0.12f, 0.2f ), 0.2f, 0.18f );
+}
+
+Stereo sparrow( Rng &rng )
+{
+    // House sparrows in a walnut tree: short, unhurried "chirp - chirrup - chirp" notes of a dry, cheerful voice.
+    Mono        m;
+    const int   n = 4 + rng.index( 6 );
+    float       t = 0.0f;
+    for ( int i = 0; i < n; ++i )
+    {
+        const float f = rng.range( 2000.0f, 3300.0f ), dur = rng.range( 0.05f, 0.11f );
+        addTone( m, t, dur, f, f * rng.range( 0.8f, 1.3f ), 0.7f, 0.4f, 0.12f, rng.chance( 0.3f ) ? 40.0f : 0.0f, 0.04f, 0.4f );
+        t += dur + rng.range( 0.07f, 0.4f );
+    }
+    return placed( m, rng.range( 0.1f, 0.9f ), 5500.0f, rng.range( 0.12f, 0.2f ), 0.2f, 0.15f );
+}
+
+Stereo churchBell( Rng &rng )
+{
+    // The village clock striking a few hours' worth, far away down the valley: a low bronze bell, strokes about 2.6 s apart.
+    Mono        m;
+    const int   strokes = 3 + rng.index( 7 );
+    const float hz = rng.range( 330.0f, 400.0f );
+    for ( int i = 0; i < strokes; ++i )
+    {
+        Mono d = ringVoice( 5.0f, hz * ( 1.0f + 0.004f * static_cast<float>( rng.index( 3 ) ) ),
+                            { { 0.5f, 0.5f, 2.6f }, { 1.0f, 1.0f, 3.2f }, { 1.19f, 0.45f, 2.0f }, { 1.5f, 0.3f, 1.5f }, { 2.0f, 0.5f, 1.4f }, { 2.51f, 0.2f, 0.8f }, { 3.2f, 0.12f, 0.5f }, { 4.1f, 0.07f, 0.3f } },
+                            0.002f );
+        mixInto( m, d, static_cast<double>( i ) * 2.6 + 0.0, 1.0f );
+    }
+    return placed( m, rng.range( 0.15f, 0.85f ), 1700.0f, rng.range( 0.5f, 0.7f ), 0.4f, 0.4f );
+}
+
 Stereo makeEvent( SpeciesE e, Rng &rng )
 {
     switch ( e )
@@ -289,6 +431,13 @@ Stereo makeEvent( SpeciesE e, Rng &rng )
     case GULL: return gull( rng );
     case MARMOT: return marmot( rng );
     case COWBELL: return cowbells( rng );
+    case BEE: return bee( rng );
+    case LARK: return lark( rng );
+    case SHEEP: return sheep( rng );
+    case RAVEN: return raven( rng );
+    case SWALLOW: return swallow( rng );
+    case SPARROW: return sparrow( rng );
+    case CHURCHBELL: return churchBell( rng );
     default: return bee( rng );
     }
 }
@@ -296,7 +445,7 @@ Stereo makeEvent( SpeciesE e, Rng &rng )
 /** @brief The loudness of a species' events relative to the others. */
 float speciesGain( SpeciesE e )
 {
-    static const float g[SPECIES_COUNT] = { 0.085f, 0.07f, 0.07f, 0.07f, 0.09f, 0.07f, 0.09f, 0.08f, 0.07f };
+    static const float g[SPECIES_COUNT] = { 0.085f, 0.07f, 0.07f, 0.07f, 0.09f, 0.07f, 0.09f, 0.08f, 0.07f, 0.1f, 0.075f, 0.2f, 0.06f, 0.07f, 0.02f };
     return g[e];
 }
 
@@ -391,7 +540,7 @@ struct Ambience::Impl
     /** @return the weights of the species now (theme, mood) */
     void weights( float *w ) const
     {
-        const ThemeSoundS &th = Themes[std::clamp( m_scene.m_theme, 0, 5 )];
+        const ThemeSoundS &th = Themes[std::clamp( m_scene.m_theme, 0, 7 )];
         for ( int i = 0; i < SPECIES_COUNT; ++i ) w[i] = th.m_species[i];
         const int mood = m_scene.m_mood;
         if ( mood == 3 )   // evening: a late blackbird, the rest quiet, no bees
@@ -401,15 +550,19 @@ struct Ambience::Impl
             w[BEE] = 0.0f;
             w[COWBELL] = th.m_species[COWBELL];
             w[GULL] = th.m_species[GULL] * 0.8f;
+            w[LARK] = 0.0f;
+            w[SWALLOW] = 0.0f;
+            w[CHURCHBELL] = th.m_species[CHURCHBELL] * 1.2f;
+            w[SHEEP] = th.m_species[SHEEP] * 1.5f;
         }
-        if ( mood == 0 ) w[CUCKOO] *= 1.4f;   // the morning
+        if ( mood == 0 ) w[CUCKOO] *= 1.4f, w[LARK] *= 1.4f;   // the morning: the larks go up
         if ( mood == 1 ) w[BEE] *= 1.3f, w[BLACKBIRD] *= 0.7f;
     }
 
     /** @return events a second */
     float birdRate() const
     {
-        const ThemeSoundS &th = Themes[std::clamp( m_scene.m_theme, 0, 5 )];
+        const ThemeSoundS &th = Themes[std::clamp( m_scene.m_theme, 0, 7 )];
         static const float moodK[4] = { 1.7f, 0.8f, 1.0f, 0.4f };
         // Quiet birds while it rains, still hushed while the trees drip, back with the rainbow.
         const float hush = ( 1.0f - 0.85f * m_rainS ) * ( 1.0f - 0.45f * m_wet * ( 1.0f - m_bowS ) ) * ( 1.0f + 0.7f * m_bowS );
@@ -484,9 +637,10 @@ void Ambience::process( float *out, unsigned frames )
         }
     }
     const AmbienceSceneS &sc = s.m_scene;
-    const ThemeSoundS    &th = Themes[std::clamp( sc.m_theme, 0, 5 )];
+    const ThemeSoundS    &th = Themes[std::clamp( sc.m_theme, 0, 7 )];
     const float           dt = 1.0f / Rate, smooth = 1.0f / ( 1.5f * Rate );
     const bool            links = sc.m_theme == static_cast<int>( ThemeE::LINKS ), autumn = sc.m_theme == static_cast<int>( ThemeE::AUTUMN );
+    const bool            heath = sc.m_theme == static_cast<int>( ThemeE::HEATH ), river = sc.m_theme == static_cast<int>( ThemeE::VINEYARD );
     const float           eveningTarget = sc.m_mood == 3 ? 1.0f : 0.0f;
     for ( unsigned i = 0; i < frames; ++i )
     {
@@ -532,9 +686,9 @@ void Ambience::process( float *out, unsigned frames )
             const float leaves = th.m_leaves * ( 0.02f + 0.18f * s.m_wind * gust ) * ( 1.0f + 0.6f * s.m_breezeS );
             l += s.m_windLo[0].m_low * amp + s.m_rustle[0].m_band * leaves * ( 0.3f + fl );
             r += s.m_windLo[1].m_low * amp + s.m_rustle[1].m_band * leaves * ( 0.3f + fr );
-            if ( links )
+            if ( links || heath )   // wind whistling in the marram grass and the heather
             {
-                const float w = s.m_whistle.run( wl ) * 0.035f * s.m_wind * gust;
+                const float w = s.m_whistle.run( wl ) * ( links ? 0.035f : 0.026f ) * s.m_wind * gust;
                 l += w;
                 r += w * 0.9f;
             }
@@ -563,9 +717,10 @@ void Ambience::process( float *out, unsigned frames )
         {
             if ( ( i & 31 ) == 0 )
             {
-                s.m_brook[0].set( 450.0f, 3.0f );
-                s.m_brook[1].set( 900.0f, 3.5f );
-                s.m_brook[2].set( 1700.0f, 4.0f );
+                // a river is broader and lower than a brook: a murmur rather than a babble
+                s.m_brook[0].set( river ? 260.0f : 450.0f, river ? 1.6f : 3.0f );
+                s.m_brook[1].set( river ? 620.0f : 900.0f, river ? 1.8f : 3.5f );
+                s.m_brook[2].set( river ? 1250.0f : 1700.0f, river ? 2.0f : 4.0f );
             }
             float b = 0.0f;
             for ( int c = 0; c < 3; ++c )
@@ -575,7 +730,7 @@ void Ambience::process( float *out, unsigned frames )
             }
             l += b * s.m_stream * 0.8f;
             r += b * s.m_stream * 0.8f;
-            if ( s.m_rng.rnd() < 45.0f * dt * s.m_stream )
+            if ( s.m_rng.rnd() < ( river ? 12.0f : 45.0f ) * dt * s.m_stream )
                 for ( BubbleS &bu : s.m_bubbles )
                     if ( bu.m_age >= bu.m_len )
                     {
@@ -825,7 +980,7 @@ int Ambience::speciesCount()
 
 const char *Ambience::speciesName( int species )
 {
-    static const char *names[SPECIES_COUNT] = { "blackbird", "tit", "bluetit", "cuckoo", "woodpecker", "gull", "marmot", "cowbell", "bee" };
+    static const char *names[SPECIES_COUNT] = { "blackbird", "tit", "bluetit", "cuckoo", "woodpecker", "gull", "marmot", "cowbell", "bee", "lark", "sheep", "raven", "swallow", "sparrow", "churchbell" };
     return species >= 0 && species < SPECIES_COUNT ? names[species] : "?";
 }
 

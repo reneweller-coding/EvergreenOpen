@@ -8,3 +8,5 @@ seaside dunes, distant gentle surf rolling on a sandy beach, steady sea breeze t
 autumn beech forest, soft wind through dry golden leaves, gentle rustling, a distant crow, cool calm air, field recording | name=autumn
 high alpine meadow in summer, gentle mountain breeze, distant cowbells far down the valley, soft insects humming, field recording | name=alpine
 blossoming cherry orchard in spring, bees humming softly in the blossoms, gentle breeze, distant songbirds, field recording | name=orchard
+open heathland in summer, steady wind moving over low heather and grass, a skylark singing high up far away, soft bees, wide empty space, field recording | name=heath
+terraced vineyard above a river valley on a warm afternoon, gentle breeze in vine leaves, far river murmur, small birds in walnut trees, very distant village, field recording | name=vineyard
