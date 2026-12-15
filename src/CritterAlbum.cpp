@@ -7,6 +7,7 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "Career.h"
 #include "Critters.h"
 #include "GameHud.h"
 #include "Lang.h"
@@ -71,10 +72,10 @@ CritterAlbumEntryS critterAlbumEntry( int i )
     const CritterKindE k = static_cast<CritterKindE>( std::clamp( i, 0, critterAlbumCount() - 1 ) );
     const KindOpsS    &o = kindOps( k );
     bool               found = false;
-    if ( g_settings )
+    if ( const SettingsS *s = g_settings ? g_settings : achievementsSettings() )
     {
-        const auto it = g_settings->m_stats.find( keyOf( k ) );
-        found = it != g_settings->m_stats.end() && it->second > 0.0f;
+        const auto it = s->m_stats.find( keyOf( k ) );
+        found = ( it != s->m_stats.end() && it->second > 0.0f ) || s->m_discovered.count( keyOf( k ) ) > 0;
     }
     return { o.m_id, o.m_nameDe, o.m_nameEn, o.m_descDe, o.m_descEn, found };
 }
@@ -95,10 +96,92 @@ void critterDiscover( CritterKindE k, SettingsS *s )
     v = 1.0f;
     s->m_discovered.insert( keyOf( k ) );   // the menu's album; the toast below is the only announcement
     achievementsCheck();                     // all_animals
+    albumRewardsCheck();                     // a course's animals all found: its reward
     const KindOpsS &o = kindOps( k );
     g_toast = std::string( L( "Entdeckt: ", "Discovered: " ) ) + L( o.m_nameDe, o.m_nameEn );
     g_toastAt = GetTime();
     voiceCritter( o.m_id );   // "Oh, ein Eichhörnchen!" (src/Voice.cpp; silent for kinds without a line)
+}
+
+const AlbumRewardS &albumReward( int r )
+{
+    static const AlbumRewardS list[REWARD_COUNT] = {
+        { "Eichhörnchenmütze", "Squirrel-ear hat", "Eine Bommelmütze mit zwei Pinselohren, wie die Eichhörnchen im Lindenhain.",
+          "A bobble hat with two tufted ears, like the squirrels of Lindenhain." },
+        { "Entengelber Regenhut", "Duck-yellow rain hat", "Ein Südwester so gelb wie die Entenküken am Silbersee – Regen kann kommen.",
+          "A sou'wester as yellow as the ducklings on the Silbersee – let it rain." },
+        { "Möwenweiße Kappe", "Gull-white cap", "Eine Schiffermütze, weiß wie die Möwen am Dünenkamm, mit einer kleinen Möwe vorn.",
+          "A skipper's cap, white as the gulls of Dünenkamm, with a little gull on the front." },
+        { "Eichelpulli", "Acorn jumper", "Ein warmer Strickpulli voller Eicheln, für den goldenen Herbst in der Goldbuche.",
+          "A warm knitted jumper full of acorns, for the golden autumn of Goldbuche." },
+        { "Edelweiß-Anstecker", "Edelweiss pin", "Ein kleines Edelweiß an der Brust, ein Gruß von der Almwiese.",
+          "A little edelweiss on the chest, a greeting from the Almwiese." },
+        { "Kirschblüten-Spange", "Cherry-blossom clip", "Eine rosa Blüte im Haar, frisch aus dem Kirschgarten.",
+          "A pink blossom in the hair, fresh from the Kirschgarten." },
+        { "Goldene Ballspur", "Golden ball trail", "Dein Ball zieht eine goldene Spur durch die Luft. Für alle, die jedes Tier gefunden haben.",
+          "Your ball draws a golden trail through the air. For everyone who found every animal." } };
+    return list[std::clamp( r, 0, static_cast<int>( REWARD_COUNT ) - 1 )];
+}
+
+std::vector<int> themeCritters( ThemeE theme )
+{
+    using K = CritterKindE;
+    std::vector<K> k;
+    switch ( theme )
+    {
+    case ThemeE::PARKLAND: k = { K::SQUIRREL, K::SPARROW, K::DUCK, K::HERON, K::RABBIT, K::HEDGEHOG, K::MOLE, K::DEER, K::BUTTERFLY }; break;
+    case ThemeE::LAKES: k = { K::SQUIRREL, K::SPARROW, K::DUCK, K::SWAN, K::FROG, K::FISH, K::DRAGONFLY, K::HERON, K::BUTTERFLY }; break;
+    case ThemeE::LINKS: k = { K::GULL, K::FOX, K::RABBIT, K::DUCK, K::FISH }; break;
+    case ThemeE::AUTUMN: k = { K::SQUIRREL, K::SPARROW, K::HEDGEHOG, K::RABBIT, K::DEER, K::MOLE, K::BUTTERFLY, K::DUCK }; break;
+    case ThemeE::ALPINE: k = { K::MARMOT, K::SHEEP, K::RABBIT, K::SPARROW, K::MOLE, K::BUTTERFLY, K::DUCK, K::HERON }; break;
+    case ThemeE::ORCHARD: k = { K::BEE, K::CAT, K::HEDGEHOG, K::SPARROW, K::SQUIRREL, K::BUTTERFLY, K::DUCK, K::FROG, K::DRAGONFLY }; break;
+    }
+    std::vector<int> out;
+    for ( K x : k ) out.push_back( static_cast<int>( x ) );
+    return out;
+}
+
+int themeCrittersFound( ThemeE theme )
+{
+    int n = 0;
+    for ( int k : themeCritters( theme ) ) n += albumFound( keyOf( static_cast<CritterKindE>( k ) ) ) ? 1 : 0;
+    return n;
+}
+
+bool albumRewardEarned( int r )
+{
+    if ( r == REWARD_GOLDEN_TRAIL ) return albumAllFound( "critters" );
+    if ( r < 0 || r >= REWARD_GOLDEN_TRAIL ) return false;
+    const ThemeE theme = static_cast<ThemeE>( r );
+    return themeCrittersFound( theme ) == static_cast<int>( themeCritters( theme ).size() );
+}
+
+bool albumRewardOpen( int r )
+{
+    const SettingsS *s = achievementsSettings();
+    return albumRewardEarned( r ) || !s || unlockAll( *s );
+}
+
+void albumRewardsCheck()
+{
+    SettingsS *s = achievementsSettings();
+    if ( !s ) return;
+    for ( int r = 0; r < REWARD_COUNT; ++r )
+    {
+        float &told = s->m_stats["reward:" + std::to_string( r )];
+        if ( told > 0.0f || !albumRewardEarned( r ) ) continue;
+        told = 1.0f;
+        const AlbumRewardS &w = albumReward( r );
+        toastShow( L( w.m_nameDe, w.m_nameEn ), L( "Album-Belohnung freigeschaltet!", "Album reward unlocked!" ), { 214, 168, 60, 255 } );
+        if ( r == REWARD_GOLDEN_TRAIL ) s->m_goldenTrail = true;   // switched on the moment it is earned
+        achievementUnlock( "album_reward" );
+    }
+}
+
+bool goldenTrailOn()
+{
+    const SettingsS *s = achievementsSettings();
+    return s && s->m_goldenTrail && albumRewardOpen( REWARD_GOLDEN_TRAIL );
 }
 
 void drawCritterAlbum( const Ui &ui, float x, float y, float w, float size )

@@ -512,8 +512,17 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
 {
     const std::string key = g.m_id + "#" + std::to_string( g.m_outfit );
     auto              it = m_figures.find( key );
-    if ( it != m_figures.end() ) return it->second;
+    if ( it != m_figures.end() && it->second.m_rev == g.m_rev ) return it->second;
+    if ( it != m_figures.end() )
+    {
+        // A custom golfer changed in the editor: its old figure goes, the new one is made.
+        for ( Mesh *mesh : { &it->second.m_body.m_mesh, &it->second.m_bag, &it->second.m_tee } )
+            if ( mesh->vertexCount > 0 ) UnloadMesh( *mesh );
+        if ( m_current == &it->second ) m_current = nullptr;
+        m_figures.erase( it );
+    }
     FigureCacheS    &c = m_figures[key];
+    c.m_rev = g.m_rev;
     const FigureS   &f = g.m_figure;
     const int        which = g.m_female ? 1 : 0;
     const SkinModel &m = m_body[which];
@@ -990,6 +999,14 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     ex.m_time = m_time;
     const StyleS &st = golfer.m_style;
     m_habitClock = m_addressTime > 0.0f ? m_habitClock + dt * st.m_tempo : 0.0f;
+    if ( pose.m_habitNow && !m_habitAsked && st.m_habit != HabitE::NONE )
+    {
+        // Asked for (the editor's preview): the clock jumps to where the habit starts.
+        const float cycle = 5.0f + pose::HabitLength + 0.4f;
+        m_habitClock = std::floor( m_habitClock / cycle ) * cycle + 4.6f;
+        m_addressTime = std::max( m_addressTime, 1.0f );
+    }
+    m_habitAsked = pose.m_habitNow;
     if ( m_addressTime > 0.0f )
     {
         // A waggle now and then, a look at the target in between, then the character's own habit.

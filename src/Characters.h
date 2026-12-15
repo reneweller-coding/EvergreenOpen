@@ -37,7 +37,11 @@ enum class HeadwearE : int
     BOBBLE,     ///< a knitted hat with a bobble
     FLATCAP,    ///< a flat tweed cap
     BUCKET,     ///< a soft bucket hat with a brim all round (rain, sun)
-    CAPBACK     ///< a baseball cap worn backwards
+    CAPBACK,    ///< a baseball cap worn backwards
+    EARHAT,     ///< album reward (Lindenhain): a knitted hat with squirrel ears and a tufted tip
+    SOUWESTER,  ///< album reward (Silbersee): a duck-yellow rain hat, its brim long at the back
+    SKIPPER,    ///< album reward (Dünenkamm): a gull-white skipper's cap with a dark peak and a little gull
+    COUNT       ///< how many
 };
 
 /** @brief The top. */
@@ -56,8 +60,14 @@ enum AccessoryE : unsigned
     ACC_SCARF = 1u,       ///< a striped knitted scarf round the neck, its ends hanging
     ACC_BOWTIE = 2u,      ///< a bow tie at the collar
     ACC_SUNGLASSES = 4u,  ///< sunglasses pushed up on the head (or the cap)
-    ACC_BANDANA = 8u      ///< a neckerchief knotted at the throat
+    ACC_BANDANA = 8u,     ///< a neckerchief knotted at the throat
+    ACC_EDELWEISS = 16u,  ///< album reward (Almwiese): an edelweiss pin on the chest
+    ACC_BLOSSOM = 32u     ///< album reward (Kirschgarten): a cherry-blossom hair clip over the left ear
 };
+
+/// The top's patterns (FigureS::m_pattern, OutfitS::m_pattern): 0 plain, 1 stripes, 2 argyle, 3 gingham checks, 4 cable
+/// knit, 5 acorns (album reward, Goldbuche).
+constexpr int PatternCount = 6;
 
 /** @brief The shape of the painted eyes. */
 enum class EyeE : int
@@ -176,7 +186,7 @@ struct FigureS
     HeadwearE m_headwear = HeadwearE::CAP;       ///< on the head
     Color     m_headwear2 = { 250, 250, 250, 255 }; ///< second colour of the headwear (bobble, peak, band)
     TopE      m_top = TopE::POLO;                ///< the top
-    int       m_pattern = 0;                     ///< the top's pattern: 0 plain, 1 stripes, 2 argyle
+    int       m_pattern = 0;                     ///< the top's pattern: 0 plain, 1 stripes, 2 argyle, 3 gingham, 4 cable knit, 5 acorns
     Color     m_top2 = { 250, 250, 250, 255 };    ///< the second colour of the top (collar, stripes, the polo under a vest)
     LegwearE  m_legwear = LegwearE::TROUSERS;    ///< the legs
     Color     m_socks = { 250, 250, 250, 255 };   ///< socks (with shorts, a skirt, plus fours)
@@ -209,7 +219,8 @@ struct OutfitS
     HeadwearE   m_headwear = HeadwearE::CAP;       ///< on the head
     Color       m_headwear2 = { 250, 250, 250, 255 }; ///< its second colour
     TopE        m_top = TopE::POLO;                ///< the top's kind
-    int         m_pattern = 0;                     ///< 0 plain, 1 stripes, 2 argyle, 3 gingham checks, 4 cable knit
+    int         m_pattern = 0;                     ///< 0 plain, 1 stripes, 2 argyle, 3 gingham checks, 4 cable knit, 5 acorns
+    int         m_reward = -1;                     ///< an album reward's outfit (AlbumRewardE, CritterAlbum.h), else -1
     Color       m_top2 = { 250, 250, 250, 255 };    ///< the top's second colour
     LegwearE    m_legwear = LegwearE::TROUSERS;    ///< the legs
     Color       m_socks = { 250, 250, 250, 255 };   ///< socks
@@ -251,6 +262,9 @@ struct CharacterS
     FigureS     m_figure;                            ///< proportions, hair, outfit
     StyleS      m_style;                             ///< swing touches and habits
     int         m_outfit = 0;                        ///< which outfit it wears (0: its first)
+    unsigned    m_rev = 0;                           ///< the look's revision: a custom golfer changed in the editor is
+                                                     ///< built anew (Golfer's figure cache)
+    bool        m_custom = false;                    ///< made in the editor (CharacterEditor.h), not built in
     std::vector<OutfitS> m_outfits;                  ///< its outfits (the first is the one in the fields above)
 };
 
@@ -264,8 +278,53 @@ struct CharacterRegistrarS
     explicit CharacterRegistrarS( CharacterS ( *make )() );
 };
 
-/** @return how many characters there are */
+/** @return how many characters there are: the built-in ones, then the custom golfers (setCustomCharacters()) */
 int characterCount();
+
+/** @return how many built-in characters there are (the custom golfers follow them in the registry) */
+int builtinCharacterCount();
+
+/**
+ * @brief Puts the custom golfers into the registry after the built-in ones (index builtinCharacterCount() + k for the
+ *        k-th). Their outfit choice is kept by id.
+ * @param[in] custom  the custom golfers (ids "custom0" ...)
+ */
+void setCustomCharacters( const std::vector<CharacterS> &custom );
+
+/**
+ * @param[in] c  a character (registry index, clamped)
+ * @return its own outfits (without the album rewards' outfits that follow them)
+ */
+int baseOutfitCount( int c );
+
+/**
+ * @param[in] c       a character (registry index)
+ * @param[in] outfit  one of its outfits
+ * @return the album reward the outfit shows (AlbumRewardE), or -1 for one of its own
+ */
+int outfitReward( int c, int outfit );
+
+/**
+ * @param[in] c       a character (registry index)
+ * @param[in] outfit  one of its outfits
+ * @return it may be worn: its own, or an album reward that is open (albumRewardOpen())
+ */
+bool outfitAvailable( int c, int outfit );
+
+/**
+ * @param[in] c     a character (registry index)
+ * @param[in] from  the outfit now
+ * @param[in] d     -1, 0 (= +1), +1
+ * @return the next outfit that may be worn in that direction
+ */
+int nextOutfit( int c, int from, int d );
+
+/**
+ * @brief Dresses an outfit in an album reward: its piece put on (a hat, the acorn jumper, a pin, a clip).
+ * @param[in,out] o       the outfit
+ * @param[in]     reward  AlbumRewardE (CritterAlbum.h)
+ */
+void wearReward( OutfitS &o, int reward );
 
 /**
  * @param[in] i  0 .. characterCount() - 1 (clamped)

@@ -186,7 +186,7 @@ bool courseUnlocked( const SettingsS &s, int c )
 
 bool characterUnlocked( const SettingsS &s, int c )
 {
-    if ( c < 4 ) return true;
+    if ( c < 4 || c >= builtinCharacterCount() ) return true;   // the custom golfers are always open
     return isUnlocked( s, "char:" + character( c ).m_id );
 }
 

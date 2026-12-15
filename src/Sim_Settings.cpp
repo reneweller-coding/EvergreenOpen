@@ -3,12 +3,18 @@
  * @brief The settings suite: the file's round trip, the scratch folder override, the assists' presets, the texts.
  * @author Rene Weller
  */
+#include "Achievements.h"
+#include "Career.h"
+#include "CharacterEditor.h"
+#include "Characters.h"
 #include "Config.h"
+#include "CritterAlbum.h"
 #include "Lang.h"
 #include "Sim.h"
 
 #include <cstdlib>
 #include <filesystem>
+#include <set>
 #include <sstream>
 
 namespace evergreen
@@ -101,7 +107,140 @@ void settingsSuite( SimLog &log, unsigned seed )
     log.check( en == "Tee" && de == "Abschlag", "texts switch between German and English" );
 }
 
-const SimSuiteRegistrarS g_settings( "settings", &settingsSuite );   ///< registers the suite
+/** @brief The custom golfers: the settings' round trip, the stats' budget, the registry's slots. */
+void customChecks( SimLog &log )
+{
+    SettingsS s;
+    achievementsBind( &s );
+    const CustomS a = randomCustom( 7 ), b = randomCustom( 8 );
+    s.m_custom[0] = customToText( a );
+    s.m_custom[1] = customToText( b );
+    std::stringstream io;
+    writeSettings( io, s );
+    SettingsS back;
+    readSettings( io, back );
+    CustomS a2, b2;
+    bool    same = customFromText( back.m_custom[0], a2 ) && customFromText( back.m_custom[1], b2 ) && a2.m_name == a.m_name && b2.m_name == b.m_name;
+    for ( int i = 0; i < FieldCount; ++i ) same = same && a2.m_v[i] == a.m_v[i] && b2.m_v[i] == b.m_v[i];
+    log.check( same, "a custom golfer survives the settings' round trip (%zu characters: %s)", s.m_custom[0].size(), s.m_custom[0].c_str() );
+    log.check( customToText( randomCustom( 7 ) ) == s.m_custom[0], "a random golfer is the same for the same seed" );
+
+    // The stats: the budget is spent by a random golfer and never overspent; no custom golfer beats the best built-in.
+    float bestSum = 0.0f, bestStat[4] = { 0, 0, 0, 0 };
+    for ( int i = 0; i < builtinCharacterCount(); ++i )
+    {
+        const CharacterS &c = character( i );
+        bestSum = std::max( bestSum, c.m_power + c.m_accuracy + c.m_spin + c.m_putting );
+        const float st[4] = { c.m_power, c.m_accuracy, c.m_spin, c.m_putting };
+        for ( int k = 0; k < 4; ++k ) bestStat[k] = std::max( bestStat[k], st[k] );
+    }
+    int  stronger = 0, unspent = 0;
+    for ( unsigned seed = 1; seed <= 300; ++seed )
+    {
+        CustomS c = randomCustom( seed );
+        unspent += pointsLeft( c ) != 0 ? 1 : 0;
+        // the strongest corner of the space: every point into the first stats it fits
+        if ( seed % 3 == 0 )
+            for ( FieldE f : { FieldE::POWER, FieldE::ACCURACY, FieldE::SPIN, FieldE::PUTTING } )
+                while ( stepField( c, f, 1 ) ) {}
+        const CharacterS g = buildCustom( c, "check" );
+        const float      st[4] = { g.m_power, g.m_accuracy, g.m_spin, g.m_putting };
+        bool             over = g.m_power + g.m_accuracy + g.m_spin + g.m_putting > bestSum + 1e-4f || pointsLeft( c ) < 0;
+        for ( int k = 0; k < 4; ++k ) over = over || st[k] > bestStat[k] + 1e-4f;
+        stronger += over ? 1 : 0;
+    }
+    log.check( stronger == 0 && unspent == 0, "custom golfers spend their %d points and are never stronger than the best built-in (sum %.2f; %d over, %d unspent)",
+               StatBudget, bestSum, stronger, unspent );
+    {
+        CustomS c = a;
+        for ( FieldE f : { FieldE::POWER, FieldE::ACCURACY, FieldE::SPIN, FieldE::PUTTING } ) c.m_v[static_cast<int>( f )] = StatMaxPoints;
+        CustomS read;
+        customFromText( customToText( c ), read );
+        log.check( pointsLeft( read ) >= 0,
+                   "an overspent golfer from a hand-edited file is brought back within the budget (%d left)", pointsLeft( read ) );
+    }
+    log.check( cleanName( "  Öla|f;=x  " ) == "Ölafx" && cleanName( "" ) == "Kim" && cleanName( "Abcdefghijklmnopq" ).size() == NameMax,
+               "names keep only friendly letters (\"%s\")", cleanName( "  Öla|f;=x  " ).c_str() );
+
+    // The registry: the custom golfers follow the built-in ones; removing one moves the later ones up.
+    const int builtin = builtinCharacterCount();
+    s.m_custom[2] = customToText( randomCustom( 9 ) );
+    s.m_playerChar[0] = builtin + 2;
+    s.m_playerChar[1] = builtin + 1;
+    s.m_playerChar[2] = 3;
+    customLoadAll( s );
+    log.check( characterCount() == builtin + 3 && character( builtin ).m_id == "custom0" && character( builtin ).m_name == a.m_name &&
+                   character( builtin + 1 ).m_custom && characterUnlocked( s, builtin + 2 ),
+               "custom golfers are appended to the registry (%d characters), open to everyone", characterCount() );
+    customRemove( s, 1 );
+    log.check( characterCount() == builtin + 2 && s.m_playerChar[0] == builtin + 1 && s.m_playerChar[1] == 0 && s.m_playerChar[2] == 3 && s.m_custom[2].empty(),
+               "removing a custom golfer moves the later ones up and their players with them" );
+    s = SettingsS{};
+    customLoadAll( s );
+    log.check( characterCount() == builtin, "without custom golfers the registry holds the built-in ones" );
+    achievementsBind( nullptr );
+}
+
+/** @brief The album's rewards: a course's animals, the unlock option, the outfits, the announcement. */
+void rewardChecks( SimLog &log )
+{
+    SettingsS s;
+    achievementsBind( &s );
+    setUnlockAll( s, false );
+    std::set<int> all;
+    bool          kindsOk = true;
+    for ( int t = 0; t < 6; ++t )
+    {
+        const std::vector<int> k = themeCritters( static_cast<ThemeE>( t ) );
+        kindsOk = kindsOk && k.size() >= 5;
+        for ( int x : k ) kindsOk = kindsOk && x >= 0 && x < critterAlbumCount(), all.insert( x );
+    }
+    log.check( kindsOk && static_cast<int>( all.size() ) <= critterAlbumCount(), "every landscape has its animals (%zu kinds over all six)", all.size() );
+    log.check( !albumRewardOpen( REWARD_EARHAT ) && !albumRewardOpen( REWARD_GOLDEN_TRAIL ), "with \"unlock by playing\" the rewards wait for the animals" );
+    // A built-in golfer's reward outfit follows.
+    int rewardOutfit = -1;
+    for ( int o = 0; o < outfitCount( 0 ); ++o )
+        if ( outfitReward( 0, o ) == REWARD_EARHAT ) rewardOutfit = o;
+    log.check( rewardOutfit >= baseOutfitCount( 0 ) && !outfitAvailable( 0, rewardOutfit ) && outfitCount( 0 ) == baseOutfitCount( 0 ) + REWARD_GOLDEN_TRAIL,
+               "the built-in golfers have the rewards as outfits after their own (%d + %d), locked for now", baseOutfitCount( 0 ), outfitCount( 0 ) - baseOutfitCount( 0 ) );
+    for ( int k : themeCritters( ThemeE::PARKLAND ) ) s.m_discovered.insert( "critter:" + critterAlbumEntry( k ).m_id );
+    log.check( albumRewardEarned( REWARD_EARHAT ) && themeCrittersFound( ThemeE::PARKLAND ) == static_cast<int>( themeCritters( ThemeE::PARKLAND ).size() ) &&
+                   outfitAvailable( 0, rewardOutfit ) && nextOutfit( 0, rewardOutfit - 1, 1 ) == rewardOutfit,
+               "all of Lindenhain's animals earn the squirrel-ear hat: worn by the built-in golfers" );
+    log.check( !albumRewardEarned( REWARD_SKIPPER ) && !albumRewardEarned( REWARD_GOLDEN_TRAIL ) && themeCrittersFound( ThemeE::LINKS ) > 0,
+               "the other courses' rewards wait (Dünenkamm %d of %zu)", themeCrittersFound( ThemeE::LINKS ), themeCritters( ThemeE::LINKS ).size() );
+    albumRewardsCheck();
+    albumRewardsCheck();
+    log.check( s.m_stats["reward:0"] > 0.5f && s.m_stats["reward:2"] < 0.5f && s.m_achieved.count( "album_reward" ) == 1, "an earned reward is announced once, with its achievement" );
+    {
+        CustomS c = randomCustom( 3 );
+        c.m_v[static_cast<int>( FieldE::HEADWEAR )] = 0;
+        int seen = 0;
+        for ( int i = 0; i < fieldChoices( FieldE::HEADWEAR ); ++i )
+        {
+            stepField( c, FieldE::HEADWEAR, 1 );
+            seen |= 1 << c.m_v[static_cast<int>( FieldE::HEADWEAR )];
+        }
+        log.check( ( seen & ( 1 << static_cast<int>( HeadwearE::EARHAT ) ) ) && !( seen & ( 1 << static_cast<int>( HeadwearE::SKIPPER ) ) ),
+                   "the editor offers the earned reward and skips the locked ones" );
+    }
+    for ( int i = 0; i < critterAlbumCount(); ++i ) s.m_discovered.insert( "critter:" + critterAlbumEntry( i ).m_id );
+    s.m_goldenTrail = false;
+    albumRewardsCheck();
+    log.check( albumRewardEarned( REWARD_GOLDEN_TRAIL ) && goldenTrailOn(), "every animal earns the golden ball trail, switched on when earned" );
+    SettingsS fresh;
+    achievementsBind( &fresh );
+    log.check( unlockAll( fresh ) && albumRewardOpen( REWARD_BLOSSOM ) && !albumRewardEarned( REWARD_BLOSSOM ),
+               "with everything unlocked (the default) the rewards are open but not earned (marked as album rewards)" );
+    achievementsBind( nullptr );
+}
+
+const SimSuiteRegistrarS g_settings( "settings", []( SimLog &log, unsigned seed )
+                                     {
+                                         settingsSuite( log, seed );
+                                         customChecks( log );
+                                         rewardChecks( log );
+                                     } );   ///< registers the suite
 
 }   // namespace
 

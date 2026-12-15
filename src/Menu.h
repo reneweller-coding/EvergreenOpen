@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include "CharacterEditor.h"
 #include "Config.h"
 #include "Input.h"
 #include "Round.h"
@@ -48,6 +49,8 @@ enum class PageE : int
     STANDINGS,     ///< the tour's points table
     PRIZES,        ///< the prize-giving after a tournament or a match
     TRAINING_DONE, ///< a drill's result
+    EDITOR,        ///< "Eigene Figur": a custom golfer's choices, the live preview beside them (MenuEditor.cpp)
+    EDITOR_NAME,   ///< the custom golfer's name: an on-screen letter picker, typing works too
     COUNT          ///< how many
 };
 
@@ -144,6 +147,50 @@ public:
     /** @return the character shown on the characters page, or -1 on other pages (the game draws it in 3D) */
     int previewCharacter() const;
 
+    /** @return the golfer the game shows in 3D behind the page (the characters page, the editor), or nullptr */
+    const CharacterS *previewGolfer() const;
+
+    /** @brief What the preview golfer does (the editor's buttons). */
+    enum class PreviewActE : int
+    {
+        IDLE = 0,    ///< stands at address, fidgets
+        HABIT,       ///< its habit
+        CELEBRATE,   ///< its birdie celebration
+        OH_WELL,     ///< its "oh well"
+        COUNT        ///< how many
+    };
+
+    /**
+     * @param[out] t  seconds since it started
+     * @return what the preview golfer does now
+     */
+    PreviewActE previewAction( float *t ) const;
+
+    /** @return the preview golfer stands left of the middle (the editor's list is on the right) */
+    bool previewAside() const { return page() == PageE::EDITOR || page() == PageE::EDITOR_NAME; }
+
+    /**
+     * @brief Opens the editor on a custom golfer (pushed on the stack).
+     * @param[in] st    the settings
+     * @param[in] slot  a slot in use, or -1: a new golfer (random)
+     * @param[in] seed  the new golfer's dice (0: from the clock)
+     * @param[in] name  the name page on top (screenshots)
+     */
+    void openEditor( const SettingsS &st, int slot, unsigned seed = 0, bool name = false );
+
+    /**
+     * @brief Selects a row of a page (screenshots).
+     * @param[in] p    the page
+     * @param[in] row  the row
+     */
+    void select( PageE p, int row ) { m_sel[static_cast<int>( p )] = row; }
+
+    /**
+     * @brief Starts a preview move (screenshots).
+     * @param[in] a  the move
+     */
+    void setPreviewAction( int a ) { m_previewAct = static_cast<PreviewActE>( a ), m_previewTime = 0.0f; }
+
     /** @return the how-to card shown (0-based) */
     int tutorialStep() const { return m_tutorial; }
 
@@ -191,6 +238,18 @@ private:
     Vector2            m_mouse = { -1, -1 };        ///< the mouse last frame
     int                m_capture = -1;              ///< the controls page: the action waiting for a key or a button (-1 none)
     std::string        m_notice;                    ///< the controls page: what the last binding did
+    // The editor (MenuEditor.cpp).
+    CustomS            m_draft;                     ///< the golfer being made
+    int                m_draftSlot = -1;            ///< its slot (-1: new)
+    bool               m_draftDirty = false;        ///< changed since it was opened or saved
+    CharacterS         m_draftLook;                 ///< the draft as a character (the preview)
+    unsigned           m_draftSeed = 1;             ///< the dice for "Zufall"
+    PreviewActE        m_previewAct = PreviewActE::IDLE;   ///< what the preview does
+    float              m_previewTime = 0.0f;        ///< seconds since it started
+    bool               m_confirmDelete = false;     ///< "delete" was pressed once
+    std::string        m_nameEdit;                  ///< the name page's text
+    int                m_nameKey = 0;               ///< the name page's selected key
+    bool               m_nameUpper = true;          ///< the next letter is a capital
 
     /** @brief The controls page waits for a key: reads it, binds it. @return true while capturing */
     bool captureUpdate( const MenuEnvS &env, MenuOutS &out );
@@ -207,6 +266,15 @@ private:
     void              drawSetupSide( const MenuEnvS &env, Rectangle r ) const;
     void              drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) const;
     void              drawRecords( const MenuEnvS &env, Rectangle r ) const;
+    // The editor and the album's rewards (MenuEditor.cpp).
+    std::vector<RowS> editorRows( const MenuEnvS &env, MenuOutS &out );
+    void              drawEditorPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    bool              editorUpdate( const MenuEnvS &env, MenuOutS &out );
+    void              nameUpdate( const MenuEnvS &env, MenuOutS &out );
+    void              drawNamePage( const MenuEnvS &env ) const;
+    void              draftChanged();
+    void              rewardRows( std::vector<RowS> &rows, SettingsS &st );
+    bool              drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const;
     void              drawTutorial( const MenuEnvS &env ) const;
     void              drawStub( const MenuEnvS &env, const char *title, const char *line ) const;
     // The competition and training pages (MenuEvents.cpp).

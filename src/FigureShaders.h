@@ -103,7 +103,7 @@ void main()
  *        face2: the brows' thickness, arch, tilt (outer ends up), length; face3: the mouth's width, style (0 soft, 1 wide,
  *        2 ":3", 3 gap-toothed, 4 rosebud), dimples, the cheeks' blush; face4: wrinkles (laugh lines, crow's feet), the
  *        eyes' gap, lashes, the brows' height; cBrow: the brows' colour. outfit.x 3: a rain jacket (zip, sheen); outfit.y
- *        3: gingham checks, 4: cable knit.
+ *        3: gingham checks, 4: cable knit, 5: acorns.
  */
 inline const char *FigureFs = R"(
 in vec3 fragPos;
@@ -193,6 +193,19 @@ float sunShadow( vec3 n )
 // The top's pattern on a colour: stripes (along t), argyle diamonds (on p), gingham checks, cable knit.
 vec3 pattern( vec3 c, vec3 c2, vec2 p, float t )
 {
+    if ( outfit.y > 4.5 )
+    {
+        // Acorns (an album reward): little nuts under their caps, on a staggered grid.
+        vec2 g = p * vec2( 8.0, 9.0 );
+        g.x += mod( floor( g.y ), 2.0 ) * 0.5;
+        vec2 q = fract( g ) - vec2( 0.5, 0.45 );
+        float aa = fwidth( g.y ) * 3.0 + 0.02;
+        float nut = 1.0 - smoothstep( 1.0 - aa, 1.0 + aa, length( q * vec2( 6.8, 5.0 + 2.5 * step( q.y, 0.0 ) ) ) );
+        float cap = 1.0 - smoothstep( 1.0 - aa, 1.0 + aa, length( ( q - vec2( 0.0, 0.12 ) ) * vec2( 5.6, 10.0 ) ) );
+        float stem = ( 1.0 - smoothstep( 0.025, 0.045, abs( q.x ) ) ) * step( 0.2, q.y ) * step( q.y, 0.31 );
+        vec3 r = mix( c, mix( c2, vec3( 0.80, 0.56, 0.32 ), 0.5 ), nut );
+        return mix( r, c2 * 0.8, max( cap, stem ) );
+    }
     if ( outfit.y > 3.5 )
     {
         // Cable knit: braided columns between purl ribs, in the colour's own shades.

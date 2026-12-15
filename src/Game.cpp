@@ -8,7 +8,9 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "CharacterEditor.h"
 #include "Clubs.h"
+#include "CritterAlbum.h"
 #include "Events.h"
 #include "Lang.h"
 #include "Platform.h"
@@ -65,8 +67,7 @@ const CharacterS &Game::golfer() const
 {
     if ( m_screen == ScreenE::TITLE )
     {
-        const int pv = m_menuUi.previewCharacter();
-        if ( pv >= 0 ) return character( pv );
+        if ( const CharacterS *pv = m_menuUi.previewGolfer() ) return *pv;   // the characters page, the editor
     }
     return lookOf( m_player );
 }
@@ -98,7 +99,18 @@ void Game::init()
         m_settings.m_difficulty = std::clamp( m_launch.m_difficulty, 0, 2 );
         m_settings.m_assists = assistsFor( m_settings.m_difficulty );
     }
+    achievementsBind( &m_settings );   // before the outfits: an album reward's outfit asks the album
+    customLoadAll( m_settings );       // the custom golfers after the built-in ones (CharacterEditor.h)
     if ( m_launch.m_character >= 0 ) m_settings.m_playerChar[0] = m_launch.m_character;
+    if ( m_launch.m_characterId.rfind( "custom", 0 ) == 0 )
+    {
+        // --character customN: that custom golfer; a free slot gets a random one for this run (test runs never save).
+        const int slot = std::clamp( std::atoi( m_launch.m_characterId.c_str() + 6 ), 0, CustomSlots - 1 );
+        while ( customCount( m_settings ) <= slot )
+            m_settings.m_custom[customCount( m_settings )] = customToText( randomCustom( 101u + static_cast<unsigned>( customCount( m_settings ) ) * 7u ) );
+        customLoadAll( m_settings );
+        m_settings.m_playerChar[0] = builtinCharacterCount() + slot;
+    }
     if ( m_launch.m_players > 0 ) m_settings.m_players = m_launch.m_players;
     for ( int &c : m_settings.m_playerChar ) c = std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
     m_settings.m_character = m_settings.m_playerChar[0];
@@ -107,7 +119,6 @@ void Game::init()
         const auto it = m_settings.m_outfits.find( character( c ).m_id );
         setCharacterOutfit( c, m_launch.m_outfit >= 0 ? m_launch.m_outfit : it != m_settings.m_outfits.end() ? it->second : 0 );
     }
-    achievementsBind( &m_settings );
     if ( !m_launch.m_demo && !m_launch.m_sim && m_launch.m_page.empty() && !m_launch.background() && steamInit() ) steamCatchUp( m_settings );   // Steam.h: only real runs
     setColorBlind( m_settings.m_colorBlind );
     m_renderer.init();
@@ -1029,11 +1040,18 @@ void Game::frame( float realDt, bool render )
             m_pose.m_react = approach( m_pose.m_react, m_launch.m_react >= 0 ? 1.0f : m_react, 5.0f, dt );
         else
             m_pose.m_react = approach( m_pose.m_react, 0.0f, 6.0f, dt );
-        if ( m_screen == ScreenE::TITLE && m_menuUi.previewCharacter() >= 0 )
+        m_pose.m_habitNow = false;
+        if ( m_screen == ScreenE::TITLE && m_menuUi.previewGolfer() )
         {
+            // The characters page and the editor: at address; the editor's buttons show the habit, the celebration,
+            // the "oh well".
+            float                   t = 0.0f;
+            const Menu::PreviewActE act = m_menuUi.previewAction( &t );
             m_pose.m_phase = 0.0f;
             m_pose.m_putt = false;
-            m_pose.m_react = 0.0f;
+            m_pose.m_react = act == Menu::PreviewActE::CELEBRATE ? 1.0f : act == Menu::PreviewActE::OH_WELL ? -1.0f : 0.0f;
+            m_pose.m_reaction = act == Menu::PreviewActE::CELEBRATE ? ReactionE::HOP : act == Menu::PreviewActE::OH_WELL ? ReactionE::SHRUG : ReactionE::NONE;
+            m_pose.m_habitNow = act == Menu::PreviewActE::HABIT;
         }
         m_golfer.update( m_pose, golfer(), dt );
         DecorContextS ctx;
@@ -1463,6 +1481,15 @@ Camera3D Game::characterCamera() const
     Camera3D      cam = {};
     cam.position = { at.x + std::sin( a ) * 4.1f, at.y + 1.35f, at.z + std::cos( a ) * 4.1f };
     cam.target = { at.x, at.y + 0.95f, at.z };
+    if ( m_menuUi.previewAside() )
+    {
+        // The editor: the camera still and the golfer left of the middle (the list is on the right).
+        const float   b = 0.55f;
+        const Vector3 side = { std::cos( b ), 0.0f, -std::sin( b ) };
+        cam.position = { at.x + std::sin( b ) * 5.3f, at.y + 1.2f, at.z + std::cos( b ) * 5.3f };
+        cam.target = Vector3{ at.x, at.y + 0.68f, at.z } + side * 1.25f;
+        cam.position = cam.position + side * 1.25f;
+    }
     cam.up = { 0, 1, 0 };
     cam.fovy = 38.0f;
     cam.projection = CAMERA_PERSPECTIVE;
@@ -1485,8 +1512,15 @@ void Game::drawOtherBalls( const Camera3D &cam )
 
 void Game::drawScene()
 {
-    const bool      charPage = m_screen == ScreenE::TITLE && m_menuUi.previewCharacter() >= 0;
-    const Camera3D  cam = charPage ? characterCamera() : m_camera.camera();
+    const bool      lineup = m_screen == ScreenE::TITLE && !m_lineup.empty();
+    const bool      charPage = ( m_screen == ScreenE::TITLE && m_menuUi.previewGolfer() != nullptr ) || lineup;
+    Camera3D        cam = charPage ? characterCamera() : m_camera.camera();
+    if ( lineup )
+    {
+        const Vector3 at = m_terrain.tee();
+        cam.position = { at.x + std::sin( 0.55f ) * 6.2f, at.y + 1.5f, at.z + std::cos( 0.55f ) * 6.2f };
+        cam.target = { at.x, at.y + 0.85f, at.z };
+    }
     const Vector3   wind = m_play.wind().shown( m_play.windTime() );
     const float     ws = Vector3Length( wind );
     const Vector3   sway = { ws > 0.01f ? wind.x / ws : 0.0f, ws > 0.01f ? wind.z / ws : 0.0f, clampf( ws / 8.0f, 0.0f, 1.0f ) };
@@ -1495,7 +1529,8 @@ void Game::drawScene()
     if ( charPage )
     {
         m_golferAt = m_terrain.tee();
-        m_golferYaw = 0.55f + 0.35f * std::sin( m_time * 0.6f );
+        // The editor turns the golfer all the way round (slowly), the characters page sways it.
+        m_golferYaw = m_menuUi.previewAside() ? 0.55f + m_time * 0.45f : 0.55f + 0.35f * std::sin( m_time * 0.6f );
     }
     const Vector3   f = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) };
     Matrix          gm = MatrixIdentity();
@@ -1507,6 +1542,29 @@ void Game::drawScene()
         gm.m8 = f.x, gm.m9 = f.y, gm.m10 = f.z;
         gm.m12 = m_golferAt.x, gm.m13 = m_golferAt.y, gm.m14 = m_golferAt.z;
     }
+    // The golfer (or the lineup: each posed and drawn in turn, side by side across the view).
+    auto drawGolfers = [&]()
+    {
+        if ( !lineup )
+        {
+            if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() );
+            return;
+        }
+        const Vector3 side = { std::cos( 0.55f ), 0.0f, -std::sin( 0.55f ) };
+        const int     n = static_cast<int>( m_lineup.size() );
+        for ( int i = 0; i < n; ++i )
+        {
+            const CharacterS &c = character( m_lineup[i] );
+            const Vector3     p = m_terrain.tee() + side * ( ( i - ( n - 1 ) * 0.5f ) * 1.35f );
+            const float       yaw = 0.55f - 0.3f * ( i - ( n - 1 ) * 0.5f );
+            const Vector3     fz = { std::sin( yaw ), 0.0f, std::cos( yaw ) }, fx = { fz.z, 0.0f, -fz.x };
+            Matrix            m = MatrixIdentity();
+            m.m0 = fx.x, m.m1 = fx.y, m.m2 = fx.z, m.m4 = 0, m.m5 = 1, m.m6 = 0, m.m8 = fz.x, m.m9 = fz.y, m.m10 = fz.z;
+            m.m12 = p.x, m.m13 = m_terrain.heightAt( p.x, p.z ), m.m14 = p.z;
+            m_golfer.update( m_pose, c, 0.0f );
+            m_golfer.draw( m_renderer, m, c );
+        }
+    };
     // The shadow map round what the camera looks at.
     const Vector3 focus = Vector3Lerp( cam.position, cam.target, 0.5f );
     const float   radius = clampf( Vector3Distance( cam.position, cam.target ) * 0.8f + 30.0f, 40.0f, 140.0f );
@@ -1514,14 +1572,14 @@ void Game::drawScene()
                            [&]()
                            {
                                m_scenery.draw( m_renderer, cam );
-                               if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() );
+                               drawGolfers();
                                for ( auto &d : m_decor ) d->draw( m_renderer );
                            } );
     if ( !charPage ) m_scenery.reflect( m_renderer, cam, m_light, m_time, sway );
     m_renderer.begin( cam, m_light, m_time, sway );
     m_scenery.draw( m_renderer, cam );
     for ( auto &d : m_decor ) d->draw( m_renderer );
-    if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() );
+    drawGolfers();
     // The ball, drawn larger with distance so it can be followed, and its soft shadow.
     const bool replay = m_show.replaying() && m_screen == ScreenE::RESULT;
     if ( ( m_play.ball().m_phase != BallPhaseE::HOLED || replay ) && m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD && !charPage )
@@ -1550,7 +1608,10 @@ void Game::drawScene()
         std::vector<Vector3> tr;
         for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
             if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
-        m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.05f, { 255, 255, 255, 170 }, 0.004f, 0.0f );
+        if ( goldenTrailOn() )   // the album's reward for every animal (CritterAlbum.h)
+            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.09f, { 255, 204, 72, 235 }, 0.007f, 0.0f );
+        else
+            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.05f, { 255, 255, 255, 170 }, 0.004f, 0.0f );
     }
     m_show.draw3D( m_renderer, m_terrain );
     m_scenery.drawWater( m_renderer );
