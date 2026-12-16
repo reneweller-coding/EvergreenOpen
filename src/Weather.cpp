@@ -253,7 +253,7 @@ WeatherE chooseWeather( ThemeE theme, MoodE mood, unsigned seed )
     case ThemeE::ALPINE: w[0] = 3.0f, w[1] = 2.5f, w[2] = 1.5f, w[3] = 1.0f, w[4] = 1.0f, w[5] = 1.0f, w[6] = 1.0f; break;
     case ThemeE::ORCHARD: w[0] = 2.0f, w[1] = 3.0f, w[2] = 1.5f, w[3] = 2.0f, w[4] = 1.5f, w[5] = 1.0f; break;
     case ThemeE::HEATH: w[0] = 2.0f, w[1] = 3.0f, w[2] = 3.0f, w[3] = 1.0f, w[4] = 1.5f, w[5] = 1.5f; break;      // breezy and fair
-    case ThemeE::VINEYARD: w[0] = 3.5f, w[1] = 3.0f, w[2] = 0.8f, w[3] = 0.6f, w[4] = 1.5f, w[5] = 3.0f; break;   // clear, golden hours
+    case ThemeE::VINEYARD: w[0] = 3.5f, w[1] = 3.0f, w[2] = 0.8f, w[3] = 0.6f, w[4] = 1.5f, w[5] = 1.2f; break;   // clear; golden hour now and then (with the harvest colours it is very orange)
     default: break;
     }
     if ( mood != MoodE::MORNING ) w[4] = 0.0f;   // mist lies in the morning
