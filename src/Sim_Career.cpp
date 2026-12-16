@@ -174,7 +174,9 @@ void career( SimLog &log )
         has9 = has9 || tourEvent( i ).m_holes == 9;
         final2 = tourEvent( i ).m_points > 1.5f;
     }
-    log.check( static_cast<int>( courses.size() ) == courseCount() && hasMatch && has9 && final2, "every course, a 9-hole opener, a match cup and a final worth double" );
+    bool every = true;   // every registered course has an event (an event's course may still be on its way: courseByID falls back)
+    for ( int c = 0; c < courseCount(); ++c ) every = every && courses.count( course( c ).m_id ) == 1;
+    log.check( every && hasMatch && has9 && final2, "every course, a 9-hole opener, a match cup and a final worth double" );
     log.check( tourPoints( 1, 1, 1.0f ) == 25 && tourPoints( 2, 2, 1.0f ) == 17 && tourPoints( 3, 1, 2.0f ) == 30 && tourPoints( 20, 1, 1.0f ) == 0,
                "points by place: 25, a shared second 17 each, the final doubles" );
     log.check( matchPoints( 1, 1.0f ) > matchPoints( 0, 1.0f ) && matchPoints( 0, 1.0f ) > matchPoints( -1, 1.0f ), "a won match gives more than a halved one" );
@@ -201,7 +203,9 @@ void career( SimLog &log )
     log.check( careerFinishEvent( s, 1, {} ).empty(), "an unlock is announced once" );
     for ( int e = 2; e < tourEventCount(); ++e ) careerFinishEvent( s, e, { { "you", 25 } } );
     log.check( careerNext( s ) == tourEventCount() && careerSeasons( s ) == 1 && achievementDone( "tour_champion" ), "the season is over, the champion is crowned" );
-    log.check( courseUnlocked( s, 5 ) && characterUnlocked( s, 7 ) && tierUnlocked( s ) == 3, "a whole season unlocks everything" );
+    bool all = true;
+    for ( int c = 0; c < courseCount(); ++c ) all = all && courseUnlocked( s, c );
+    log.check( all && characterUnlocked( s, 7 ) && tierUnlocked( s ) == 3, "a whole season unlocks everything (%d courses)", courseCount() );
     std::stringstream io;
     writeSettings( io, s );
     SettingsS back;
