@@ -52,7 +52,7 @@ void drawCritterAlbum( const Ui &ui, float x, float y, float w, float size );
 /**
  * @brief The album's rewards: when every animal of a course's landscape is in the album, the course gives a piece to
  *        wear (for the built-in golfers as an extra outfit, and in the editor); all animals give the golden ball
- *        trail. The first six follow ThemeE's order.
+ *        trail. The courses' rewards follow ThemeE's order (the golden trail last; its stats key stays "reward:6").
  */
 enum AlbumRewardE : int
 {
@@ -62,6 +62,8 @@ enum AlbumRewardE : int
     REWARD_ACORNS,         ///< Goldbuche: the acorn jumper
     REWARD_EDELWEISS,      ///< Almwiese: the edelweiss pin
     REWARD_BLOSSOM,        ///< Kirschgarten: the cherry-blossom hair clip
+    REWARD_WOOLHAT,        ///< Heidekamp: the sheep-wool beanie with a heather sprig
+    REWARD_STRAWHAT,       ///< Rebenhang: the straw hat with a grape-leaf band
     REWARD_GOLDEN_TRAIL,   ///< every animal: the golden ball trail
     REWARD_COUNT           ///< how many
 };

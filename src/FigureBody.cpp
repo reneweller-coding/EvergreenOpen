@@ -251,7 +251,7 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         const int hd = B.m_head;
         HairE     style = f.m_hair;
         const bool cap = f.m_headwear == HeadwearE::CAP || f.m_headwear == HeadwearE::FLATCAP || f.m_headwear == HeadwearE::BOBBLE ||
-                         f.m_headwear == HeadwearE::EARHAT || f.m_headwear == HeadwearE::SKIPPER;
+                         f.m_headwear == HeadwearE::EARHAT || f.m_headwear == HeadwearE::SKIPPER || f.m_headwear == HeadwearE::WOOLHAT;
         auto front = [&]( float ph, float f0, float s0, float b0 )
         {
             // The edge's angle from the crown: f0 over the face, s0 at the sides, b0 at the back.

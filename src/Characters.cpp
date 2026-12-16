@@ -595,6 +595,12 @@ void wearReward( OutfitS &o, int reward )
         break;
     case REWARD_EDELWEISS: o.m_accessories |= ACC_EDELWEISS; break;
     case REWARD_BLOSSOM: o.m_accessories |= ACC_BLOSSOM; break;
+    case REWARD_WOOLHAT:
+        o.m_headwear = HeadwearE::WOOLHAT, o.m_cap = { 236, 228, 212, 255 }, o.m_headwear2 = { 170, 96, 160, 255 };
+        break;
+    case REWARD_STRAWHAT:
+        o.m_headwear = HeadwearE::STRAWHAT, o.m_cap = { 232, 204, 136, 255 }, o.m_headwear2 = { 96, 140, 60, 255 };
+        break;
     default: break;
     }
 }

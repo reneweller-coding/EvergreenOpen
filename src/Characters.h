@@ -41,6 +41,8 @@ enum class HeadwearE : int
     EARHAT,     ///< album reward (Lindenhain): a knitted hat with squirrel ears and a tufted tip
     SOUWESTER,  ///< album reward (Silbersee): a duck-yellow rain hat, its brim long at the back
     SKIPPER,    ///< album reward (Dünenkamm): a gull-white skipper's cap with a dark peak and a little gull
+    WOOLHAT,    ///< album reward (Heidekamp): a soft sheep-wool beanie, a heather sprig pinned to its side
+    STRAWHAT,   ///< album reward (Rebenhang): a straw hat, a band of vine leaves and a little bunch of grapes
     COUNT       ///< how many
 };
 

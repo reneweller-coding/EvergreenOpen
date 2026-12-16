@@ -4,13 +4,15 @@
  *        cel shading, a gentle outline) at the hole's decor spots (benches, bird houses, picnic blankets, footbridges
  *        that span their brook, jetties at pond banks, alpine huts) and a few by the course's landscape (a signpost
  *        at every tee; a bee hive in the orchard, hay bales on the alp, a beach chair on the links, mushrooms and
- *        pumpkins in the autumn woods). Built on the first update (the landscape comes with the context).
+ *        pumpkins in the autumn woods, bee skeps on the heath, a wine barrel and grape crates in the vineyard). Built
+ *        on the first update (the landscape comes with the context).
  * @author Rene Weller
  */
 #include "Decor.h"
 
 #include "Critters.h"
 #include "MeshBuilder.h"
+#include "Season.h"
 
 #include <algorithm>
 #include <cmath>
@@ -167,7 +169,7 @@ public:
         (void)dt;
         if ( m_built || !m_terrain ) return;
         ThemeE theme = ctx.m_theme;
-        if ( const char *th = std::getenv( "EVERGREEN_CRITTER_THEME" ) ) theme = static_cast<ThemeE>( std::clamp( std::atoi( th ), 0, 5 ) );
+        if ( const char *th = std::getenv( "EVERGREEN_CRITTER_THEME" ) ) theme = static_cast<ThemeE>( std::clamp( std::atoi( th ), 0, 7 ) );
         build( *m_terrain, theme, ctx.m_graphics );
         m_built = true;
     }
@@ -234,7 +236,7 @@ private:
             else if ( s.m_kind == "picnic" ) picnic( soft, hard, p, a );
             else if ( s.m_kind == "bridge" ) bridge( t, soft, hard, s );
             else if ( s.m_kind == "pond_bank" || s.m_kind == "jetty" ) jetty( t, soft, hard, s );
-            else if ( s.m_kind == "hut" ) hut( t, soft, hard, p, a );
+            else if ( s.m_kind == "hut" ) hut( t, soft, hard, p, a, theme );
         }
         Vector3 q;
         // a signpost beside every tee, in view of the aiming camera
@@ -244,6 +246,28 @@ private:
         {
         case ThemeE::ORCHARD:
             if ( beehivePlace( t, q ) ) m_things.push_back( { "beehive", q, 0.6f } ), beehive( soft, q, rng.range( -Pi, Pi ) );
+            break;
+        case ThemeE::HEATH:
+            // The heath beekeeper's skeps: three in a row on a plank (the bees fly round them, Critters.cpp).
+            if ( beehivePlace( t, q ) )
+            {
+                const float   an = rng.range( -Pi, Pi );
+                const Vector3 side = { std::cos( an ), 0.0f, -std::sin( an ) };
+                m_things.push_back( { "beehive", q, 0.6f } );
+                for ( int k = -1; k <= 1; ++k )
+                {
+                    const Vector3 at = q + side * ( 0.75f * k );
+                    beehive( soft, { at.x, t.heightAt( at.x, at.z ), at.z }, an );
+                }
+            }
+            break;
+        case ThemeE::VINEYARD:
+            // The vintage by the tee: a wine barrel, and in autumn crates full of grapes.
+            if ( nearTee( t, 9.0f, teeFrame( t ).m_half + 2.5f, q ) )
+            {
+                m_things.push_back( { "harvest", q, 0.8f } );
+                harvest( soft, q, rng.range( -Pi, Pi ), activeSeason() == SeasonE::AUTUMN );
+            }
             break;
         case ThemeE::ALPINE:
             for ( int k = 0; k < ( graphics > 0 ? 3 : 1 ); ++k )
@@ -400,9 +424,15 @@ private:
     }
 
     /** @brief An alpine hut: log walls on a stone base, a wide shingled roof, a door, a window with a flower box. */
-    static void hut( const Terrain &t, MeshBuilder &soft, MeshBuilder &hard, Vector3 p, float a )
+    static void hut( const Terrain &t, MeshBuilder &soft, MeshBuilder &hard, Vector3 p, float a, ThemeE theme )
     {
         (void)hard;
+        // The heath's shepherd's hut: red brick under a thick thatch; the vineyard's: a whitewashed stone hut with tiles.
+        const bool  heath = theme == ThemeE::HEATH, vines = theme == ThemeE::VINEYARD;
+        const Color roof = heath ? Color{ 150, 128, 88, 255 } : vines ? Color{ 188, 90, 62, 255 } : Color{ 160, 92, 70, 255 };
+        const Color rows = heath ? Color{ 126, 106, 72, 255 } : vines ? Color{ 160, 72, 50, 255 } : Color{ 128, 70, 54, 255 };
+        const Color walls = heath ? Color{ 172, 88, 64, 255 } : vines ? Color{ 236, 228, 210, 255 } : Wood;
+        const Color seams = heath ? Color{ 110, 80, 60, 255 } : vines ? Color{ 200, 192, 176, 255 } : WoodDark;
         const Vector3 f = { std::sin( a ), 0.0f, std::cos( a ) }, side = { std::cos( a ), 0.0f, -std::sin( a ) };
         float         g = p.y;
         for ( float sx : { -1.8f, 1.8f } )
@@ -410,14 +440,14 @@ private:
         const float ry = 2.4f;
         Sculpt      s;
         // the roof first: a turned box (a diamond prism) whose lower half is cut away, wide eaves all round
-        s.box( { 0.0f, ry, 0.0f }, { 2.15f, 1.25f, 1.25f }, 0.06f, { 160, 92, 70, 255 }, 0.0f, { 0.785f, 0.0f, 0.0f } );
+        s.box( { 0.0f, ry, 0.0f }, { 2.15f, 1.25f, 1.25f }, 0.06f, roof, 0.0f, { 0.785f, 0.0f, 0.0f } );
         s.carveBox( { 0.0f, ry - 2.0f, 0.0f }, { 3.0f, 2.0f, 3.0f } );
-        for ( int k = 0; k < 6; ++k ) s.paint( { 0.0f, ry + 0.15f + 0.26f * k, 0.0f }, { 2.3f, 0.03f, 2.0f }, { 128, 70, 54, 255 }, 0.4f );   // shingle rows
+        for ( int k = 0; k < 6; ++k ) s.paint( { 0.0f, ry + 0.15f + 0.26f * k, 0.0f }, { 2.3f, 0.03f, 2.0f }, rows, 0.4f );   // shingle rows
         for ( float sx : { -2.15f, 2.15f } ) s.paint( { sx, ry + 0.6f, 0.0f }, { 0.1f, 0.9f, 1.4f }, WoodDark, 0.3f );   // the gable ends
         // the stone base and the log walls under it
         s.box( { 0.0f, 0.2f, 0.0f }, { 1.9f, 0.3f, 1.5f }, 0.08f, { 170, 164, 156, 255 } );
-        s.box( { 0.0f, 0.4f + ( ry - 0.4f ) * 0.5f, 0.0f }, { 1.75f, ( ry - 0.4f ) * 0.5f + 0.05f, 1.35f }, 0.06f, Wood );
-        for ( int k = 0; k < 7; ++k ) s.paint( { 0.0f, 0.55f + 0.25f * k, 0.0f }, { 2.0f, 0.045f, 1.6f }, WoodDark, 0.4f );   // the logs' seams
+        s.box( { 0.0f, 0.4f + ( ry - 0.4f ) * 0.5f, 0.0f }, { 1.75f, ( ry - 0.4f ) * 0.5f + 0.05f, 1.35f }, 0.06f, walls );
+        for ( int k = 0; k < 7; ++k ) s.paint( { 0.0f, 0.55f + 0.25f * k, 0.0f }, { 2.0f, 0.045f, 1.6f }, seams, 0.4f );   // the logs' (bricks', stones') seams
         // the door, a window with shutters and a flower box
         s.box( { 0.6f, 1.05f, 1.36f }, { 0.4f, 0.62f, 0.06f }, 0.04f, { 150, 96, 60, 255 } );
         s.ellipsoid( { 0.85f, 1.05f, 1.44f }, { 0.035f, 0.035f, 0.035f }, { 230, 200, 100, 255 }, 0.0f );
@@ -458,6 +488,25 @@ private:
         s.ellipsoid( { 0.0f, 0.8f, 0.0f }, { 0.07f, 0.05f, 0.07f }, { 236, 190, 96, 255 }, 0.04f );
         s.carve( { 0.0f, 0.38f, 0.22f }, { 0.06f, 0.04f, 0.06f }, 0.01f );
         s.paint( { 0.0f, 0.38f, 0.21f }, { 0.07f, 0.05f, 0.05f }, { 70, 46, 30, 255 }, 0.3f );
+        s.build( mb, 50, p, a );
+    }
+
+    static void harvest( MeshBuilder &mb, Vector3 p, float a, bool grapes )
+    {
+        Sculpt s;   // a wine barrel on its side on a cradle; in autumn two crates of grapes beside it
+        const Color oak = { 168, 112, 66, 255 }, hoop = { 70, 66, 64, 255 };
+        s.box( { 0.0f, 0.42f, 0.0f }, { 0.38f, 0.34f, 0.5f }, 0.3f, oak );
+        for ( float z : { -0.36f, -0.12f, 0.12f, 0.36f } ) s.paint( { 0.0f, 0.42f, z }, { 0.45f, 0.42f, 0.025f }, hoop, 0.2f );
+        for ( float z : { -0.3f, 0.3f } ) s.box( { 0.0f, 0.08f, z }, { 0.36f, 0.08f, 0.05f }, 0.02f, WoodDark );
+        if ( grapes )
+            for ( int k = 0; k < 2; ++k )
+            {
+                const float x = 0.75f + 0.05f * k, z = -0.3f + 0.6f * k, y = 0.0f;
+                s.box( { x, y + 0.14f, z }, { 0.22f, 0.14f, 0.16f }, 0.02f, WoodLight );
+                s.carve( { x, y + 0.27f, z }, { 0.19f, 0.06f, 0.13f }, 0.01f );
+                for ( int j = 0; j < 6; ++j )
+                    s.ellipsoid( { x - 0.12f + 0.05f * j, y + 0.29f, z + ( j % 2 ? 0.05f : -0.05f ) }, { 0.06f, 0.05f, 0.06f }, j % 3 ? Color{ 92, 50, 104, 255 } : Color{ 120, 70, 128, 255 }, 0.02f );
+            }
         s.build( mb, 50, p, a );
     }
 

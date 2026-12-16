@@ -227,6 +227,49 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
         }
         break;
     }
+    case HeadwearE::WOOLHAT:
+    {
+        // A soft, slouchy beanie of undyed sheep's wool (a thick knit, rolled brim), a sprig of heather pinned on its side.
+        auto        edge = []( float ph ) { return edgeAt( ph, 1.08f, 1.42f, 1.55f ); };
+        const float sc = hs + 0.06f;
+        shell( sb, h, edge,
+               [&]( float th, float ph ) { return sc + 0.08f * std::cos( th ) + 0.03f * std::pow( std::cos( th ), 3.0f ) + 0.016f * std::cos( ph * 14.0f ) * std::sin( th ); },
+               w1( bone ), main, HAIR );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.22f; }, [&]( float ph ) { return edge( ph ) + 0.04f; }, sc + 0.085f, scaleColor( main, 0.9f ) );
+        // The sprig over the left ear: a little stem, purple bells along it, two green leaves.
+        const Vector3 base = fromCrown( h, 1.0f, 0.9f, sc + 0.09f );
+        const Vector3 up = Vector3Normalize( Vector3Normalize( base - h.m_centre ) * 0.4f + Vector3{ 0.15f, 1.0f, 0.25f } );
+        const Vector3 ax = Vector3Normalize( Vector3CrossProduct( up, { 0, 0, 1 } ) ), az = Vector3CrossProduct( ax, up );
+        ellipsoid( sb, base + up * ( 0.24f * R ), ax, up, az, 0.035f * R, 0.3f * R, 0.035f * R, w1( bone ), { 90, 110, 60, 255 }, PLAIN, 0.0f, 3, 6 );
+        for ( int k = 0; k < 6; ++k )
+            ellipsoid( sb, base + up * ( ( 0.1f + 0.09f * k ) * R ) + ax * ( ( k % 2 ? 0.06f : -0.06f ) * R ), ax, up, az, 0.065f * R, 0.07f * R, 0.065f * R, w1( bone ),
+                       k % 2 ? second : scaleColor( second, 1.15f ), PLAIN, 0.3f, 3, 6 );
+        for ( float s : { -1.0f, 1.0f } )
+            ellipsoid( sb, base + ax * ( s * 0.1f * R ) - up * ( 0.02f * R ), ax, up, az, 0.09f * R, 0.035f * R, 0.03f * R, w1( bone ), { 80, 120, 64, 255 }, PLAIN, 0.0f, 3, 6 );
+        break;
+    }
+    case HeadwearE::STRAWHAT:
+    {
+        // A straw hat: a rounded crown, a band of vine leaves, a wide brim; a little bunch of grapes at the band.
+        auto        edge = []( float ph ) { return edgeAt( ph, 0.9f, 1.25f, 1.4f ); };
+        const float sc = hs + 0.04f;
+        shell( sb, h, edge, [&]( float th, float ) { return sc + 0.09f * std::cos( th ) - 0.04f * std::pow( std::cos( th ), 6.0f ); }, w1( bone ), main, PLAIN );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.2f; }, [&]( float ph ) { return edge( ph ) - 0.02f; }, sc + 0.014f, second );
+        brimRound( sb, h, bone, edge, sc + 0.005f, 0.5f, 0.46f, 0.1f, scaleColor( main, 0.95f ) );
+        for ( int k = 0; k < 3; ++k )
+        {
+            // Vine leaves on the band over the right temple.
+            const Vector3 lp = fromCrown( h, 1.0f, -0.9f - 0.3f * k, sc + 0.04f );
+            const Vector3 n = Vector3Normalize( lp - h.m_centre );
+            const Vector3 ax = Vector3Normalize( Vector3CrossProduct( { 0, 1, 0 }, n ) );
+            ellipsoid( sb, lp, ax, Vector3CrossProduct( n, ax ), n, 0.2f * R, 0.16f * R, 0.03f * R, w1( bone ), scaleColor( second, 0.9f + 0.1f * k ), PLAIN, 0.0f, 3, 8 );
+        }
+        const Vector3 g0 = fromCrown( h, 1.08f, -1.2f, sc + 0.08f );
+        for ( int k = 0; k < 6; ++k )
+            ellipsoid( sb, g0 + Vector3{ ( k % 3 - 1 ) * 0.045f * R, -( k / 3 ) * 0.05f * R - ( k == 5 ? 0.04f * R : 0.0f ), 0.0f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 },
+                       0.05f * R, 0.05f * R, 0.05f * R, w1( bone ), { 96, 54, 112, 255 }, PLAIN, 0.4f, 3, 6 );
+        break;
+    }
     default: break;
     }
     return swayed;
@@ -236,7 +279,8 @@ void addSunglasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color fra
 {
     // Pushed up: two dark lenses resting on the hair above the forehead (on a cap, above the peak), the bridge between.
     const bool  capped = kind == HeadwearE::CAP || kind == HeadwearE::BUCKET || kind == HeadwearE::BOBBLE || kind == HeadwearE::FLATCAP ||
-                        kind == HeadwearE::EARHAT || kind == HeadwearE::SOUWESTER || kind == HeadwearE::SKIPPER;
+                        kind == HeadwearE::EARHAT || kind == HeadwearE::SOUWESTER || kind == HeadwearE::SKIPPER || kind == HeadwearE::WOOLHAT ||
+                        kind == HeadwearE::STRAWHAT;
     const float R = h.m_radii.y, v = capped ? 0.62f : 0.50f, sc = h.m_hair + ( capped ? 0.075f : 0.03f );
     const Color lens = { 34, 40, 52, 255 };
     Vector3     inner[2];
