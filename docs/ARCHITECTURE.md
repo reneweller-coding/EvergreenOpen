@@ -97,8 +97,9 @@ game what to show in 3D.
 
 The album rewards (`CritterAlbum.h`, `AlbumRewardE`): `themeCritters( theme )` lists a landscape's animals; all of them
 found earns its reward (`albumRewardEarned()`), `albumRewardOpen()` is earned or "Alles freigeschaltet"; announced once
-by `albumRewardsCheck()` (stats `reward:<n>`, achievement `album_reward`). The six pieces (HeadwearE EARHAT, SOUWESTER,
-SKIPPER; pattern 5 acorns; ACC_EDELWEISS, ACC_BLOSSOM) are choices in the editor and, for the built-in golfers, extra
+by `albumRewardsCheck()` (stats `reward:<n>`; the golden trail keeps `reward:6`, Heidekamp's and Rebenhang's are
+`reward:7` and `reward:8`; achievement `album_reward`). The eight pieces (HeadwearE EARHAT, SOUWESTER, SKIPPER, WOOLHAT,
+STRAWHAT; pattern 5 acorns; ACC_EDELWEISS, ACC_BLOSSOM) are choices in the editor and, for the built-in golfers, extra
 outfits after their own (`baseOutfitCount()`, `outfitReward()`, `nextOutfit()` skips locked ones). Every animal: the
 golden ball trail (settings `golden_trail`, `goldenTrailOn()`).
 
@@ -205,7 +206,7 @@ the settings suite checks it). Mulligans are wired
 | `--players N` | hot-seat players 1-4 (with `--demo` the computer plays them all) |
 | `--holes 3\|9\|9b\|18` | the round's length |
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
-| `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms` ... look at a decor piece); env `EVERGREEN_CRITTER_THEME=0..5` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
+| `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms`, `decor:harvest`, `decor:vines` ... look at a decor piece); env `EVERGREEN_CRITTER_THEME=0..7` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
 | `--show slowmo,replay,banners,fx,photo` | force presentation moments for screenshots: slow motion from the first bounce, a replay after every shot, every banner in turn while aiming (use `--play`), effects in front of the camera, the photo mode |
 | `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
@@ -301,9 +302,26 @@ look )` shifts the light (cool lakes, windy coast, low warm autumn sun, crisp mo
 leaf fall and petals from `activeLook()`. `LightS::m_figureSky`/`m_figureGround` scale the light the figures (golfers, animals) get: the autumn
 landscape lifts its sky and ground light for the shaded fairways but takes the lift back for the figures. `m_sunHeight` scales the mood's sun elevation (0.5 keeps it).
 
+- **HEATH** (Heidekamp): heather over the rough and the semirough (the ground shader's cushions with a green-brown
+  undertone, `GroundLookS::m_bloom` / `m_russet` through the year, plus 3D cushions), sandy paths and unraked natural sand
+  scrapes for bunkers (`m_sandy`), birches and Scots pines (`PaletteS::m_scots`: orange-red upper trunks, flat crowns),
+  dark junipers as the bushes and scattered in the rough, peat-brown moor ponds with a peaty edge and cotton grass, the
+  woods beyond out of bounds thinned to pine and birch groups; backdrop `BackdropE::HEATH`: low swells, heather and
+  grass patches, sandy blow-outs, two thatched farmsteads. Decor: bee skeps by the bench, a thatched shepherd's hut.
+- **VINEYARD** (Rebenhang): its own season is autumn, the vintage (`nativeSeason()`). Walnuts, limes, low fruit trees,
+  poplars (the conifers and every broadleaf of 19 m or more; the Terrain's crown stays the ball's), willows at the water;
+  the hole's "vines" spots are blocks of 4 rows x 16 m (`Scenery::buildSpots()`, instanced `VINE` segments of 3.2 m
+  standing on the ground at their place, so the rows step down the slopes, a cheap strip from 56 m (high) / 38 m
+  (medium)), "wall" spots 12 m of dry-stone wall (`WALL`, drawn PLAIN), "heather" spots extra heather. The vine and wall
+  meshes hang below their origin so the instanced shader's wind leaves them still. Backdrop `BackdropE::VALLEY`: a broad
+  river along one side, the far bank rising steep with vineyard parcels (the TERRAIN shader draws their rows from
+  uv = row coordinate, vine amount; `VINE_FAR` strips near the hole and out of bounds), a wine village with slate roofs
+  and a slender spire, a castle ruin, a barge; the water's current (`m_flow`, `m_flowDir`) drifts ripples and glitter
+  downstream. Decor: a wine barrel (grape crates in autumn) by the tee, a stone vineyard hut.
+
 To judge a landscape on any course, two environment variables override the course:
 
-    set EVERGREEN_THEME=2      (0 parkland, 1 lakes, 2 links, 3 autumn, 4 alpine, 5 orchard; themeLook() supplies tints)
+    set EVERGREEN_THEME=2      (0 parkland, 1 lakes, 2 links, 3 autumn, 4 alpine, 5 orchard, 6 heath, 7 vineyard; themeLook() supplies tints)
     set EVERGREEN_MOOD=3       (0 morning, 1 midday, 2 afternoon, 3 evening)
 
 `tools/show_shots.sh PREFIX` takes the presentation's series (flyover, each ball camera, a putt, slow motion and a replay, the banners in DE and EN); `EVERGREEN_FX=1` puffs, splashes and divots in front of the camera every 2 s; `EVERGREEN_NO_PAINT=1` leaves out the painted detail textures (to compare).
@@ -316,7 +334,7 @@ windows), `tools/sheet.py OUT.png IN...` puts shots on a contact sheet.
 `src/Season.*`: `SeasonE` (spring, summer, autumn, winter). The wish is `SettingsS::m_season` (settings key `season`,
 -1 "Wie der Platz" / "As the course", the setup's row "Jahreszeit"), `--season N` overrides it for a run.
 `resolveSeason( wish, theme )` gives the season to show; a landscape's own season is `nativeSeason()` (ORCHARD spring,
-AUTUMN autumn, the others summer), and in its own season every course looks exactly as it was made. `Game::loadHole()`
+AUTUMN and VINEYARD autumn, the others summer: HEATH's is the heather's late-summer bloom), and in its own season every course looks exactly as it was made. `Game::loadHole()`
 hands the season to `Scenery::setSeason( season, hole, holes )` (rebuilds the hole when it changes; `activeSeason()` for
 the effects and the critters) and to `weatherSetSeason()` before `weatherForHole()`.
 
