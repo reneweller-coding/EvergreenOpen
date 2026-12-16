@@ -40,6 +40,7 @@ SeasonE nativeSeason( ThemeE theme )
 {
     if ( theme == ThemeE::ORCHARD ) return SeasonE::SPRING;
     if ( theme == ThemeE::AUTUMN ) return SeasonE::AUTUMN;
+    if ( theme == ThemeE::VINEYARD ) return SeasonE::AUTUMN;   // the vintage: golden vines and grapes; the heath blooms in (late) summer
     return SeasonE::SUMMER;
 }
 

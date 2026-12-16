@@ -237,6 +237,8 @@ uniform float backFog;       // the backdrop's haze factor
 uniform vec4 weatherFx;      // x rain falling, y wet grass, z the rainbow, w the evening's dusk (Weather.h)
 uniform vec4 seasonLook;     // x snow lying, y frost on the mown grass, z ice at the banks, w fresh spring green (Season.h)
 uniform float waterHint;     // water near the line of play while aiming: the shore band brighter, glinting (WaterHint.h)
+uniform vec4 landLook;       // x the heather's bloom, y the heather russet (autumn), z sandy paths and sand scrapes (the heath), w the river's current
+uniform vec2 flowDir;        // the current's direction (x, z)
 out vec4 finalColor;
 
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -371,8 +373,22 @@ void main()
             float leaf = dots( p, 0.14, 0.05, 0.75, fw, pk );
             base = mix( base, vec3( 0.20, 0.44, 0.22 ) * ( 0.9 + 0.25 * leaf ), clover * 0.55 );
             int theme = int( groundTheme.x + 0.5 );
+            // The heath: heather cushions over the rough and the semirough, a green-brown undertone between them, purple in
+            // late summer's bloom, russet in autumn.
+            if ( theme == 6 && groundTheme.w > 0.0 )
+            {
+                float hp = clamp( smoothstep( 0.22, 0.7, wild ) * ( 0.72 + 0.4 * noise( p * 0.07 + 31.0 ) ), 0.0, 1.0 ) * groundTheme.w;
+                float cush = noise( p * 1.6 ) * 0.6 + noise( p * 4.1 + 3.0 ) * 0.4;
+                vec3 under = vec3( 0.27, 0.29, 0.16 );
+                vec3 mauve = mix( vec3( 0.36, 0.31, 0.22 ), vec3( 0.52, 0.30, 0.48 ), landLook.x );
+                mauve = mix( mauve, vec3( 0.50, 0.30, 0.20 ), landLook.y );
+                vec3 heath = mix( under, mauve, smoothstep( 0.32, 0.72, cush ) ) * ( 0.8 + 0.35 * noise( p * 9.0 ) );
+                base = mix( base, heath, hp * 0.95 );
+                float hb = dots( p, 0.1, 0.04, ( 0.85 * landLook.x + 0.25 * landLook.y ) * hp * smoothstep( 0.35, 0.65, cush ), fw, pk );
+                base = mix( base, mix( vec3( 0.80, 0.46, 0.76 ), vec3( 0.66, 0.34, 0.24 ), landLook.y ), hb * 0.85 );
+            }
             // Heather (the coast): low purple-brown cushions in big patches, speckled with bloom.
-            if ( groundTheme.w > 0.0 )
+            else if ( groundTheme.w > 0.0 )
             {
                 float hp = smoothstep( 0.48, 0.66, noise( p * 0.06 + 31.0 ) * 0.7 + noise( p * 0.3 ) * 0.3 ) * smoothstep( 0.5, 0.9, wild ) * groundTheme.w;
                 vec3 heath = mix( vec3( 0.30, 0.22, 0.20 ), vec3( 0.52, 0.30, 0.48 ), noise( p * 2.3 ) ) * ( 0.85 + 0.3 * noise( p * 7.0 ) );
@@ -388,6 +404,8 @@ void main()
             if ( theme == 3 ) flower = pk < 0.6 ? vec3( 0.80, 0.62, 0.86 ) : vec3( 0.96, 0.92, 0.84 );
             if ( theme == 4 ) flower = pk < 0.2 ? vec3( 0.98, 0.97, 0.92 ) : pk < 0.4 ? vec3( 1.0, 0.84, 0.18 ) : pk < 0.6 ? vec3( 0.62, 0.38, 0.86 ) : pk < 0.8 ? vec3( 0.36, 0.52, 0.96 ) : vec3( 0.98, 0.42, 0.52 );
             if ( theme == 5 ) flower = pk < 0.55 ? vec3( 0.99, 0.98, 0.94 ) : vec3( 1.0, 0.82, 0.12 );
+            if ( theme == 6 ) flower = pk < 0.5 ? vec3( 0.98, 0.84, 0.28 ) : vec3( 0.96, 0.95, 0.90 );   // tormentil, yarrow
+            if ( theme == 7 ) flower = pk < 0.4 ? vec3( 0.88, 0.20, 0.14 ) : pk < 0.7 ? vec3( 0.40, 0.54, 0.94 ) : vec3( 0.98, 0.96, 0.90 );   // poppies, cornflowers
             base = mix( base, flower, fl );
             base = mix( base, base * vec3( 1.08, 1.06, 1.0 ), blossoms * ( 1.0 - near ) * 0.6 );
             float wf = dots( p, 0.3, 0.035, 0.35 * clover, fw, pk );
@@ -452,12 +470,14 @@ void main()
             wetSheen = max( wetSheen, 0.45 * fr );
             spec = max( spec, 0.1 * fr );
         }
-        // The gravel path.
+        // The gravel path (the heath's: pale sand, soft and trodden).
         if ( path > 0.0 )
         {
             float pk = 0.0;
-            float pebble = dots( p, 0.09, 0.03, 0.6, fw, pk );
+            float pebble = dots( p, 0.09, 0.03, 0.6 * ( 1.0 - landLook.z ), fw, pk );
             vec3 grav = vec3( 0.82, 0.74, 0.60 ) * ( 0.9 + 0.15 * noise( p * 3.0 ) ) * ( 1.0 + ( pk - 0.5 ) * 0.35 * pebble );
+            vec3 sandy = vec3( 0.88, 0.81, 0.64 ) * ( 0.88 + 0.12 * noise( p * 0.7 ) + 0.06 * noise( p * 5.0 ) ) * ( 1.0 + ( hash( floor( p * 30.0 ) ) - 0.5 ) * 0.08 * near );
+            grav = mix( grav, sandy, landLook.z );
             float worn = smoothstep( 0.4, 0.9, m.a + ( noise( p * 0.9 ) - 0.5 ) * 0.4 );
             grav = mix( grav, vec3( 0.84, 0.86, 0.9 ), 0.45 * seasonLook.x * noise( p * 1.7 + 4.0 ) );   // winter: a dusting of snow
             base = mix( base, mix( base * vec3( 1.1, 1.0, 0.85 ), grav, worn ), path );
@@ -469,10 +489,18 @@ void main()
             float rw = max( fwidth( rk ), 1e-4 );
             float rake = sin( rk ) * ( 1.0 - smoothstep( 0.5, 2.0, rw ) );
             float grain = noise( p * 18.0 ) * near;
-            vec3 sandCol = vec3( 0.93, 0.85, 0.67 ) * ( 0.95 + 0.05 * rake * near + 0.06 * grain );
+            vec3 sandCol = vec3( 0.93, 0.85, 0.67 ) * ( 0.95 + 0.05 * rake * near * ( 1.0 - landLook.z ) + 0.06 * grain );
             if ( paint > 0.0 ) sandCol *= 1.0 + ( texture( detailTex, p * 0.33 ).b - 0.5 ) * 0.4 * paint;
             float lip = 1.0 - smoothstep( 0.45, 0.95, m.b );
-            sandCol *= 1.0 - 0.22 * lip;
+            if ( landLook.z > 0.0 )
+            {
+                // The heath's sand: a natural scrape, unraked, pale and patchy, wind ripples close by, heather at the ragged lip.
+                float ripple = sin( dot( p, vec2( 0.8, 0.6 ) ) * 9.0 + noise( p * 0.8 ) * 6.0 ) * ( 1.0 - smoothstep( 0.5, 2.0, max( fwidth( dot( p, vec2( 0.8, 0.6 ) ) * 9.0 ), 1e-4 ) ) );
+                vec3 scrape = vec3( 0.90, 0.84, 0.70 ) * ( 0.86 + 0.16 * noise( p * 0.35 + 2.0 ) + 0.04 * ripple * near + 0.05 * grain );
+                scrape = mix( scrape, vec3( 0.62, 0.52, 0.40 ), lip * 0.5 * smoothstep( 0.4, 0.7, noise( p * 2.5 ) ) );
+                sandCol = mix( sandCol, scrape, landLook.z );
+            }
+            sandCol *= 1.0 - 0.22 * lip * ( 1.0 - 0.6 * landLook.z );
             base = mix( base, sandCol, sand );
             spec = 0.05 * sand;
         }
@@ -504,7 +532,19 @@ void main()
         float band = smoothstep( -fw, fw, sin( s * 3.14159 ) );
         // Seen from the side the stripes are lighter and darker: the grass leans towards or away from the eye.
         float lean = 0.5 + 0.5 * abs( dot( normalize( vec2( v.x, v.z ) + vec2( 1e-4 ) ), vec2( 0.0, 1.0 ) ) );
-        base *= 1.0 + ( band - 0.5 ) * 0.16 * fragUv.y * lean * ( 1.0 - sand );
+        int theme1 = int( groundTheme.x + 0.5 );
+        if ( theme1 != 7 ) base *= 1.0 + ( band - 0.5 ) * 0.16 * fragUv.y * lean * ( 1.0 - sand );
+        if ( theme1 == 7 && fragUv.y > 0.01 )
+        {
+            // The vineyards on the hills: rows of vines down the slopes with soil between, evened out where the rows get
+            // finer than a pixel.
+            float rw = max( fwidth( s ), 1e-4 );
+            float row = 1.0 - smoothstep( 0.24 - rw, 0.34 + rw, abs( fract( s ) - 0.5 ) );
+            vec3 soil = mix( base, vec3( 0.48, 0.40, 0.30 ), 0.55 );
+            vec3 rows = mix( soil, base * 1.06, row );
+            vec3 even = mix( soil, base * 1.06, 0.55 );
+            base = mix( base, mix( rows, even, smoothstep( 0.2, 0.6, rw ) ), clamp( fragUv.y, 0.0, 1.0 ) );
+        }
         // Blades: a fine speckle that fades with distance.
         float d = length( camPos - fragPos );
         float blade = hash( floor( p * 22.0 ) );
@@ -638,6 +678,9 @@ void main()
         vec2 p = fragPos.xz;
         float e = 0.2;
         vec2 t1 = vec2( time * 0.12, time * 0.09 ), t2 = vec2( -time * 0.2, time * 0.05 );
+        // A river's current carries the ripples downstream.
+        t1 -= flowDir * time * 0.25 * landLook.w;
+        t2 -= flowDir * time * 0.45 * landLook.w;
         float n0 = noise( p * 0.55 + t1 ) + 0.5 * noise( p * 1.6 + t2 );
         float nx = noise( ( p + vec2( e, 0.0 ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( e, 0.0 ) ) * 1.6 + t2 );
         float nz = noise( ( p + vec2( 0.0, e ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( 0.0, e ) ) * 1.6 + t2 );
@@ -713,6 +756,14 @@ void main()
         col = mix( body, sky * mix( vec3( 1.0 ), waterLook.rgb, 0.5 ), fres * 0.85 );
         float glint = pow( max( dot( r, sunDir ), 0.0 ), 220.0 );
         float sparkle = smoothstep( 0.86, 0.97, noise( p * 5.0 + vec2( time * 0.8, -time * 0.6 ) ) ) * pow( max( dot( r, sunDir ), 0.0 ), 24.0 );
+        if ( landLook.w > 0.0 )
+        {
+            // The current's glitter: little streaks drifting downstream.
+            vec2 fd = normalize( flowDir + vec2( 1e-4 ) );
+            vec2 q = vec2( dot( p, fd ), dot( p, vec2( -fd.y, fd.x ) ) );
+            float streak = smoothstep( 0.8, 0.95, noise( vec2( q.x * 0.9 - time * 1.1, q.y * 5.0 ) ) );
+            sparkle = max( sparkle, streak * landLook.w * 0.7 * pow( max( dot( r, sunDir ), 0.0 ), 10.0 ) );
+        }
         col += sunColor * ( glint * 5.0 + sparkle * 2.0 ) * sh;
         // Foam and a pale rim where the water meets the bank.
         float foam = ( 1.0 - smoothstep( 0.02, 0.16, depth ) ) * ( 0.55 + 0.45 * noise( p * 3.0 + vec2( time * 0.3, 0.0 ) ) );

@@ -194,6 +194,32 @@ LightS lightFor( MoodE mood, const CourseLookS &look )
         l.m_fogColor = mix3( l.m_fogColor, { 0.88f, 0.86f, 0.86f }, 0.5f );
         l.m_grade = { 1.02f, 1.0f, 0.99f };
         break;
+    case ThemeE::HEATH:
+        // Open heathland in late summer: a wide clear sky, a fresh breeze driving fair clouds and their shadows over
+        // the heather, a soft warm sun, little haze.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.16f, 1.0f, 0.82f }, 0.5f );
+        l.m_skyAmbient = mix3( l.m_skyAmbient, { 0.46f, 0.52f, 0.68f }, 0.5f );
+        l.m_clouds = std::max( l.m_clouds, 0.4f );
+        l.m_cloudSpeed = 2.2f;
+        l.m_cloudShadow = 0.3f;
+        l.m_wind = std::max( l.m_wind, 0.4f );
+        l.m_fogDensity *= 0.7f;
+        l.m_fogColor = mix3( l.m_fogColor, { 0.84f, 0.84f, 0.88f }, 0.5f );
+        l.m_horizon = mix3( l.m_horizon, { 0.92f, 0.88f, 0.86f }, 0.5f );
+        l.m_zenith = mix3( l.m_zenith, { 0.28f, 0.50f, 0.86f }, 0.5f );
+        l.m_grade = { 1.02f, 1.0f, 0.99f };
+        break;
+    case ThemeE::VINEYARD:
+        // A warm late afternoon over the river valley: a golden sun, a soft warm haze over the water, cosy grade.
+        l.m_sunColor = mix3( l.m_sunColor, { 1.32f, 1.0f, 0.70f }, 0.55f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.92f, 0.84f, 0.72f }, 0.55f );
+        l.m_horizon = mix3( l.m_horizon, { 1.0f, 0.87f, 0.70f }, 0.5f );
+        l.m_zenith = mix3( l.m_zenith, { 0.30f, 0.50f, 0.84f }, 0.4f );
+        l.m_fogDensity *= 1.1f;
+        l.m_clouds = std::min( l.m_clouds, 0.3f );
+        l.m_grade = { 1.05f, 1.0f, 0.93f };
+        l.m_bloom = std::max( l.m_bloom, 1.15f );
+        break;
     default: break;
     }
     // The sun's height: 0.5 keeps the mood's elevation.
@@ -240,6 +266,9 @@ void Renderer::setGroundLook( const GroundLookS &g )
     uniform( "backFog", &g.m_backFog, SHADER_UNIFORM_FLOAT );
     const Vector4 season = { g.m_snow, g.m_frost, g.m_ice, g.m_fresh };
     uniform( "seasonLook", &season, SHADER_UNIFORM_VEC4 );
+    const Vector4 land = { g.m_bloom, g.m_russet, g.m_sandy, g.m_flow };
+    uniform( "landLook", &land, SHADER_UNIFORM_VEC4 );
+    uniform( "flowDir", &g.m_flowDir, SHADER_UNIFORM_VEC2 );
 }
 
 void Renderer::setWaterHint( float strength )
