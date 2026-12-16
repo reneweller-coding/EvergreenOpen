@@ -116,7 +116,7 @@ int listGeneratedMusic( const std::filesystem::path &dir, int &count )
         std::sort( steps.begin(), steps.end() );
         const double ordinary = steps.empty() ? 0.0 : steps[steps.size() * 99 / 100];
         const double seam = std::max( std::fabs( l.front() - l.back() ), std::fabs( r.front() - r.back() ) );
-        const bool   loops = c != 8;   // the fanfare plays once
+        const bool   loops = std::string( musicCueName( c ) ) != "fanfare";   // the fanfare plays once
         const bool   ok = rate == Rate && peak < 1.0 && ( !loops || seam <= std::max( 0.02, 4.0 * ordinary ) );
         std::printf( "gen %-10s %6.1f s %5d Hz %d ch %6.0f KB  rms %6.1f dB  peak %5.1f dB  mono %+4.1f dB%s%s\n", musicCueName( c ),
                      static_cast<double>( l.size() ) / rate, rate, ch, size / 1024.0, db( rms ), db( peak ), db( monoRms ) - db( rms ),
