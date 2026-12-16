@@ -103,7 +103,7 @@ public:
     enum ProtoE : int
     {
         BROAD_A = 0, BROAD_B, BROAD_C, CONIFER_A, CONIFER_B, BIRCH, ACCENT, BUSH, TUFT, REED, BROAD_FAR, CONIFER_FAR,
-        HEATHER, FLOWERS, BLOSSOM_FAR, HEDGE, PROTO_COUNT
+        HEATHER, FLOWERS, BLOSSOM_FAR, HEDGE, VINE, WALL, VINE_FAR, PROTO_COUNT
     };
 
 private:
@@ -199,6 +199,9 @@ private:
      */
     void drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const;
     BoundingBox         m_seaBox{};                     ///< the sea's extent (the mirror's choice)
+    Vector2             m_flowDir = { 0.0f, 1.0f };     ///< the river's current (the vineyard's valley; the water shader's drift)
+    /** @brief Places the vine rows ("vines" spots), the dry-stone walls ("wall") and the extra heather ("heather"). */
+    void buildSpots();
 };
 
 /**
@@ -209,7 +212,7 @@ private:
 CourseLookS themeLook( ThemeE theme );
 
 /**
- * @brief The look a course is drawn with: its own, or with EVERGREEN_THEME=0..5 set, themeLook() of that theme (to
+ * @brief The look a course is drawn with: its own, or with EVERGREEN_THEME=0..7 set, themeLook() of that theme (to
  *        judge every landscape on the holes there are).
  * @param[in] look  the course's look
  * @return the look to use

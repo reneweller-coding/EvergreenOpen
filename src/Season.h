@@ -40,7 +40,8 @@ const char *seasonName( int s );
 
 /**
  * @param[in] theme  a landscape
- * @return the season its look shows (ORCHARD: spring, AUTUMN: autumn, the others summer)
+ * @return the season its look shows (ORCHARD: spring, AUTUMN and VINEYARD (the vintage): autumn, the others summer;
+ *         HEATH's summer is the heather's late-summer bloom)
  */
 SeasonE nativeSeason( ThemeE theme );
 

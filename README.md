@@ -32,7 +32,7 @@ Editor (dort auch *Figur löschen*).
 **Album-Belohnungen:** Wer alle Tiere eines Platzes im Album hat, bekommt ein Stück zum Anziehen – für die eigenen
 Figuren im Editor und für die acht als zusätzliches Outfit: Lindenhain die Eichhörnchenmütze, Silbersee den
 entengelben Regenhut, Dünenkamm die möwenweiße Kappe, Goldbuche den Eichelpulli, Almwiese den Edelweiß-Anstecker,
-Kirschgarten die Kirschblüten-Spange; alle Tiere zusammen die goldene Ballspur (an/aus im Album). Das Album zeigt je Platz
+Kirschgarten die Kirschblüten-Spange, Heidekamp die Schafwollmütze mit Heidezweig, Rebenhang den Weinblatt-Strohhut; alle Tiere zusammen die goldene Ballspur (an/aus im Album). Das Album zeigt je Platz
 „Lindenhain: 7 von 9 Tieren“ und die Belohnung, die wartet. Mit *Alles freigeschaltet* (Standard) sind die Belohnungen
 gleich tragbar und als „Album-Belohnung“ markiert; mit *Freischalten durch Spielen* warten sie auf die Tiere.
 

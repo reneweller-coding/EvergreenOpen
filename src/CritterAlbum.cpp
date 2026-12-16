@@ -118,6 +118,10 @@ const AlbumRewardS &albumReward( int r )
           "A little edelweiss on the chest, a greeting from the Almwiese." },
         { "Kirschblüten-Spange", "Cherry-blossom clip", "Eine rosa Blüte im Haar, frisch aus dem Kirschgarten.",
           "A pink blossom in the hair, fresh from the Kirschgarten." },
+        { "Schafwollmütze", "Sheep-wool beanie", "Eine weiche Mütze aus der Wolle der Heidschnucken, ein Heidezweig steckt daran.",
+          "A soft beanie of heath-sheep wool, with a sprig of heather pinned on." },
+        { "Weinblatt-Strohhut", "Grape-leaf straw hat", "Ein Strohhut mit einem Band aus Weinlaub und einer kleinen Traube, von den Rebenhängen.",
+          "A straw hat with a band of vine leaves and a little bunch of grapes, from the Rebenhang." },
         { "Goldene Ballspur", "Golden ball trail", "Dein Ball zieht eine goldene Spur durch die Luft. Für alle, die jedes Tier gefunden haben.",
           "Your ball draws a golden trail through the air. For everyone who found every animal." } };
     return list[std::clamp( r, 0, static_cast<int>( REWARD_COUNT ) - 1 )];
@@ -135,6 +139,8 @@ std::vector<int> themeCritters( ThemeE theme )
     case ThemeE::AUTUMN: k = { K::SQUIRREL, K::SPARROW, K::HEDGEHOG, K::RABBIT, K::DEER, K::MOLE, K::BUTTERFLY, K::DUCK }; break;
     case ThemeE::ALPINE: k = { K::MARMOT, K::SHEEP, K::RABBIT, K::SPARROW, K::MOLE, K::BUTTERFLY, K::DUCK, K::HERON }; break;
     case ThemeE::ORCHARD: k = { K::BEE, K::CAT, K::HEDGEHOG, K::SPARROW, K::SQUIRREL, K::BUTTERFLY, K::DUCK, K::FROG, K::DRAGONFLY }; break;
+    case ThemeE::HEATH: k = { K::SHEEP, K::RABBIT, K::FOX, K::SPARROW, K::BEE, K::HERON, K::BUTTERFLY }; break;
+    case ThemeE::VINEYARD: k = { K::SPARROW, K::SQUIRREL, K::DUCK, K::SWAN, K::HERON, K::CAT, K::DEER, K::HEDGEHOG, K::BUTTERFLY }; break;
     }
     std::vector<int> out;
     for ( K x : k ) out.push_back( static_cast<int>( x ) );
@@ -168,7 +174,9 @@ void albumRewardsCheck()
     if ( !s ) return;
     for ( int r = 0; r < REWARD_COUNT; ++r )
     {
-        float &told = s->m_stats["reward:" + std::to_string( r )];
+        // The stats keep their numbers from before the heath and the vineyard: the golden trail stays "reward:6".
+        const int key = r == REWARD_GOLDEN_TRAIL ? 6 : r >= 6 ? r + 1 : r;
+        float    &told = s->m_stats["reward:" + std::to_string( key )];
         if ( told > 0.0f || !albumRewardEarned( r ) ) continue;
         told = 1.0f;
         const AlbumRewardS &w = albumReward( r );

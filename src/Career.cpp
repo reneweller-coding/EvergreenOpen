@@ -20,7 +20,8 @@ namespace evergreen
 namespace
 {
 
-/// The season: openers on the first two courses, then one event on each course, the cup, and the final.
+/// The season: openers on the first two courses, then one event on each course (the heath and the vineyard last), the
+/// cup, and the final.
 const TourEventS Events[] = {
     { "opener", "Lindenhain-Auftakt", "Lindenhain Opener", "lindenhain", 9, false, false, "", 0, 7, 1.0f },
     { "lakes", "Silbersee-Neun", "Silver Lake Nine", "silbersee", 9, true, false, "", 0, 7, 1.0f },
@@ -28,6 +29,8 @@ const TourEventS Events[] = {
     { "cup", "Goldbuchen-Lochspielpokal", "Golden Beech Match Cup", "goldbuche", 9, false, true, "kalle", 1, 1, 1.0f },
     { "alps", "Almwiesen-Klassiker", "Alpine Meadow Classic", "almwiese", 18, false, false, "", 1, 11, 1.0f },
     { "blossom", "Kirschblüten-Trophäe", "Cherry Blossom Trophy", "kirschgarten", 18, false, false, "", 2, 11, 1.0f },
+    { "heath", "Heideblüten-Preis", "Heather Bloom Prize", "heidekamp", 18, false, false, "", 2, 11, 1.0f },
+    { "vintage", "Rebenhang-Weinlese", "Rebenhang Vintage", "rebenhang", 18, false, false, "", 2, 11, 1.0f },
     { "final", "Evergreen-Finale", "Evergreen Final", "lindenhain", 18, false, false, "", 2, 11, 2.0f },
 };
 constexpr int EventCount = static_cast<int>( sizeof( Events ) / sizeof( Events[0] ) );
@@ -113,7 +116,8 @@ std::vector<UnlockS> tourUnlocksAfter( int event )
     case 2: courseAt( 3 ), charAt( 5 ); break;
     case 3: courseAt( 4 ), u.push_back( { "tier:3", "Die Profis der Tour", "The tour's pros" } ); break;
     case 4: courseAt( 5 ), charAt( 6 ); break;
-    case 5: charAt( 7 ); break;
+    case 5: courseAt( 6 ), charAt( 7 ); break;
+    case 6: courseAt( 7 ); break;
     default: break;
     }
     return u;

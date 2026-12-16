@@ -83,6 +83,8 @@ Statistik; ein Fortschrittsbalken ist nicht vorgesehen.
 | `best18_duenenkamm` | INT | beste 18-Loch-Runde auf Dünenkamm (Schläge; fehlt, bis eine gespielt ist) |
 | `best18_goldbuche` | INT | beste 18-Loch-Runde auf Goldbuche (Schläge; fehlt, bis eine gespielt ist) |
 | `best18_kirschgarten` | INT | beste 18-Loch-Runde auf Kirschgarten (Schläge; fehlt, bis eine gespielt ist) |
+| `best18_heidekamp` | INT | beste 18-Loch-Runde auf Heidekamp (Schläge; fehlt, bis eine gespielt ist) |
+| `best18_rebenhang` | INT | beste 18-Loch-Runde auf Rebenhang (Schläge; fehlt, bis eine gespielt ist) |
 | `best18_lindenhain` | INT | beste 18-Loch-Runde auf Lindenhain (Schläge; fehlt, bis eine gespielt ist) |
 | `best18_silbersee` | INT | beste 18-Loch-Runde auf Silbersee (Schläge; fehlt, bis eine gespielt ist) |
 
@@ -98,6 +100,8 @@ Werten dieser Tabelle von Hand anlegen. Nur Runden mit einem Spieler und genau 1
 | `round18_duenenkamm` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Dünenkamm, Schläge |
 | `round18_goldbuche` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Goldbuche, Schläge |
 | `round18_kirschgarten` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Kirschgarten, Schläge |
+| `round18_heidekamp` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Heidekamp, Schläge |
+| `round18_rebenhang` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Rebenhang, Schläge |
 | `round18_lindenhain` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Lindenhain, Schläge |
 | `round18_silbersee` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Silbersee, Schläge |
 | `longest_drive` | absteigend | Zahl | weitester Abschlag in Metern |
@@ -118,8 +122,10 @@ des Betrachters):
         "Course_almwiese" "Almwiese"
         "Course_duenenkamm" "Dünenkamm"
         "Course_goldbuche" "Goldbuche"
+        "Course_heidekamp" "Heidekamp"
         "Course_kirschgarten" "Kirschgarten"
         "Course_lindenhain" "Lindenhain"
+        "Course_rebenhang" "Rebenhang"
         "Course_silbersee" "Silbersee"
     } }
 

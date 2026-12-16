@@ -340,7 +340,8 @@ public:
         if ( m_splashClock > 1.0f ) m_splashClock = 0.0f;
         // Seeds and fluff on the breeze (meadow landscapes), drifting in from upwind of the camera.
         const ThemeE theme = activeLook().m_theme;
-        const bool   meadow = ( theme == ThemeE::PARKLAND || theme == ThemeE::ALPINE || theme == ThemeE::ORCHARD || theme == ThemeE::LAKES ) &&
+        const bool   meadow = ( theme == ThemeE::PARKLAND || theme == ThemeE::ALPINE || theme == ThemeE::ORCHARD || theme == ThemeE::LAKES ||
+                              theme == ThemeE::HEATH || theme == ThemeE::VINEYARD ) &&
                             activeSeason() != SeasonE::WINTER;
         const float  wind = Vector3Length( w.m_wind );
         if ( meadow && w.m_rain < 0.1f && m_graphics > 0 )

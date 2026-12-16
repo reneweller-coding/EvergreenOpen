@@ -189,13 +189,13 @@ void rewardChecks( SimLog &log )
     setUnlockAll( s, false );
     std::set<int> all;
     bool          kindsOk = true;
-    for ( int t = 0; t < 6; ++t )
+    for ( int t = 0; t < 8; ++t )
     {
         const std::vector<int> k = themeCritters( static_cast<ThemeE>( t ) );
         kindsOk = kindsOk && k.size() >= 5;
         for ( int x : k ) kindsOk = kindsOk && x >= 0 && x < critterAlbumCount(), all.insert( x );
     }
-    log.check( kindsOk && static_cast<int>( all.size() ) <= critterAlbumCount(), "every landscape has its animals (%zu kinds over all six)", all.size() );
+    log.check( kindsOk && static_cast<int>( all.size() ) <= critterAlbumCount(), "every landscape has its animals (%zu kinds over all eight)", all.size() );
     log.check( !albumRewardOpen( REWARD_EARHAT ) && !albumRewardOpen( REWARD_GOLDEN_TRAIL ), "with \"unlock by playing\" the rewards wait for the animals" );
     // A built-in golfer's reward outfit follows.
     int rewardOutfit = -1;

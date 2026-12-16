@@ -755,7 +755,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
         return s;
     };
     const bool parkland = theme == ThemeE::PARKLAND, lakes = theme == ThemeE::LAKES, links = theme == ThemeE::LINKS, autumn = theme == ThemeE::AUTUMN,
-               alpine = theme == ThemeE::ALPINE, orchard = theme == ThemeE::ORCHARD;
+               alpine = theme == ThemeE::ALPINE, orchard = theme == ThemeE::ORCHARD, heath = theme == ThemeE::HEATH, vineyard = theme == ThemeE::VINEYARD;
     Vector3 q;
 
     // The caddie first (it is always there).
@@ -855,7 +855,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
                 add( CritterKindE::DUCK, { p.m_x + dx, p.m_level, p.m_z }, 1, 9.0f );
             }
         }
-        if ( wants( CritterKindE::SWAN ) && ( g == 2 || lakes ) && !links && !alpine && f.water( p ) ) add( CritterKindE::SWAN, { p.m_x, p.m_level, p.m_z }, 0, 12.0f );
+        if ( wants( CritterKindE::SWAN ) && ( g == 2 || lakes || vineyard ) && !links && !alpine && !heath && f.water( p ) ) add( CritterKindE::SWAN, { p.m_x, p.m_level, p.m_z }, 0, 12.0f );
         std::vector<Vector2> banks = spots( "pond_bank" );
         if ( wants( CritterKindE::FROG ) && ( g > 0 || closeup ) && f.water( p, banks.empty() ? nullptr : &banks.front() ) )
             add( CritterKindE::FROG, { p.m_x, p.m_level, p.m_z }, 3, 1.5f );
@@ -868,7 +868,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
     if ( wants( CritterKindE::HERON ) && ( g > 0 || closeup ) )
     {
         std::vector<Vector2> hs = spots( "heron" );
-        const bool any = ( lakes || parkland || alpine ) && f.m_rng.below( 3 ) != 0;
+        const bool any = ( ( lakes || parkland || alpine ) && f.m_rng.below( 3 ) != 0 ) || heath || vineyard;   // the moor pond's, the river's heron
         if ( !hs.empty() || any || closeup )
             if ( f.bank( q, hs.empty() ? nullptr : &hs.front() ) ) add( CritterKindE::HERON, q, 0, 3.0f );
     }
@@ -880,7 +880,9 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
         static const CritterKindE lks[] = { CritterKindE::RABBIT, CritterKindE::RABBIT, CritterKindE::FOX };
         static const CritterKindE alp[] = { CritterKindE::MARMOT, CritterKindE::RABBIT, CritterKindE::MARMOT };
         static const CritterKindE aut[] = { CritterKindE::HEDGEHOG, CritterKindE::RABBIT, CritterKindE::HEDGEHOG };
-        const CritterKindE *a = links ? lks : alpine ? alp : autumn ? aut : park;
+        static const CritterKindE hth[] = { CritterKindE::RABBIT, CritterKindE::FOX, CritterKindE::RABBIT };       // rabbits and hares, a fox
+        static const CritterKindE vin[] = { CritterKindE::RABBIT, CritterKindE::HEDGEHOG, CritterKindE::RABBIT };
+        const CritterKindE *a = links ? lks : alpine ? alp : autumn ? aut : heath ? hth : vineyard ? vin : park;
         return a[i % 3];
     };
     for ( int k = 0; k < 2; ++k )
@@ -895,10 +897,10 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
     if ( wants( CritterKindE::RABBIT ) )
         for ( int k = 0; k < pick( 0, 1, 1 ); ++k )
             if ( f.land( q, 4.0f, 20.0f, 0.15f, 0.9f ) ) add( CritterKindE::RABBIT, q, k, 6.0f );
-    if ( wants( CritterKindE::HEDGEHOG ) && ( parkland || autumn || orchard || closeup ) && g > 0 && f.land( q, 4.0f, 16.0f, 0.15f, 0.9f ) )
+    if ( wants( CritterKindE::HEDGEHOG ) && ( parkland || autumn || orchard || vineyard || closeup ) && g > 0 && f.land( q, 4.0f, 16.0f, 0.15f, 0.9f ) )
         add( CritterKindE::HEDGEHOG, q, 0, 5.0f );
     // The landscape's own animals.
-    if ( wants( CritterKindE::DEER ) && ( parkland || autumn || closeup ) && ( g > 0 || closeup ) )
+    if ( wants( CritterKindE::DEER ) && ( parkland || autumn || vineyard || heath || closeup ) && ( g > 0 || closeup ) )
     {
         const int n = closeup ? 1 : pick( 0, 1, 2 );
         for ( int k = 0; k < n; ++k )
@@ -925,7 +927,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
             add( CritterKindE::GULL, { s.x, t.heightAt( s.x, s.y ) + 9.0f, s.y }, 0, 14.0f ), ++n;
         }
     }
-    if ( wants( CritterKindE::SHEEP ) && ( alpine || closeup ) )
+    if ( wants( CritterKindE::SHEEP ) && ( alpine || heath || closeup ) )
     {
         std::vector<Vector2> ss = spots( "sheep" );
         Vector3 tq;
@@ -945,6 +947,16 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
             if ( f.nearLand( s, q, 8.0f ) ) add( CritterKindE::MARMOT, q, 0, 1.5f );
         if ( closeup && v.empty() && f.land( q, 4.0f, 10.0f, 0.2f, 0.6f ) ) add( CritterKindE::MARMOT, q, 0, 1.5f );
     }
+    if ( wants( CritterKindE::BEE ) && heath && !closeup )
+    {
+        // The heath's bees: round the skeps by the bench (Decor.cpp) and over the heather beside the tee.
+        Vector3 hive;
+        int     n = 0;
+        if ( beehivePlace( t, hive ) )
+            for ( int k = 0; k < pick( 1, 2, 2 ); ++k ) add( CritterKindE::BEE, { hive.x, hive.y + 0.9f, hive.z }, k, 1.6f ), ++n;
+        for ( int k = 0; k < pick( 1, 2, 3 ); ++k )
+            if ( ( k == 0 && f.teeSide( q, 3.0f, 9.0f ) ) || f.land( q, 3.0f, 14.0f, 0.15f, 0.8f ) ) add( CritterKindE::BEE, { q.x, q.y + 0.6f, q.z }, n + k, 2.5f );
+    }
     if ( wants( CritterKindE::BEE ) && ( orchard || closeup ) )
     {
         // round a blossom tree beside the hole (and the hive, which the decor puts by the first spot)
@@ -963,7 +975,7 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
         }
         if ( closeup && n == 0 && f.land( q, 3.0f, 8.0f, 0.2f, 0.6f ) ) add( CritterKindE::BEE, { q.x, q.y + 0.8f, q.z }, 0, 1.5f );
     }
-    if ( wants( CritterKindE::CAT ) && ( orchard || closeup ) )
+    if ( wants( CritterKindE::CAT ) && ( orchard || vineyard || closeup ) )
     {
         bool placed = false;
         for ( const DecorSpotS &d : t.hole().m_decor )
@@ -1125,7 +1137,7 @@ public:
         m_w.m_pin = m_terrain->pin();
         m_w.m_all = &m_c;
         m_w.m_theme = ctx.m_theme;
-        if ( const char *th = std::getenv( "EVERGREEN_CRITTER_THEME" ) ) m_w.m_theme = static_cast<ThemeE>( std::clamp( std::atoi( th ), 0, 5 ) );
+        if ( const char *th = std::getenv( "EVERGREEN_CRITTER_THEME" ) ) m_w.m_theme = static_cast<ThemeE>( std::clamp( std::atoi( th ), 0, 7 ) );
         m_w.m_evening = ctx.m_evening;
         if ( const char *mood = std::getenv( "EVERGREEN_MOOD" ) ) m_w.m_evening = std::atoi( mood ) == 3;
         if ( !m_spawned ) spawn( ctx );
