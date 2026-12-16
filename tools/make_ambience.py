@@ -33,7 +33,7 @@ TEXTUREGEN = r"G:\Tools\VRAudio\AmbientSynth\Tools\TextureGen"
 PROMPTS = os.path.join(ROOT, "tools", "ambience.txt")
 WORK = os.path.join(ROOT, "work", "ambience")
 OUT = os.path.join(ROOT, "assets", "sound")
-THEMES = ["parkland", "lakes", "links", "autumn", "alpine", "orchard"]   # ThemeE's order
+THEMES = ["parkland", "lakes", "links", "autumn", "alpine", "orchard", "heath", "vineyard"]   # ThemeE's order
 
 BED_LUFS = -33.0    # the synthesized ambience measures -27 .. -32 LUFS (--audio-test amb): the bed sits under it
 PEAK_DB = -3.0
@@ -62,9 +62,17 @@ def steadiness(x, fs):
     return float(np.std(20.0 * np.log10(np.maximum(rms, 1e-9))))
 
 
-def generate():
+def generate(only=()):
+    """Generates the takes of every bed (or of --only NAME ...: a temporary prompts file of just those lines)."""
     os.makedirs(WORK, exist_ok=True)
-    nice_run([os.path.join(TEXTUREGEN, ".venv", "Scripts", "python.exe"), "texturegen_worker.py", "--batch", PROMPTS,
+    prompts = PROMPTS
+    if only:
+        prompts = os.path.join(WORK, "prompts_only.txt")
+        with open(prompts, "w", encoding="utf-8") as f:
+            for line in open(PROMPTS, encoding="utf-8"):
+                if "name=" in line and not line.lstrip().startswith("#") and line.split("name=")[1].split()[0] in only:
+                    f.write(line)
+    nice_run([os.path.join(TEXTUREGEN, ".venv", "Scripts", "python.exe"), "texturegen_worker.py", "--batch", prompts,
               "--model", "sao", "--seconds", "40", "--count", "2", "--seed", "77", "--out-dir", WORK,
               "--negative", "music, melody, singing, speech, talking, voices, traffic, engine, car", "--resume", "--nice"],
              TEXTUREGEN, os.path.join(WORK, "gen.log"))
@@ -173,6 +181,8 @@ def encode_beds(only):
     accept = only or [n for n, r in verdict.items() if r.get("gain")]
     total = 0
     for name in names():
+        if name not in verdict and name not in only:   # not judged here: its file stays as it is
+            continue
         out = os.path.join(OUT, "amb_%s.ogg" % name)
         src = os.path.join(WORK, "loops", name + ".wav")
         if name not in accept or not os.path.isfile(src):
@@ -190,6 +200,6 @@ def encode_beds(only):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("what", choices=["generate", "loops", "judge", "encode"])
-    ap.add_argument("--only", nargs="*", default=[], help="encode: these beds whatever the judge said")
+    ap.add_argument("--only", nargs="*", default=[], help="generate / encode: only these beds (encode: whatever the judge said)")
     a = ap.parse_args()
-    {"generate": generate, "loops": loops, "judge": judge}.get(a.what, lambda: encode_beds(a.only))()
+    {"generate": lambda: generate(a.only), "loops": loops, "judge": judge}.get(a.what, lambda: encode_beds(a.only))()

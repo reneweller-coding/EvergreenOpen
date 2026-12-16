@@ -62,9 +62,9 @@ constexpr float  SoftCutHz = 2600.0f;   ///< ROUND_SOFT: the music's highs rolle
 constexpr float  StreamGain = 1.0f;
 constexpr float  VoiceGain = 1.0f;   ///< the lines are levelled to -17 LUFS, the golfers -18 (tools/make_voices.py)
 
-const char *CueNames[] = { "title", "parkland", "lakes", "links", "autumn", "alpine", "orchard", "results", "fanfare" };
-const char *ThemeFiles[] = { "parkland", "lakes", "links", "autumn", "alpine", "orchard" };   ///< ThemeE's order
-constexpr int CueTitle = 0, CueTheme = 1, CueResults = 7, CueFanfare = 8;
+const char *CueNames[] = { "title", "parkland", "lakes", "links", "autumn", "alpine", "orchard", "heath", "vineyard", "results", "fanfare" };
+const char *ThemeFiles[] = { "parkland", "lakes", "links", "autumn", "alpine", "orchard", "heath", "vineyard" };   ///< ThemeE's order
+constexpr int CueTitle = 0, CueTheme = 1, CueResults = 9, CueFanfare = 10;
 
 /** @brief A rendered piece of music as 16 bit stereo (a full loop is 15 MB, not 30). */
 struct MusicBufS
@@ -240,10 +240,18 @@ std::string cueFile( int cue )
     return std::string( "music/" ) + CueNames[cue] + ".ogg";
 }
 
+/** @return the synthesized piece standing in for a landscape's theme (the heath takes the calm Lakes piece, the vineyard the waltz) */
+int synthThemePiece( int theme )
+{
+    if ( theme == static_cast<int>( ThemeE::HEATH ) ) return static_cast<int>( PieceE::LAKES );
+    if ( theme == static_cast<int>( ThemeE::VINEYARD ) ) return static_cast<int>( PieceE::ALPINE );
+    return static_cast<int>( PieceE::PARKLAND ) + std::clamp( theme, 0, 5 );
+}
+
 /** @return a stream's file: a generated piece or an ambience bed */
 std::string streamFile( int piece )
 {
-    if ( piece >= BedBase ) return std::string( "sound/amb_" ) + ThemeFiles[std::clamp( piece - BedBase, 0, 5 )] + ".ogg";
+    if ( piece >= BedBase ) return std::string( "sound/amb_" ) + ThemeFiles[std::clamp( piece - BedBase, 0, 7 )] + ".ogg";
     return cueFile( piece - StreamBase );
 }
 
@@ -743,13 +751,13 @@ void startVoice()
 void applyMusic()
 {
     const MusicE m = static_cast<MusicE>( g_shared.m_musicMode );
-    const int    theme = std::clamp( g_shared.m_theme, 0, 5 );
+    const int    theme = std::clamp( g_shared.m_theme, 0, 7 );
     const bool   gen = !g_shared.m_synthOnly.load();
     int          piece = -1;
     float        level = 0.0f;
     // A generated piece where its file is there, else the synthesized score.
     auto pick = [&]( int cue, int fallback ) { return gen && hasAsset( cueFile( cue ) ) ? StreamBase + cue : fallback; };
-    const int themePiece = pick( CueTheme + theme, static_cast<int>( PieceE::PARKLAND ) + theme );
+    const int themePiece = pick( CueTheme + theme, synthThemePiece( theme ) );
     if ( m == MusicE::TITLE ) piece = pick( CueTitle, static_cast<int>( PieceE::TITLE ) ), level = 1.0f;
     else if ( m == MusicE::ROUND || m == MusicE::ROUND_SOFT )
     {
@@ -992,7 +1000,7 @@ void Audio::setScene( ThemeE theme, MoodE mood, float wind, float pond, float st
     }
     if ( !m_ready ) return;
     // The landscape's bed where tools/make_ambience.py made one (judged a clear gain), else the synthesized layers alone.
-    const int t = std::clamp( static_cast<int>( theme ), 0, 5 );
+    const int t = std::clamp( static_cast<int>( theme ), 0, 7 );
     const int bed = hasAsset( streamFile( BedBase + t ) ) ? BedBase + t : -1;
     if ( bed >= 0 )
     {

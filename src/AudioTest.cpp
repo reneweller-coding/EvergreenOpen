@@ -34,7 +34,7 @@ using namespace synth;
 namespace
 {
 
-const char *ThemeNames[6] = { "parkland", "lakes", "links", "autumn", "alpine", "orchard" };
+const char *ThemeNames[8] = { "parkland", "lakes", "links", "autumn", "alpine", "orchard", "heath", "vineyard" };
 const char *MoodNames[4] = { "morning", "midday", "afternoon", "evening" };
 
 /** @brief How a course's place sounds (the water near the tees, the wind) for the test files. */
@@ -44,7 +44,7 @@ AmbienceSceneS sceneFor( int theme, int mood )
     s.m_theme = theme;
     s.m_mood = mood;
     s.m_wind = 0.45f;
-    static const float pond[6] = { 0.3f, 0.6f, 0.8f, 0.0f, 0.0f, 0.35f }, stream[6] = { 0.3f, 0.0f, 0.0f, 0.2f, 0.6f, 0.0f };
+    static const float pond[8] = { 0.3f, 0.6f, 0.8f, 0.0f, 0.0f, 0.35f, 0.35f, 0.0f }, stream[8] = { 0.3f, 0.0f, 0.0f, 0.2f, 0.6f, 0.0f, 0.0f, 0.45f };
     s.m_pond = pond[theme];
     s.m_stream = stream[theme];
     return s;
@@ -116,7 +116,7 @@ int listGeneratedMusic( const std::filesystem::path &dir, int &count )
         std::sort( steps.begin(), steps.end() );
         const double ordinary = steps.empty() ? 0.0 : steps[steps.size() * 99 / 100];
         const double seam = std::max( std::fabs( l.front() - l.back() ), std::fabs( r.front() - r.back() ) );
-        const bool   loops = c != 8;   // the fanfare plays once
+        const bool   loops = std::string( musicCueName( c ) ) != "fanfare";   // the fanfare plays once
         const bool   ok = rate == Rate && peak < 1.0 && ( !loops || seam <= std::max( 0.02, 4.0 * ordinary ) );
         std::printf( "gen %-10s %6.1f s %5d Hz %d ch %6.0f KB  rms %6.1f dB  peak %5.1f dB  mono %+4.1f dB%s%s\n", musicCueName( c ),
                      static_cast<double>( l.size() ) / rate, rate, ch, size / 1024.0, db( rms ), db( peak ), db( monoRms ) - db( rms ),
@@ -249,10 +249,10 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         count += 2;
     }
     // The ambiences: 20 s each.
-    for ( int t = 0; t < 6; ++t )
+    for ( int t = 0; t < 8; ++t )
         for ( int m = 0; m < 4; ++m )
         {
-            if ( m != 2 && m != 3 && !( m == 0 && t == 0 ) && !( m == 1 && t == 5 ) ) continue;   // afternoon and evening everywhere, a morning and a midday
+            if ( m != 2 && m != 3 && !( m == 0 && t == 0 ) && !( m == 1 && t >= 5 ) && !( m == 0 && t == 7 ) ) continue;   // afternoon and evening everywhere, a morning and a midday
             const std::string name = std::string( "amb_" ) + ThemeNames[t] + "_" + MoodNames[m];
             if ( !wanted( what, name, "amb" ) ) continue;
             failed += emit( dir, name, Ambience::render( sceneFor( t, m ), 20.0f, 3u + static_cast<uint32_t>( t ) ) ) ? 0 : 1;

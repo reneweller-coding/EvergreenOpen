@@ -73,6 +73,25 @@
    "hint": "instrumental video game background music, light bouncy groove, consistent energy, no intro, no ending, no vocals"
   },
   {
+   "id": "heath",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 80,
+   "key": "E minor",
+   "style": "airy gentle folk on open heathland under a big sky, fingerpicked acoustic guitar, low whistle and recorder melody, soft accordion drones, light frame drum and shaker, wide calm and spacious, purple heather and birch trees swaying in the wind, a little wistful but warm",
+   "hint": "instrumental video game background music, calm flowing groove, consistent mood, no intro, no ending, no vocals"
+  },
+  {
+   "id": "vineyard",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 108,
+   "timesig": "3",
+   "key": "G major",
+   "style": "warm sunny playful village dance on vine terraces above a river valley, mandolin and acoustic guitar, clarinet melody, upright bass on the downbeat, soft brushes, a hint of a gentle country waltz in three, golden afternoon, charming and tasteful",
+   "hint": "instrumental video game background music, gentle waltz in three, consistent energy, no intro, no ending, no vocals"
+  },
+  {
    "id": "results",
    "type": "loop",
    "bars": 16,
