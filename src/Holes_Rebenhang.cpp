@@ -300,24 +300,24 @@ HoleSpecS ersteTerrasse()
 HoleSpecS flusswaerts()
 {
     HoleSpecS h = startHole( "Flusswärts", "Down to the River", 3, 721,
-                             { { 0, 0, 0, 34.0f }, { 0, 50, 0, 26.0f }, { 0, 100, 10, 17.0f }, { 0, 140, 22, 11.5f },
-                               { 0, 172, 0, 10.5f } }, 56.0f );
+                             { { 0, 0, 0, 27.0f }, { 0, 50, 0, 22.0f }, { 0, 100, 10, 16.0f }, { 0, 150, 22, 11.5f },
+                               { 0, 186, 0, 10.5f } }, 56.0f );
     valley( h, 56.0f );
     h.m_tees[0].m_raise = 0.9f;
-    shapeGreen( h, 14, 12, 8, 0.14f, 150, { 2, 1 }, { 0.004f, -0.012f }, { { { -5, 3 }, 7, 0.14f }, { { 5, -3 }, 6, -0.10f } } );
+    shapeGreen( h, 14, 12, 8, 0.14f, 150, { 2, 1 }, { 0.004f, 0.010f }, { { { -5, 3 }, 7, 0.14f }, { { 5, -3 }, 6, -0.10f } } );
     river( h, -1, 26.0f, 50.0f, 120, 240, 3.0f );
     h.m_banks = 0.02f;
-    addBunker( h, 19, 168, 4.5f, 3.4f, 25, 0.5f );
-    addBunker( h, -2, 192, 7, 3.0f, 0, 0.5f );
-    addBunker( h, -16, 160, 4, 3.0f, -20, 0.5f );
+    addBunker( h, 19, 182, 4.5f, 3.4f, 25, 0.5f );
+    addBunker( h, -2, 206, 7, 3.0f, 0, 0.5f );
+    addBunker( h, -16, 174, 4, 3.0f, -20, 0.5f );
     slope( h, 1, 5.0f, 30, 150 );
     vines( h, 1, 32, 40, 130, 2 );
     walnut( h, -34, 60 );
     poplars( h, -1, 22, 130, 200, 30 );
     addDecor( h, 34, 120, "picnic", 100 );
     addDecor( h, -18, 5, "bench", 160 );
-    addHill( h, 0, 200, 14, 1.4f );
-    addDecor( h, 34, 200, "hut", 90 );
+    addHill( h, 0, 204, 16, 2.4f );
+    addDecor( h, 34, 214, "hut", 90 );
     return h;
 }
 
