@@ -225,7 +225,7 @@ void bareTree( MeshBuilder &mb, Vector3 crown, float radius, float squash, int l
 
 /// The vine row's and the wall's meshes hang below their origin (the instance stands them on the ground): the
 /// instanced shader then leaves them still in the wind (it sways only what lies above the origin).
-constexpr float VineTop = 1.75f, WallTop = 0.9f;
+constexpr float VineTop = 1.75f, WallTop = 0.9f, VineSeg = 3.2f;
 
 /** @brief What closes the horizon. */
 enum class BackdropE
@@ -631,7 +631,7 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
             p.m_meadow[0] = { 150, 140, 58, 255 }, p.m_meadow[1] = { 176, 140, 60, 255 }, p.m_meadow[2] = { 190, 170, 100, 255 },
             p.m_meadow[3] = { 150, 112, 76, 255 };
             p.m_wood = { 132, 100, 44, 255 };
-            p.m_vineLo = { 104, 100, 40, 255 }, p.m_vineHi = { 206, 176, 70, 255 }, p.m_vineRed = { 186, 74, 46, 255 };
+            p.m_vineLo = { 70, 78, 30, 255 }, p.m_vineHi = { 206, 172, 64, 255 }, p.m_vineRed = { 182, 66, 42, 255 };
             p.m_grape = { 70, 36, 84, 255 };
             p.m_ground.m_fairway = { 0.38f, 0.56f, 0.21f };
             p.m_ground.m_litter = 0.45f;
@@ -849,7 +849,7 @@ void Scenery::build( const Terrain &terrain, int quality )
             if ( m_look.m_theme == ThemeE::ALPINE && ( fbm( t.m_pos.x * 0.025f + 4.0f, t.m_pos.z * 0.025f ) < 0.58f || u2 < 0.35f ) ) continue;   // sparse groups
             // The open heath: pine and birch groves with heath between; the vineyard: trees here and there among the vines.
             if ( m_look.m_theme == ThemeE::HEATH && ( fbm( t.m_pos.x * 0.018f + 9.0f, t.m_pos.z * 0.018f ) < 0.6f || u2 < 0.6f ) ) continue;
-            if ( m_look.m_theme == ThemeE::VINEYARD && ( fbm( t.m_pos.x * 0.02f + 2.0f, t.m_pos.z * 0.02f ) < 0.55f || u2 < 0.4f ) ) continue;
+            if ( m_look.m_theme == ThemeE::VINEYARD && ( fbm( t.m_pos.x * 0.02f + 2.0f, t.m_pos.z * 0.02f ) < 0.62f || u2 < 0.75f ) ) continue;   // open terraced slopes
             t.m_conifer = u2 < m_look.m_conifers;
             t.m_crown = t.m_height * ( t.m_conifer ? 0.22f : 0.32f );
         }
@@ -858,7 +858,15 @@ void Scenery::build( const Terrain &terrain, int quality )
         if ( pal.m_vineyard && t.m_conifer ) proto = hash2( t.m_pos.x + 1.7f, t.m_pos.z ) < 0.8f ? CONIFER_A : CONIFER_B;
         if ( !t.m_conifer && u < pal.m_birchShare ) proto = BIRCH;
         else if ( !t.m_conifer && u < pal.m_birchShare + pal.m_accentShare ) proto = ACCENT;
-        const float sxz = t.m_crown / ( t.m_conifer ? 0.24f : proto == BIRCH ? 0.26f : 0.32f ), sy = t.m_height;
+        float sxz = t.m_crown / ( t.m_conifer ? 0.24f : proto == BIRCH ? 0.26f : 0.32f );
+        const float sy = t.m_height;
+        if ( pal.m_vineyard && !t.m_conifer && t.m_height >= 19.0f )
+        {
+            // The vineyard's tall trees are poplars: the poplar's column, as wide as it can be beside a broad crown's
+            // reach (the ball still meets the crown the Terrain knows).
+            proto = CONIFER_A;
+            sxz *= 1.35f;
+        }
         const Matrix m = MatrixMultiply( MatrixMultiply( MatrixScale( sxz, sy, sxz ), MatrixRotateY( t.m_turn ) ),
                                          MatrixTranslate( t.m_pos.x, t.m_pos.y - 0.05f, t.m_pos.z ) );
         m_instances[proto].push_back( m );
@@ -1779,11 +1787,23 @@ void Scenery::buildProps( const std::vector<Vector3> &sites )
             {
                 const Vector2 p = vf.m_mid + vf.m_along * along + vf.m_down * across;
                 const float   d = b.outside( p.x, p.y );
-                if ( d < 10.0f || d > R || vf.at( p.x, p.y ).y < 0.5f ) continue;
-                const float gy = b.height( p.x, p.y );
+                if ( d > R || vf.at( p.x, p.y ).y < 0.5f ) continue;
+                if ( d < 10.0f )
+                {
+                    // Inside the hole's ground: only beyond out of bounds, well clear of the trees and the water.
+                    bool ok = true;
+                    for ( float u : { -6.0f, 0.0f, 6.0f } )
+                    {
+                        const float qx = p.x + vf.m_down.x * u, qz = p.y + vf.m_down.y * u;
+                        ok = ok && t.surfaceAt( qx, qz ) == SurfaceE::OB && t.waterLevelAt( qx, qz ) == Terrain::NoWater && t.fairwayEdgeAt( qx, qz ) > 20.0f;
+                    }
+                    if ( !ok ) continue;
+                }
+                auto        ground = [&]( float x, float z ) { return b.outside( x, z ) > 0.0f ? b.height( x, z ) : t.heightAt( x, z ); };
+                const float gy = ground( p.x, p.y );
                 if ( gy < b.m_level + 5.0f || gy > b.m_level + 215.0f ) continue;
                 if ( m_club && Vector2Distance( p, { m_clubAt.x, m_clubAt.z } ) < 30.0f ) continue;
-                const float ga = b.height( p.x - vf.m_down.x * 6.0f, p.y - vf.m_down.y * 6.0f ), gb = b.height( p.x + vf.m_down.x * 6.0f, p.y + vf.m_down.y * 6.0f );
+                const float ga = ground( p.x - vf.m_down.x * 6.0f, p.y - vf.m_down.y * 6.0f ), gb = ground( p.x + vf.m_down.x * 6.0f, p.y + vf.m_down.y * 6.0f );
                 if ( std::fabs( ga - gb ) > 7.0f ) continue;   // too steep for a row
                 // The row follows the slope down (sheared, its posts stay upright).
                 Matrix shear = MatrixIdentity();
@@ -2051,27 +2071,27 @@ void willow( MeshBuilder &mb, const PaletteS &pal, Rng &rng, bool far )
  */
 void vineSegment( MeshBuilder &mb, const PaletteS &pal, Rng &rng )
 {
-    const float   y0 = -VineTop;
+    // 3.2 m long (VineSeg), cheap: a vineyard course has thousands of them.
+    const float   y0 = -VineTop, h = VineSeg * 0.5f;
     const Color   post = { 132, 108, 82, 255 }, wire = { 150, 150, 146, 255 }, stock = { 92, 70, 54, 255 }, cane = { 122, 90, 62, 255 };
     auto          at = [&]( float x, float y, float z ) { return Vector3{ x, y0 + y, z }; };
-    mb.box( at( 0.0f, 0.82f, -1.2f ), { 0.045f, 0, 0 }, { 0, 0.82f, 0 }, { 0, 0, 0.045f }, post );
-    for ( float y : { 0.62f, 0.98f, 1.38f } ) mb.tube( at( 0.0f, y, -1.2f ), at( 0.0f, y, 1.2f ), 0.006f, 3, wire );
-    for ( float z : { -0.6f, 0.6f } )
+    mb.box( at( 0.0f, 0.82f, -h ), { 0.045f, 0, 0 }, { 0, 0.82f, 0 }, { 0, 0, 0.045f }, post );
+    for ( float y : { 0.62f, 1.38f } ) mb.tube( at( 0.0f, y, -h ), at( 0.0f, y, h ), 0.006f, 3, wire );
+    for ( float z : { -0.8f, 0.8f } )
     {
         const float lean = rng.range( -0.03f, 0.03f );
-        mb.tube( at( 0.0f, 0.0f, z ), at( lean, 0.36f, z + 0.03f ), 0.034f, 5, stock );
-        mb.tube( at( lean, 0.36f, z + 0.03f ), at( 0.0f, 0.6f, z - 0.02f ), 0.03f, 5, stock );
-        // the canes along the lower wire, both ways
-        for ( float s : { -1.0f, 1.0f } ) mb.tube( at( 0.0f, 0.6f, z ), at( 0.02f * s, 0.63f, z + 0.55f * s ), 0.014f, 4, cane );
+        mb.tube( at( 0.0f, 0.0f, z ), at( lean, 0.36f, z + 0.03f ), 0.034f, 4, stock );
+        mb.tube( at( lean, 0.36f, z + 0.03f ), at( 0.0f, 0.6f, z - 0.02f ), 0.03f, 4, stock );
+        for ( float s : { -1.0f, 1.0f } ) mb.tube( at( 0.0f, 0.6f, z ), at( 0.02f * s, 0.63f, z + 0.75f * s ), 0.014f, 3, cane );   // the canes along the wire
         if ( !pal.m_vineLeaves )
         {
             // winter: the pruned canes standing up, snow on the arms
             for ( int k = 0; k < 3; ++k )
             {
-                const float dz = rng.range( -0.4f, 0.4f );
+                const float dz = rng.range( -0.5f, 0.5f );
                 mb.tube( at( 0.0f, 0.62f, z + dz ), at( rng.range( -0.08f, 0.08f ), rng.range( 1.0f, 1.3f ), z + dz + rng.range( -0.1f, 0.1f ) ), 0.009f, 3, cane );
             }
-            for ( float s : { -1.0f, 1.0f } ) mb.tube( at( 0.0f, 0.65f, z ), at( 0.02f * s, 0.67f, z + 0.5f * s ), 0.011f, 3, pal.m_snow );
+            for ( float s : { -1.0f, 1.0f } ) mb.tube( at( 0.0f, 0.65f, z ), at( 0.02f * s, 0.67f, z + 0.7f * s ), 0.011f, 3, pal.m_snow );
         }
     }
     if ( !pal.m_vineLeaves ) return;
@@ -2079,29 +2099,29 @@ void vineSegment( MeshBuilder &mb, const PaletteS &pal, Rng &rng )
     const float full = pal.m_vineLeaf;
     for ( int k = 0; k < 5; ++k )
     {
-        const float   z = -1.0f + 0.5f * k + rng.range( -0.06f, 0.06f );
+        const float   z = -1.28f + 0.64f * k + rng.range( -0.06f, 0.06f );
         const bool    red = ( k + rng.below( 3 ) ) % 3 == 0;
         const Color   hi = red ? pal.m_vineRed : pal.m_vineHi;
         const Vector3 c = at( rng.range( -0.03f, 0.03f ), 1.06f + rng.range( -0.05f, 0.06f ), z );
-        blob( mb, c, 0.33f * ( 0.65f + 0.35f * full ), 1.45f * ( 0.8f + 0.2f * full ), c + Vector3{ 0, 0.05f, 0 }, 0.6f, pal.m_vineLo, hi, rng, 4, 7 );
+        blob( mb, c, 0.4f * ( 0.65f + 0.35f * full ), 1.25f * ( 0.8f + 0.2f * full ), c + Vector3{ 0, 0.05f, 0 }, 0.6f, pal.m_vineLo, hi, rng, 4, 8 );
     }
     if ( pal.m_grape.a == 0 ) return;
     // Grape clusters under the leaves on both sides.
     const Color g0 = pal.m_grape, g1 = mixColor( pal.m_grape, { 150, 120, 170, 255 }, 0.45f );
     for ( int k = 0; k < 6; ++k )
     {
-        const float   z = -1.0f + 0.4f * k + rng.range( -0.08f, 0.08f ), x = ( k % 2 ? 1.0f : -1.0f ) * rng.range( 0.2f, 0.27f );
+        const float   z = -1.3f + 0.52f * k + rng.range( -0.08f, 0.08f ), x = ( k % 2 ? 1.0f : -1.0f ) * rng.range( 0.24f, 0.3f );
         const Vector3 c = at( x, rng.range( 0.72f, 0.82f ), z );
-        blob( mb, c, 0.055f, 1.9f, c + Vector3{ 0, 0.06f, 0 }, 0.12f, g0, g1, rng, 3, 5 );
+        blob( mb, c, 0.075f, 1.8f, c + Vector3{ 0, 0.06f, 0 }, 0.14f, g0, g1, rng, 3, 5 );
     }
 }
 
-/** @brief A far vine row: one long leafy strip, 12 m along z, hanging below its origin by VineTop. */
-void vineFar( MeshBuilder &mb, const PaletteS &pal )
+/** @brief A vine row strip hanging below its origin by VineTop: one leafy box (winter: the bare stocks' line), len along z. */
+void vineFar( MeshBuilder &mb, const PaletteS &pal, float len = 12.0f )
 {
     const Color leaf = pal.m_vineLeaves ? mixColor( pal.m_vineLo, mixColor( pal.m_vineHi, pal.m_vineRed, 0.3f ), 0.55f ) : Color{ 118, 96, 76, 255 };
-    if ( pal.m_vineLeaves ) mb.box( { 0, -VineTop + 1.0f, 0 }, { 0.3f, 0, 0 }, { 0, 0.48f, 0 }, { 0, 0, 6.0f }, leaf );
-    else mb.box( { 0, -VineTop + 0.55f, 0 }, { 0.05f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, 6.0f }, leaf );
+    if ( pal.m_vineLeaves ) mb.box( { 0, -VineTop + 1.0f, 0 }, { 0.3f, 0, 0 }, { 0, 0.48f, 0 }, { 0, 0, len * 0.5f }, leaf );
+    else mb.box( { 0, -VineTop + 0.55f, 0 }, { 0.05f, 0, 0 }, { 0, 0.55f, 0 }, { 0, 0, len * 0.5f }, leaf );
 }
 
 /** @brief A dry-stone wall's segment, 2 m along z, hanging below its origin by WallTop (stones in rows, cap stones). */
@@ -2396,6 +2416,10 @@ void Scenery::buildTrees()
         stoneWall( wall, pal, rng );
         vineFar( far, pal );
         m_trees[VINE] = vine.build();
+        MeshBuilder vineLod;
+        vineFar( vineLod, pal, VineSeg );
+        vineLod.box( { 0, -VineTop + 0.8f, -VineSeg * 0.5f }, { 0.045f, 0, 0 }, { 0, 0.8f, 0 }, { 0, 0, 0.045f }, { 132, 108, 82, 255 } );   // the post
+        m_lod[VINE] = vineLod.build();
         m_trees[WALL] = wall.build();
         m_trees[VINE_FAR] = far.build();
     }
@@ -2598,10 +2622,11 @@ void Scenery::buildSpots()
         const Vector2 f = { std::sin( a ), std::cos( a ) }, side = { f.y, -f.x };
         if ( d.m_kind == "vines" )
         {
-            // A block of parallel rows along the spot's direction, each 2.4 m segment on the ground at its place (the
-            // rows step down the slope like terraces).
-            const int   rows = 7;
-            const float spacing = 2.3f, seg = 2.4f, len = 26.0f;
+            // A block of parallel rows along the spot's direction (a 16 m stretch of a terrace, 9 m deep: the courses
+            // set the spots 16 m apart, their rows 9 m), each segment on the ground at its place (the rows step down
+            // the slope like terraces).
+            const int   rows = 4;
+            const float spacing = 2.25f, seg = VineSeg, len = 16.0f;
             for ( int r = 0; r < rows; ++r )
                 for ( float u = -len * 0.5f + seg * 0.5f; u < len * 0.5f; u += seg )
                 {
@@ -2615,7 +2640,7 @@ void Scenery::buildSpots()
         else if ( d.m_kind == "wall" )
         {
             // A low dry-stone wall a few metres long, its stones following the ground.
-            const float seg = 2.0f, len = 10.0f;
+            const float seg = 2.0f, len = 12.0f;
             for ( float u = -len * 0.5f + seg * 0.5f; u < len * 0.5f; u += seg )
             {
                 const Vector2 c = d.m_pos + f * u;
@@ -2776,7 +2801,7 @@ void Scenery::buildCells()
 void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const
 {
     // Far versions from a distance that follows the quality (the Steam Deck and phones: sooner).
-    const float lod = m_quality >= 2 ? 140.0f : m_quality == 1 ? 95.0f : 65.0f;
+    const float lodTrees = m_quality >= 2 ? 140.0f : m_quality == 1 ? 95.0f : 65.0f;
     for ( int k = 0; k < PROTO_COUNT; ++k ) m_drawNear[k].clear(), m_drawFar[k].clear();
     for ( const TreeCellS &c : m_cells )
     {
@@ -2786,7 +2811,8 @@ void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) co
         {
             if ( c.m_at[k].empty() ) continue;
             if ( shadow && ( k == REED || k == BROAD_FAR || k == CONIFER_FAR || k == BLOSSOM_FAR || k == HEDGE || k == VINE_FAR ) ) continue;
-            const bool hasLod = m_lod[k].vertexCount > 0;
+            const bool  hasLod = m_lod[k].vertexCount > 0;
+            const float lod = k == VINE ? lodTrees * 0.4f : lodTrees;   // the vine rows turn into plain strips sooner (there are thousands)
             if ( !hasLod || ( !allFar && d + c.m_radius < lod ) )
             {
                 m_drawNear[k].insert( m_drawNear[k].end(), c.m_at[k].begin(), c.m_at[k].end() );
