@@ -211,8 +211,8 @@ LightS lightFor( MoodE mood, const CourseLookS &look )
         break;
     case ThemeE::VINEYARD:
         // A warm late afternoon over the river valley: a golden sun, a soft warm haze over the water, cosy grade.
-        l.m_sunColor = mix3( l.m_sunColor, { 1.32f, 1.0f, 0.70f }, 0.55f );
-        l.m_fogColor = mix3( l.m_fogColor, { 0.92f, 0.84f, 0.72f }, 0.55f );
+        l.m_sunColor = mix3( l.m_sunColor, { 1.28f, 1.0f, 0.74f }, 0.4f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.90f, 0.86f, 0.78f }, 0.45f );
         l.m_horizon = mix3( l.m_horizon, { 1.0f, 0.87f, 0.70f }, 0.5f );
         l.m_zenith = mix3( l.m_zenith, { 0.30f, 0.50f, 0.84f }, 0.4f );
         l.m_fogDensity *= 1.1f;

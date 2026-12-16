@@ -631,7 +631,7 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
             p.m_meadow[0] = { 150, 140, 58, 255 }, p.m_meadow[1] = { 176, 140, 60, 255 }, p.m_meadow[2] = { 190, 170, 100, 255 },
             p.m_meadow[3] = { 150, 112, 76, 255 };
             p.m_wood = { 132, 100, 44, 255 };
-            p.m_vineLo = { 168, 112, 34, 255 }, p.m_vineHi = { 236, 184, 66, 255 }, p.m_vineRed = { 196, 64, 42, 255 };
+            p.m_vineLo = { 104, 100, 40, 255 }, p.m_vineHi = { 206, 176, 70, 255 }, p.m_vineRed = { 186, 74, 46, 255 };
             p.m_grape = { 70, 36, 84, 255 };
             p.m_ground.m_fairway = { 0.38f, 0.56f, 0.21f };
             p.m_ground.m_litter = 0.45f;
@@ -1990,11 +1990,11 @@ void poplar( MeshBuilder &mb, const PaletteS &pal, Rng &rng, bool far )
         bareTree( mb, { 0, 0.6f, 0 }, 0.15f, 2.6f, far ? 4 : 7, bark, pal.m_twigLo, pal.m_twigHi, pal.m_snow, rng, far, 0.3f );
         return;
     }
-    const int levels = far ? 4 : 7;
+    const int levels = far ? 5 : 9;
     for ( int k = 0; k < levels; ++k )
     {
         const float f = static_cast<float>( k ) / ( levels - 1 );
-        const float y = 0.22f + f * 0.66f, r = 0.2f * ( 1.0f - 0.62f * f );
+        const float y = 0.24f + f * 0.66f, r = 0.15f * ( 1.0f - 0.6f * f );
         for ( int j = 0; j < ( far ? 1 : 2 ); ++j )
         {
             const float a = rng.range( 0.0f, 6.28f ), o = far ? 0.0f : r * 0.35f;
