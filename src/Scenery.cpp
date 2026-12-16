@@ -574,13 +574,13 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_tuftLo = { 92, 92, 54, 255 }, p.m_tuftHi = { 184, 172, 110, 255 };   // wavy hair-grass, gone straw-coloured
         p.m_tuftHeight = 1.15f;
         p.m_flowerPlants = 0.0f;                                                 // the flower clumps are cotton grass at the water
-        p.m_heatherShare = 0.62f;
-        p.m_heathLo = { 66, 60, 46, 255 }, p.m_heathHi = { 150, 96, 138, 255 }, p.m_heathBloom = { 196, 118, 186, 255 };
+        p.m_heatherShare = 0.4f;
+        p.m_heathLo = { 64, 62, 40, 255 }, p.m_heathHi = { 132, 84, 124, 255 }, p.m_heathBloom = { 170, 96, 160, 255 };
         p.m_meadow[0] = { 134, 96, 120, 255 }, p.m_meadow[1] = { 116, 118, 70, 255 }, p.m_meadow[2] = { 152, 112, 132, 255 },
         p.m_meadow[3] = { 196, 176, 128, 255 };
         p.m_wood = { 42, 70, 48, 255 };
         p.m_backdrop = BackdropE::HEATH;
-        p.m_backTrees = 0.6f;
+        p.m_backTrees = 0.5f;   // pine and birch groups, open heath to the horizon
         p.m_ground.m_fairway = { 0.38f, 0.56f, 0.22f };
         p.m_ground.m_green = { 0.34f, 0.60f, 0.24f };
         p.m_ground.m_flowers = 0.4f;
@@ -848,7 +848,7 @@ void Scenery::build( const Terrain &terrain, int quality )
             if ( m_look.m_theme == ThemeE::LINKS && u2 > 0.05f ) continue;
             if ( m_look.m_theme == ThemeE::ALPINE && ( fbm( t.m_pos.x * 0.025f + 4.0f, t.m_pos.z * 0.025f ) < 0.58f || u2 < 0.35f ) ) continue;   // sparse groups
             // The open heath: pine and birch groves with heath between; the vineyard: trees here and there among the vines.
-            if ( m_look.m_theme == ThemeE::HEATH && ( fbm( t.m_pos.x * 0.02f + 9.0f, t.m_pos.z * 0.02f ) < 0.5f || u2 < 0.3f ) ) continue;
+            if ( m_look.m_theme == ThemeE::HEATH && ( fbm( t.m_pos.x * 0.018f + 9.0f, t.m_pos.z * 0.018f ) < 0.6f || u2 < 0.6f ) ) continue;
             if ( m_look.m_theme == ThemeE::VINEYARD && ( fbm( t.m_pos.x * 0.02f + 2.0f, t.m_pos.z * 0.02f ) < 0.55f || u2 < 0.4f ) ) continue;
             t.m_conifer = u2 < m_look.m_conifers;
             t.m_crown = t.m_height * ( t.m_conifer ? 0.22f : 0.32f );
@@ -1590,7 +1590,7 @@ void Scenery::buildBackdrop( int quality )
             if ( mountains && ( gy - b.m_base > 480.0f || nrm( px, pz ).y < 0.6f ) ) continue;
             const float dens = fbm( px * 0.008f, pz * 0.008f );
             // The mountains: spruce in sparse groups on the meadows, never a closed dark band along the horizon.
-            const float groups = mountains ? 0.4f * smooth01( ( dens - 0.52f ) / 0.12f ) : smooth01( ( dens - 0.25f ) / 0.25f );
+            const float groups = mountains || pal.m_backdrop == BackdropE::HEATH ? 0.4f * smooth01( ( dens - 0.52f ) / 0.12f ) : smooth01( ( dens - 0.25f ) / 0.25f );
             if ( rng.uniform() > 0.85f * pal.m_backTrees * groups * ( 1.0f - 0.5f * d / far ) ) continue;
             const bool  conifer = rng.uniform() < ( pal.m_scots ? std::max( m_look.m_conifers, 0.7f ) : m_look.m_conifers );   // the heath's pine woods
             const float h = rng.range( 13.0f, 22.0f ) * ( pal.m_pines ? 0.5f : 1.0f ), crown = h * ( conifer ? 0.22f : 0.32f );
@@ -2349,7 +2349,7 @@ void Scenery::buildTrees()
         for ( int k = 0; k < ( pal.m_heatherShare > 0.0f ? 5 : 0 ); ++k )
         {
             const float a = 2.0f * Pi * k / 5 + rng.range( -0.3f, 0.3f ), r = k == 0 ? 0.0f : rng.range( 0.2f, 0.3f );
-            blob( mb, c + Vector3{ std::cos( a ) * r, rng.range( -0.05f, 0.05f ), std::sin( a ) * r }, rng.range( 0.2f, 0.26f ), 0.62f, c, 0.45f, pal.m_heathLo,
+            blob( mb, c + Vector3{ std::cos( a ) * r, rng.range( -0.05f, 0.05f ), std::sin( a ) * r }, rng.range( 0.2f, 0.26f ), 0.85f, c, 0.45f, pal.m_heathLo,
                   k % 2 == 0 ? pal.m_heathBloom : pal.m_heathHi, rng, 3, 6 );
         }
         for ( int k = 0; k < ( pal.m_heatherShare > 0.0f ? 0 : 7 ); ++k )
@@ -2462,11 +2462,11 @@ void Scenery::buildPlants()
                 if ( pal.m_bare ) dens *= 0.55f;   // winter: fewer tufts poke through the snow
                 if ( rng.uniform() > dens ) continue;
                 const float h = rng.range( 0.22f, 0.42f ) * ( s == SurfaceE::SEMIROUGH ? 0.6f : pal.m_tuftHeight );
-                if ( heathland && rng.uniform() < ( s == SurfaceE::SEMIROUGH ? 0.75f : pal.m_heatherShare ) )
+                if ( heathland && rng.uniform() < ( s == SurfaceE::SEMIROUGH ? 0.5f : pal.m_heatherShare ) )
                 {
                     // Heather cushions in patches with the grass between; low in the semirough.
                     const float k = s == SurfaceE::SEMIROUGH ? 0.55f : 1.0f;
-                    place( HEATHER, px, pz, rng.range( 0.32f, 0.55f ) * k, rng.range( 0.75f, 1.25f ) * ( 0.8f + 0.2f * k ), t.heightAt( px, pz ) - 0.08f );
+                    place( HEATHER, px, pz, rng.range( 0.55f, 0.9f ) * k, rng.range( 0.7f, 1.15f ) * ( 0.8f + 0.2f * k ), t.heightAt( px, pz ) - 0.06f );
                 }
                 else if ( !heathland && s != SurfaceE::SEMIROUGH && heath > 0.0f && fbm( px * 0.05f + 31.0f, pz * 0.05f ) > 0.6f && rng.uniform() < 0.6f )
                     place( HEATHER, px, pz, rng.range( 0.35f, 0.6f ), rng.range( 0.7f, 1.2f ), t.heightAt( px, pz ) - 0.08f );

@@ -380,12 +380,12 @@ void main()
                 float hp = clamp( smoothstep( 0.22, 0.7, wild ) * ( 0.72 + 0.4 * noise( p * 0.07 + 31.0 ) ), 0.0, 1.0 ) * groundTheme.w;
                 float cush = noise( p * 1.6 ) * 0.6 + noise( p * 4.1 + 3.0 ) * 0.4;
                 vec3 under = vec3( 0.27, 0.29, 0.16 );
-                vec3 mauve = mix( vec3( 0.36, 0.31, 0.22 ), vec3( 0.52, 0.30, 0.48 ), landLook.x );
+                vec3 mauve = mix( vec3( 0.34, 0.30, 0.21 ), vec3( 0.44, 0.28, 0.40 ), landLook.x );
                 mauve = mix( mauve, vec3( 0.50, 0.30, 0.20 ), landLook.y );
                 vec3 heath = mix( under, mauve, smoothstep( 0.32, 0.72, cush ) ) * ( 0.8 + 0.35 * noise( p * 9.0 ) );
-                base = mix( base, heath, hp * 0.95 );
-                float hb = dots( p, 0.1, 0.04, ( 0.85 * landLook.x + 0.25 * landLook.y ) * hp * smoothstep( 0.35, 0.65, cush ), fw, pk );
-                base = mix( base, mix( vec3( 0.80, 0.46, 0.76 ), vec3( 0.66, 0.34, 0.24 ), landLook.y ), hb * 0.85 );
+                base = mix( base, heath, hp * 0.92 );
+                float hb = dots( p, 0.1, 0.04, ( 0.7 * landLook.x + 0.25 * landLook.y ) * hp * smoothstep( 0.4, 0.7, cush ), fw, pk );
+                base = mix( base, mix( vec3( 0.66, 0.40, 0.62 ), vec3( 0.62, 0.34, 0.24 ), landLook.y ), hb * 0.7 );
             }
             // Heather (the coast): low purple-brown cushions in big patches, speckled with bloom.
             else if ( groundTheme.w > 0.0 )
@@ -786,6 +786,7 @@ void main()
             float shore = ( 1.0 - smoothstep( 0.0, shoreW, depth ) ) * smoothstep( 0.0, 0.03, depth );
             float glintBand = 1.0 + waterHint * ( 0.3 + 0.3 * sin( time * 1.6 + p.x * 0.45 + p.y * 0.3 ) );
             vec3 shoreCol = mix( vec3( 0.70, 0.80, 0.74 ), vec3( 0.80, 0.86, 0.92 ), seasonLook.z );   // icy in winter
+            shoreCol = mix( shoreCol, vec3( 0.52, 0.46, 0.34 ), landLook.z * ( 1.0 - seasonLook.z ) );   // the moor pond's peaty edge
             col = mix( col, shoreCol * ( amb + sunColor * 0.55 * sh ) * glintBand, shore * ( 0.4 + 0.3 * waterHint ) );
         }
         float ice = 0.0;
