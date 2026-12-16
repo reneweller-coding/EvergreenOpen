@@ -199,7 +199,7 @@ void poplars( HoleSpecS &h, float side, float off, float s0, float s1, float spa
     for ( float s = s0; s <= s1; s += space, ++i )
     {
         const Vector2 q = offsetAt( h, s + ( i % 2 ) * 9.0f, side * ( off + ( i % 3 ) * 3.0f ) );
-        addTrees( h, q.x, q.y, 3.0f, 3, 0.4f, 24.0f );
+        addTrees( h, q.x, q.y, 3.0f, 3, 0.15f, 24.0f );
     }
 }
 
@@ -335,7 +335,7 @@ HoleSpecS uferweg()
     flankBunker( h, 4, 17, 4, 3.0f );
     slope( h, -1, 6.0f, 40, 390 );
     vines( h, -1, 34, 70, 360, 2 );
-    poplars( h, 1, 24, 80, 380, 42 );
+    poplars( h, 1, 24, 120, 380, 42 );
     walnut( h, -48, 150 );
     addDecor( h, 36, 300, "pond_bank", 90 );
     addDecor( h, -20, 420, "bench", 90 );
@@ -502,8 +502,8 @@ HoleSpecS pappelallee()
     valley( h );
     shapeGreen( h, 13, 11, -5, 0.14f, 20, { 0, 1 }, { -0.006f, -0.008f }, { { { 4, 2 }, 7, 0.12f }, { { -4, -3 }, 6, -0.10f } } );
     river( h, -1, 30.0f, 56.0f, 40, 440, 5.0f );
-    poplars( h, -1, 21, 40, 400, 26 );
-    poplars( h, 1, 24, 50, 400, 34 );
+    poplars( h, -1, 21, 110, 400, 26 );
+    poplars( h, 1, 24, 120, 400, 34 );
     fwBunker( h, 280, 22, 4.5f, 8 );
     fwBunker( h, 195, -20, 4.0f, 7 );
     flankBunker( h, -10, 16, 5, 3.4f );
@@ -570,8 +570,8 @@ HoleSpecS faehrmannsfurt()
     valley( h, 58.0f );
     h.m_tees[0].m_raise = 0.7f;
     shapeGreen( h, 13, 11, 0, 0.16f, 110, { 1, 2 }, { 0.006f, -0.010f }, { { { 4, 2 }, 7, 0.12f }, { { -4, -3 }, 6, -0.10f } } );
-    h.m_ponds = { { { -8, 92 }, { 48, 24 }, -8, 0.04f, 2.4f }, { { 44, 80 }, { 30, 30 }, 20, 0.05f, 2.4f },
-                  { { -54, 106 }, { 24, 30 }, -10, 0.05f, 2.4f } };
+    for ( int i = 0; i < 5; ++i )   // the river's bend: five overlapping ponds across the hole
+        h.m_ponds.push_back( { { -52.0f + 26.0f * i, 94.0f + 5.0f * std::sin( i * 1.3f ) }, { 28, 22 }, 0.0f, 0.04f, 2.4f } );
     addBunker( h, -15, 170, 5, 3.4f, -20, 0.8f );
     addBunker( h, 16, 176, 4.5f, 3.2f, 20, 0.8f );
     addBunker( h, 0, 192, 7, 3.0f, 0, 0.7f );
@@ -675,7 +675,7 @@ HoleSpecS heimweg()
     h.m_banks = 0.015f;
     h.m_path = { { 14, 320 }, { 2, 336 }, { -4, 370 } };
     addDecor( h, -8, 330, "bridge", 15 );
-    poplars( h, -1, 25, 70, 280, 40 );
+    poplars( h, -1, 25, 120, 280, 40 );
     fwBunker( h, 215, 22, 4.5f, 8 );
     fwBunker( h, 270, -20, 4.0f, 7 );
     flankBunker( h, -10, 16, 5, 3.4f );
