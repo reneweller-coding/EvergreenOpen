@@ -176,6 +176,12 @@ public:
     /** @return true when the photo key went down (opens the mode) */
     bool photoKey() const;
     /**
+     * @brief Holds the test hook back (`--show photo` opens the mode by itself): the walk and the minigolf hold it until
+     *        the figure stands in the picture. Keys, the pad and the pause menu's row are not held.
+     * @param[in] hold  keep the hook from opening the mode this frame
+     */
+    void holdPhotoHook( bool hold ) { m_photoHookHeld = hold; }
+    /**
      * @brief The photo mode's camera.
      * @param[out] in  free position, target, field of view
      */
@@ -369,6 +375,7 @@ private:
     float       m_poseT = 0.0f;                        ///< seconds into the pose
     bool        m_shutter = false;                     ///< a picture was asked for (takeShutter())
     bool        m_photoAsked = false;                  ///< askPhoto()
+    bool        m_photoHookHeld = false;               ///< holdPhotoHook(): `--show photo` waits
     Vector3     m_subject{};                           ///< setPhotoSubject()
     bool        m_hasSubject = false;
 

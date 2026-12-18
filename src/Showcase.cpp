@@ -693,7 +693,7 @@ void Showcase::replayCamera( CamInputS &in ) const
 bool Showcase::photoKey() const
 {
     return IsKeyPressed( KEY_F12 ) || ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_LEFT ) ) || m_photoAsked ||
-           ( m_photoAtStart && !m_photo && m_frames.empty() && !m_photoOpened );
+           ( m_photoAtStart && !m_photoHookHeld && !m_photo && m_frames.empty() && !m_photoOpened );
 }
 
 bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terrain &terrain )
