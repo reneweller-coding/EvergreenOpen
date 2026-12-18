@@ -119,6 +119,9 @@ public:
     /** @return how many vertices so far */
     size_t size() const { return m_pos.size() / 3; }
 
+    /** @return the vertices' positions so far (x, y, z after each other) */
+    const std::vector<float> &positions() const { return m_pos; }
+
     /** @return nothing added */
     bool empty() const { return m_pos.empty(); }
 

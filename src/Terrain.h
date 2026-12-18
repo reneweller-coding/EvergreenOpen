@@ -19,17 +19,64 @@
 namespace evergreen
 {
 
+/**
+ * @brief How a tree is drawn, and so how its crown meets the ball: the scenery draws the prototype of the form scaled by
+ *        TreeS::m_scale, and the crown the ball meets (crownReach()) is measured off that prototype.
+ */
+enum class TreeFormE : int
+{
+    BROAD = 0,   ///< a round crown (the broadleaves; the scenery picks among its three and the landscape's accent tree)
+    BIRCH,       ///< an airy crown of small blobs, a little higher and wider than a broadleaf's
+    CONIFER,     ///< a cone of drooping tiers
+    POPLAR,      ///< a tall, narrow column (the vineyard)
+    WILLOW,      ///< a low round crown with a curtain of hanging twigs (the vineyard's water)
+    PINE,        ///< a Scots pine: a long bare trunk, a flat crown on top (the heath)
+    SEAPINE,     ///< a wind-bent pine: a leaning trunk, a low flat crown pushed to one side (the coast)
+    JUNIPER      ///< a dark, narrow column standing in the heath's rough, dense down to the ground
+};
+
 /** @brief One tree. */
 struct TreeS
 {
-    Vector3 m_pos;        ///< foot of the trunk (on the ground)
-    float   m_height;     ///< total height (m)
-    float   m_crown;      ///< crown radius (m)
-    float   m_trunk;      ///< trunk radius (m)
-    bool    m_conifer;    ///< a conifer (a cone), else a broadleaf (a round crown)
-    float   m_turn;       ///< turned about y (rad, for variety)
-    int     m_variant;    ///< which of the prototype meshes
+    Vector3   m_pos;        ///< foot of the trunk (on the ground)
+    float     m_height;     ///< total height (m)
+    float     m_crown;      ///< crown radius at its widest (m)
+    float     m_trunk;      ///< trunk radius (m)
+    bool      m_conifer;    ///< a conifer (no leaves to drop, no squirrels; the conifer forms and the juniper)
+    float     m_turn;       ///< turned about y (rad, for variety)
+    int       m_variant;    ///< which of the prototype meshes
+    TreeFormE m_form = TreeFormE::BROAD;   ///< how it is drawn and met
+    Vector2   m_scale{};    ///< the prototype's scale across and up (the prototypes are 1 m tall)
+    float     m_crownLo = 0.0f;    ///< the crown's bottom above the foot (m)
+    float     m_crownHi = 0.0f;    ///< its top (m)
+    float     m_crownTop = 0.0f;   ///< a column's radius at its top (m; POPLAR, JUNIPER)
+    Vector2   m_crownOff{};        ///< the crown's middle off the trunk (x, z; the leaning pines, the willow)
+    float     m_trunkTop = 0.0f;   ///< the trunk is solid up to here (m)
 };
+
+/**
+ * @brief How far the crown reaches out from its middle at a height: a ball (broadleaves, birch, willow, the pines), a
+ *        cone (conifers) or a column narrowing upwards (poplar, juniper).
+ * @param[in] t  the tree
+ * @param[in] y  the height above the tree's foot (m)
+ * @return the radius there (m), 0 above or below the crown
+ */
+float crownReach( const TreeS &t, float y );
+
+/**
+ * @param[in] t  the tree
+ * @return the crown's middle (for the cameras' and the water hint's sight lines)
+ */
+inline Vector3 crownMiddle( const TreeS &t )
+{
+    return { t.m_pos.x + t.m_crownOff.x, t.m_pos.y + 0.5f * ( t.m_crownLo + t.m_crownHi ), t.m_pos.z + t.m_crownOff.y };
+}
+
+/**
+ * @param[in] theme  a landscape
+ * @return the share of its broadleaves that are birches (the drawing and the ball agree on them)
+ */
+float birchShare( ThemeE theme );
 
 /** @brief A point of the dense centre line. */
 struct CentreS
@@ -124,6 +171,35 @@ public:
     /** @return the hole */
     const HoleSpecS &hole() const { return m_hole; }
 
+    /**
+     * @brief The current of the water at a point (rivers and streams).
+     * @param[in] x  x
+     * @param[in] z  z
+     * @return its direction (x, z) times its strength 0..1; zero on still water, the sea and dry land
+     */
+    Vector2 flowAt( float x, float z ) const;
+
+    /**
+     * @param[in] x  x
+     * @param[in] z  z
+     * @return the water there is the sea (surf on its shore)
+     */
+    bool seaAt( float x, float z ) const;
+
+    /**
+     * @brief How far a point lies from the shore of the nearest water band.
+     * @param[in] x  x
+     * @param[in] z  z
+     * @return metres (negative in the water; 1e6 without bands)
+     */
+    float bandDistance( float x, float z ) const;
+
+    /**
+     * @param[in] b  a band of the hole (0 .. hole().m_bands.size() - 1)
+     * @return its water level
+     */
+    float bandLevel( size_t b ) const { return b < m_bandLevel.size() ? m_bandLevel[b] : NoWater; }
+
     /** @return the tee's middle on the ground */
     Vector3 tee() const;
 
@@ -196,6 +272,13 @@ private:
         float m_stream = 1e6f;    ///< distance from a stream's line minus its half width (negative: in the water)
         float m_streamLevel = 0.0f;   ///< that stream's water level there
         float m_forest = 0.0f;    ///< 1 inside a forest band
+        float m_band = 1e6f;      ///< distance from the nearest water band's shore (negative: in the water)
+        float m_bandLevel = 0.0f; ///< that band's level
+        float m_bandDepth = 0.0f; ///< its bed's depth
+        float m_bandBank = 0.0f;  ///< its banks' width
+        float m_flowX = 0.0f;     ///< the nearest water's current (x; rivers and streams)
+        float m_flowZ = 0.0f;     ///< ... (z)
+        float m_sea = 0.0f;       ///< 1: the nearest band is the sea
     };
 
     HoleSpecS            m_hole;          ///< a copy of the data
@@ -216,6 +299,7 @@ private:
     float                m_greenBase = 0.0f;    ///< the green's middle height
     std::vector<float>   m_pondLevel;     ///< per pond
     std::vector<float>   m_teeLevel;      ///< per tee
+    std::vector<float>   m_bandLevel;     ///< per water band
 
     /** @return a grid index */
     size_t idx( int i, int j ) const { return static_cast<size_t>( j ) * m_nx + i; }
@@ -234,6 +318,22 @@ private:
 
     /** @brief Places the trees. */
     void plantTrees();
+
+    /**
+     * @brief Gives every tree its form from the landscape (what the scenery draws and the ball meets), thins the woods
+     *        beyond out of bounds as the landscape wants, plants the heath's junipers and the vineyard's willows at the
+     *        water.
+     */
+    void dressTrees();
+
+    /**
+     * @brief Thins the trees that stand in the sight line from the tee to water near the line of play (water hidden
+     *        behind them reads badly from the tee).
+     */
+    void thinSightLines();
+
+    /** @brief The water bands into the coarse fields: distances, levels, the current. */
+    void buildBands();
 };
 
 /**

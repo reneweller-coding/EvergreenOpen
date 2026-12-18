@@ -99,6 +99,20 @@ public:
     /** @return the look the scenery is built for */
     const CourseLookS &look() const { return m_look; }
 
+    /**
+     * @brief The vertices of a tree or plant prototype as built for the look, mood and season set (makes no meshes,
+     *        needs no window): for the checks that the ball meets the crowns as they are drawn.
+     * @param[in] proto  ProtoE
+     * @return its vertices (1 m tall, standing at the origin)
+     */
+    std::vector<Vector3> prototypeShape( int proto );
+
+    /**
+     * @param[in] t  a tree of the hole
+     * @return the prototype it is drawn with (ProtoE; scaled by its m_scale, turned by its m_turn)
+     */
+    int prototypeOf( const TreeS &t ) const;
+
     /** @brief The tree and plant prototypes (index into the instance lists). */
     enum ProtoE : int
     {
@@ -202,6 +216,19 @@ private:
     Vector2             m_flowDir = { 0.0f, 1.0f };     ///< the river's current (the vineyard's valley; the water shader's drift)
     /** @brief Places the vine rows ("vines" spots), the dry-stone walls ("wall") and the extra heather ("heather"). */
     void buildSpots();
+    Mesh                 m_barge = {}, m_bargeLit = {};   ///< the river barge and its wheelhouse's windows (lit at dusk)
+    std::vector<Vector3> m_bargePath;                     ///< its way at the water's level: it glides up and down it
+    float                m_bargeScale = 1.0f;             ///< its size (smaller on the hole's own river)
+    /**
+     * @brief Where the barge is: up the river, a slow turn at the end, down again, a turn.
+     * @param[in] time  seconds
+     * @return its transform
+     */
+    Matrix bargeAt( double time ) const;
+    /** @return the prototype a tree is drawn with (the palette's vineyard flag and accent share given) */
+    int protoOf( const TreeS &t, bool vineyard, float accentShare ) const;
+    int                  m_capture = -1;                  ///< prototypeShape(): the prototype buildTrees() keeps as vertices (no meshes)
+    std::vector<Vector3> m_captured;                      ///< ... its vertices
 };
 
 /**

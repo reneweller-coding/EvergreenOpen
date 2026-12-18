@@ -99,6 +99,64 @@ float waterAhead( const Terrain &terrain, Vector3 from, Vector3 dir, float reach
     return all > 0 ? clampf( 6.0f * static_cast<float>( wet ) / static_cast<float>( all ), 0.0f, 1.0f ) : 0.0f;
 }
 
+/**
+ * @brief How much of the water near a line of play the usual low aiming camera would not see: behind a rise or trees,
+ *        or only a thin sliver at a grazing angle (under about a degree and a half). Kept for the same ball and aim.
+ * @param[in] terrain  the hole
+ * @param[in] from     the ball
+ * @param[in] dir      the aim (horizontal unit)
+ * @param[in] reach    how far (m)
+ * @return 0 all seen (or no water) .. 1 all hidden (a small pond counts less than a lake)
+ */
+float hiddenWaterAhead( const Terrain &terrain, Vector3 from, Vector3 dir, float reach )
+{
+    static const Terrain *s_terrain = nullptr;
+    static Vector3        s_from{}, s_dir{};
+    static float          s_reach = 0.0f, s_hidden = 0.0f;
+    if ( s_terrain == &terrain && Vector3Distance( s_from, from ) < 0.05f && Vector3DotProduct( s_dir, dir ) > 0.9995f && std::fabs( s_reach - reach ) < 2.0f )
+        return s_hidden;
+    s_terrain = &terrain, s_from = from, s_dir = dir, s_reach = reach;
+    const Vector3 side = { dir.z, 0.0f, -dir.x };
+    const Vector3 eye = from - dir * 6.5f + Vector3{ 0.0f, 2.4f, 0.0f };
+    int           wet = 0, hidden = 0;
+    for ( float d = 20.0f; d <= reach; d += std::max( 6.0f, reach / 40.0f ) )
+        for ( float lat = -60.0f; lat <= 60.0f; lat += 7.5f )
+        {
+            const Vector3 p = from + dir * d + side * lat;
+            const float   level = terrain.waterLevelAt( p.x, p.z );
+            if ( level <= terrain.heightAt( p.x, p.z ) ) continue;
+            ++wet;
+            const Vector3 w = { p.x, level + 0.1f, p.z };
+            const float   elev = std::atan2( eye.y - w.y, std::max( Vector2Distance( { eye.x, eye.z }, { w.x, w.z } ), 0.1f ) ) * RadToDeg;
+            if ( elev < 1.5f || !CameraRig::clearView( terrain, eye, w, 0.0f ) ) ++hidden;
+        }
+    s_hidden = wet > 0 ? static_cast<float>( hidden ) / static_cast<float>( wet ) * std::min( 1.0f, wet / 6.0f ) : 0.0f;
+    return s_hidden;
+}
+
+/**
+ * @brief The aiming camera's place: behind and above the ball; higher, further back and looking down more where water
+ *        lies near the line of play (flat water seen from low is a thin sliver), higher still where that water would
+ *        be hidden from the usual place.
+ * @param[in]  terrain  the hole
+ * @param[in]  ball     the ball
+ * @param[in]  dir      the aim (horizontal unit)
+ * @param[in]  ahead    how far ahead it looks (m)
+ * @param[in]  shot     how far the shot goes (m)
+ * @param[out] pos      the camera
+ * @param[out] target   what it looks at
+ */
+void aimPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float ahead, float shot, Vector3 &pos, Vector3 &target )
+{
+    const Vector3 up = { 0, 1, 0 };
+    const float   wet = waterAhead( terrain, ball, dir, ahead * 1.2f );
+    // Hidden water counts as far as the shot goes and a little beyond (a long shot's landing zone lies past `ahead`).
+    const float   scan = clampf( shot * 1.15f + 20.0f, ahead * 1.2f, 300.0f );
+    const float   hidden = hiddenWaterAhead( terrain, ball, dir, scan );
+    pos = ball - dir * ( 6.5f + 4.5f * wet + 1.5f * hidden ) + up * ( 2.4f + 6.6f * wet + 3.0f * hidden );
+    target = ball + dir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet - 1.5f * hidden );
+}
+
 /** @return an angle wrapped into -pi .. pi */
 float wrapAngle( float a )
 {
@@ -169,11 +227,11 @@ bool CameraRig::clearView( const Terrain &terrain, Vector3 a, Vector3 b, float m
         terrain.treesNear( p.x, p.z, 14.0f, near );
         for ( int i : near )
         {
-            // The crown as a squashed ball round two thirds of the tree's height, a little larger than drawn.
+            // The crown as a squashed ball round its middle, a little larger than drawn.
             const TreeS  &t = terrain.trees()[i];
-            const Vector3 c = { t.m_pos.x, t.m_pos.y + t.m_height * ( t.m_conifer ? 0.5f : 0.64f ), t.m_pos.z };
+            const Vector3 c = crownMiddle( t );
             const float   r = t.m_crown * 1.5f + margin;
-            const float   ry = t.m_height * ( t.m_conifer ? 0.55f : 0.42f ) + margin;
+            const float   ry = ( t.m_crownHi - t.m_crownLo ) * 0.55f + margin;
             const float   dx = ( p.x - c.x ) / r, dy = ( p.y - c.y ) / ry, dz = ( p.z - c.z ) / r;
             if ( dx * dx + dy * dy + dz * dz < 1.0f ) return false;
         }
@@ -251,6 +309,15 @@ void CameraRig::buildFlyover( const Terrain &terrain )
         {
             const float d = Vector2Distance( p.m_centre, k );
             if ( d < 90.0f && d > 1.0f ) k = k + ( p.m_centre - k ) * ( std::min( 25.0f, d * 0.4f ) / d );
+        }
+        // ... and so does a river or the sea beside it (towards the nearest point of its middle line).
+        for ( const WaterBandS &band : terrain.hole().m_bands )
+        {
+            Vector2 near = k;
+            float   best = 1e9f;
+            for ( const BandPointS &q : band.m_path )
+                if ( Vector2Distance( q.m_pos, k ) < best ) best = Vector2Distance( q.m_pos, k ), near = q.m_pos;
+            if ( best < 90.0f && best > 1.0f ) k = k + ( near - k ) * ( std::min( 25.0f, best * 0.4f ) / best );
         }
         key.push_back( k ), lift.push_back( 20.0f );
     }
@@ -462,10 +529,9 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     {
         const float ahead = clampf( Vector3Distance( in.m_focus, in.m_ball ), 30.0f, 140.0f );
         // Water near the line of play: a low camera would see it as a thin sliver at a grazing angle, so the camera
-        // stands higher and a little further back and looks down more (by how much of the way ahead is water).
-        const float wet = waterAhead( terrain, in.m_ball, in.m_aimDir, ahead * 1.2f );
-        pos = in.m_ball - in.m_aimDir * ( 6.5f + 4.5f * wet ) + up * ( 2.4f + 6.6f * wet );
-        target = in.m_ball + in.m_aimDir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet );
+        // stands higher and a little further back and looks down more (by how much of the way ahead is water, and
+        // more where the usual place would not see it).
+        aimPlace( terrain, in.m_ball, in.m_aimDir, ahead, Vector3Distance( in.m_focus, in.m_ball ), pos, target );
         fov = 48.0f;
         rate = 6.0f;
         break;
@@ -592,9 +658,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         {
             const float   e = smooth01( ( t - 0.8f ) / 0.2f );
             const float   ahead = Vector3Length( in.m_focus ) > 0.01f ? clampf( Vector3Distance( in.m_focus, in.m_ball ), 30.0f, 140.0f ) : 120.0f;
-            const float   wet = waterAhead( terrain, in.m_ball, dir, ahead * 1.2f );
-            const Vector3 aimPos = in.m_ball - dir * ( 6.5f + 4.5f * wet ) + up * ( 2.4f + 6.6f * wet );
-            const Vector3 aimTarget = in.m_ball + dir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet );
+            Vector3       aimPos{}, aimTarget{};
+            aimPlace( terrain, in.m_ball, dir, ahead, Vector3Length( in.m_focus ) > 0.01f ? Vector3Distance( in.m_focus, in.m_ball ) : 120.0f, aimPos, aimTarget );
             pos = Vector3Lerp( pos, aimPos, e );
             target = Vector3Lerp( target, aimTarget, e );
         }

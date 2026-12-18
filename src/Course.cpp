@@ -33,7 +33,15 @@ const std::vector<CourseSpecS> &courses()
     if ( !built )
     {
         built = true;
-        for ( auto make : makers() ) c.push_back( make() );
+        for ( auto make : makers() )
+        {
+            c.push_back( make() );
+            for ( HoleSpecS &h : c.back().m_holes )   // the trees' forms follow the landscape
+            {
+                h.m_theme = c.back().m_look.m_theme;
+                h.m_woodConifers = c.back().m_look.m_conifers;
+            }
+        }
         std::stable_sort( c.begin(), c.end(),
                           []( const CourseSpecS &a, const CourseSpecS &b ) { return a.m_order < b.m_order; } );
     }

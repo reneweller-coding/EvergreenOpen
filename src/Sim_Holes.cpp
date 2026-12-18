@@ -117,6 +117,42 @@ void layoutChecks( SimLog &log, const Terrain &t )
         if ( !waterKind && ( s == SurfaceE::WATER || s == SurfaceE::OB || s == SurfaceE::BUNKER ) ) ++wet;
     }
     log.check( wet == 0, "decor spots stand on dry ground (%d do not)", wet );
+    // A river or the sea is one sheet: the same level all along its middle, no gaps, and banks without cliffs.
+    for ( size_t bi = 0; bi < h.m_bands.size(); ++bi )
+    {
+        const WaterBandS &band = h.m_bands[bi];
+        const float       level = t.bandLevel( bi );
+        int               steps = 0, gaps = 0, cliffs = 0, shores = 0;
+        float             steepest = 0.0f;
+        for ( size_t k = 1; k < band.m_path.size(); ++k )
+        {
+            const Vector2 a = band.m_path[k - 1].m_pos, b = band.m_path[k].m_pos;
+            const Vector2 dir = Vector2Normalize( b - a ), left = { dir.y, -dir.x };
+            for ( float s = 0.0f; s < Vector2Distance( a, b ); s += 3.0f )
+            {
+                const Vector2 p = a + dir * s;
+                if ( p.x < lo.x + 6.0f || p.y < lo.y + 6.0f || p.x > hi.x - 6.0f || p.y > hi.y - 6.0f ) continue;
+                const float lv = t.waterLevelAt( p.x, p.y );
+                if ( lv <= Terrain::NoWater * 0.5f ) ++gaps;
+                else if ( std::fabs( lv - level ) > 0.01f ) ++steps;
+                for ( float side : { 1.0f, -1.0f } )
+                {
+                    // Out from the middle to the shore, then the bank's slope over the next metres.
+                    float r = 0.0f;
+                    while ( r < 150.0f && t.surfaceAt( p.x + left.x * side * r, p.y + left.y * side * r ) == SurfaceE::WATER ) r += 0.5f;
+                    const Vector2 q0 = p + left * ( side * ( r + 0.5f ) ), q1 = p + left * ( side * ( r + 4.0f ) );
+                    if ( r >= 150.0f || q1.x < lo.x + 2.0f || q1.y < lo.y + 2.0f || q1.x > hi.x - 2.0f || q1.y > hi.y - 2.0f ) continue;
+                    const float slope = std::fabs( t.heightAt( q1.x, q1.y ) - t.heightAt( q0.x, q0.y ) ) / 3.5f;
+                    steepest = std::max( steepest, slope );
+                    ++shores;
+                    cliffs += slope > 0.7f;
+                }
+            }
+        }
+        log.check( steps == 0 && gaps == 0, "water band %d: one level all along (%.2f m; %d steps, %d gaps)", static_cast<int>( bi ) + 1, level, steps, gaps );
+        log.check( cliffs * 50 <= shores, "water band %d: banks without cliffs (%d of %d steeper than 70 %%, steepest %.0f %%)", static_cast<int>( bi ) + 1,
+                   cliffs, shores, steepest * 100.0f );
+    }
 }
 
 void holesSuite( SimLog &log, unsigned seed )

@@ -91,8 +91,7 @@ void treeContacts( BallS &b, const BallWorldS &w, float dt, bool crowns, std::ve
         const float  dx = b.m_pos.x - t.m_pos.x, dz = b.m_pos.z - t.m_pos.z;
         const float  dxz = std::sqrt( dx * dx + dz * dz );
         const float  y = b.m_pos.y - t.m_pos.y;
-        const float  trunkTop = t.m_height * ( t.m_conifer ? 0.3f : 0.42f );
-        if ( y < trunkTop && dxz < t.m_trunk + BallRadius && dxz > 1e-4f )
+        if ( y < t.m_trunkTop && dxz < t.m_trunk + BallRadius && dxz > 1e-4f )
         {
             const Vector3 n = { dx / dxz, 0.0f, dz / dxz };
             const float   vn = Vector3DotProduct( b.m_vel, n );
@@ -105,19 +104,9 @@ void treeContacts( BallS &b, const BallWorldS &w, float dt, bool crowns, std::ve
             }
         }
         if ( !crowns ) continue;
-        bool inCrown = false;
-        if ( t.m_conifer )
-        {
-            const float y0 = t.m_height * 0.18f, y1 = t.m_height;
-            if ( y > y0 && y < y1 ) inCrown = dxz < t.m_crown * ( y1 - y ) / ( y1 - y0 );
-        }
-        else
-        {
-            const float cy = t.m_height * 0.62f, ry = t.m_height * 0.40f;
-            const float q = ( dxz * dxz ) / ( t.m_crown * t.m_crown ) + ( ( y - cy ) * ( y - cy ) ) / ( ry * ry );
-            inCrown = q < 1.0f;
-        }
-        if ( inCrown ) inside = true;
+        // The crown as the tree is drawn (its form: a ball, a cone, a column; offset where it leans).
+        const float cx = dx - t.m_crownOff.x, cz = dz - t.m_crownOff.y;
+        if ( std::sqrt( cx * cx + cz * cz ) < crownReach( t, y ) ) inside = true;
     }
     if ( inside )
     {
