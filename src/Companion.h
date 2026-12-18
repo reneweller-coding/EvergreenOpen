@@ -140,6 +140,7 @@ struct CompanionFrameS
     bool            m_pet = false;       ///< the pet action this frame (key, pad, or a tap on the companion)
     bool            m_hint = false;      ///< "easy": the club or the aim is clearly off right now (Game decides)
     bool            m_computer = false;  ///< the computer plays this turn (no hints, no petting)
+    bool            m_winter = false;    ///< the season shown is winter (the critter layer sets it: the hedgehog is sleepy)
 };
 
 }   // namespace evergreen
