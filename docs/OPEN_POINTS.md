@@ -51,6 +51,17 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
   eine Runde. Titel, Menüs und Minigolf laufen; das Spiel selbst meldet keinen Absturz, auf dem PC keine GL-Fehler
   (`EVERGREEN_GL_CHECK=1`). Die APK 0.4.0 kommt auf demselben Emulator in die Runde. Ob ein echtes Telefon betroffen ist,
   ist offen; deshalb gibt es von 0.5.0 auf Android keinen Abschlag-Screenshot. Details in `docs/PLATFORMS.md`.
+- **Android-Emulator beendet sich (Exit 139) mit 0.5.0 (neu in 0.5, Ursache nicht gefunden):** der Emulator-Prozess
+  (SwiftShader) stirbt nach etwa einer Minute Rendern, auch ohne Eingabe und ohne Lochwechsel (0.4.0 kommt in die Runde);
+  das Spiel meldet keinen Absturz, auf dem PC keine GL-Fehler (`EVERGREEN_GL_CHECK=1`). Ohne die in 0.5 neue
+  Vertex-Zusammenführung (`debug.ev.noidx 1`) hielt er einmal rund 7 Minuten (durch Titel, Menüs, Rundenstart bis zum
+  Abschlag, Screenshot gemacht), einmal 3 Minuten, dann starb er genauso: die Zusammenführung ist nicht die Ursache. Vermutung: die Menge der Zeichenarbeit (Leck im GL-Übersetzer des
+  Emulators oder im JIT von SwiftShader); ob ein echtes Telefon betroffen ist, ist offen. Was ausgeschlossen ist und was
+  noch zu probieren bleibt: `docs/PLATFORMS.md`.
+- **Android-Touch:** der Zurück-Kreis der Touch-Ebene überdeckt auf breiten Menüseiten (Spielen, Gemütlich spielen) den
+  linken Rand; auf dem Titel liegt der OK-Kreis über „Zum Starten tippen“; die Menüs zeigen unten die Tastatur-Hinweise
+  (Leertaste/Esc) auch am Telefon; die Liste der Spieleinstellungen lässt sich nicht mit dem Finger schieben (nur über
+  die Pfeile der Touch-Ebene). Menüzeilen sind auf 6,4 Zoll nur etwa 5 mm hoch.
 - **Schwungbalken-Weiten und Fahnenhilfen:** nur per Screenshot und Sim-Prüfung; die Skala gilt eben und ohne Wind.
 - **Wasser vom Abschlag:** sehr ferne Teiche im Morgennebel (Silbersee 1) bleiben blass; der Wassertropfen hilft.
 - **Wasserbänder und Baumformen:** nur per Screenshot und Sim; die untersten Nadelbaum-Etagen treffen den Ball nicht.
@@ -80,5 +91,5 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 
 - Soll "Freischalten durch Spielen" für neue Spieler doch an sein (jetzt: aus, alles offen)?
 - Steam: App-ID, Depots und Store-Seite sind nicht eingerichtet.
-- Android: den Emulator-Absturz beim Lochwechsel weiter suchen (Lochaufbau im Profil `phone-low` Schritt für Schritt
-  abschalten) oder zuerst auf einem echten Telefon prüfen.
+- Android: auf einem echten Telefon prüfen, ob 0.5.0 dort läuft (nur der Emulator ist bekannt betroffen); sonst die
+  Profil-Schalter (`debug.ev.rp`) und die Zusammenführung (`debug.ev.noidx`) am Emulator weiter durchprobieren.

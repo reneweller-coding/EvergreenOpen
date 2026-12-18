@@ -8,6 +8,9 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <string>
 
 #if defined( __ANDROID__ )
 #include <EGL/egl.h>
@@ -15,6 +18,7 @@
 #include <unistd.h>
 #include <android/configuration.h>
 #include <android/log.h>
+#include <sys/system_properties.h>
 #include <android_native_app_glue.h>
 #include <jni.h>
 
@@ -230,6 +234,20 @@ void *glFunction( const char *name )
     return f ? f : dlsym( RTLD_DEFAULT, name );
 #else
     return reinterpret_cast<void *>( glfwGetProcAddress( name ) );
+#endif
+}
+
+std::string debugSwitch( const char *name )
+{
+#if defined( __ANDROID__ )
+    char value[PROP_VALUE_MAX] = {};
+    __system_property_get( ( std::string( "debug.ev." ) + name ).c_str(), value );
+    return value;
+#else
+    std::string env = "EVERGREEN_";
+    for ( const char *c = name; *c; ++c ) env += static_cast<char>( std::toupper( static_cast<unsigned char>( *c ) ) );
+    const char *v = std::getenv( env.c_str() );
+    return v ? v : "";
 #endif
 }
 

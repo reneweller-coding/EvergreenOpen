@@ -225,13 +225,30 @@ The APK (arm64-v8a + x86_64, music, sound and voices) is 30.8 MiB (32.3 MB), und
 cosy page) and plays the minigolf garden (lane 1 with the touch layer); logcat shows no crash, no FATAL, no ANR of the
 game itself.
 
-Not good: **the emulator process itself dies (exit 139) a moment after a hole is built a second time** - entering the
-minigolf garden once (it worked on the next try), leaving it for the menu, and "Los geht's!" from the play setup into a
-round (twice). The guest log ends among the new hole's mesh uploads and the minimap's texture; no tombstone, no GL error
-on the desktop with `EVERGREEN_GL_CHECK=1` over a round, a tournament, a match and the garden. The 0.4.0 APK on the same
-AVD goes from the menu into a round without this. A tee shot on the emulator was therefore not taken. What on a phone's
-real driver happens at that moment is unknown; the SwiftShader host renderer is the first suspect, the 0.5 hole build
-(phone-low profile: scene scale 0.67, 256 px detail textures, the joys' and companions' models) the second.
+Found afterwards (2026-12-18, own AVD `EvergreenDroid`, `-read-only`, ports 5570-5574): **the emulator process itself dies
+(exit 139, no tombstone, no GL error, the game logs nothing) on 0.5.0 with no input at all**, about a minute after the title
+hole's first frames (those take ~40 s on the software GPU), twice in a row; the "second hole build" was only where it had been
+noticed. The cause is **not found**. Lifetimes of the emulator with the same APK (the machine was busy with builds, so only
+a rough order): plain 0.5.0 ~1 min (twice); the critters' draw switched off (test switch, removed again) ~3 min; the vertex
+merging of `MeshBuilder::build()` off (`debug.ev.noidx 1`) ~7 min, during which it went through the title, the menus,
+"Los geht's!" (the second hole build), the flyover and to the aim screen of hole 1 (tee screenshot taken: touch layer,
+golfer, minimap, power bar), and then died the same way; a second run with the merge off (default APK of that time) died after ~3 min, still
+exit 139 (so the merge is not the cause, lifetimes of 1-7 min only scatter with the machine's load). The emulator's host dies
+after an amount of rendering work and no hole change is needed; which 0.5 addition feeds it is not isolated (candidates: the
+merged meshes drawn through a 16-bit index list with `glDrawElements`, the toon-shaded critters, the shadow sampler
+on unit 15 and its `glBindSampler`, the render-target sizes of `phone-low`). A leak in the host's GL translator or in
+SwiftShader's JIT cache over thousands of draws is the best guess, not shown.
+
+Ruled out: a leak of meshes or textures at the hole change (the desktop's `EVERGREEN_GL_CHECK=1` is clean and the crash needs
+no hole change), the lazily compiled critter program (compiled in all runs; without critters it still died), worker threads
+(no GL on them), the `phone-low` profile as such. Not tried for lack of time: `hw=0` (no comparing sampler, `debug.ev.rp`),
+`shadow=512` / `scale=0.5` (smaller targets), a run of the 0.4.0 APK for as long (the report says it reached a round; its
+lifetime was not measured), and a run with `-gpu swiftshader_indirect` on another emulator version.
+
+New helper `debugSwitch( "name" )` (`Platform.h`): the environment variable `EVERGREEN_<NAME>`, on Android the property
+`debug.ev.<name>` (an app has no environment from outside). `EVERGREEN_RP` goes through it, so profiles can be tried on the
+emulator without a rebuild: `adb shell setprop debug.ev.rp "shadow=512,hw=0,scale=0.5"` before starting the game (also
+`debug.ev.noidx 1`).
 `-gpu guest` does not get past the splash (no GLES 3 there). On a slow software GPU a tap shorter than a frame is lost:
 hold taps for 1.5-2.5 s (`adb shell input swipe x y x y 2000`); the play setup's list does not scroll by dragging, the
 d-pad key (`input keyevent 19`) reaches "Los geht's!".
