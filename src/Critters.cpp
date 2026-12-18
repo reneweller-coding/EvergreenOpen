@@ -1107,6 +1107,8 @@ struct PrebuildS
 {
     ModelS            m_models[static_cast<int>( CritterKindE::COUNT )];
     ModelS            m_variants[4];   ///< as CritterLayer::m_variants
+    ModelS            m_mates[static_cast<int>( CompanionE::COUNT )];   ///< the caddie companions (as CritterLayer::m_mates)
+    ModelS            m_fx;            ///< the companion's heart and drop
     std::future<void> m_done;
 };
 
@@ -1124,7 +1126,7 @@ void uploadModel( ModelS &m )
  * @param[in,out] models    the layer's models by kind
  * @param[in,out] variants  the layer's variants
  */
-void takePrebuilt( ModelS *models, ModelS *variants )
+void takePrebuilt( ModelS *models, ModelS *variants, ModelS *mates, ModelS &fx )
 {
     if ( !g_prebuild.m_done.valid() ) return;
     g_prebuild.m_done.get();
@@ -1137,6 +1139,8 @@ void takePrebuilt( ModelS *models, ModelS *variants )
     };
     for ( int k = 0; k < static_cast<int>( CritterKindE::COUNT ); ++k ) take( g_prebuild.m_models[k], models[k] );
     for ( int v = 0; v < 4; ++v ) take( g_prebuild.m_variants[v], variants[v] );
+    for ( int i = 0; i < companionCount(); ++i ) take( g_prebuild.m_mates[i], mates[i] );
+    take( g_prebuild.m_fx, fx );
 }
 
 }   // namespace
@@ -1156,6 +1160,12 @@ void critterPrebuildStart()
             buildDuckVariant( g_prebuild.m_variants[1], 2 );
             buildCritterVariant( g_prebuild.m_variants[2], CritterKindE::SHEEP, 1 );
             buildCritterVariant( g_prebuild.m_variants[3], CritterKindE::DEER, 1 );
+        }
+        else
+        {
+            // the caddie companions and their hearts (only MeshBuilder: the upload waits for the main thread)
+            for ( int i = 0; i < companionCount(); ++i ) buildCompanion( g_prebuild.m_mates[i], i );
+            buildCaddieFx( g_prebuild.m_fx );
         }
         MeshBuilder::deferUploads( false );
     };
@@ -1389,7 +1399,7 @@ private:
                 if ( p.m_parent >= 0 ) p.m_parent = p.m_parent < static_cast<int>( moved.size() ) ? moved[p.m_parent] : -1;
             plans = kept;
         }
-        takePrebuilt( m_models, m_variants );   // the worker's models (critterPrebuildStart()), once
+        takePrebuilt( m_models, m_variants, m_mates, m_fx );   // the worker's models (critterPrebuildStart()), once
         MeshBuilder statics;
         for ( const CritterPlanS &p : plans )
         {
