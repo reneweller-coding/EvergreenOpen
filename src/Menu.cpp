@@ -48,7 +48,7 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "match", PageE::MATCH_SETUP, 0 },     { "standings", PageE::STANDINGS, 0 },
                   { "prizes", PageE::PRIZES, 0 },         { "prizesmatch", PageE::PRIZES, 1 },
                   { "trainingdone", PageE::TRAINING_DONE, 0 }, { "editor", PageE::EDITOR, 0 },
-                  { "editorname", PageE::EDITOR_NAME, 0 } };
+                  { "editorname", PageE::EDITOR_NAME, 0 }, { "cosy", PageE::COSY, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -195,6 +195,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::MAIN:
     {
         add( L( "Spielen", "Play" ), "", [this]( int ) { push( PageE::SETUP ); } );
+        add( L( "Gemütlich spielen", "Cosy play" ), "", [this]( int ) { push( PageE::COSY ); } );   // minigolf, the walk, target games
         add( L( "Turnier", "Tournament" ), "", [this]( int ) { push( PageE::TOURNAMENT ); } );
         add( L( "Training", "Training" ), "", [this]( int ) { push( PageE::TRAINING ); } );
         add( L( "Figuren", "Characters" ), "", [this]( int ) { push( PageE::CHARACTERS ); } );
@@ -392,6 +393,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::STANDINGS:
     case PageE::PRIZES:
     case PageE::TRAINING_DONE: r = eventRows( env, out ); break;
+    case PageE::COSY: r = cosyRows( env, out ); break;
     case PageE::OPTIONS:
     {
         add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
@@ -624,7 +626,8 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
     switch ( page() )
     {
-    case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 168 ), S( 500 ), S( 8 * 52 + 28 ) };
+    case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 160 ), S( 500 ), S( 9 * 52 + 28 ) };
+    case PageE::COSY: return cosyListArea();
     case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
     case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };
     case PageE::EDITOR: return { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) };   // on the right: the golfer on the left
@@ -648,7 +651,7 @@ float Menu::rowHeight() const
 {
     const PageE pg = page();
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING || pg == PageE::EDITOR
+                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY
                ? S( 44 )
                : S( 52 );
 }
@@ -875,7 +878,7 @@ MenuOutS Menu::update( const MenuEnvS &env )
     if ( !rs.empty() ) listUpdate( env, rs, listArea( env ), rowHeight(), out );
     if ( in.pressed( ActionE::BACK ) && !m_stack.empty() && out.m_event == MenuEventE::NONE )
     {
-        if ( pg == PageE::MAIN ) m_sel[static_cast<int>( PageE::MAIN )] = 7;
+        if ( pg == PageE::MAIN ) m_sel[static_cast<int>( PageE::MAIN )] = 8;   // "Beenden"
         else if ( pg == PageE::PAUSE ) out.m_event = MenuEventE::RESUME;
         else pop();
     }

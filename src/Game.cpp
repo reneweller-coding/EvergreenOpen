@@ -175,8 +175,11 @@ void Game::init()
         preparePage();
     else if ( m_demo || m_launch.m_play )
     {
-        eventRequestFromEnv( m_settings, m_launch.m_course );   // EVERGREEN_EVENT=tournament|match|range ... (test runs)
-        startRound();
+        if ( !m_cosy.startFromEnv( *this ) )   // EVERGREEN_EVENT=minigolf|walk (Cosy.h)
+        {
+            eventRequestFromEnv( m_settings, m_launch.m_course );   // EVERGREEN_EVENT=tournament|match|range ... (test runs)
+            startRound();
+        }
     }
     else
     {
@@ -192,6 +195,7 @@ void Game::init()
 void Game::shutdown()
 {
     steamShutdown();
+    m_cosy.shutdown( *this );   // the garden's meshes
     eventShutdown();   // the tournament field's worker ends before anything it reads goes away
     if ( m_launch.m_bench && !m_frameTimes.empty() )
     {
@@ -412,9 +416,9 @@ void Game::beginShot()
     }
     const AssistsS  &as = m_settings.m_assists;
     const SurfaceE   lie = m_play.lie();
-    const float      d = m_play.distanceToPin();
     const bool       tee = m_play.onTee();
-    const Vector3    ball = m_play.ballPos(), pin = m_terrain.pin();
+    const Vector3    ball = m_play.ballPos(), pin = drillAimPoint( m_terrain.pin() );   // a target game aims at its object (Training.h)
+    const float      d = drillHasTarget() ? Vector2Distance( { ball.x, ball.z }, { pin.x, pin.z } ) : m_play.distanceToPin();
     const float      toPin = std::atan2( pin.x - ball.x, pin.z - ball.z );
     const CharacterS &g = golfer();
     m_outcome = OutcomeE::NONE;
@@ -443,7 +447,7 @@ void Game::beginShot()
         m_setup.m_club = suggestClub( d, lie, tee, g, tail );
     m_setup.m_aim = toPin;
     Autopilot *ap = m_demo ? &m_pilot : eventPilot( m_round, m_player );
-    if ( as.m_autoAim && !ap && m_screen != ScreenE::TITLE )
+    if ( as.m_autoAim && !ap && m_screen != ScreenE::TITLE && !drillHasTarget() )
     {
         // The auto aim: the line, the club and the shot an error-free computer golfer would play with this character.
         Autopilot       helper( 1.0f, 1u );
@@ -513,6 +517,7 @@ void Game::updatePinPower()
     // was set up, so a gust while aiming does not move the mark.
     BallWorldS w = m_play.world();
     w.m_windTime = m_shotWindTime;
+    w.m_pin = drillAimPoint( w.m_pin );   // a target game: the mark for its object
     m_pinPower = powerToPin( w, m_play.ballPos(), m_setup, golfer(), m_play.lie() );
     m_pinPowerImpact = m_setup.m_impact;
 }
@@ -520,7 +525,7 @@ void Game::updatePinPower()
 void Game::aimAtPin()
 {
     const AssistsS &as = m_settings.m_assists;
-    const Vector3   ball = m_play.ballPos(), pin = m_terrain.pin();
+    const Vector3   ball = m_play.ballPos(), pin = drillAimPoint( m_terrain.pin() );
     m_previewDirty = true;
     if ( m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT )
     {
@@ -528,7 +533,7 @@ void Game::aimAtPin()
         return;
     }
     m_setup.m_aim = std::atan2( pin.x - ball.x, pin.z - ball.z );
-    if ( as.m_autoAim || as.m_windAim )
+    if ( ( as.m_autoAim || as.m_windAim ) && !drillHasTarget() )
     {
         // The planned line: the one an error-free computer golfer would play, wind included.
         Autopilot         helper( 1.0f, 1u );
@@ -971,6 +976,7 @@ void Game::handleMenu( const MenuOutS &o )
         returnToMenu();
         break;
     case MenuEventE::QUIT_GAME: m_quit = true; break;
+    case MenuEventE::START_COSY: m_cosy.startPending( *this ); break;   // minigolf, the walk (Cosy.h)
     default: break;
     }
 }
@@ -997,6 +1003,13 @@ void Game::frame( float realDt, bool render )
     }
     if ( m_in.m_fullscreen ) ToggleBorderlessWindowed();
     toastsUpdate( dt );
+    if ( m_cosy.active() )
+    {
+        // A cosy mode (Cosy.h) takes the whole frame: minigolf in the garden, the walk.
+        m_cosy.frame( *this, dt, render );
+        if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+        return;
+    }
     steamUpdate();
     steamPresence( m_screen == ScreenE::TITLE || m_round.m_holes.empty() ? nullptr : course( m_round.m_course ).m_id.c_str(),
                    m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )] + 1 );
@@ -1423,7 +1436,8 @@ void Game::draw()
     h.m_holeNumber = m_loadedHole + 1;
     h.m_holeCount = static_cast<int>( m_round.m_holes.size() );
     h.m_strokes = m_play.strokes();
-    h.m_distance = m_play.distanceToPin();
+    h.m_distance = drillHasTarget() ? Vector2Distance( { m_play.ballPos().x, m_play.ballPos().z }, { drillAimPoint( {} ).x, drillAimPoint( {} ).z } )
+                                    : m_play.distanceToPin();
     h.m_carry = nominalCarry( m_setup, golfer(), m_play.lie() );
     h.m_pinPower = m_pinPower;
     h.m_lie = m_play.lie();
@@ -1432,7 +1446,7 @@ void Game::draw()
     const Camera3D &cam = m_camera.camera();
     h.m_cameraYaw = std::atan2( cam.target.x - cam.position.x, cam.target.z - cam.position.z );
     h.m_ball = m_play.ballPos();
-    h.m_pin = m_terrain.pin();
+    h.m_pin = drillAimPoint( m_terrain.pin() );
     {
         // Where the pin shows: in front of the camera and inside the picture, or which way to turn for it.
         const Vector3 fwd = Vector3Normalize( cam.target - cam.position );

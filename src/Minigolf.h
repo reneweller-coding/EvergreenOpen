@@ -89,6 +89,10 @@ struct MiniHoleS
     float                             m_millDepth = 1.2f;   ///< the house's depth along the lane
     float                             m_millPeriod = 8.0f;  ///< seconds for a turn of the sails
     Vector3                           m_origin{};        ///< where the lane's (0, 0, 0) stands in the garden
+    Rectangle                         m_gridArea{};      ///< the rails' lookup grid's extent (miniPrepare())
+    int                               m_gridW = 0;       ///< its cells across
+    int                               m_gridH = 0;       ///< its cells along
+    std::vector<std::vector<int>>     m_grid;            ///< per cell the rails near it
 
     /**
      * @param[in] p  lane x, z
@@ -244,6 +248,12 @@ MiniPlanS miniPlanPower( const MiniHoleS &h, Vector2 from, float aim );
  * @return the moment (t0 when the lane has no mill or nothing helps)
  */
 float miniStrikeTime( const MiniHoleS &h, Vector2 from, const MiniPlanS &plan, float t0 );
+
+/**
+ * @brief Makes the rails' lookup grid of a lane (after its rails are set; the lanes come prepared).
+ * @param[in,out] h  the lane
+ */
+void miniPrepare( MiniHoleS &h );
 
 /**
  * @param[in] i  0..MiniHoleCount - 1

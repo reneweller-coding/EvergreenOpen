@@ -58,6 +58,10 @@ struct SwingPoseS
     float     m_groundR = 0.0f;      ///< ... under the right foot
     bool      m_tee = false;         ///< a tee shot: the ball sits on a tee peg
     bool      m_habitNow = false;    ///< at address: the character's habit now (the editor's preview button)
+    bool      m_carry = false;       ///< upright, the club carried in the lead hand (the cosy walk): no address, no swing
+    float     m_walk = 0.0f;         ///< with m_carry: walking, 0 standing .. 1 a brisk walk (the stride's length)
+    float     m_stride = 0.0f;       ///< with m_carry: the gait's phase (rad; one step of each foot per 2 pi)
+    float     m_sit = 0.0f;          ///< with m_carry: sitting, the seat's height over the ground at the feet (m; 0 standing)
 };
 
 /** @brief The skinned golfer. */

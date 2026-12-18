@@ -483,6 +483,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::STANDINGS:
     case PageE::PRIZES:
     case PageE::TRAINING_DONE: drawEventPage( env, rs ); break;
+    case PageE::COSY: drawCosyPage( env, rs ); break;
     case PageE::TUTORIAL: drawTutorial( env ); return;
     case PageE::EDITOR: drawEditorPage( env, rs ); return;
     case PageE::EDITOR_NAME: drawNamePage( env ); return;

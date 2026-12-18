@@ -51,6 +51,7 @@ enum class PageE : int
     TRAINING_DONE, ///< a drill's result
     EDITOR,        ///< "Eigene Figur": a custom golfer's choices, the live preview beside them (MenuEditor.cpp)
     EDITOR_NAME,   ///< the custom golfer's name: an on-screen letter picker, typing works too
+    COSY,          ///< "Gemütlich spielen": minigolf, the walk, the target games (MenuCosy.cpp)
     COUNT          ///< how many
 };
 
@@ -64,7 +65,8 @@ enum class MenuEventE : int
     TAKE_BACK,        ///< a mulligan
     RESTART_HOLE,     ///< practice: the hole again
     QUIT_TO_MENU,     ///< leave the round
-    QUIT_GAME         ///< leave the program
+    QUIT_GAME,        ///< leave the program
+    START_COSY        ///< a cosy mode (Cosy.h: cosyRequest() said which)
 };
 
 /** @brief What changed in the settings (bits of MenuOutS::m_changed). */
@@ -278,6 +280,10 @@ private:
     bool              drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const;
     void              drawTutorial( const MenuEnvS &env ) const;
     void              drawStub( const MenuEnvS &env, const char *title, const char *line ) const;
+    // The cosy page (MenuCosy.cpp).
+    std::vector<RowS> cosyRows( const MenuEnvS &env, MenuOutS &out );
+    Rectangle         cosyListArea() const;
+    void              drawCosyPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The competition and training pages (MenuEvents.cpp).
     std::vector<RowS> eventRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         eventListArea() const;

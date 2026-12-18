@@ -83,6 +83,7 @@ const char *drillName( DrillE d )
     case DrillE::LONGEST: return L( "Longest Drive", "Longest drive" );
     case DrillE::NEAREST: return L( "Nearest to the Pin", "Nearest to the pin" );
     case DrillE::DAILY: return L( "Tagesaufgabe", "Daily challenge" );
+    case DrillE::TARGET: return L( "Zielspiel", "Target game" );
     default: return "";
     }
 }
@@ -103,6 +104,8 @@ const char *drillLine( DrillE d )
                                     "One ball on each par 3 of the course. Who gets closest?" );
     case DrillE::DAILY: return L( "Jeden Tag ein neues Loch mit eigenem Wind und eigener Fahne. Der erste Versuch zählt.",
                                   "A new hole every day with its own wind and pin. The first attempt counts." );
+    case DrillE::TARGET: return L( "Fünf Bälle auf ein Ziel am Platz. Je näher, desto mehr Punkte.",
+                                   "Five balls at something on the course. The closer, the more points." );
     default: return "";
     }
 }
@@ -197,6 +200,7 @@ DrillSessionS drillSetup( DrillE drill, int courseIdx, unsigned seed, int date )
         if ( s.m_holes.empty() ) s.m_holes.push_back( 0 );
         s.m_balls = static_cast<int>( s.m_holes.size() );
         break;
+    case DrillE::TARGET: s.m_holes = { targetHole( s.m_course ) }, s.m_balls = 5; break;
     case DrillE::DAILY:
     {
         int      hole = 0;
@@ -263,15 +267,19 @@ void drillPlaceBall( DrillSessionS &s, HolePlay &play, unsigned seed, float wind
     }
     default: break;
     }
+    if ( s.m_drill == DrillE::TARGET && !s.m_hasTarget ) targetPlace( s, t );
     s.m_from = play.ballPos();
-    // The drill's line: down the fairway for the range and the drives, at the pin otherwise.
+    // The drill's line: down the fairway for the range and the drives, at the pin (the target game's object) otherwise.
     if ( s.m_drill == DrillE::RANGE || s.m_drill == DrillE::LONGEST )
     {
         const Vector2 q = t.centreAt( t.alongOf( { tee.x, tee.z } ) + 200.0f );
         s.m_aimYaw = std::atan2( q.x - tee.x, q.y - tee.z );
     }
     else
-        s.m_aimYaw = std::atan2( pin.x - s.m_from.x, pin.z - s.m_from.z );
+    {
+        const Vector3 at = s.m_hasTarget ? s.m_target : pin;
+        s.m_aimYaw = std::atan2( at.x - s.m_from.x, at.z - s.m_from.z );
+    }
 }
 
 std::vector<Vector2> rangeTargets( const DrillSessionS &s )
@@ -321,6 +329,22 @@ DrillShotS drillScoreShot( DrillSessionS &s, const HolePlay &play, OutcomeE outc
             r.m_pinRel = r.m_holed ? Vector2{ 0.0f, 0.0f } : Vector2{ q.x * left.x + q.y * left.y, q.x * f.x + q.y * f.y };
         }
         break;
+    case DrillE::TARGET:
+    {
+        // Points by the rest's distance from the object; a lost ball none.
+        const Vector2 q = { b.x - s.m_target.x, b.z - s.m_target.z };
+        r.m_dist = Vector2Length( q );
+        r.m_counts = !lost && !r.m_holed;
+        r.m_pinRel = { q.x * left.x + q.y * left.y, q.x * f.x + q.y * f.y };
+        if ( r.m_counts )
+            for ( const auto &ring : targetRings() )
+                if ( r.m_dist <= ring.first )
+                {
+                    r.m_points = ring.second;
+                    break;
+                }
+        break;
+    }
     case DrillE::PUTTING:
         r.m_dist = Vector2Distance( { o.x, o.z }, { play.terrain().pin().x, play.terrain().pin().z } );
         r.m_points = r.m_holed ? 1 : 0;
@@ -352,6 +376,7 @@ std::string drillRecordText( const SettingsS &s, DrillE d, int courseIdx )
     case DrillE::LONGEST: return best( s, "ld:" + cid ) > 0 ? TextFormat( L( "Rekord %d m", "Record %d m" ), best( s, "ld:" + cid ) ) : "";
     case DrillE::NEAREST:
         return best( s, "ntp:" + cid ) > 0 ? TextFormat( L( "Rekord %.1f m", "Record %.1f m" ), best( s, "ntp:" + cid ) / 100.0f ) : "";
+    case DrillE::TARGET: return best( s, "tgt:" + cid ) > 0 ? TextFormat( L( "Rekord %d Punkte", "Record %d points" ), best( s, "tgt:" + cid ) ) : "";
     case DrillE::DAILY:
     {
         const int days = static_cast<int>( stat( s, "daily:days" ) );
@@ -386,6 +411,7 @@ bool drillRecord( SettingsS &s, const DrillSessionS &session )
         break;
     case DrillE::APPROACH: rec = higher( "train:approach", session.m_score ); break;
     case DrillE::LONGEST: rec = higher( "ld:" + cid, session.m_score ); break;
+    case DrillE::TARGET: rec = higher( "tgt:" + cid, session.m_score ); break;
     case DrillE::NEAREST:
     {
         // Lower is better: the nearest ball, in centimetres.
@@ -418,6 +444,16 @@ const DrillSessionS *activeDrill()
     return g_active;
 }
 
+Vector3 drillAimPoint( Vector3 pin )
+{
+    return drillHasTarget() ? g_active->m_target : pin;
+}
+
+bool drillHasTarget()
+{
+    return g_active && g_active->m_drill == DrillE::TARGET && g_active->m_hasTarget;
+}
+
 void setActiveDrill( DrillSessionS *s )
 {
     g_active = s;
@@ -438,7 +474,8 @@ void drawDrillHud( const HudContextS &h )
     ui.panel( r, { 252, 247, 236, 225 } );
     const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
     const int   n = static_cast<int>( s->m_shots.size() );
-    ui.text( drillName( s->m_drill ), r.x + 16 * k, r.y + 8 * k, 24 * k, ink, AlignE::LEFT, false );
+    ui.text( s->m_drill == DrillE::TARGET ? targetTitle( s->m_course ) : std::string( drillName( s->m_drill ) ), r.x + 16 * k, r.y + 8 * k, 24 * k, ink,
+             AlignE::LEFT, false );
     ui.text( TextFormat( L( "Ball %d / %d", "Ball %d / %d" ), std::min( n + 1, s->m_balls ), s->m_balls ), r.x + r.width - 16 * k, r.y + 12 * k,
              19 * k, soft, AlignE::RIGHT, false );
     std::string score, last;
@@ -454,6 +491,14 @@ void drawDrillHud( const HudContextS &h )
             last = s->m_shots.back().m_counts ? TextFormat( L( "Letzter: %.0f m", "Last: %.0f m" ), s->m_shots.back().m_dist )
                                                : L( "Letzter: nicht auf dem Fairway", "Last: off the fairway" );
         break;
+    case DrillE::TARGET:
+        score = TextFormat( L( "Punkte %d", "Points %d" ), s->m_score );
+        if ( n > 0 )
+            last = !s->m_shots.back().m_counts ? L( "Letzter: verloren", "Last: lost" )
+                   : s->m_shots.back().m_points >= 10
+                       ? TextFormat( L( "Getroffen! %.1f m · %d Punkte", "A hit! %.1f m · %d points" ), s->m_shots.back().m_dist, s->m_shots.back().m_points )
+                       : TextFormat( L( "Letzter: %.1f m · %d Punkte", "Last: %.1f m · %d points" ), s->m_shots.back().m_dist, s->m_shots.back().m_points );
+        break;
     case DrillE::APPROACH:
     case DrillE::NEAREST:
         score = TextFormat( L( "Punkte %d", "Points %d" ), s->m_score );
@@ -467,8 +512,8 @@ void drawDrillHud( const HudContextS &h )
     ui.text( score, r.x + 16 * k, r.y + 44 * k, 22 * k, leaf, AlignE::LEFT, false );
     ui.text( last, r.x + 16 * k, r.y + 78 * k, 18 * k, soft, AlignE::LEFT, false );
     // The dispersion: every ball from above, the line up the middle, the targets as rings.
-    if ( s->m_drill != DrillE::RANGE && s->m_drill != DrillE::LONGEST && s->m_drill != DrillE::APPROACH ) return;
-    const bool      pinned = s->m_drill == DrillE::APPROACH;
+    if ( s->m_drill != DrillE::RANGE && s->m_drill != DrillE::LONGEST && s->m_drill != DrillE::APPROACH && s->m_drill != DrillE::TARGET ) return;
+    const bool      pinned = s->m_drill == DrillE::APPROACH || s->m_drill == DrillE::TARGET;
     const Rectangle p = { 20 * k, 268 * k, 170 * k, 240 * k };
     ui.panel( p, { 252, 247, 236, 215 } );
     ui.text( L( "Streuung", "Dispersion" ), p.x + p.width * 0.5f, p.y + 8 * k, 18 * k, soft, AlignE::CENTER, false );
@@ -480,7 +525,10 @@ void drawDrillHud( const HudContextS &h )
     if ( pinned )
     {
         const Vector2 c = { cx, ( top + bottom ) * 0.5f };
-        for ( float rr : { 3.0f, 6.0f, 10.0f } ) DrawCircleLinesV( c, rr * scale, { 190, 178, 160, 255 } );
+        if ( s->m_drill == DrillE::TARGET )
+            for ( const auto &ring : targetRings() ) DrawCircleLinesV( c, std::min( ring.first, 14.5f ) * scale, { 190, 178, 160, 255 } );
+        else
+            for ( float rr : { 3.0f, 6.0f, 10.0f } ) DrawCircleLinesV( c, rr * scale, { 190, 178, 160, 255 } );
         DrawCircleV( c, 3 * k, { 222, 98, 86, 255 } );
         for ( size_t i = 0; i < s->m_shots.size(); ++i )
         {

@@ -19,6 +19,7 @@ namespace
 constexpr float SlopeAcc = 9.81f * 5.0f / 7.0f;   ///< a rolling ball on a slope (solid sphere)
 constexpr float Capture = 1.35f;                 ///< the cup takes a ball slower than this (m/s)
 constexpr float FieldCell = 0.04f;               ///< the way-left grid (m)
+constexpr float GridCell = 0.25f;                ///< the rails' lookup grid (m)
 
 /** @return the point on a segment nearest to p */
 Vector2 closestOn( Vector2 a, Vector2 b, Vector2 p )
@@ -94,16 +95,16 @@ struct FieldS
     std::vector<float> m_d;
 };
 
-std::mutex                         g_fieldLock;
-std::map<const MiniHoleS *, FieldS> g_fields;
+std::mutex                    g_fieldLock;
+std::map<std::string, FieldS> g_fields;   ///< per lane (by its name: the shape in the lane's own frame)
 
 /** @return the field of a lane (made on first use) */
 const FieldS &fieldOf( const MiniHoleS &h )
 {
     std::lock_guard<std::mutex> lock( g_fieldLock );
-    auto                        it = g_fields.find( &h );
+    auto                        it = g_fields.find( h.m_nameEn );
     if ( it != g_fields.end() ) return it->second;
-    FieldS         &f = g_fields[&h];
+    FieldS         &f = g_fields[h.m_nameEn];
     const Rectangle r = h.bounds();
     f.m_min = { r.x - 0.1f, r.y - 0.1f };
     f.m_nx = static_cast<int>( ( r.width + 0.2f ) / FieldCell ) + 1;
@@ -258,6 +259,27 @@ Rectangle MiniHoleS::bounds() const
     return { x0, z0, x1 - x0, z1 - z0 };
 }
 
+void miniPrepare( MiniHoleS &h )
+{
+    // Every rail in the cells its reach (the ball's radius, its thickness and a margin) touches.
+    const Rectangle r = h.bounds();
+    h.m_gridArea = { r.x - 0.5f, r.y - 0.5f, r.width + 1.0f, r.height + 1.0f };
+    h.m_gridW = static_cast<int>( std::ceil( h.m_gridArea.width / GridCell ) );
+    h.m_gridH = static_cast<int>( std::ceil( h.m_gridArea.height / GridCell ) );
+    h.m_grid.assign( static_cast<size_t>( h.m_gridW * h.m_gridH ), {} );
+    for ( size_t k = 0; k < h.m_rails.size(); ++k )
+    {
+        const MiniSegS &s = h.m_rails[k];
+        const float     reach = BallRadius + s.m_half + 0.06f;
+        for ( int j = 0; j < h.m_gridH; ++j )
+            for ( int i = 0; i < h.m_gridW; ++i )
+            {
+                const Vector2 c = { h.m_gridArea.x + ( i + 0.5f ) * GridCell, h.m_gridArea.y + ( j + 0.5f ) * GridCell };
+                if ( Vector2Distance( c, closestOn( s.m_a, s.m_b, c ) ) < reach + GridCell * 0.7072f ) h.m_grid[j * h.m_gridW + i].push_back( static_cast<int>( k ) );
+            }
+    }
+}
+
 void miniStrike( MiniBallS &b, float aim, float power )
 {
     const float s = clampf( power, 0.0f, 1.05f ) * MiniMaxSpeed;
@@ -288,7 +310,18 @@ void miniStep( MiniBallS &b, const MiniHoleS &h, float t, std::vector<MiniEventS
         }
         const Vector2 old = b.m_pos;
         Vector2       np = old + b.m_vel * d;
-        for ( const MiniSegS &s : h.m_rails ) bounceOff( b, np, closestOn( s.m_a, s.m_b, np ), BallRadius + s.m_half, s.m_bounce, MiniEventE::RAIL, events );
+        if ( h.m_gridW > 0 )
+        {
+            const int ci = std::clamp( static_cast<int>( ( np.x - h.m_gridArea.x ) / GridCell ), 0, h.m_gridW - 1 );
+            const int cj = std::clamp( static_cast<int>( ( np.y - h.m_gridArea.y ) / GridCell ), 0, h.m_gridH - 1 );
+            for ( int i : h.m_grid[cj * h.m_gridW + ci] )
+            {
+                const MiniSegS &s = h.m_rails[i];
+                bounceOff( b, np, closestOn( s.m_a, s.m_b, np ), BallRadius + s.m_half, s.m_bounce, MiniEventE::RAIL, events );
+            }
+        }
+        else
+            for ( const MiniSegS &s : h.m_rails ) bounceOff( b, np, closestOn( s.m_a, s.m_b, np ), BallRadius + s.m_half, s.m_bounce, MiniEventE::RAIL, events );
         for ( const MiniPostS &q : h.m_posts ) bounceOff( b, np, q.m_c, BallRadius + q.m_r, 0.7f, MiniEventE::POST, events );
         if ( blocked )
         {
@@ -378,54 +411,70 @@ float miniWayLeft( const MiniHoleS &h, Vector2 p )
 MiniPlanS miniPlan( const MiniHoleS &h, Vector2 from, int aimSteps, int powerSteps )
 {
     // Every direction round the circle at every power: the strokes that hole, the one among them whose neighbours hole
-    // too (a little error forgiven); else the one that leaves the shortest way.
-    const int          na = std::max( 8, aimSteps ), np = std::max( 4, powerSteps );
-    std::vector<float> cost( static_cast<size_t>( na * np ) );
-    const float        toCup = std::atan2( h.m_cup.x - from.x, h.m_cup.y - from.y );
-    for ( int a = 0; a < na; ++a )
-        for ( int p = 0; p < np; ++p )
-        {
-            MiniBallS b;
-            b.m_pos = from;
-            miniStrike( b, toCup + 2.0f * Pi * a / na, 0.06f + 0.94f * p / ( np - 1 ) );
-            bool esc = false;
-            miniSimulate( b, h, -1.0f, &esc );
-            cost[a * np + p] = endCost( h, b, esc );
-        }
-    MiniPlanS best;
-    float     bestScore = 1e9f;
-    for ( int a = 0; a < na; ++a )
-        for ( int p = 0; p < np; ++p )
-        {
-            const float c = cost[a * np + p];
-            float       score = c;
-            if ( c == 0.0f )
+    // too (a little error forgiven); else the one that leaves the shortest way. Then the same once more, finer, round
+    // the best.
+    auto grid = [&]( float aim0, float aimSpan, int na, float p0, float p1, int np, bool wrap, MiniPlanS &best, float &bestScore )
+    {
+        std::vector<float> cost( static_cast<size_t>( na * np ) );
+        auto aimOf = [&]( int a ) { return wrap ? aim0 + aimSpan * a / na : aim0 + aimSpan * ( a / static_cast<float>( na - 1 ) - 0.5f ); };
+        auto powOf = [&]( int p ) { return p0 + ( p1 - p0 ) * p / std::max( 1, np - 1 ); };
+        for ( int a = 0; a < na; ++a )
+            for ( int p = 0; p < np; ++p )
             {
-                // Holed: the more neighbours hole too, the better; then the gentler the stroke.
-                int around = 0;
-                for ( int da = -1; da <= 1; ++da )
-                    for ( int dp = -1; dp <= 1; ++dp )
-                    {
-                        const int aa = ( a + da + na ) % na, pp = std::clamp( p + dp, 0, np - 1 );
-                        around += cost[aa * np + pp] == 0.0f ? 1 : 0;
-                    }
-                score = -static_cast<float>( around ) + 0.05f * p / np;
+                MiniBallS b;
+                b.m_pos = from;
+                miniStrike( b, aimOf( a ), powOf( p ) );
+                bool esc = false;
+                miniSimulate( b, h, -1.0f, &esc );
+                cost[a * np + p] = endCost( h, b, esc );
             }
-            else
+        for ( int a = 0; a < na; ++a )
+            for ( int p = 0; p < np; ++p )
             {
-                // A stroke that ends near others' good ends is safer: the mean of its power neighbours.
-                const float c0 = cost[a * np + std::max( 0, p - 1 )], c1 = cost[a * np + std::min( np - 1, p + 1 )];
-                score = c * 0.6f + ( c0 + c1 ) * 0.2f;
+                const float c = cost[a * np + p];
+                float       score;
+                if ( c == 0.0f )
+                {
+                    // Holed: the more neighbours hole too, the better; then the gentler the stroke.
+                    int around = 0;
+                    for ( int da = -1; da <= 1; ++da )
+                        for ( int dp = -1; dp <= 1; ++dp )
+                        {
+                            const int aa = wrap ? ( a + da + na ) % na : std::clamp( a + da, 0, na - 1 ), pp = std::clamp( p + dp, 0, np - 1 );
+                            around += cost[aa * np + pp] == 0.0f ? 1 : 0;
+                        }
+                    score = -static_cast<float>( around ) + 0.05f * powOf( p );
+                }
+                else
+                {
+                    // A stroke that ends near others' good ends is safer: the mean of its power neighbours.
+                    const float c0 = cost[a * np + std::max( 0, p - 1 )], c1 = cost[a * np + std::min( np - 1, p + 1 )];
+                    score = c * 0.6f + ( c0 + c1 ) * 0.2f;
+                }
+                if ( score < bestScore )
+                {
+                    bestScore = score;
+                    best.m_aim = aimOf( a );
+                    best.m_power = powOf( p );
+                    best.m_cost = c;
+                    best.m_holes = c == 0.0f;
+                }
             }
-            if ( score < bestScore )
-            {
-                bestScore = score;
-                best.m_aim = toCup + 2.0f * Pi * a / na;
-                best.m_power = 0.06f + 0.94f * p / ( np - 1 );
-                best.m_cost = c;
-                best.m_holes = c == 0.0f;
-            }
-        }
+    };
+    const float toCup = std::atan2( h.m_cup.x - from.x, h.m_cup.y - from.y );
+    const int   na = std::max( 8, aimSteps ), np = std::max( 4, powerSteps );
+    MiniPlanS   best;
+    float       bestScore = 1e9f;
+    grid( toCup, 2.0f * Pi, na, 0.06f, 1.0f, np, true, best, bestScore );
+    if ( !best.m_holes )
+    {
+        // Nothing holes on the coarse grid: a finer look round the best (a few degrees, a few hundredths of power).
+        const float aimStep = 2.0f * Pi / na, powStep = 0.94f / ( np - 1 );
+        MiniPlanS   fine;
+        float       fineScore = 1e9f;
+        grid( best.m_aim, aimStep * 1.6f, 9, std::max( 0.03f, best.m_power - powStep * 0.8f ), std::min( 1.0f, best.m_power + powStep * 0.8f ), 7, false, fine, fineScore );
+        if ( fine.m_cost < best.m_cost ) best = fine;
+    }
     best.m_aim = wrapPi( best.m_aim );
     return best;
 }

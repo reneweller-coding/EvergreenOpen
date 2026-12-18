@@ -28,6 +28,7 @@ enum class DrillE : int
     LONGEST,        ///< longest drive (a course's longest hole, the driver)
     NEAREST,        ///< nearest to the pin on each par 3 of a course
     DAILY,          ///< the daily challenge: one hole, as few strokes as possible
+    TARGET,         ///< a cosy target game: five balls at the course's object ("Triff den Heuballen", TargetGames.cpp)
     COUNT           ///< how many
 };
 
@@ -73,6 +74,8 @@ struct DrillSessionS
     bool             m_hasPin = false;    ///< ... is set
     Vector3          m_from{};            ///< where the current ball lies before its shot
     float            m_aimYaw = 0.0f;     ///< the line of the drill (tee to target)
+    Vector3          m_target{};          ///< the target game's object (on the ground)
+    bool             m_hasTarget = false; ///< ... is placed
 
     /** @return the session is over */
     bool over() const;
@@ -133,6 +136,39 @@ std::string drillRecordText( const SettingsS &s, DrillE d, int course );
  * @return a new record was set
  */
 bool drillRecord( SettingsS &s, const DrillSessionS &session );
+
+/**
+ * @param[in] pin  the hole's pin
+ * @return where the shot aims: a running target game's object, else the pin
+ */
+Vector3 drillAimPoint( Vector3 pin );
+
+/** @return a target game runs and its object is placed (the game aims and measures at it) */
+bool drillHasTarget();
+
+// ---- The target games (TargetGames.cpp) ----------------------------------------------------------------------
+
+/**
+ * @param[in] course  a course
+ * @return the target game's title for it ("Triff den Heuballen")
+ */
+std::string targetTitle( int course );
+
+/**
+ * @param[in] course  a course
+ * @return the hole its target game is played on
+ */
+int targetHole( int course );
+
+/**
+ * @brief Places the target game's object on its hole (the first ball).
+ * @param[in,out] s  the session
+ * @param[in]     t  the hole
+ */
+void targetPlace( DrillSessionS &s, const Terrain &t );
+
+/** @return the target rings' radii (m), the points they give: inner first */
+const std::vector<std::pair<float, int>> &targetRings();
 
 /** @return the running session (the HUD and the target rings read it), or nullptr */
 const DrillSessionS *activeDrill();

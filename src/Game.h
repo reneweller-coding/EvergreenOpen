@@ -14,6 +14,7 @@
 #include "Autopilot.h"
 #include "CameraRig.h"
 #include "Config.h"
+#include "Cosy.h"
 #include "Decor.h"
 #include "GameHud.h"
 #include "Golfer.h"
@@ -79,6 +80,7 @@ public:
     bool wantsQuit() const { return m_quit; }
 
 private:
+    friend class Cosy;   ///< the cosy modes (minigolf, the walk) drive the game's renderer, scenery, golfer and camera
     SettingsS &m_settings;
     LaunchS    m_launch;
     bool       m_quit = false;
@@ -269,6 +271,7 @@ private:
     void takeScreenshot();
     /** @brief Tells the caddie companion what goes on (GameCompanion.cpp). */
     void companionFrame( DecorContextS &ctx );
+    Cosy m_cosy;   ///< the cosy modes (Cosy.h), outside the rounds
 };
 
 }   // namespace evergreen

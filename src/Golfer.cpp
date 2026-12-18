@@ -282,6 +282,52 @@ void setHand( const SkinModel &m, std::vector<Transform> &P, bool left, Vector3 
     }
 }
 
+/**
+ * @brief The cosy walk's pose: upright, the club carried in the lead hand like a walking stick, the arms swinging
+ *        against the legs; or sitting on a bench or on the ground (the legs are set in solve()).
+ * @param[in] pose  the walk's weight, the stride's phase, the seat
+ * @param[in] time  the clock (breathing)
+ * @return the pose
+ */
+StandS carryPose( const SwingPoseS &pose, float time )
+{
+    StandS      s;
+    BodyS      &b = s.m_body;
+    const float w = clampf( pose.m_walk, 0.0f, 1.0f ), c = std::cos( pose.m_stride );
+    b.m_weight = 0.0f;
+    b.m_pelvisY = 0.935f - 0.012f * w * ( 1.0f - std::fabs( c ) );
+    b.m_pelvisZ = 0.0f;
+    b.m_hips = 5.0f * w * c;
+    b.m_shoulders = -9.0f * w * c;
+    b.m_lean = 3.0f + 5.0f * w;
+    b.m_look = 0.0f;
+    b.m_nod = 0.0f;
+    b.m_heel = 0.0f;
+    b.m_stance = 0.62f;
+    b.m_headPitch = 3.0f + std::sin( time * 1.3f ) * 1.2f - 4.0f * w;
+    // The lead (left) arm swings back as the left foot goes forward; the club hangs from it, its head a little ahead.
+    s.m_lead = { 0.03f, -0.43f, 0.05f - 0.13f * w * c };
+    s.m_leadDir = { 0.06f, -0.80f, 0.60f };
+    s.m_trailAt = AnchorE::SHOULDER;
+    s.m_trail = { -0.03f, -0.44f, 0.05f + 0.13f * w * c };
+    s.m_trailF = { 0.0f, -1.0f, 0.15f };
+    s.m_trailPalm = { 0.7f, 0.0f, 0.2f };
+    s.m_curl = 0.35f;
+    s.m_mood = 0.4f;
+    if ( pose.m_sit > 0.0f )
+    {
+        // Sitting: upright, the hands on the knees, the club leaning against the lead leg.
+        b.m_hips = 0.0f, b.m_shoulders = 0.0f, b.m_lean = pose.m_sit > 0.25f ? 4.0f : 12.0f, b.m_stance = 0.75f;
+        s.m_lead = { -0.02f, -0.30f, 0.22f };
+        s.m_leadDir = { 0.25f, 0.55f, 0.80f };
+        s.m_trail = { 0.02f, -0.30f, 0.22f };
+        s.m_trailF = { 0.0f, -0.4f, 1.0f };
+        s.m_trailPalm = { 0.0f, -1.0f, 0.0f };
+        s.m_curl = 0.5f;
+    }
+    return s;
+}
+
 /** @return the standing pose of a reaction at a time (or watching the ball fly) */
 StandS standPose( ReactionE r, float t, bool watch, float time, const StyleS &style )
 {
@@ -698,17 +744,23 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     sw.m_headPitch = ( putt ? 9.0f : 12.0f ) * addr + 10.0f * ex.m_lookTarget;
     sw.m_headRoll = -14.0f * ex.m_lookTarget;
     // A habit at address: the head, the shoulders, the heels.
-    const float        standW = clampf( std::max( ex.m_watch, ex.m_react ), 0.0f, 1.0f );
+    const float        standW = pose.m_carry ? 1.0f : clampf( std::max( ex.m_watch, ex.m_react ), 0.0f, 1.0f );
     const pose::HabitS hab = ex.m_habitW > 0.0f ? pose::habitPose( g.m_style.m_habit, ex.m_habitTime ) : pose::HabitS{};
     const float        habW = ex.m_habitW * ( 1.0f - standW ), habHand = hab.m_hand * habW;
     sw.m_headYaw += hab.m_yaw * habW, sw.m_headPitch += hab.m_pitch * habW, sw.m_headRoll += hab.m_roll * habW;
     sw.m_shrug += hab.m_shrug * habW, sw.m_bounce = hab.m_bounce * habW, sw.m_pelvisY -= hab.m_dip * habW;
     // Standing: watching the ball, then the reaction taking over.
-    const float  mixR = standW > 0.0f ? clampf( ex.m_react / standW, 0.0f, 1.0f ) : 0.0f;
+    const float  mixR = pose.m_carry ? 1.0f : standW > 0.0f ? clampf( ex.m_react / standW, 0.0f, 1.0f ) : 0.0f;
     const StandS sWatch = standPose( ReactionE::NONE, 0.0f, true, ex.m_time, g.m_style );
-    const StandS sReact = standPose( ex.m_reaction, ex.m_reactTime, false, ex.m_time, g.m_style );
-    const BodyS  body = standW > 0.0f ? mixBody( sw, mixBody( sWatch.m_body, sReact.m_body, mixR ), standW ) : sw;
-    m_squash = sReact.m_squash * ex.m_react + hab.m_squash * habW;
+    const StandS sReact = pose.m_carry ? carryPose( pose, ex.m_time ) : standPose( ex.m_reaction, ex.m_reactTime, false, ex.m_time, g.m_style );
+    BodyS        body = standW > 0.0f ? mixBody( sw, mixBody( sWatch.m_body, sReact.m_body, mixR ), standW ) : sw;
+    if ( pose.m_carry && pose.m_sit > 0.0f )
+    {
+        // Sitting: the pelvis on the seat and back over it (its height over the feet's ground, in these proportions).
+        body.m_pelvisY = FootHeight + ( pose.m_sit + 0.07f - FootHeight * fig.m_feet ) / std::max( fig.m_legs, 0.3f );
+        body.m_pelvisZ = pose.m_sit > 0.25f ? -0.30f : -0.42f;
+    }
+    m_squash = pose.m_carry ? 0.0f : sReact.m_squash * ex.m_react + hab.m_squash * habW;
     m_spin = body.m_spin;
 
     poseTorso( m, P0, sw, 1.0f, 1.0f );
@@ -725,11 +777,22 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         const float up = std::max( { heel, s == 0 ? body.m_heelL : 0.0f, body.m_bounce } );   // the heel off the ground
         const float kick = s == 1 ? body.m_kick : 0.0f;
         const float ground = ( s == 0 ? pose.m_groundL : pose.m_groundR ) + body.m_hop * 0.92f;
+        // The cosy walk: each foot forward and back with the stride, lifted as it swings forward; sitting: in front.
+        float walkZ = 0.0f, walkY = 0.0f;
+        if ( pose.m_carry )
+        {
+            const float ph = pose.m_stride + ( s == 0 ? 0.0f : Pi ), w = clampf( pose.m_walk, 0.0f, 1.0f );
+            walkZ = 0.17f * w * std::cos( ph ) * fig.m_legs + 0.05f;
+            walkY = 0.07f * w * std::max( 0.0f, -std::sin( ph ) ) * fig.m_legs;
+            if ( pose.m_sit > 0.0f ) walkZ = clampf( 0.12f + ( 0.45f - pose.m_sit ) * 0.9f, 0.12f, 0.5f ) * fig.m_legs, walkY = 0.0f;
+        }
         const Vector3 target = { sign * stance * body.m_stance + body.m_feetSide + heel * 0.12f * fig.m_legs,
-                                 FootHeight * fig.m_feet + ground + up * 0.075f * fig.m_feet + kick * 0.07f * fig.m_legs,
-                                 -0.05f + heel * 0.02f + kick * 0.30f * fig.m_legs };
-        m.reach( P, thigh, calf, foot, target, { sign * 0.04f + heel * 0.5f, 0.0f, 1.0f } );
-        const float   yaw = sign * ( s == 0 ? 18.0f : 8.0f ) * DegToRad + heel * 0.6f;
+                                 FootHeight * fig.m_feet + ground + up * 0.075f * fig.m_feet + kick * 0.07f * fig.m_legs + walkY,
+                                 -0.05f + heel * 0.02f + kick * 0.30f * fig.m_legs + walkZ };
+        const Vector3 knee = pose.m_carry && pose.m_sit > 0.0f ? Vector3{ sign * 0.15f, pose.m_sit > 0.25f ? 0.0f : 0.8f, 1.0f }
+                                                                 : Vector3{ sign * 0.04f + heel * 0.5f, 0.0f, 1.0f };
+        m.reach( P, thigh, calf, foot, target, knee );
+        const float   yaw = sign * ( s == 0 ? 18.0f : 8.0f ) * DegToRad * ( pose.m_carry ? 0.4f : 1.0f ) + heel * 0.6f;
         const float   point = body.m_hop > 0.01f ? 0.4f : 0.0f;   // toes down in the air
         const Vector3 along = Vector3Normalize( { std::sin( yaw ) * 0.896f, -0.445f - up * 0.75f - point + kick * 0.55f, std::cos( yaw ) * 0.896f } );
         const Vector3 now = Vector3Normalize( P[toe].translation - P[foot].translation );
@@ -744,7 +807,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     const float armR = Vector3Distance( P[upR].translation, P[loR].translation ) + Vector3Distance( P[loR].translation, P[hR].translation );
     const float grip = 0.08f * fig.m_hands;
     const float p = clampf( pose.m_phase, 0.0f, 3.0f );
-    const float atBall = putt ? 0.0f
+    const float atBall = putt || pose.m_carry ? 0.0f
                               : clampf( std::max( 1.0f - p / 0.12f, 1.0f - std::fabs( p - 2.0f ) / 0.12f ), 0.0f, 1.0f ) * ( 1.0f - std::fabs( ex.m_waggle ) );
     // The keys were made for longer arms than the base body's (0.49 m to the wrist): they are scaled to these, taken
     // from the shoulders' middle. Both hands sit on the grip either side of its middle; if one cannot reach, the grip
@@ -768,7 +831,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     for ( int it = 0; it < 4; ++it )
     {
         lead = gm - dir * ( grip * 0.5f * onGrip );
-        if ( putt ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
+        if ( putt && !pose.m_carry ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
         else if ( atBall > 0.0f ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), atBall ) );
         const Vector3 trail = gm + dir * ( grip * 0.5f * onGrip );
         float over = Vector3Distance( lead, P[upL].translation ) - armL * 0.985f;
@@ -871,7 +934,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         m.reach( P, upL, loL, hL, lead, bendL );
         lead = P[hL].translation;
         dir = dir0;
-        if ( putt ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
+        if ( putt && !pose.m_carry ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), 0.8f ) );
         else if ( atBall > 0.0f ) dir = Vector3Normalize( Vector3Lerp( dir, Vector3Normalize( ball - lead ), atBall ) );
         // The club face looks where the shoulders do; the palms face each other across the grip.
         const float sh = ( body.m_shoulders * 0.9f + ( standW > 0.0f ? body.m_hips * 0.5f * standW : 0.0f ) ) * DegToRad;
@@ -997,7 +1060,7 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
 
     // The clocks of the moments around the swing.
     const float p = pose.m_phase;
-    m_addressTime = p <= 0.001f ? m_addressTime + dt : 0.0f;
+    m_addressTime = p <= 0.001f && !pose.m_carry ? m_addressTime + dt : 0.0f;
     m_topTime = std::fabs( p - 1.0f ) < 0.002f ? m_topTime + dt : ( p < 0.9f ? 0.0f : m_topTime );
     m_finishTime = p >= 2.999f ? m_finishTime + dt : 0.0f;
     m_lastPhase = p;
@@ -1051,6 +1114,7 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     e.m_lookX += 0.45f * ( 1.0f - smooth01( clampf( p / 0.35f, 0.0f, 1.0f ) ) ) * ( 1.0f - ex.m_lookTarget );
     e.m_lookX += 0.7f * ex.m_lookTarget;
     e.m_lookY += 0.45f * ex.m_lookTarget;
+    if ( pose.m_carry ) e.m_lookY = 0.0f, e.m_lookX = 0.0f, e.m_smile = std::max( e.m_smile, 0.55f );   // the walk: looking about, pleased
     if ( ex.m_habitW > 0.0f )
     {
         const pose::HabitS h = pose::habitPose( st.m_habit, ex.m_habitTime );
@@ -1075,7 +1139,7 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     m_expr = e;
 
     // The ball and the tee, the stroke; the ponytail and the bobble swing after the head.
-    m_ballAt = ball, m_tee = pose.m_tee, m_putt = pose.m_putt, m_phase = p;
+    m_ballAt = ball, m_tee = pose.m_tee && !pose.m_carry, m_putt = pose.m_putt || pose.m_carry, m_phase = p;   // carried: no bag, no tee
     const FigureBodyS &fb = m_current->m_body;
     const std::string  owner = golfer.m_id + "#" + std::to_string( golfer.m_outfit );
     if ( owner != m_swayOwner )

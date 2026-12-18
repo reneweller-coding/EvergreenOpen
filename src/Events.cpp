@@ -6,6 +6,8 @@
  */
 #include "Events.h"
 
+#include "Cosy.h"
+
 #include "Achievements.h"
 #include "Course.h"
 #include "GameHud.h"
@@ -153,6 +155,7 @@ bool eventRequestFromEnv( const SettingsS &s, int c )
     else if ( n == "longest" ) eventRequestDrill( DrillE::LONGEST, cr, 7 );
     else if ( n == "nearest" ) eventRequestDrill( DrillE::NEAREST, cr, 7 );
     else if ( n == "daily" ) eventRequestDrill( DrillE::DAILY, cr, 7 );
+    else if ( n == "target" ) eventRequestDrill( DrillE::TARGET, cr, 7 );
     else return false;
     return true;
 }
@@ -567,7 +570,9 @@ std::vector<PageE> eventAfterPages()
     }
     else if ( k == EventKindE::TRAINING )
     {
-        p.push_back( PageE::TRAINING );
+        // A target game (or a nearest-to-the-pin asked for from the cosy page) goes back to "Gemütlich spielen".
+        const bool cosy = cosyTakeReturn() || g_s.m_drill == DrillE::TARGET;
+        p.push_back( cosy ? PageE::COSY : PageE::TRAINING );
         if ( g_result.m_valid ) p.push_back( PageE::TRAINING_DONE );
     }
     g_s.m_kind = EventKindE::NONE;
