@@ -161,7 +161,13 @@ float crownReach( const TreeS &t, float y )
     const float span = std::max( t.m_crownHi - t.m_crownLo, 1e-3f );
     switch ( t.m_form )
     {
-    case TreeFormE::CONIFER: return t.m_crown * ( t.m_crownHi - y ) / span;
+    case TreeFormE::CONIFER:
+    {
+        // A cone from its widest ring (a fifth of the height) to the tip. Below the ring the lowest tier's drooping rim
+        // keeps that width down to crownLo (the tiers are drawn from there, the ball meets them there).
+        const float ring = 0.18f * t.m_crownHi;
+        return t.m_crown * ( t.m_crownHi - std::max( y, ring ) ) / std::max( t.m_crownHi - ring, 1e-3f );
+    }
     case TreeFormE::POPLAR:
     case TreeFormE::JUNIPER:
     {
@@ -741,7 +747,7 @@ void Terrain::dressTrees()
             t.m_crown = 0.29f * sx;
             t.m_crownLo = 0.38f * h, t.m_crownHi = 0.98f * h, t.m_trunkTop = 0.5f * h;
             break;
-        case TreeFormE::CONIFER: t.m_crownLo = 0.18f * h, t.m_crownHi = h, t.m_trunkTop = 0.3f * h; break;
+        case TreeFormE::CONIFER: t.m_crownLo = 0.1f * h, t.m_crownHi = h, t.m_trunkTop = 0.3f * h; break;   // the lowest tier's rim droops to 0.09 h
         case TreeFormE::POPLAR:
             t.m_crown = 0.17f * sx, t.m_crownTop = 0.07f * sx;
             t.m_crownLo = 0.08f * h, t.m_crownHi = 0.97f * h, t.m_trunkTop = 0.4f * h;
