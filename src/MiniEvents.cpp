@@ -243,6 +243,8 @@ struct BitS
     float   m_phase = 0.0f;
     Color   m_color = WHITE;
     bool    m_flutter = false;   ///< sinks swinging (a leaf, a petal) instead of falling
+    bool    m_ring = false;      ///< foam spreading on the water (no fall, slowing)
+    Vector3 m_drift{};           ///< a breeze carrying it (m/s)
 };
 
 /** @return the event named by the close-up (--critter-closeup joys:squirrel ...) */
@@ -387,7 +389,7 @@ public:
             {
                 // the ball in its paws (or its mouth): the player's own look, where the nut would be
                 const Vector3 at = Vector3Transform( { 0.0f, 0.0f, 0.0f }, world[Q_X1] );
-                ballDraw( r, ballLookOf( *m_ctx.m_settings, g_play.m_player ), at, 1.0f, MatrixIdentity() );
+                ballDraw( r, ballLookOf( *m_ctx.m_settings, g_play.m_player ), at, 1.5f, MatrixIdentity() );   // a little larger than life: it must read in its paws
             }
             if ( a.m_role == RoleE::DUCK && m_feet.vertexCount > 0 )
             {
@@ -421,6 +423,7 @@ public:
         m_pts.clear(), m_cols.clear(), m_rads.clear();
         for ( const BitS &b : m_bits )
         {
+            if ( b.m_age < 0.0f ) continue;
             const float f = b.m_age / b.m_life;
             Color       c = b.m_color;
             c.a = static_cast<unsigned char>( c.a * clampf( ( 1.0f - f ) * 3.0f, 0.0f, 1.0f ) * clampf( b.m_age * 8.0f, 0.0f, 1.0f ) );
@@ -433,12 +436,15 @@ public:
     bool cameraShot( Vector3 &pos, Vector3 &target ) const override
     {
         if ( !m_closeup || !m_terrain ) return false;
-        Vector3 f = m_focusSet ? m_focus : g_play.m_ball;
+        // the camera looks at the event from its own good side (m_view); --angle turns it round from there (180: as is)
+        Vector3 f = m_focusSet ? m_focus : g_play.m_ball + Vector3{ 0.0f, 0.1f, 0.0f };
         float   d = m_focusSet ? m_focusDist : 3.0f;
+        Vector3 v = m_focusSet ? m_view : flatDir( m_terrain->pin(), m_terrain->tee() );
         if ( !m_focusSet && m_forceHoleOut ) f = m_terrain->pin() + Vector3{ 0.0f, 0.6f, 0.0f }, d = 9.0f;
-        const float a = m_closeAngle * DegToRad;
+        const float a = ( m_closeAngle - 180.0f ) * DegToRad;
+        v = { v.x * std::cos( a ) + v.z * std::sin( a ), 0.0f, -v.x * std::sin( a ) + v.z * std::cos( a ) };
         target = f;
-        pos = { f.x + std::sin( a ) * d, f.y + 0.32f * d, f.z + std::cos( a ) * d };
+        pos = { f.x + v.x * d, f.y + 0.3f * d, f.z + v.z * d };
         pos.y = std::max( pos.y, m_terrain->heightAt( pos.x, pos.z ) + 0.4f );
         return true;
     }
@@ -482,6 +488,7 @@ private:
     bool                           m_forceHoleOut = false;
     float                          m_closeAngle = 0.0f;
     Vector3                        m_focus{};
+    Vector3                        m_view{ 0.0f, 0.0f, 1.0f };   ///< the close-up's side (flat, from the focus to the camera)
     float                          m_focusDist = 3.0f;
     bool                           m_focusSet = false;
     // the models (sculpted on a worker, uploaded here)
@@ -507,8 +514,8 @@ private:
                                 m_hill = buildHill( true );
                                 m_mound = buildHill( false );
                                 MeshBuilder feet;   // a webbed foot and its short leg (the duck swims without them)
-                                blob( feet, { 0.0f, 0.004f, 0.012f }, { 0.016f, 0.005f, 0.022f }, { 255, 160, 60, 255 }, { 236, 130, 44, 255 }, 10, 5 );
-                                blob( feet, { 0.0f, 0.018f, 0.0f }, { 0.005f, 0.017f, 0.005f }, { 250, 150, 56, 255 }, 8, 4 );
+                                blob( feet, { 0.0f, 0.005f, 0.014f }, { 0.02f, 0.006f, 0.027f }, { 255, 160, 60, 255 }, { 236, 130, 44, 255 }, 10, 5 );
+                                blob( feet, { 0.0f, 0.027f, 0.0f }, { 0.006f, 0.026f, 0.006f }, { 250, 150, 56, 255 }, 8, 4 );
                                 m_feet = feet.build();
                                 MeshBuilder disc;
                                 for ( int k = 0; k < 16; ++k )
@@ -669,11 +676,12 @@ private:
         return l > 1e-3f ? Vector3{ d.x / l, 0.0f, d.z / l } : fallback;
     }
 
-    void focus( Vector3 at, float dist )
+    void focus( Vector3 at, float dist, Vector3 view )
     {
         if ( m_focusSet && m_closeup ) return;   // a close-up keeps its first view
         m_focus = at;
         m_focusDist = dist;
+        m_view = flatDir( {}, view );
         m_focusSet = true;
     }
 
@@ -697,7 +705,7 @@ private:
                 a.m_flush = 0.5f + 0.12f * i;
                 a.m_a = pin;
             }
-            focus( pin + Vector3{ 0.0f, 0.6f, 0.0f }, 8.0f );
+            focus( pin + Vector3{ 0.0f, 0.6f, 0.0f }, 8.0f, toCam );
             return;
         }
         switch ( theme )
@@ -729,7 +737,7 @@ private:
             a.m_c.m_vel = { spot.x, 0.0f, spot.z };
             a.m_c.m_age = 0.01f;   // past its first-frame setup (which would hide it for a long while)
             a.m_c.m_visible = false;
-            focus( spot + Vector3{ 0.0f, 0.3f, 0.0f }, 6.0f );
+            focus( spot + Vector3{ 0.0f, 0.3f, 0.0f }, 6.0f, toCam );
             break;
         }
         case ThemeE::LINKS:
@@ -744,7 +752,7 @@ private:
                 g.m_a = g.m_c.m_home;
                 g.m_flush = 0.4f + 1.3f * i;   // when it cries
             }
-            focus( pin + Vector3{ 0.0f, 3.5f, 0.0f }, 13.0f );
+            focus( pin + Vector3{ 0.0f, 3.0f, 0.0f }, 10.0f, toCam );
             break;
         }
         case ThemeE::AUTUMN: leaves( pin ); break;
@@ -763,7 +771,7 @@ private:
             a.m_prop = 1;
             a.m_b = at;
             a.m_propK = 1.0f;
-            focus( at + Vector3{ 0.0f, 0.3f, 0.0f }, 3.4f );
+            focus( at + Vector3{ 0.0f, 0.3f, 0.0f }, 3.4f, flatDir( at, pin ) );
             break;
         }
         case ThemeE::ORCHARD: petals( pin, true, false ); break;
@@ -771,7 +779,7 @@ private:
         {
             m_w.sound( SoundE::SHEEP_BLEAT, pin, 0.9f );
             if ( !winter )
-                for ( int i = 0; i < 5; ++i )
+                for ( int i = 0; i < 6; ++i )
                 {
                     Vector3 at;
                     if ( !placeNear( pin, Vector3Normalize( side * m_rng.range( -1.0f, 1.0f ) + toCam * 0.5f ), 1.6f, 3.2f, at ) ) continue;
@@ -779,15 +787,16 @@ private:
                     ActorS &b = cast( CritterKindE::BEE, RoleE::BEE, at, m_rng.range( -Pi, Pi ) );
                     b.m_a = at;
                     b.m_c.m_radius = 0.35f;
+                    b.m_c.m_scale *= 1.6f;   // a little larger than the orchard's: they must read from the green
                 }
             m_bleat = 1.9f;
-            focus( pin + Vector3{ 0.0f, 0.8f, 0.0f }, 7.0f );
+            focus( pin + Vector3{ 0.0f, 0.9f, 0.0f }, 5.5f, toCam );
             break;
         }
         case ThemeE::VINEYARD:
             m_bells = 3;
             m_bellClock = 0.0f;
-            focus( pin + Vector3{ 0.0f, 0.6f, 0.0f }, 9.0f );
+            focus( pin + Vector3{ 0.0f, 0.6f, 0.0f }, 9.0f, toCam );
             break;
         default: break;
         }
@@ -806,14 +815,25 @@ private:
         const SeasonE season = activeSeason();
         Vector3       crown = best ? best->m_pos + Vector3{ 0.0f, best->m_height * 0.6f, 0.0f } : pin + Vector3{ -2.0f, 5.0f, 1.0f };
         const float   reach = best ? best->m_crown : 2.5f;
-        for ( int i = 0; i < 110; ++i )
+        // a gust shakes the tree: some leaves come down round it, most are carried over the green and the cup
+        const Vector3 fromTree = flatDir( crown, pin, { 1.0f, 0.0f, 0.0f } );
+        for ( int i = 0; i < 130; ++i )
         {
             const float a = m_rng.range( 0.0f, 2.0f * Pi ), r = reach * std::sqrt( m_rng.uniform() );
             BitS        b;
-            b.m_pos = crown + Vector3{ std::cos( a ) * r, m_rng.range( -0.25f, 0.25f ) * ( best ? best->m_height : 3.0f ), std::sin( a ) * r };
-            b.m_vel = { m_rng.range( -0.3f, 0.3f ), -m_rng.range( 0.5f, 0.9f ), m_rng.range( -0.3f, 0.3f ) };
-            b.m_life = m_rng.range( 5.0f, 8.0f );
-            b.m_size = 0.05f;
+            const bool  carried = i % 3 != 0 || bd > 25.0f;
+            if ( carried )
+            {
+                const float rr = 3.5f * std::sqrt( m_rng.uniform() );
+                b.m_pos = pin - fromTree * 2.5f + Vector3{ std::cos( a ) * rr, m_rng.range( 2.5f, 6.0f ), std::sin( a ) * rr };
+                b.m_drift = fromTree * m_rng.range( 0.4f, 0.8f );
+            }
+            else
+                b.m_pos = crown + Vector3{ std::cos( a ) * r, m_rng.range( -0.25f, 0.25f ) * ( best ? best->m_height : 3.0f ), std::sin( a ) * r };
+            b.m_vel = { m_rng.range( -0.3f, 0.3f ), -m_rng.range( 0.3f, 0.6f ), m_rng.range( -0.3f, 0.3f ) };
+            b.m_age = carried ? -m_rng.range( 0.0f, 2.5f ) : 0.0f;   // the gust's leaves come one after another
+            b.m_life = m_rng.range( 6.0f, 9.0f );
+            b.m_size = 0.06f;
             b.m_flutter = true;
             b.m_phase = m_rng.range( 0.0f, 6.28f );
             const float u = m_rng.uniform();
@@ -822,8 +842,8 @@ private:
             if ( season == SeasonE::WINTER ) b.m_color = { 246, 248, 252, 230 }, b.m_size = 0.035f;
             m_bits.push_back( b );
         }
-        m_w.sound( SoundE::LEAVES, crown, 1.0f );
-        focus( Vector3Lerp( pin, crown, 0.5f ), 10.0f + 0.4f * bd );
+        m_w.sound( SoundE::LEAVES, Vector3Lerp( crown, pin, 0.6f ), 1.0f );
+        focus( pin + Vector3{ 0.0f, 1.6f, 0.0f }, 8.0f, flatDir( pin, m_ctx.m_camera ) );
     }
 
     /** @brief Kirschgarten: petals burst from the cup and float down (in winter snowflakes; fluff: dandelion seeds). */
@@ -846,7 +866,7 @@ private:
             m_bits.push_back( b );
         }
         if ( chime && m_ctx.m_audio ) m_w.sound( SoundE::PERFECT, pin, 0.45f );
-        focus( pin + Vector3{ 0.0f, 0.9f, 0.0f }, 6.5f );
+        focus( pin + Vector3{ 0.0f, 0.9f, 0.0f }, 6.5f, flatDir( pin, m_ctx.m_camera ) );
     }
 
     /** @brief A little splash where the fish goes in or out. */
@@ -861,6 +881,19 @@ private:
             b.m_life = m_rng.range( 0.5f, 0.8f );
             b.m_size = m_rng.range( 0.025f, 0.05f );
             b.m_color = { 236, 246, 252, 230 };
+            m_bits.push_back( b );
+        }
+        for ( int k = 0; k < 28; ++k )
+        {
+            // a ring of foam spreading where it broke the water
+            const float a = 2.0f * Pi * k / 28.0f;
+            BitS        b;
+            b.m_pos = at + Vector3{ 0.0f, 0.02f, 0.0f };
+            b.m_vel = { std::cos( a ) * 0.9f, 0.0f, std::sin( a ) * 0.9f };
+            b.m_life = 1.4f;
+            b.m_size = 0.035f;
+            b.m_color = { 246, 250, 255, 170 };
+            b.m_ring = true;
             m_bits.push_back( b );
         }
     }
@@ -878,8 +911,10 @@ private:
         for ( BitS &b : m_bits )
         {
             b.m_age += dt;
+            if ( b.m_age < 0.0f ) continue;   // not yet
             if ( b.m_flutter )
             {
+                b.m_pos = b.m_pos + b.m_drift * dt;
                 // thrown up, then sinking, swinging to and fro
                 b.m_vel.y = std::max( b.m_vel.y - 6.0f * dt, -0.55f );
                 b.m_vel.x *= std::max( 0.0f, 1.0f - 1.2f * dt ), b.m_vel.z *= std::max( 0.0f, 1.0f - 1.2f * dt );
@@ -889,7 +924,8 @@ private:
                 if ( b.m_pos.y < g ) b.m_pos.y = g, b.m_vel = {}, b.m_life = std::min( b.m_life, b.m_age + 1.5f );
                 continue;
             }
-            b.m_vel.y -= 9.81f * dt;
+            if ( b.m_ring ) b.m_vel = b.m_vel * std::max( 0.0f, 1.0f - 1.3f * dt );
+            else b.m_vel.y -= 9.81f * dt;
             b.m_pos = b.m_pos + b.m_vel * dt;
         }
         std::erase_if( m_bits, []( const BitS &b ) { return b.m_age > b.m_life; } );
@@ -923,7 +959,7 @@ private:
             a.m_c2 = sit;
             a.m_c.m_age = 0.01f;
             a.m_c.m_sit = 0.0f;
-            focus( Vector3Lerp( ball, sit, 0.4f ) + Vector3{ 0.0f, 0.12f, 0.0f }, 3.4f );
+            focus( Vector3Lerp( ball, sit, 0.4f ) + Vector3{ 0.0f, 0.12f, 0.0f }, 2.6f, line );
             return true;
         }
         case MiniE::DUCK:
@@ -936,7 +972,7 @@ private:
             a.m_a = from;
             a.m_b = wait;
             a.m_c.m_wait = 99.0f;
-            focus( wait + Vector3{ 0.0f, 0.15f, 0.0f } - perp * 0.5f, 3.6f );
+            focus( Vector3Lerp( ball, wait, 0.6f ) + Vector3{ 0.0f, 0.1f, 0.0f }, 3.0f, perp * 0.5f - line );
             return true;
         }
         case MiniE::MOLE:
@@ -953,7 +989,7 @@ private:
             a.m_c.m_aux[0] = -0.3f;
             a.m_prop = 0;
             a.m_b = at;
-            focus( Vector3Lerp( at, ball, 0.3f ) + Vector3{ 0.0f, 0.12f, 0.0f }, 2.3f );
+            focus( Vector3Lerp( at, ball, 0.3f ) + Vector3{ 0.0f, 0.12f, 0.0f }, 2.3f, line - perp * 0.3f );
             return true;
         }
         case MiniE::BUTTERFLY:
@@ -966,7 +1002,7 @@ private:
             a.m_c.m_wait = 99.0f;
             a.m_c.m_home = ball;
             a.m_c.m_radius = 50.0f;
-            focus( ball + Vector3{ 0.0f, 0.08f, 0.0f }, 1.1f );
+            focus( ball + Vector3{ 0.0f, 0.08f, 0.0f }, 1.1f, line + perp * 0.4f );
             return true;
         }
         default: return false;
@@ -1123,7 +1159,7 @@ private:
             }
             c.m_state = DuckIdle;
             c.m_wait = 99.0f;
-            const float lift = 0.045f * c.m_scale;
+            const float lift = 0.058f * c.m_scale;
             c.m_home.y = m_terrain->heightAt( a.m_my.x, a.m_my.z ) + lift;
             // it watches the ball (and the putt), turning to it as it waits
             w.m_ball = ball + Vector3{ 0.0f, 0.05f, 0.0f };
@@ -1245,7 +1281,8 @@ private:
         if ( c.m_model && static_cast<int>( c.m_model->m_nodes.size() ) > Q_X1 )
         {
             c.m_pose[Q_X1].m_on = false;
-            if ( !moving ) c.m_pose[Q_X1].m_pos = { 0.0f, 0.02f * c.m_sit, 0.068f + 0.012f * c.m_sit };
+            // sitting: held out in front of its tummy (the nut's place is inside the chest for a ball this small)
+            if ( !moving ) c.m_pose[Q_X1].m_pos = { 0.0f, 0.02f - 0.08f * c.m_sit, 0.068f };
         }
         s.update( dt, arrived );
         if ( s.m_step != was )
