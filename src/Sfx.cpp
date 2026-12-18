@@ -600,7 +600,7 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
                   0.2 * i, i ? 0.75f : 1.0f );
             mono( noiseVoice( rng, 0.05f, 1600.0f, 900.0f, 1.0f, FilterE::BAND, 0.002f, 0.012f ), 0.2 * i, 0.35f );
         }
-        peak = 0.42f;
+        peak = 0.32f;
         break;
     }
     case SoundE::DOG_YIP:
@@ -661,7 +661,7 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
                                 0.45f, 0.7f ),
                   0.21 * i, i ? 0.8f : 1.0f );
         }
-        peak = 0.3f;
+        peak = 0.23f;
         break;
     }
     case SoundE::HEDGEHOG_SNIFF:
@@ -792,7 +792,7 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         mono( click( rng, 4200.0f, 1.5f, 0.0015f ), 0.0, 0.3f );
         mono( glideVoice( 0.07f, 250.0f, 150.0f, 0.002f, 0.018f ), 0.012, 0.7f );
         mono( noiseVoice( rng, 0.06f, 900.0f, 600.0f, 0.7f, FilterE::LOW, 0.002f, 0.015f ), 0.012, 0.5f );
-        peak = 0.3f;
+        peak = 0.22f;
         loud = false;
         break;
     }
@@ -922,8 +922,9 @@ Stereo makeSound( SoundE s, float strength, uint32_t seed )
         Mono m = pickSample( file, seed, 1.0f + 0.04f * rng.white() );
         if ( !m.empty() )
         {
-            // The heath's takes are levelled for the far flock (-20 LUFS): the companion's bleat sits with the other pets.
-            const float level = s == SoundE::SHEEP_BLEAT ? 0.6f : s == SoundE::QUACK ? 0.8f : 1.0f;   // the pond's duck a little farther than the companion
+            // The heath's takes are levelled for the far flock (-20 LUFS); the pond's duck a little farther than the
+            // companion; the bark and the fox's yip as soft as the other pets.
+            const float level = s == SoundE::SHEEP_BLEAT ? 0.6f : s == SoundE::QUACK ? 0.8f : s == SoundE::DOG_BARK || s == SoundE::FOX_YIP ? 0.75f : 1.0f;
             const float k = std::clamp( strength, 0.0f, 1.0f ), gain = ( 0.45f + 0.55f * k ) * level;
             for ( float &x : m ) x *= gain;
             fadeEnd( m, 0.04f );   // a take cut while it still sounds ends softly
