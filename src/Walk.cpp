@@ -91,6 +91,8 @@ void Cosy::walkStart( Game &g )
     g.m_demo = m_demo;
     m_players = 1;
     m_clock = 0.0f;
+    m_walkShots = 0;
+    m_soakStep = -1;
     g.m_menuUi.close();
     g.m_audio.setMusic( MusicE::ROUND_SOFT );
     walkLoadHole( g, std::clamp( g.m_launch.m_hole > 1 ? g.m_launch.m_hole - 1 : 0, 0, std::max( 0, static_cast<int>( c.m_holes.size() ) - 1 ) ) );
@@ -207,6 +209,14 @@ void Cosy::walkMove( Game &g, float dt )
 void Cosy::walkFrame( Game &g, float dt, bool render )
 {
     InputS &in = g.m_in;
+    // The soak run (--demo --soak): over once the demo has sat on a bench, played a ball and walked on; the watchdog
+    // fails a step (or a shot's screen) held for a minute.
+    if ( m_demo && g.m_launch.m_soak )
+    {
+        soak( g, static_cast<int>( m_walkStep ) * 100 + ( m_walkStep == WalkStepE::SHOT ? static_cast<int>( g.m_screen ) : 0 ),
+              m_walkShots >= 1 && m_walkStep == WalkStepE::WALK && m_stepTime > 4.0f );
+        if ( g.m_quit ) return;
+    }
     if ( m_walkStep == WalkStepE::SHOT )
     {
         // A ball played: the game's own screens, then back to walking.
@@ -224,6 +234,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
             {
                 // Back on foot where the golfer stood, facing along the shot.
                 m_walkStep = WalkStepE::WALK;
+                ++m_walkShots;
                 g.m_cosyShot = false;
                 m_at = g.m_golferAt;
                 m_yaw = g.m_setup.m_aim;

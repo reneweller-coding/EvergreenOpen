@@ -196,6 +196,7 @@ private:
     Vector3   m_seat{};                      ///< where the golfer sits
     float     m_seatYaw = 0.0f;
     bool      m_ballOut = false;             ///< a ball lies on the course (played or dropped)
+    int       m_walkShots = 0;               ///< balls played on this walk (the soak run ends after the demo's first)
     Vector2   m_touchFrom{};                 ///< a touch drag's start
     bool      m_touchDrag = false;
     float     m_touchTime = 0.0f;
