@@ -10,6 +10,9 @@
 #include <algorithm>
 
 #if defined( __ANDROID__ )
+#include <EGL/egl.h>
+#include <dlfcn.h>
+#include <unistd.h>
 #include <android/configuration.h>
 #include <android/log.h>
 #include <android_native_app_glue.h>
@@ -17,6 +20,12 @@
 
 /** @brief raylib's Android backend keeps the app; this is its accessor (not in raylib.h). */
 extern "C" struct android_app *GetAndroidApp( void );
+#else
+#if !defined( _WIN32 )
+#include <unistd.h>
+#endif
+/** @brief GLFW (raylib's desktop platform) finds the context's functions, desktop GL and GLES alike. */
+extern "C" void ( *glfwGetProcAddress( const char *name ) )( void );
 #endif
 
 namespace evergreen
@@ -202,5 +211,36 @@ SafeAreaS safeArea()
 }
 
 #endif
+
+int deviceMemoryMb()
+{
+#if defined( _WIN32 )
+    return 0;
+#else
+    const long pages = sysconf( _SC_PHYS_PAGES ), size = sysconf( _SC_PAGE_SIZE );
+    return pages > 0 && size > 0 ? static_cast<int>( static_cast<long long>( pages ) * size / ( 1024 * 1024 ) ) : 0;
+#endif
+}
+
+void *glFunction( const char *name )
+{
+#if defined( __ANDROID__ )
+    // eglGetProcAddress gives the core functions only from EGL 1.5 on; libGLESv3 is linked, so dlsym finds them too.
+    void *f = reinterpret_cast<void *>( eglGetProcAddress( name ) );
+    return f ? f : dlsym( RTLD_DEFAULT, name );
+#else
+    return reinterpret_cast<void *>( glfwGetProcAddress( name ) );
+#endif
+}
+
+const char *glRendererName()
+{
+    using GetStringF = const unsigned char *( * )( unsigned );
+    static GetStringF get = nullptr;
+    if ( !IsWindowReady() ) return "";
+    if ( !get ) get = reinterpret_cast<GetStringF>( glFunction( "glGetString" ) );
+    const unsigned char *s = get ? get( 0x1F01 /* GL_RENDERER */ ) : nullptr;
+    return s ? reinterpret_cast<const char *>( s ) : "";
+}
 
 }   // namespace evergreen

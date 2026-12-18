@@ -71,6 +71,12 @@ public:
      */
     bool load( const std::string &assets );
 
+    /**
+     * @brief Starts reading the clip libraries on worker threads (before the window opens: load() then waits less).
+     * @param[in] assets  the assets folder
+     */
+    static void prefetch( const std::string &assets );
+
     /** @brief Frees everything. */
     void unload();
 

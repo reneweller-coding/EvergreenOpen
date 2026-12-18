@@ -6,9 +6,26 @@
 #include "MeshBuilder.h"
 
 #include <cstring>
+#include <type_traits>
+#include <vector>
 
 namespace evergreen
 {
+
+namespace
+{
+thread_local bool g_deferUploads = false;   ///< MeshBuilder::deferUploads() of this thread
+}
+
+void MeshBuilder::deferUploads( bool on )
+{
+    g_deferUploads = on;
+}
+
+void uploadPending( Mesh &mesh )
+{
+    if ( mesh.vertexCount > 0 && mesh.vaoId == 0 && mesh.vboId == nullptr ) UploadMesh( &mesh, false );
+}
 
 void MeshBuilder::vertex( Vector3 p, Vector3 n, Color color, Vector2 uv )
 {
@@ -118,22 +135,81 @@ void MeshBuilder::tube( Vector3 a, Vector3 b, float radius, int sides, Color col
 Mesh MeshBuilder::build() const
 {
     Mesh mesh = {};
-    mesh.vertexCount = static_cast<int>( size() );
+    const size_t n = size();
+    mesh.vertexCount = static_cast<int>( n );
     mesh.triangleCount = mesh.vertexCount / 3;
     if ( mesh.vertexCount == 0 ) return mesh;
-    auto copy = []( const auto &v )
+    // Smooth shapes (blobs, sculpts) repeat each corner in up to six triangles: the vertices are merged where every
+    // attribute is the same and drawn through an index list, so the GPU runs the vertex stage about once a corner
+    // instead of once a triangle's corner (16-bit indices: only meshes that end up below 65536 vertices).
+    std::vector<unsigned short> idx;
+    std::vector<unsigned>       keep;   // the kept vertices' old numbers
+    if ( n <= 600000 && n % 3 == 0 )
+    {
+        size_t cap = 1;
+        while ( cap < n * 2 ) cap <<= 1;
+        std::vector<int> table( cap, -1 );   // open addressing: the new number of a vertex
+        auto             same = [&]( size_t a, size_t b )
+        {
+            return std::memcmp( &m_pos[a * 3], &m_pos[b * 3], 12 ) == 0 && std::memcmp( &m_nrm[a * 3], &m_nrm[b * 3], 12 ) == 0 &&
+                   std::memcmp( &m_uv[a * 2], &m_uv[b * 2], 8 ) == 0 && std::memcmp( &m_uv2[a * 2], &m_uv2[b * 2], 8 ) == 0 &&
+                   std::memcmp( &m_col[a * 4], &m_col[b * 4], 4 ) == 0;
+        };
+        auto hash = [&]( size_t a )
+        {
+            unsigned long long h = 1469598103934665603ull;
+            auto               mix = [&]( const void *p, size_t bytes )
+            {
+                const unsigned char *c = static_cast<const unsigned char *>( p );
+                for ( size_t i = 0; i < bytes; ++i ) h = ( h ^ c[i] ) * 1099511628211ull;
+            };
+            mix( &m_pos[a * 3], 12 ), mix( &m_nrm[a * 3], 12 ), mix( &m_col[a * 4], 4 ), mix( &m_uv[a * 2], 8 );
+            return static_cast<size_t>( h ^ ( h >> 29 ) );
+        };
+        idx.reserve( n );
+        bool ok = true;
+        for ( size_t v = 0; v < n && ok; ++v )
+        {
+            size_t slot = hash( v ) & ( cap - 1 );
+            while ( table[slot] >= 0 && !same( keep[static_cast<size_t>( table[slot] )], v ) ) slot = ( slot + 1 ) & ( cap - 1 );
+            if ( table[slot] < 0 )
+            {
+                if ( keep.size() >= 65535 )
+                {
+                    ok = false;
+                    break;
+                }
+                table[slot] = static_cast<int>( keep.size() );
+                keep.push_back( static_cast<unsigned>( v ) );
+            }
+            idx.push_back( static_cast<unsigned short>( table[slot] ) );
+        }
+        if ( !ok || keep.size() * 10 > n * 9 ) idx.clear(), keep.clear();   // too many vertices, or hardly any shared
+    }
+    auto copy = [&]( const auto &v, size_t per )
     {
         using T = typename std::decay_t<decltype( v )>::value_type;
-        T *p = static_cast<T *>( MemAlloc( static_cast<unsigned>( v.size() * sizeof( T ) ) ) );
-        std::memcpy( p, v.data(), v.size() * sizeof( T ) );
+        const size_t count = keep.empty() ? n : keep.size();
+        T           *p = static_cast<T *>( MemAlloc( static_cast<unsigned>( count * per * sizeof( T ) ) ) );
+        if ( keep.empty() )
+            std::memcpy( p, v.data(), n * per * sizeof( T ) );
+        else
+            for ( size_t i = 0; i < keep.size(); ++i ) std::memcpy( p + i * per, v.data() + keep[i] * per, per * sizeof( T ) );
         return p;
     };
-    mesh.vertices = copy( m_pos );
-    mesh.normals = copy( m_nrm );
-    mesh.texcoords = copy( m_uv );
-    mesh.colors = copy( m_col );
-    if ( m_anyPivot ) mesh.texcoords2 = copy( m_uv2 );
-    UploadMesh( &mesh, false );
+    mesh.vertices = copy( m_pos, 3 );
+    mesh.normals = copy( m_nrm, 3 );
+    mesh.texcoords = copy( m_uv, 2 );
+    mesh.colors = copy( m_col, 4 );
+    if ( m_anyPivot ) mesh.texcoords2 = copy( m_uv2, 2 );
+    if ( !keep.empty() )
+    {
+        mesh.vertexCount = static_cast<int>( keep.size() );
+        mesh.triangleCount = static_cast<int>( idx.size() / 3 );
+        mesh.indices = static_cast<unsigned short *>( MemAlloc( static_cast<unsigned>( idx.size() * sizeof( unsigned short ) ) ) );
+        std::memcpy( mesh.indices, idx.data(), idx.size() * sizeof( unsigned short ) );
+    }
+    if ( !g_deferUploads ) UploadMesh( &mesh, false );
     return mesh;
 }
 

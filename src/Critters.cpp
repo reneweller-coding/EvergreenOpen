@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <future>
 
 namespace evergreen
 {
@@ -1093,6 +1094,75 @@ void critterSetCloseup( const std::string &kind, float angleDeg )
 namespace
 {
 
+/** @brief The models sculpted ahead on a worker thread (critterPrebuildStart()), their meshes not yet uploaded. */
+struct PrebuildS
+{
+    ModelS            m_models[static_cast<int>( CritterKindE::COUNT )];
+    ModelS            m_variants[4];   ///< as CritterLayer::m_variants
+    std::future<void> m_done;
+};
+
+PrebuildS g_prebuild;
+
+/** @brief Uploads a model's meshes that a worker made. */
+void uploadModel( ModelS &m )
+{
+    for ( Mesh &mesh : m.m_meshes ) uploadPending( mesh );
+    for ( Mesh &mesh : m.m_lod ) uploadPending( mesh );
+}
+
+/**
+ * @brief Hands the prebuilt models over (once; waits for the worker): each into an empty slot, uploaded.
+ * @param[in,out] models    the layer's models by kind
+ * @param[in,out] variants  the layer's variants
+ */
+void takePrebuilt( ModelS *models, ModelS *variants )
+{
+    if ( !g_prebuild.m_done.valid() ) return;
+    g_prebuild.m_done.get();
+    auto take = [&]( ModelS &from, ModelS &to )
+    {
+        if ( !to.m_nodes.empty() || from.m_nodes.empty() ) return;
+        to = std::move( from );
+        from = ModelS{};
+        uploadModel( to );
+    };
+    for ( int k = 0; k < static_cast<int>( CritterKindE::COUNT ); ++k ) take( g_prebuild.m_models[k], models[k] );
+    for ( int v = 0; v < 4; ++v ) take( g_prebuild.m_variants[v], variants[v] );
+}
+
+}   // namespace
+
+void critterPrebuildStart()
+{
+    if ( g_prebuild.m_done.valid() ) return;
+    // Two workers, every other kind each (the variants with the second).
+    auto part = []( int first )
+    {
+        MeshBuilder::deferUploads( true );
+        for ( int k = first; k < static_cast<int>( CritterKindE::COUNT ); k += 2 )
+            if ( kindOps( static_cast<CritterKindE>( k ) ).m_build ) kindOps( static_cast<CritterKindE>( k ) ).m_build( g_prebuild.m_models[k] );
+        if ( first == 1 )
+        {
+            buildDuckVariant( g_prebuild.m_variants[0], 1 );
+            buildDuckVariant( g_prebuild.m_variants[1], 2 );
+            buildCritterVariant( g_prebuild.m_variants[2], CritterKindE::SHEEP, 1 );
+            buildCritterVariant( g_prebuild.m_variants[3], CritterKindE::DEER, 1 );
+        }
+        MeshBuilder::deferUploads( false );
+    };
+    g_prebuild.m_done = std::async( std::launch::async,
+                                    [part]()
+                                    {
+                                        std::future<void> other = std::async( std::launch::async, part, 1 );
+                                        part( 0 );
+                                        other.get();
+                                    } );
+}
+
+namespace
+{
+
 /** @brief The layer of all the critters. */
 class CritterLayer : public DecorLayer
 {
@@ -1297,6 +1367,7 @@ private:
                 if ( p.m_parent >= 0 ) p.m_parent = p.m_parent < static_cast<int>( moved.size() ) ? moved[p.m_parent] : -1;
             plans = kept;
         }
+        takePrebuilt( m_models, m_variants );   // the worker's models (critterPrebuildStart()), once
         MeshBuilder statics;
         for ( const CritterPlanS &p : plans )
         {

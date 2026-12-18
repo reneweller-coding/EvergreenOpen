@@ -42,4 +42,17 @@ SafeAreaS safeArea();
 /** @brief Android: hides the system bars (sticky immersive) and lets the content run under a camera cut-out. No-op elsewhere. */
 void enterImmersive();
 
+/** @return the machine's physical memory in MB (0 where unknown: Windows) */
+int deviceMemoryMb();
+
+/**
+ * @brief A GL or GLES function of the current context that raylib does not wrap (sampler objects, timer queries).
+ * @param[in] name  e.g. "glGenSamplers"
+ * @return its address, or nullptr
+ */
+void *glFunction( const char *name );
+
+/** @return the GPU's name (GL_RENDERER), "" before the window opened */
+const char *glRendererName();
+
 }   // namespace evergreen

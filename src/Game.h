@@ -26,6 +26,7 @@
 #include "Showcase.h"
 #include "Ui.h"
 
+#include <future>
 #include <memory>
 #include <string>
 #include <vector>
@@ -124,6 +125,9 @@ private:
     std::vector<std::unique_ptr<DecorLayer>> m_decor;
     bool      m_holeLoaded = false;
     int       m_loadedHole = -1;
+    std::future<void> m_groundJob;           ///< the title hole's Terrain built on a worker while the golfers load (init())
+    int               m_groundHole = -1;     ///< ... for this hole index (-1: none)
+    int               m_groundCourse = -1;   ///< ... of this course
     int       m_loadedCourse = -1;   ///< the course the loaded hole belongs to
 
     // The shot.
@@ -171,6 +175,8 @@ private:
     void startRound();
     /** @brief Builds the current hole. */
     void loadHole();
+    /** @brief The frame rate's cap from the setting or the render profile (SetTargetFPS). */
+    void applyFrameRate();
     /** @brief Sets up the next shot. */
     void beginShot();
     /** @brief Recomputes the trajectory preview. */

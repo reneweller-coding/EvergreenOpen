@@ -34,7 +34,7 @@ inline std::string shaderSource( GlslE dialect, const char *body )
 {
     // ES: sampler2D defaults to lowp in a fragment stage, which would crush the shadow map's depth and the masks.
     std::string s = dialect == GlslE::ES_300
-                        ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n#define EVERGREEN_PACKED_BONES\n"
+                        ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\n#define EVERGREEN_PACKED_BONES\n"
                         : "#version 330\n";
     return s + body;
 }
@@ -213,6 +213,8 @@ uniform vec3 trousersColor;
 uniform vec3 shoesColor;
 uniform vec3 skinColor;
 uniform sampler2D shadowMap;
+uniform sampler2DShadow shadowCmp;   // the same map through a comparing, filtering sampler (Renderer: slot 15)
+uniform float shadowHw;              // 1: shadowCmp is bound (one fetch a tap instead of four)
 uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
@@ -250,6 +252,8 @@ float noise( vec2 p )
 }
 float shadowTap( vec2 uv, float z )
 {
+    // The hardware compares the four texels round uv and filters them bilinearly: the same as the four taps below.
+    if ( shadowHw > 0.5 ) return texture( shadowCmp, vec3( uv, z ) );
     vec2 t = uv / shadowTexel - 0.5;
     vec2 f = fract( t );
     vec2 b = ( floor( t ) + 0.5 ) * shadowTexel;
