@@ -558,21 +558,22 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
         break;
     case MiniStepE::PAUSE:
     {
-        static const char *const de[3] = { "Weiter", "Bahn überspringen", "Zurück zum Menü" };
-        static const char *const en[3] = { "Continue", "Skip the lane", "Back to the menu" };
-        const char *lines[3] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ) };
+        static const char *const de[4] = { "Weiter", "Fotomodus", "Bahn überspringen", "Zurück zum Menü" };
+        static const char *const en[4] = { "Continue", "Photo mode", "Skip the lane", "Back to the menu" };
+        const char *lines[4] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ), L( de[3], en[3] ) };
         int chosen = -1;
-        if ( pauseMenu( g, lines, 3, chosen ) )
+        if ( pauseMenu( g, lines, 4, chosen ) )
         {
             m_mini = m_miniPaused;
-            if ( chosen == 1 )
+            if ( chosen == 1 ) g.m_show.askPhoto();   // touch has no F12
+            else if ( chosen == 2 )
             {
                 for ( int p = 0; p < m_players; ++p )
                     if ( m_card[p].m_strokes[m_lane] == 0 ) m_card[p].m_strokes[m_lane] = MiniStrokeLimit + 1;
                 m_player = m_players - 1;
                 miniNextTurn( g );
             }
-            else if ( chosen == 2 )
+            else if ( chosen == 3 )
             {
                 leave( g );
                 return;
@@ -881,10 +882,10 @@ void Cosy::miniHud( Game &g )
     drawBanner( g );
     if ( m_mini == MiniStepE::PAUSE )
     {
-        static const char *const de[3] = { "Weiter", "Bahn überspringen", "Zurück zum Menü" };
-        static const char *const en[3] = { "Continue", "Skip the lane", "Back to the menu" };
-        const char *lines[3] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ) };
-        drawPause( g, lines, 3 );
+        static const char *const de[4] = { "Weiter", "Fotomodus", "Bahn überspringen", "Zurück zum Menü" };
+        static const char *const en[4] = { "Continue", "Photo mode", "Skip the lane", "Back to the menu" };
+        const char *lines[4] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ), L( de[3], en[3] ) };
+        drawPause( g, lines, 4 );
     }
 }
 

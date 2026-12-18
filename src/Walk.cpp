@@ -390,15 +390,16 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     }
     case WalkStepE::PAUSE:
     {
-        static const char *const de[3] = { "Weiter", "Nächstes Loch", "Zurück zum Menü" };
-        static const char *const en[3] = { "Continue", "Next hole", "Back to the menu" };
-        const char *lines[3] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ) };
+        static const char *const de[4] = { "Weiter", "Fotomodus", "Nächstes Loch", "Zurück zum Menü" };
+        static const char *const en[4] = { "Continue", "Photo mode", "Next hole", "Back to the menu" };
+        const char *lines[4] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ), L( de[3], en[3] ) };
         int chosen = -1;
-        if ( pauseMenu( g, lines, 3, chosen ) )
+        if ( pauseMenu( g, lines, 4, chosen ) )
         {
             m_walkStep = m_walkPaused;
-            if ( chosen == 1 ) walkLoadHole( g, ( m_hole + 1 ) % std::max( 1, static_cast<int>( course( m_course ).m_holes.size() ) ) );
-            if ( chosen == 2 )
+            if ( chosen == 1 ) g.m_show.askPhoto();   // touch has no F12
+            if ( chosen == 2 ) walkLoadHole( g, ( m_hole + 1 ) % std::max( 1, static_cast<int>( course( m_course ).m_holes.size() ) ) );
+            if ( chosen == 3 )
             {
                 leave( g );
                 return;
@@ -525,10 +526,10 @@ void Cosy::walkHud( Game &g )
     drawBanner( g );
     if ( m_walkStep == WalkStepE::PAUSE )
     {
-        static const char *const de[3] = { "Weiter", "Nächstes Loch", "Zurück zum Menü" };
-        static const char *const en[3] = { "Continue", "Next hole", "Back to the menu" };
-        const char *lines[3] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ) };
-        drawPause( g, lines, 3 );
+        static const char *const de[4] = { "Weiter", "Fotomodus", "Nächstes Loch", "Zurück zum Menü" };
+        static const char *const en[4] = { "Continue", "Photo mode", "Next hole", "Back to the menu" };
+        const char *lines[4] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ), L( de[3], en[3] ) };
+        drawPause( g, lines, 4 );
     }
 }
 
