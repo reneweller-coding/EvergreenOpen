@@ -423,7 +423,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     g.m_pose = pose;
     g.m_golfer.update( pose, g.golfer(), dt );
     const Vector3 F = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
-    companion( g, m_at + F * 0.4f, m_yaw, pet, dt );
+    companion( g, m_at + F * 0.4f, m_yaw, pet, dt, g.golfer() );
     {
         const Vector3 C = { std::sin( m_camYaw ), 0.0f, std::cos( m_camYaw ) };
         const bool    sitting = m_walkStep == WalkStepE::SIT;

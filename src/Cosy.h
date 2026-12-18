@@ -204,7 +204,7 @@ private:
     void beginHud( Game &g );
     void endHud( Game &g );
     void drawBanner( Game &g );
-    void companion( Game &g, Vector3 ball, float aim, bool pet, float dt );
+    void companion( Game &g, Vector3 ball, float aim, bool pet, float dt, const CharacterS &who );
     bool pauseMenu( Game &g, const char *const *lines, int count, int &chosen );
     void drawPause( Game &g, const char *const *lines, int count );
     void say( const std::string &text, const std::string &sub );

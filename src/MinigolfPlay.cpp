@@ -571,7 +571,7 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
     {
         const Rectangle b = h.bounds();
         const Vector3   side = h.toWorld( { b.x - 0.1f, 0.0f, clampf( m_ball.m_pos.y, b.y + 1.0f, b.y + b.height - 1.0f ) } );
-        companion( g, { side.x, g.m_terrain.heightAt( side.x, side.z ), side.z }, 0.0f, pet, dt );
+        companion( g, { side.x, g.m_terrain.heightAt( side.x, side.z ), side.z }, 0.0f, pet, dt, look );
     }
     // The camera's wish by the step.
     const Vector3 up = { 0.0f, 1.0f, 0.0f };

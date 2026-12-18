@@ -191,7 +191,7 @@ void Cosy::drawBanner( Game &g )
     if ( !m_sub.empty() ) g.m_ui.text( m_sub, W * 0.5f, S( 196 ), S( 26 ), Fade( White, a ), AlignE::CENTER );
 }
 
-void Cosy::companion( Game &g, Vector3 ball, float aim, bool pet, float dt )
+void Cosy::companion( Game &g, Vector3 ball, float aim, bool pet, float dt, const CharacterS &who )
 {
     // The critters and the companion: the companion is told that a shot is set up at "ball" along "aim", so it keeps
     // at heel beside that spot (the walk: beside the golfer; minigolf: beside the lane, watching).
@@ -210,7 +210,7 @@ void Cosy::companion( Game &g, Vector3 ball, float aim, bool pet, float dt )
     ctx.m_theme = g.m_scenery.look().m_theme;
     CompanionFrameS &f = ctx.m_companion;
     f.m_on = true;
-    f.m_companion = companionOf( g.m_settings, g.golfer().m_id );
+    f.m_companion = companionOf( g.m_settings, who.m_id );   // the hot seat's: whose turn it is
     f.m_phase = CompanionPhaseE::AIM;
     f.m_ball = ball;
     f.m_golfer = g.m_golferAt;
