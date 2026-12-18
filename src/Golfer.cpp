@@ -387,6 +387,24 @@ StandS standPose( ReactionE r, float t, bool watch, float time, const StyleS &st
         b.m_shoulders = 10.0f;
         s.m_mood = -0.7f;
         break;
+    case ReactionE::WAVE:
+    {
+        // The trail hand up beside the head, waving from side to side; the head tilted, a happy face.
+        const float k = window( t, 0.0f, 2.4f, 0.3f ), w = std::sin( t * 2.0f * Pi * 1.6f );
+        s.m_trailAt = AnchorE::SHOULDER;
+        s.m_trail = Vector3Lerp( s.m_trail, { -0.18f + 0.12f * w, 0.55f, 0.16f }, k );
+        s.m_trailF = { 0.15f * w, 1.0f, 0.1f };
+        s.m_trailPalm = { 0.0f, 0.0f, 1.0f };
+        s.m_curl = 0.05f;
+        b.m_headRoll = -8.0f * k + 3.0f * w * k;
+        b.m_headPitch = 6.0f * k;
+        b.m_hips = 20.0f;
+        b.m_shoulders = 6.0f;
+        b.m_lean = 0.0f;
+        s.m_squash = 0.01f * w * k;
+        s.m_mood = 1.0f;
+        break;
+    }
     case ReactionE::SCRATCH:
         s.m_trailAt = AnchorE::HEAD;
         s.m_trail = { -1.22f, -0.42f + 0.10f * std::sin( t * 22.0f ) * window( t, 0.3f, 1.9f, 0.2f ), -0.12f };
@@ -453,6 +471,9 @@ ExprS reactionFace( ReactionE r, float t, const StyleS &style )
         e.m_blush = 0.45f, e.m_lookY = -0.4f * k;
         break;
     }
+    case ReactionE::WAVE:
+        e.m_shape = 1.0f, e.m_smile = 1.0f, e.m_mouthOpen = 0.5f, e.m_blush = 0.6f, e.m_browUp = 0.4f;
+        break;
     case ReactionE::SCRATCH:
         e.m_browAsym = 0.7f, e.m_worry = 0.35f, e.m_smile = -0.1f, e.m_mouthSide = 0.6f, e.m_lookX = 0.5f, e.m_lookY = 0.6f, e.m_blush = 0.3f;
         break;
@@ -1033,7 +1054,7 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     ex.m_react = clampf( std::fabs( pose.m_react ), 0.0f, 1.0f );
     ReactionE r = pose.m_reaction;
     if ( r == ReactionE::NONE && ex.m_react > 0.0f ) r = pose.m_react > 0.0f ? ReactionE::FIST : ReactionE::SHRUG;
-    m_reactTime = ex.m_react > 0.01f ? m_reactTime + dt : 0.0f;
+    m_reactTime = pose.m_reactClock >= 0.0f ? pose.m_reactClock : ex.m_react > 0.01f ? m_reactTime + dt : 0.0f;
     ex.m_reaction = r;
     ex.m_reactTime = m_reactTime;
     ex.m_react = smooth01( ex.m_react );

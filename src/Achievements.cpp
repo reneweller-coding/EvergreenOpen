@@ -9,6 +9,7 @@
 #include "Lang.h"
 #include "Showcase.h"
 #include "Steam.h"
+#include "Stickers.h"
 
 #include <algorithm>
 #include <deque>
@@ -117,6 +118,7 @@ bool achievementUnlock( const std::string &id )
             g_settings->m_achieved.insert( id );
             steamUnlock( a.m_id );
             toastShow( L( a.m_nameDe, a.m_nameEn ), L( "Neuer Erfolg!", "New achievement!" ), { 246, 186, 72, 255 } );
+            stickerFromAchievement( id );   // its moment's sticker (Stickers.h)
             return true;
         }
     return false;
@@ -137,6 +139,7 @@ void achievementsCheck()
     for ( int i = 0; i < courseCount(); ++i )
         if ( stat( ( "played:" + course( i ).m_id ).c_str() ) < 1.0f ) all = false;
     if ( all ) achievementUnlock( "course_tour" );
+    stickersCheck();   // the moments the counters earn (Stickers.h)
 }
 
 void toastShow( const std::string &title, const std::string &sub, Color color )

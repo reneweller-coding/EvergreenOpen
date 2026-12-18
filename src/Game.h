@@ -13,6 +13,7 @@
 #include "Audio.h"
 #include "Autopilot.h"
 #include "CameraRig.h"
+#include "Clubhouse.h"
 #include "Config.h"
 #include "Decor.h"
 #include "GameHud.h"
@@ -114,6 +115,9 @@ private:
     int       m_player = 0;              ///< whose turn it is
     int       m_powerLeft[4] = {};       ///< each player's power shots
     Menu      m_menuUi;                  ///< the menu pages
+    Clubhouse m_clubhouse;               ///< the title's and the main menu's terrace (Clubhouse.h)
+    /** @return the clubhouse's terrace is the scene now (the title's screen, no golfer preview) */
+    bool      clubhouseShown() const;
     std::string m_note;                  ///< a standing note under the hole panel (penalty explanations)
     bool      m_tutorialPending = false; ///< the how-to cards come at the first aim
     bool      m_tutorialRun = false;     ///< this round is the how-to round (no records)
@@ -165,6 +169,7 @@ private:
     std::vector<int> m_lineup;                 ///< `--page lineup`: these characters side by side on the tee (screenshots)
     float      m_follow = 0.0f;                ///< the follow-through's time
     float      m_react = 0.0f;                 ///< the reaction's target (-1 .. 1)
+    bool       m_posed = false;                ///< the photo mode's pose was on last frame
 
     // Messages.
     std::string m_banner, m_subBanner;

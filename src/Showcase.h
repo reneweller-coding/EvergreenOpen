@@ -186,6 +186,28 @@ public:
     const std::string &lastPhoto() const { return m_lastPhoto; }
     /** @return a photo is being taken this frame (no hints on it) */
     bool capturing() const { return m_capture; }
+    /** @return the photo mode's filter (PhotoFilterE, PhotoFrames.h; settings stat "photo:filter") */
+    int photoFilter() const { return m_photoFilter; }
+    /** @return the photo mode's frame (PhotoFrameE; settings stat "photo:frame") */
+    int photoFrame() const { return m_photoFrame; }
+    /** @return seconds since the pose began (the golfer cheers, the companion sits by; the animals look), -1 none */
+    float photoPose() const { return m_photo && m_poseOn ? m_poseT : -1.0f; }
+    /** @return a picture was asked for since the last call (the shutter's sound), once */
+    bool takeShutter()
+    {
+        const bool s = m_shutter;
+        m_shutter = false;
+        return s;
+    }
+    /**
+     * @brief What the photo is of (the golfer): the lens focuses there when it is near the picture's middle.
+     * @param[in] at  the subject's middle
+     */
+    void setPhotoSubject( Vector3 at ) { m_subject = at, m_hasSubject = true; }
+    /** @brief Opens the photo mode with the next photoUpdate() (the pause menu's row, touch). */
+    void askPhoto() { m_photoAsked = true; }
+    /** @return the photo mode was asked for (askPhoto()) and not yet opened */
+    bool photoAsked() const { return m_photoAsked; }
 
     /**
      * @brief Draws the 3D parts: markers, sparkles, the divot (inside Renderer::begin()/end()).
@@ -342,6 +364,13 @@ private:
     float       m_photoYaw = 0.0f, m_photoPitch = 0.0f, m_photoFov = 45.0f, m_photoDof = 1.0f;
     float       m_flash = 0.0f;
     std::string m_lastPhoto;
+    int         m_photoFilter = 0, m_photoFrame = 0;   ///< PhotoFrames.h
+    bool        m_poseOn = false;                      ///< the pose button is on
+    float       m_poseT = 0.0f;                        ///< seconds into the pose
+    bool        m_shutter = false;                     ///< a picture was asked for (takeShutter())
+    bool        m_photoAsked = false;                  ///< askPhoto()
+    Vector3     m_subject{};                           ///< setPhotoSubject()
+    bool        m_hasSubject = false;
 
     /** @brief Throws confetti from the top of the screen. */
     void throwConfetti( int count, bool stars );

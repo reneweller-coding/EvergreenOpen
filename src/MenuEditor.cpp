@@ -18,6 +18,7 @@
 #include "Critters.h"
 #include "Lang.h"
 #include "MenuUtil.h"
+#include "Stickers.h"
 
 #include <raylib.h>
 
@@ -589,6 +590,32 @@ void Menu::rewardRows( std::vector<RowS> &r, SettingsS &st )
         if ( open ) st.m_goldenTrail = !st.m_goldenTrail;
     };
     r.push_back( gold );
+    // The sticker book's own rewards (Stickers.h): a moment page full, the whole book full.
+    for ( int rw = REWARD_GOLDEN_TRAIL + 1; rw < REWARD_COUNT; ++rw )
+    {
+        RowS row;
+        int  page = -1;
+        for ( int p = 0; p < stickerPageCount(); ++p )
+            if ( stickerPage( p ).m_reward == rw ) page = p;
+        if ( rw == REWARD_STICKER_FRAME )
+        {
+            row.m_label = TextFormat( L( "Ganzes Heft: %d von %d Seiten", "The whole book: %d of %d pages" ), stickerPagesComplete(), stickerPageCount() );
+            row.m_bar = stickerPageCount() > 0 ? static_cast<float>( stickerPagesComplete() ) / stickerPageCount() : 0.0f;
+        }
+        else if ( page >= 0 )
+        {
+            const StickerPageS &pg = stickerPage( page );
+            const int           n = static_cast<int>( pg.m_stickers.size() ), found = stickerPageFound( page );
+            row.m_label = TextFormat( L( "%s: %d von %d Stickern", "%s: %d of %d stickers" ), L( pg.m_nameDe.c_str(), pg.m_nameEn.c_str() ), found, n );
+            row.m_bar = n > 0 ? static_cast<float>( found ) / n : 0.0f;
+        }
+        else
+            continue;
+        row.m_value = albumRewardEarned( rw ) ? L( "verdient", "earned" ) : "";
+        row.m_chip = albumRewardEarned( rw ) ? Sun : Color{ 210, 200, 184, 255 };
+        row.m_id = RewardRowId + rw;
+        r.push_back( row );
+    }
 }
 
 bool Menu::drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const
@@ -599,8 +626,14 @@ bool Menu::drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const
     const AlbumRewardS &a = albumReward( rw );
     float               y = side.y + S( 24 );
     const float         x = side.x + S( 28 ), w = side.width - S( 56 );
+    const bool  book = rw > REWARD_GOLDEN_TRAIL;   // the sticker book's own (Stickers.h)
+    int         page = -1;
+    for ( int p = 0; p < stickerPageCount() && book; ++p )
+        if ( stickerPage( p ).m_reward == rw ) page = p;
     ui.text( rw == REWARD_GOLDEN_TRAIL ? std::string( L( "Belohnung für alle Tiere im Album", "Reward for every animal in the album" ) )
-                                       : TextFormat( L( "Belohnung für alle Tiere in %s", "Reward for every animal in %s" ), rewardCourseName( rw ).c_str() ),
+             : rw == REWARD_STICKER_FRAME ? std::string( L( "Belohnung für das ganze Stickerheft", "Reward for the whole sticker book" ) )
+             : page >= 0 ? TextFormat( L( "Belohnung für die Seite „%s“", "Reward for the page \"%s\"" ), L( stickerPage( page ).m_nameDe.c_str(), stickerPage( page ).m_nameEn.c_str() ) )
+                         : TextFormat( L( "Belohnung für alle Tiere in %s", "Reward for every animal in %s" ), rewardCourseName( rw ).c_str() ),
              x, y, S( 18 ), Soft, AlignE::LEFT, false );
     y += S( 26 );
     ui.text( L( a.m_nameDe, a.m_nameEn ), x, y, S( 38 ), Ink, AlignE::LEFT, false );
@@ -613,7 +646,8 @@ bool Menu::drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const
     y += S( 8 );
     const bool earned = albumRewardEarned( rw ), open = albumRewardOpen( rw );
     const char *state = earned ? L( "Verdient – schön!", "Earned – lovely!" )
-                        : open ? L( "Album-Belohnung · mit „Alles freigeschaltet“ schon tragbar", "Album reward · wearable already (everything unlocked)" )
+                        : open ? ( book ? L( "Album-Belohnung · mit „Alles freigeschaltet“ schon zu sehen", "Album reward · on show already (everything unlocked)" )
+                                        : L( "Album-Belohnung · mit „Alles freigeschaltet“ schon tragbar", "Album reward · wearable already (everything unlocked)" ) )
                                : L( "Noch nicht verdient", "Not earned yet" );
     for ( const std::string &l : wrap( ui, state, S( 21 ), w ) )
     {
@@ -621,6 +655,26 @@ bool Menu::drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const
         y += S( 28 );
     }
     y += S( 10 );
+    if ( book )
+    {
+        // The page's stickers (or the book's pages) by name, in two columns.
+        std::vector<std::pair<std::string, bool>> items;
+        if ( page >= 0 )
+            for ( const StickerS &st : stickerPage( page ).m_stickers )
+                items.push_back( { stickerFound( st.m_id ) ? L( st.m_nameDe.c_str(), st.m_nameEn.c_str() ) : "???", stickerFound( st.m_id ) } );
+        else
+            for ( int p = 0; p < stickerPageCount(); ++p )
+                items.push_back( { L( stickerPage( p ).m_nameDe.c_str(), stickerPage( p ).m_nameEn.c_str() ), stickerPageComplete( p ) } );
+        const int rowsN = ( static_cast<int>( items.size() ) + 1 ) / 2;
+        for ( size_t i = 0; i < items.size(); ++i )
+        {
+            const float cx = x + ( static_cast<int>( i ) / rowsN ) * w * 0.5f, cy = y + ( static_cast<int>( i ) % rowsN ) * S( 27 );
+            if ( cy + S( 27 ) > side.y + side.height - S( 10 ) ) continue;
+            DrawCircleV( { cx + S( 7 ), cy + S( 11 ) }, S( 6 ), items[i].second ? Leaf : Color{ 210, 200, 184, 255 } );
+            ui.text( items[i].first, cx + S( 20 ), cy, S( 19 ), items[i].second ? Ink : Soft, AlignE::LEFT, false );
+        }
+        return true;
+    }
     std::vector<int> kinds;
     if ( rw == REWARD_GOLDEN_TRAIL )
         for ( int i = 0; i < critterAlbumCount(); ++i ) kinds.push_back( i );

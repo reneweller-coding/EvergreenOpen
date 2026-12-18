@@ -1,0 +1,307 @@
+/**
+ * @file Stickers.cpp
+ * @brief The sticker book's pages, the moments and their finding, the stuck marks.
+ * @author Rene Weller
+ */
+#include "Stickers.h"
+
+#include "Achievements.h"
+#include "Album.h"
+#include "Course.h"
+#include "CritterAlbum.h"
+#include "Lang.h"
+
+#include <algorithm>
+
+namespace evergreen
+{
+
+namespace
+{
+
+/** @brief A moment: its sticker, where it is kept, what finds it. */
+struct MomentS
+{
+    const char  *m_id;            ///< without "moment:"
+    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out
+    StickerIconE m_icon;          ///< its art
+    const char  *m_achievement;   ///< the achievement that finds it ("" none: stickerMoment())
+    const char  *m_nameDe, *m_nameEn, *m_howDe, *m_howEn;
+};
+
+const MomentS Moments[] = {
+    { "first_birdie", 0, StickerIconE::BIRDIE, "first_birdie", "Erstes Birdie", "First birdie", "Ein Loch einen Schlag unter Par.", "A hole one under par." },
+    { "eagle", 0, StickerIconE::EAGLE, "first_eagle", "Adler", "Eagle", "Ein Loch zwei Schläge unter Par.", "A hole two under par." },
+    { "ace", 0, StickerIconE::ACE, "hole_in_one", "Ass", "Ace", "Mit dem Abschlag eingelocht.", "Holed from the tee." },
+    { "chip_in", 0, StickerIconE::CHIP_IN, "chip_in", "Eingechippt", "Chip-in", "Von außerhalb des Grüns direkt ins Loch.", "Straight in from off the green." },
+    { "long_drive", 0, StickerIconE::LONG_DRIVE, "long_drive", "Weitschuss", "Long drive", "Ein Abschlag über 250 m.", "A tee shot over 250 m." },
+    { "long_putt", 0, StickerIconE::LONG_PUTT, "long_putt", "Langer Putt", "Long putt", "Ein Putt aus über 10 m versenkt.", "A putt holed from over 10 m." },
+    { "perfect", 0, StickerIconE::PERFECT, "perfect_touch", "Fingerspitzengefühl", "Fine touch", "25 perfekte Schläge.", "25 perfect shots." },
+    { "putts_100", 0, StickerIconE::PUTTS_100, "", "100 Putts versenkt", "100 putts holed", "Hundert Löcher mit dem Putter beendet.", "A hundred holes finished with the putter." },
+    { "rainbow", 1, StickerIconE::RAINBOW, "", "Regenbogen", "Rainbow", "Nach dem Schauer einen Regenbogen gesehen.", "Saw a rainbow after the shower." },
+    { "snow_round", 1, StickerIconE::SNOW, "", "Schneerunde", "Snow round", "Eine Runde im Winter zu Ende gespielt.", "Finished a round in winter." },
+    { "starry_evening", 1, StickerIconE::STARS, "", "Unter den Sternen", "Under the stars", "Eine Abendrunde gespielt, bis die Sterne kamen.", "Played an evening round until the stars came out." },
+    { "dry_round", 1, StickerIconE::DRY, "dry_round", "Trockene Füße", "Dry feet", "Eine Runde ohne Wasserball.", "A round without a splash." },
+    { "under_par", 1, StickerIconE::UNDER_PAR, "under_par", "Unter Par", "Under par", "Eine Runde unter Par beendet.", "Finished a round under par." },
+    { "foursome", 1, StickerIconE::FOURSOME, "foursome", "Zu viert", "Foursome", "Eine Runde zu viert gespielt.", "Played a round as four." },
+    { "full_round", 1, StickerIconE::FULL_18, "full_round", "Alle 18", "All 18", "Alle 18 Löcher eines Platzes gespielt.", "Played all 18 holes of a course." },
+    { "trophy", 1, StickerIconE::CUP, "tour_win", "Pokal", "Trophy", "Ein Turnier gewonnen.", "Won a tournament." },
+    { "daily", 2, StickerIconE::DAILY, "daily_done", "Tagwerk", "Day's work", "Eine Tagesaufgabe gespielt.", "Played a daily challenge." },
+    { "practice", 2, StickerIconE::PRACTICE, "practice", "Übungseimer", "Practice bucket", "Eine Trainingseinheit beendet.", "Finished a practice session." },
+    { "streak", 2, StickerIconE::STREAK, "putting_streak", "Heißer Putter", "Hot putter", "Fünf Putts nacheinander auf dem Putting-Grün.", "Five putts in a row on the putting green." },
+    { "own_golfer", 2, StickerIconE::OWN_GOLFER, "own_golfer", "Eigene Figur", "Own golfer", "Eine eigene Figur gestaltet.", "Designed a golfer of your own." },
+    { "gimme", 2, StickerIconE::GIMME, "gimme", "Geschenkt", "Gimme", "Einen Putt geschenkt bekommen.", "Was given a short putt." },
+    { "second_chance", 2, StickerIconE::SECOND_CHANCE, "second_chance", "Zweite Chance", "Second chance", "Einen Schlag zurückgenommen.", "Took a shot back." },
+    { "course_tour", 2, StickerIconE::COURSE_TOUR, "course_tour", "Platzkenner", "Course connoisseur", "Auf jedem Platz eine Runde gespielt.", "Played a round on every course." },
+    { "champion", 2, StickerIconE::CHAMPION, "tour_champion", "Champion", "Champion", "Eine Saison der Evergreen Tour gewonnen.", "Won a season of the Evergreen Tour." },
+};
+constexpr int MomentCount = static_cast<int>( sizeof( Moments ) / sizeof( Moments[0] ) );
+
+/** @brief The moment pages. */
+const struct
+{
+    const char *m_id, *m_nameDe, *m_nameEn;
+    int         m_reward;
+    Color       m_paper;
+} MomentPages[3] = { { "page:shots", "Schöne Schläge", "Lovely shots", REWARD_GOLD_FRAME, { 248, 240, 222, 255 } },
+                     { "page:rounds", "Besondere Runden", "Special rounds", REWARD_BUNTING, { 238, 244, 236, 255 } },
+                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } } };
+
+/** @return a landscape's page tint */
+Color paperOf( ThemeE t )
+{
+    switch ( t )
+    {
+    case ThemeE::PARKLAND: return { 242, 246, 230, 255 };
+    case ThemeE::LAKES: return { 232, 242, 246, 255 };
+    case ThemeE::LINKS: return { 246, 242, 226, 255 };
+    case ThemeE::AUTUMN: return { 250, 238, 222, 255 };
+    case ThemeE::ALPINE: return { 238, 244, 240, 255 };
+    case ThemeE::ORCHARD: return { 250, 238, 240, 255 };
+    case ThemeE::HEATH: return { 244, 236, 246, 255 };
+    case ThemeE::VINEYARD: return { 244, 240, 228, 255 };
+    }
+    return { 250, 244, 228, 255 };
+}
+
+/** @return the book's pages (made once, after the courses' registry) */
+const std::vector<StickerPageS> &pages()
+{
+    static std::vector<StickerPageS> book;
+    static int                       madeFor = -1;
+    if ( madeFor == courseCount() ) return book;
+    madeFor = courseCount();
+    book.clear();
+    for ( int c = 0; c < courseCount(); ++c )
+    {
+        const CourseSpecS &cs = course( c );
+        StickerPageS       p;
+        p.m_id = "page:" + cs.m_id;
+        p.m_nameDe = cs.m_nameDe;
+        p.m_nameEn = cs.m_nameEn;
+        p.m_kind = StickerPageKindE::COURSE;
+        p.m_course = c;
+        const ThemeE theme = cs.m_look.m_theme;
+        p.m_reward = static_cast<int>( theme ) < REWARD_GOLDEN_TRAIL ? static_cast<int>( theme ) : -1;
+        p.m_paper = paperOf( theme );
+        for ( int k : themeCritters( theme ) )
+        {
+            const CritterAlbumEntryS e = critterAlbumEntry( k );
+            StickerS                 s;
+            s.m_id = "critter:" + e.m_id;
+            s.m_nameDe = e.m_nameDe, s.m_nameEn = e.m_nameEn;
+            s.m_howDe = e.m_descDe, s.m_howEn = e.m_descEn;
+            s.m_icon = StickerIconE::CRITTER;
+            s.m_kind = k;
+            p.m_stickers.push_back( s );
+        }
+        book.push_back( p );
+    }
+    for ( int mp = 0; mp < 3; ++mp )
+    {
+        StickerPageS p;
+        p.m_id = MomentPages[mp].m_id;
+        p.m_nameDe = MomentPages[mp].m_nameDe;
+        p.m_nameEn = MomentPages[mp].m_nameEn;
+        p.m_kind = StickerPageKindE::MOMENTS;
+        p.m_reward = MomentPages[mp].m_reward;
+        p.m_paper = MomentPages[mp].m_paper;
+        for ( const MomentS &m : Moments )
+        {
+            if ( m.m_page != mp ) continue;
+            StickerS s;
+            s.m_id = std::string( "moment:" ) + m.m_id;
+            s.m_nameDe = m.m_nameDe, s.m_nameEn = m.m_nameEn;
+            s.m_howDe = m.m_howDe, s.m_howEn = m.m_howEn;
+            s.m_icon = m.m_icon;
+            p.m_stickers.push_back( s );
+        }
+        book.push_back( p );
+    }
+    return book;
+}
+
+/** @return the moments as album entries (source "moments": found ones are kept like the animals) */
+int momentEntries()
+{
+    return MomentCount;
+}
+
+/**
+ * @param[in] i  a moment
+ * @return its album entry
+ */
+AlbumEntryS momentEntry( int i )
+{
+    const MomentS &m = Moments[std::clamp( i, 0, MomentCount - 1 )];
+    return { std::string( "moment:" ) + m.m_id, "Momente", "Moments", m.m_nameDe, m.m_nameEn, m.m_howDe, m.m_howEn };
+}
+
+const AlbumRegistrarS g_moments( "moments", &momentEntries, &momentEntry );   ///< the moments' stickers in the album
+
+/** @return a counter of the bound settings */
+float statOf( const std::string &key )
+{
+    const SettingsS *s = achievementsSettings();
+    if ( !s ) return 0.0f;
+    const auto it = s->m_stats.find( key );
+    return it == s->m_stats.end() ? 0.0f : it->second;
+}
+
+}   // namespace
+
+int stickerPageCount()
+{
+    return static_cast<int>( pages().size() );
+}
+
+const StickerPageS &stickerPage( int page )
+{
+    const auto &b = pages();
+    static const StickerPageS none;
+    return b.empty() ? none : b[std::clamp( page, 0, static_cast<int>( b.size() ) - 1 )];
+}
+
+int stickerPageIndex( const std::string &id )
+{
+    const auto &b = pages();
+    for ( size_t i = 0; i < b.size(); ++i )
+        if ( b[i].m_id == id ) return static_cast<int>( i );
+    return -1;
+}
+
+int stickerPageFound( int page )
+{
+    if ( page < 0 || page >= stickerPageCount() ) return 0;
+    int n = 0;
+    for ( const StickerS &s : stickerPage( page ).m_stickers ) n += stickerFound( s.m_id ) ? 1 : 0;
+    return n;
+}
+
+bool stickerPageComplete( int page )
+{
+    if ( page < 0 || page >= stickerPageCount() ) return false;
+    const StickerPageS &p = stickerPage( page );
+    return !p.m_stickers.empty() && stickerPageFound( page ) == static_cast<int>( p.m_stickers.size() );
+}
+
+bool stickerPageComplete( const std::string &pageId )
+{
+    return stickerPageComplete( stickerPageIndex( pageId ) );
+}
+
+int stickerPagesComplete()
+{
+    int n = 0;
+    for ( int p = 0; p < stickerPageCount(); ++p ) n += stickerPageComplete( p ) ? 1 : 0;
+    return n;
+}
+
+bool stickerFound( const std::string &id )
+{
+    return albumFound( id );
+}
+
+bool stickerStuck( const std::string &id )
+{
+    return stickerFound( id ) && statOf( "stuck:" + id ) > 0.0f;
+}
+
+void stickerMarkStuck( const std::string &id )
+{
+    if ( SettingsS *s = achievementsSettings() ) s->m_stats["stuck:" + id] = 1.0f;
+}
+
+std::vector<int> stickerPageArrivals( int page )
+{
+    std::vector<int> out;
+    if ( page < 0 || page >= stickerPageCount() ) return out;
+    const StickerPageS &p = stickerPage( page );
+    for ( size_t i = 0; i < p.m_stickers.size(); ++i )
+        if ( stickerFound( p.m_stickers[i].m_id ) && !stickerStuck( p.m_stickers[i].m_id ) ) out.push_back( static_cast<int>( i ) );
+    return out;
+}
+
+int stickerArrivalsWaiting()
+{
+    // An animal on several pages arrives once.
+    std::vector<std::string> ids;
+    for ( int p = 0; p < stickerPageCount(); ++p )
+        for ( int i : stickerPageArrivals( p ) )
+        {
+            const std::string &id = stickerPage( p ).m_stickers[static_cast<size_t>( i )].m_id;
+            if ( std::find( ids.begin(), ids.end(), id ) == ids.end() ) ids.push_back( id );
+        }
+    return static_cast<int>( ids.size() );
+}
+
+bool stickerMoment( const std::string &id )
+{
+    SettingsS *s = achievementsSettings();
+    if ( !s ) return false;
+    const std::string key = "moment:" + id;
+    if ( s->m_discovered.count( key ) ) return false;
+    for ( const MomentS &m : Moments )
+    {
+        if ( id != m.m_id ) continue;
+        s->m_discovered.insert( key );
+        toastShow( L( m.m_nameDe, m.m_nameEn ), L( "Neuer Sticker fürs Heft!", "A new sticker for the book!" ), { 232, 128, 150, 255 } );
+        albumRewardsCheck();   // a full page earns its reward
+        return true;
+    }
+    return false;
+}
+
+void stickerFromAchievement( const std::string &id )
+{
+    for ( const MomentS &m : Moments )
+        if ( m.m_achievement[0] != '\0' && id == m.m_achievement ) stickerMoment( m.m_id );
+    if ( id == "match_win" ) stickerMoment( "trophy" );   // a match cup is a trophy too
+}
+
+void stickersCheck()
+{
+    if ( !achievementsSettings() ) return;
+    for ( const MomentS &m : Moments )
+        if ( m.m_achievement[0] != '\0' && achievementDone( m.m_achievement ) ) stickerMoment( m.m_id );
+    if ( statOf( "putts_holed" ) >= 100.0f ) stickerMoment( "putts_100" );
+    if ( achievementDone( "match_win" ) ) stickerMoment( "trophy" );   // a match cup is a trophy too
+}
+
+bool stickerWhere( const std::string &id, int *page, int *slot )
+{
+    for ( int p = 0; p < stickerPageCount(); ++p )
+    {
+        const StickerPageS &pg = stickerPage( p );
+        for ( size_t i = 0; i < pg.m_stickers.size(); ++i )
+            if ( pg.m_stickers[i].m_id == id )
+            {
+                if ( page ) *page = p;
+                if ( slot ) *slot = static_cast<int>( i );
+                return true;
+            }
+    }
+    return false;
+}
+
+}   // namespace evergreen

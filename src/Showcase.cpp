@@ -9,6 +9,9 @@
 #include "Config.h"
 #include "Lang.h"
 #include "MeshBuilder.h"
+#include "Achievements.h"
+#include "PhotoFrames.h"
+#include "Ui.h"
 
 #include <rlgl.h>
 
@@ -689,16 +692,24 @@ void Showcase::replayCamera( CamInputS &in ) const
 
 bool Showcase::photoKey() const
 {
-    return IsKeyPressed( KEY_F12 ) || ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_LEFT ) ) ||
+    return IsKeyPressed( KEY_F12 ) || ( IsGamepadAvailable( 0 ) && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_LEFT ) ) || m_photoAsked ||
            ( m_photoAtStart && !m_photo && m_frames.empty() && !m_photoOpened );
 }
 
 bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terrain &terrain )
 {
+    SettingsS *st = achievementsSettings();
+    auto       stat = [&]( const char *k ) { return st && st->m_stats.count( k ) ? static_cast<int>( st->m_stats.at( k ) ) : 0; };
     if ( !m_photo )
     {
         m_photo = true;
         m_photoOpened = true;
+        m_photoAsked = false;
+        m_poseOn = false;
+        m_poseT = 0.0f;
+        m_photoFilter = std::clamp( stat( "photo:filter" ), 0, static_cast<int>( PhotoFilterE::COUNT ) - 1 );
+        m_photoFrame = std::clamp( stat( "photo:frame" ), 0, static_cast<int>( PhotoFrameE::COUNT ) - 1 );
+        if ( !photoFrameOpen( m_photoFrame ) ) m_photoFrame = 0;
         m_photoPos = start;
         const Vector3 d = Vector3Normalize( target - start );
         m_photoYaw = std::atan2( d.x, d.z );
@@ -708,12 +719,42 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
     }
     const bool pad = IsGamepadAvailable( 0 );
     auto axis = [&]( int a ) { return pad ? ( std::fabs( GetGamepadAxisMovement( 0, a ) ) > 0.15f ? GetGamepadAxisMovement( 0, a ) : 0.0f ) : 0.0f; };
-    if ( IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_F12 ) || IsKeyPressed( KEY_BACKSPACE ) ||
+    // The buttons (mouse, touch): filter, frame, pose, photo, back.
+    int        clicked = -1;
+    if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
+        for ( int b = 0; b < static_cast<int>( PhotoButtonE::COUNT ); ++b )
+            if ( CheckCollisionPointRec( Ui::mouse(), photoButton( static_cast<PhotoButtonE>( b ) ) ) ) clicked = b;
+    if ( IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_F12 ) || IsKeyPressed( KEY_BACKSPACE ) || clicked == static_cast<int>( PhotoButtonE::BACK ) ||
          ( pad && ( IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_RIGHT ) || IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_MIDDLE_LEFT ) ) ) )
     {
         m_photo = false;
+        m_poseOn = false;
         return false;
     }
+    // The looks: 1 / d-pad left-right the filter, 2 / d-pad up-down the frame, 3 or P / X the pose (kept in the settings).
+    const int filterStep = IsKeyPressed( KEY_ONE ) || clicked == static_cast<int>( PhotoButtonE::FILTER ) || ( pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_RIGHT ) ) ? 1
+                           : pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_LEFT )                                                                        ? -1
+                                                                                                                                                                      : 0;
+    const int frameStep = IsKeyPressed( KEY_TWO ) || clicked == static_cast<int>( PhotoButtonE::FRAME ) || ( pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_DOWN ) ) ? 1
+                          : pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_LEFT_FACE_UP )                                                                         ? -1
+                                                                                                                                                                    : 0;
+    if ( filterStep != 0 )
+    {
+        const int n = static_cast<int>( PhotoFilterE::COUNT );
+        m_photoFilter = ( ( m_photoFilter + filterStep ) % n + n ) % n;
+        if ( st ) st->m_stats["photo:filter"] = static_cast<float>( m_photoFilter );
+    }
+    if ( frameStep != 0 )
+    {
+        m_photoFrame = photoFrameNext( m_photoFrame, frameStep );
+        if ( st ) st->m_stats["photo:frame"] = static_cast<float>( m_photoFrame );
+    }
+    if ( IsKeyPressed( KEY_THREE ) || IsKeyPressed( KEY_P ) || clicked == static_cast<int>( PhotoButtonE::POSE ) || ( pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_LEFT ) ) )
+    {
+        m_poseOn = !m_poseOn;
+        m_poseT = 0.0f;
+    }
+    if ( m_poseOn ) m_poseT += dt;
     // Look: arrows, the right stick, the mouse with the right button held.
     float yaw = ( IsKeyDown( KEY_LEFT ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_RIGHT ) ? 1.0f : 0.0f ) - axis( GAMEPAD_AXIS_RIGHT_X );
     float pitch = ( IsKeyDown( KEY_UP ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_DOWN ) ? 1.0f : 0.0f ) - axis( GAMEPAD_AXIS_RIGHT_Y );
@@ -745,8 +786,23 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
     // The depth of field: off, soft, strong.
     if ( IsKeyPressed( KEY_T ) || ( pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_UP ) ) )
         m_photoDof = m_photoDof >= 2.0f ? 0.0f : m_photoDof + 1.0f;
-    if ( IsKeyPressed( KEY_SPACE ) || IsKeyPressed( KEY_ENTER ) || ( pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) ) )
-        m_capture = true, m_wantPhoto = true;
+    if ( IsKeyPressed( KEY_SPACE ) || IsKeyPressed( KEY_ENTER ) || clicked == static_cast<int>( PhotoButtonE::SHOOT ) ||
+         ( pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) ) )
+        m_capture = true, m_wantPhoto = true, m_shutter = true;
+    if ( m_photoAtStart && std::getenv( "EVERGREEN_PHOTO_LOOK" ) )
+    {
+        // Screenshots: EVERGREEN_PHOTO_LOOK=filter,frame[,pose[,snap]] (e.g. 1,2,1,1: warm, postcard, posing, a photo
+        // taken after a second: it lands in the photos folder, the clubhouse's notice board shows it).
+        const char *e = std::getenv( "EVERGREEN_PHOTO_LOOK" );
+        int         f = 0, fr = 0, po = 0, snap = 0;
+        std::sscanf( e, "%d,%d,%d,%d", &f, &fr, &po, &snap );
+        m_photoFilter = std::clamp( f, 0, static_cast<int>( PhotoFilterE::COUNT ) - 1 );
+        m_photoFrame = std::clamp( fr, 0, static_cast<int>( PhotoFrameE::COUNT ) - 1 );
+        if ( po && !m_poseOn ) m_poseOn = true, m_poseT = 0.0f;
+        static float age = 0.0f;
+        age += dt;
+        if ( snap && age > 1.0f && age - dt <= 1.0f ) m_capture = true, m_wantPhoto = true, m_shutter = true;
+    }
     return true;
 }
 
@@ -832,6 +888,17 @@ void Showcase::lens( Renderer &r, const Camera3D &camera ) const
         // Focus on what the middle of the picture shows: a march along the view to the ground.
         const Vector3 d = Vector3Normalize( camera.target - camera.position );
         float         f = 60.0f;
+        if ( m_hasSubject )
+        {
+            // The golfer near the middle of the picture: in focus.
+            const Vector3 to = m_subject - camera.position;
+            const float   dist = Vector3Length( to );
+            if ( dist > 0.1f && Vector3DotProduct( to / dist, d ) > std::cos( 14.0f * DegToRad ) )
+            {
+                r.setLens( dist, m_photoDof * 0.45f );
+                return;
+            }
+        }
         for ( float t = 0.5f; t < 400.0f; t *= 1.08f )
         {
             const Vector3 p = camera.position + d * t;

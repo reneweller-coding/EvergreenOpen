@@ -355,19 +355,26 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     {
     case PageE::TITLE:
     {
-        const float pulse = 0.55f + 0.45f * std::sin( env.m_time * 3.0f );
-        ui.text( "Evergreen Open", W * 0.5f, H * 0.22f, S( 110 ), White, AlignE::CENTER );
-        ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), W * 0.5f, H * 0.22f + S( 120 ), S( 30 ), { 255, 250, 235, 235 }, AlignE::CENTER );
-        ui.text( env.m_touch ? L( "Zum Starten tippen", "Tap to start" ) : env.m_in && env.m_in->m_gamepad ? L( "A drücken", "Press A" ) : L( "Leertaste oder Klick", "Press Space or click" ), W * 0.5f, H * 0.72f,
-                 S( 30 ), { 255, 252, 240, static_cast<unsigned char>( 255 * pulse ) }, AlignE::CENTER );
+        // The clubhouse's terrace on the left (Clubhouse.h): the name over the view on the right.
+        const float pulse = 0.75f + 0.25f * std::sin( env.m_time * 3.0f );
+        const float cx = W - S( 36 ) - S( 225 );
+        ui.panel( { cx - S( 240 ), H * 0.16f, S( 480 ), S( 300 ) }, { 40, 60, 48, 110 } );
+        ui.text( "Evergreen", cx, H * 0.16f + S( 20 ), S( 96 ), White, AlignE::CENTER );
+        ui.text( "Open", cx, H * 0.16f + S( 112 ), S( 96 ), White, AlignE::CENTER );
+        ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), cx, H * 0.16f + S( 226 ), S( 28 ), { 255, 250, 235, 235 }, AlignE::CENTER );
+        const std::string go = env.m_touch ? L( "Zum Starten tippen", "Tap to start" ) : env.m_in && env.m_in->m_gamepad ? L( "A drücken", "Press A" ) : L( "Leertaste oder Klick", "Press Space or click" );
+        ui.panel( { cx - ui.width( go, S( 30 ) ) * 0.5f - S( 24 ), H * 0.72f - S( 10 ), ui.width( go, S( 30 ) ) + S( 48 ), S( 54 ) }, { 40, 60, 48, static_cast<unsigned char>( 90 + 60 * pulse ) } );
+        ui.text( go, cx, H * 0.72f, S( 30 ), { 255, 252, 240, static_cast<unsigned char>( 255 * pulse ) }, AlignE::CENTER );
         ui.text( "v" EVERGREEN_VERSION, W * 0.5f, H - S( 34 ), S( 16 ), { 255, 252, 240, 150 }, AlignE::CENTER );   // CMake's project version
         return;
     }
     case PageE::MAIN:
-        ui.text( "Evergreen Open", W * 0.5f, S( 28 ), S( 84 ), White, AlignE::CENTER );
-        ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), W * 0.5f, S( 118 ), S( 24 ), { 255, 250, 235, 230 }, AlignE::CENTER );
+        // The clubhouse's terrace is the scene on the left; the title and the list on the right.
+        ui.text( "Evergreen Open", area.x + area.width * 0.5f, S( 30 ), S( 72 ), White, AlignE::CENTER );
+        ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), area.x + area.width * 0.5f, S( 108 ), S( 23 ), { 255, 250, 235, 230 }, AlignE::CENTER );
         listDraw( env, rs, area, rowH );
         break;
+    case PageE::CLUBHOUSE: drawClubhousePage( env ); return;
     case PageE::SETUP:
         veil( 0.12f );
         listDraw( env, rs, area, rowH );
@@ -381,7 +388,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::ALBUM:
     {
         veil( 0.2f );
-        const char *tabs[3] = { L( "Sammlung", "Collection" ), L( "Erfolge", "Achievements" ), L( "Rekorde & Statistik", "Records & statistics" ) };
+        const char *tabs[3] = { L( "Stickerheft", "Sticker book" ), L( "Erfolge", "Achievements" ), L( "Rekorde & Statistik", "Records & statistics" ) };
         for ( int t = 0; t < 3; ++t )
         {
             const Rectangle tr = { W * 0.5f - S( 390 ) + t * S( 264 ), S( 22 ), S( 252 ), S( 56 ) };
@@ -389,6 +396,14 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             ui.text( tabs[t], tr.x + tr.width * 0.5f, tr.y + S( 14 ), S( 22 ), t == m_tab ? Ink : Soft, AlignE::CENTER, false );
         }
         const Rectangle side = { x0 + S( 490 ), S( 100 ), cw - S( 490 ), H - S( 180 ) };
+        if ( m_tab == 0 )
+        {
+            drawBook( env );   // MenuStickers.cpp
+            ui.text( env.m_in && env.m_in->m_gamepad ? L( "Links/Rechts blättert · Hoch/Runter wählt · X: nächster Reiter · B zurück", "Left/Right turns the page · Up/Down chooses · X: next tab · B back" )
+                                                     : L( "Links/Rechts blättert · Hoch/Runter wählt · Tab: nächster Reiter · Esc zurück", "Left/Right turns the page · Up/Down chooses · Tab: next tab · Esc back" ),
+                     W * 0.5f, H - S( 40 ), S( 18 ), { 255, 255, 255, 210 }, AlignE::CENTER );
+            return;
+        }
         if ( m_tab == 2 )
             drawRecords( env, { x0, S( 100 ), cw, H - S( 180 ) } );
         else
@@ -463,7 +478,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     }
     case PageE::PAUSE:
         veil( 0.35f );
-        ui.text( L( "Pause", "Paused" ), W * 0.5f, S( 126 ), S( 52 ), White, AlignE::CENTER );
+        ui.text( L( "Pause", "Paused" ), W * 0.5f, S( 100 ), S( 52 ), White, AlignE::CENTER );
         listDraw( env, rs, area, rowH );
         hintAt( selRow ? selRow->m_hint : "" );
         break;
@@ -497,7 +512,7 @@ void Menu::draw( const MenuEnvS &env )
     MenuOutS          dummy;
     std::vector<RowS> rs;
     const PageE       pg = page();
-    if ( pg != PageE::TITLE && pg != PageE::CARD && pg != PageE::TUTORIAL ) rs = rows( env, dummy );
+    if ( pg != PageE::TITLE && pg != PageE::CARD && pg != PageE::TUTORIAL && pg != PageE::CLUBHOUSE ) rs = rows( env, dummy );
     if ( !rs.empty() ) m_sel[static_cast<int>( pg )] = std::clamp( m_sel[static_cast<int>( pg )], 0, static_cast<int>( rs.size() ) - 1 );
     drawPage( env, rs );
 }

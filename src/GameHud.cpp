@@ -7,6 +7,7 @@
  * @author Rene Weller
  */
 #include "GameHud.h"
+#include "PhotoFrames.h"
 
 #include "Clubs.h"
 #include "Lang.h"
@@ -896,13 +897,15 @@ void photoHelp( const HudContextS &h )
     if ( !h.m_show || h.m_show->capturing() ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
-    const std::string t = h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · A Foto · B zurück",
-                                           "Photo mode · sticks move/look · triggers zoom · Y depth of field · A photo · B back" )
-                                      : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · Leertaste Foto · F12 zurück",
-                                           "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · Space photo · F12 back" );
-    const float tw = ui.width( t, S( 18 ) );
+    const std::string t = h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · Kreuz Filter/Rahmen · X Pose · A Foto · B zurück",
+                                           "Photo mode · sticks move/look · triggers zoom · Y depth of field · d-pad filter/frame · X pose · A photo · B back" )
+                                      : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · 1 Filter · 2 Rahmen · 3 Pose · Leertaste Foto · F12 zurück",
+                                           "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · 1 filter · 2 frame · 3 pose · Space photo · F12 back" );
+    drawPhotoButtons( ui, h.m_show->photoFilter(), h.m_show->photoFrame(), h.m_show->photoPose() >= 0.0f );   // PhotoFrames.h (mouse, touch)
+    const float size = std::min( S( 18 ), S( 18 ) * ( W - S( 60 ) ) / std::max( 1.0f, ui.width( t, S( 18 ) ) ) );
+    const float tw = ui.width( t, size );
     ui.panel( { W * 0.5f - tw * 0.5f - S( 16 ), H - S( 50 ), tw + S( 32 ), S( 34 ) }, { 30, 36, 34, 170 } );
-    ui.text( t, W * 0.5f, H - S( 45 ), S( 18 ), { 255, 250, 240, 255 }, AlignE::CENTER, false );
+    ui.text( t, W * 0.5f, H - S( 45 ) + ( S( 18 ) - size ) * 0.5f, size, { 255, 250, 240, 255 }, AlignE::CENTER, false );
     if ( !h.m_show->lastPhoto().empty() )
     {
         const std::string &p = h.m_show->lastPhoto();

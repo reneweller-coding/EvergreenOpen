@@ -39,7 +39,8 @@ enum class ReactionE : int
     HOP,        ///< a hop for joy (a birdie or better, a chip-in)
     SHRUG,      ///< a shrug with open hands (a so-so shot)
     FOREHEAD,   ///< a hand to the forehead (water, out of bounds, a short miss)
-    SCRATCH     ///< scratching the head (the rough, the sand)
+    SCRATCH,    ///< scratching the head (the rough, the sand)
+    WAVE        ///< a friendly wave over the head (the clubhouse's terrace)
 };
 
 /** @brief Where the golfer is in a swing. */
@@ -58,6 +59,7 @@ struct SwingPoseS
     float     m_groundR = 0.0f;      ///< ... under the right foot
     bool      m_tee = false;         ///< a tee shot: the ball sits on a tee peg
     bool      m_habitNow = false;    ///< at address: the character's habit now (the editor's preview button)
+    float     m_reactClock = -1.0f;  ///< >= 0: the reaction's clock is this (several figures posed by one Golfer: the clubhouse)
 };
 
 /** @brief The skinned golfer. */

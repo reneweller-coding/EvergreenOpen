@@ -7,6 +7,7 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "Audio.h"
 #include "CharacterEditor.h"
 #include "Characters.h"
 #include "Career.h"
@@ -14,6 +15,7 @@
 #include "Events.h"
 #include "Lang.h"
 #include "MenuUtil.h"
+#include "Stickers.h"
 #include "Weather.h"
 
 #include <raylib.h>
@@ -47,7 +49,8 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "match", PageE::MATCH_SETUP, 0 },     { "standings", PageE::STANDINGS, 0 },
                   { "prizes", PageE::PRIZES, 0 },         { "prizesmatch", PageE::PRIZES, 1 },
                   { "trainingdone", PageE::TRAINING_DONE, 0 }, { "editor", PageE::EDITOR, 0 },
-                  { "editorname", PageE::EDITOR_NAME, 0 } };
+                  { "editorname", PageE::EDITOR_NAME, 0 },   { "stickers", PageE::ALBUM, 0 },
+                  { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -112,28 +115,9 @@ std::vector<Menu::RowS> Menu::albumRows( const MenuEnvS &env )
     std::vector<RowS> r;
     if ( m_tab == 0 )
     {
-        if ( env.m_settings ) rewardRows( r, *env.m_settings );   // the rewards first: each course's animals (MenuEditor.cpp)
-        std::string group;
-        for ( int i = 0; i < albumCount(); ++i )
-        {
-            const AlbumEntryS e = albumEntry( i );
-            const std::string g = L( e.m_groupDe.c_str(), e.m_groupEn.c_str() );
-            if ( g != group )
-            {
-                group = g;
-                RowS h;
-                h.m_label = g;
-                h.m_header = true;
-                h.m_selectable = false;
-                r.push_back( h );
-            }
-            RowS       row;
-            const bool found = albumFound( e.m_id );
-            row.m_label = found ? L( e.m_nameDe.c_str(), e.m_nameEn.c_str() ) : "???";
-            row.m_chip = found ? Color{ 140, 214, 120, 255 } : Color{ 210, 200, 184, 255 };
-            row.m_id = i;
-            r.push_back( row );
-        }
+        // The sticker book (MenuStickers.cpp): its pages draw themselves; the last page lists the rewards (MenuEditor.cpp).
+        if ( m_book >= stickerPageCount() && env.m_settings ) rewardRows( r, *env.m_settings );
+        return r;
     }
     else if ( m_tab == 1 )
     {
@@ -197,12 +181,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Turnier", "Tournament" ), "", [this]( int ) { push( PageE::TOURNAMENT ); } );
         add( L( "Training", "Training" ), "", [this]( int ) { push( PageE::TRAINING ); } );
         add( L( "Figuren", "Characters" ), "", [this]( int ) { push( PageE::CHARACTERS ); } );
-        add( L( "Album & Rekorde", "Album & records" ), "",
-             [this]( int )
+        const int waiting = stickerArrivalsWaiting();
+        add( L( "Stickerheft & Rekorde", "Sticker book & records" ), waiting > 0 ? TextFormat( L( "%d neu", "%d new" ), waiting ) : "",
+             [this, &st]( int )
              {
-                 m_tab = 0;
                  push( PageE::ALBUM );
+                 openStickerBook( st );
              } );
+        add( L( "Pinnwand", "Notice board" ), "", [this]( int ) { push( PageE::CLUBHOUSE ); } );
         add( L( "So wird gespielt", "How to play" ), "", [&]( int ) { out.m_event = MenuEventE::START_TUTORIAL; } );
         add( L( "Optionen", "Options" ), "", [this]( int ) { push( PageE::OPTIONS ); } );
         add( L( "Beenden", "Quit" ), "", [&]( int ) { out.m_event = MenuEventE::QUIT_GAME; } );
@@ -587,6 +573,9 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                            } );
         r[t].m_selectable = env.m_canTakeBack;
         r[t].m_hint = L( "Der Ball liegt wieder, wo er vor dem Schlag lag.", "The ball goes back to where it lay before the shot." );
+        const int ph = add( L( "Fotomodus", "Photo mode" ), "", [&]( int ) { out.m_event = MenuEventE::PHOTO_MODE; } );
+        r[ph].m_hint = L( "Filter, Rahmen, eine Pose – die Fotos hängen danach an der Pinnwand im Clubhaus.",
+                          "Filters, frames, a pose – the photos go up on the clubhouse's notice board." );
         add( L( "So wird gespielt", "How to play" ), "", [this]( int ) { push( PageE::TUTORIAL ); } );
         add( L( "Optionen", "Options" ), "", [this]( int ) { push( PageE::OPTIONS ); } );
         if ( st.m_practice ) add( L( "Loch neu beginnen", "Restart the hole" ), "", [&]( int ) { out.m_event = MenuEventE::RESTART_HOLE; } );
@@ -611,7 +600,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
     switch ( page() )
     {
-    case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 168 ), S( 500 ), S( 8 * 52 + 28 ) };
+    case PageE::MAIN: return { W - S( 36 ) - S( 450 ), S( 150 ), S( 450 ), S( 9 * 52 + 28 ) };   // right: the clubhouse on the left
     case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
     case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };
     case PageE::EDITOR: return { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) };   // on the right: the golfer on the left
@@ -621,7 +610,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 8 * 52 + 28 ) };
     case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) };
     case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), S( 14 * 44 + 28 ) };
-    case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 190 ), S( 600 ), S( 7 * 52 + 28 ) };
+    case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 170 ), S( 600 ), S( 8 * 52 + 28 ) };
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }
 }
@@ -818,6 +807,15 @@ MenuOutS Menu::update( const MenuEnvS &env )
         nameUpdate( env, out );
         return out;
     }
+    if ( pg == PageE::CLUBHOUSE )
+    {
+        if ( m_pageTime > 0.2f && ( in.pressed( ActionE::SWING ) || in.pressed( ActionE::BACK ) || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) ) )
+        {
+            pop();
+            out.m_chosen = true;
+        }
+        return out;
+    }
     if ( pg == PageE::CARD )
     {
         if ( m_pageTime > 0.2f && ( in.pressed( ActionE::SWING ) || in.pressed( ActionE::BACK ) ) )
@@ -829,16 +827,26 @@ MenuOutS Menu::update( const MenuEnvS &env )
     }
     if ( pg == PageE::ALBUM )
     {
+        // Left and right turn the sticker book's pages; past its last page the achievements, before its first the
+        // records (and back into the book from there). Tab (shot type) goes to the next tab at once.
         int tab = m_tab;
-        if ( in.pressed( ActionE::AIM_LEFT ) ) tab = ( m_tab + 2 ) % 3;
-        if ( in.pressed( ActionE::AIM_RIGHT ) ) tab = ( m_tab + 1 ) % 3;
+        if ( in.pressed( ActionE::SHOT_TYPE ) ) tab = ( m_tab + 1 ) % 3;
+        else if ( m_tab != 0 && in.pressed( ActionE::AIM_LEFT ) ) tab = m_tab - 1;
+        else if ( m_tab != 0 && in.pressed( ActionE::AIM_RIGHT ) ) tab = ( m_tab + 1 ) % 3;
+        if ( tab == 0 && m_tab != 0 ) openStickerBook( *env.m_settings, m_tab == 1 && !in.pressed( ActionE::SHOT_TYPE ) ? stickerPageCount() : 0 );
+        if ( m_tab == 0 && tab != 0 && m_book < stickerPageCount() )
+            for ( int s : stickerPageArrivals( m_book ) ) stickerMarkStuck( stickerPage( m_book ).m_stickers[static_cast<size_t>( s )].m_id );
         if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
         {
             const float W = Ui::viewW();
             for ( int t = 0; t < 3; ++t )
             {
                 const Rectangle tr = { W * 0.5f - S( 390 ) + t * S( 264 ), S( 22 ), S( 252 ), S( 56 ) };
-                if ( CheckCollisionPointRec( Ui::mouse(), tr ) ) tab = t;
+                if ( CheckCollisionPointRec( Ui::mouse(), tr ) && t != m_tab )
+                {
+                    tab = t;
+                    if ( t == 0 ) openStickerBook( *env.m_settings );
+                }
             }
         }
         if ( tab != m_tab )
@@ -846,7 +854,16 @@ MenuOutS Menu::update( const MenuEnvS &env )
             m_tab = tab;
             m_sel[static_cast<int>( PageE::ALBUM )] = 0;
             m_scroll[static_cast<int>( PageE::ALBUM )] = 0;
-            out.m_moved = true;
+            out.sound( static_cast<int>( SoundE::PAGE_TURN ) );
+            return out;
+        }
+        if ( m_tab == 0 )
+        {
+            const int before = m_tab;
+            bookUpdate( env, out );
+            if ( m_tab != before ) return out;   // turned past the book's end
+            if ( in.pressed( ActionE::BACK ) ) pop();
+            if ( m_stack.empty() && out.m_event == MenuEventE::NONE ) out.m_event = MenuEventE::RESUME;
             return out;
         }
         if ( m_tab == 2 )
@@ -862,7 +879,7 @@ MenuOutS Menu::update( const MenuEnvS &env )
     if ( !rs.empty() ) listUpdate( env, rs, listArea( env ), rowHeight(), out );
     if ( in.pressed( ActionE::BACK ) && !m_stack.empty() && out.m_event == MenuEventE::NONE )
     {
-        if ( pg == PageE::MAIN ) m_sel[static_cast<int>( PageE::MAIN )] = 7;
+        if ( pg == PageE::MAIN ) m_sel[static_cast<int>( PageE::MAIN )] = 8;
         else if ( pg == PageE::PAUSE ) out.m_event = MenuEventE::RESUME;
         else pop();
     }
