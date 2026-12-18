@@ -71,10 +71,22 @@ const CourseRegistrarS g_silbersee( &silbersee );
 
 Read with `courseCount()`, `course( i )`, `holeName()`, `courseName()`, `holeLength()`. A `HoleSpecS` holds tees,
 the fairway centre line (`FairwayPointS`: position, width, terrain height; width 0 = no fairway, e.g. over a pond),
-`GreenS` (outline with lobes, pin, tilt, bumps, stripe direction), bunkers, ponds, streams, tree groups, forest edges,
-hills, a path, decor spots, wind, par, out-of-bounds distance, bank slope, roughness and a seed. The `holes` sim suite
-checks every registered hole automatically (dry tee and pin, puttable pin area, reachable fairway, the computer's
-average within par + 2, never stuck); add a tee/green/water/tree layout and run `--sim --check --suite holes`.
+`GreenS` (outline with lobes, pin, tilt, bumps, stripe direction), bunkers, ponds, streams, water bands, tree groups,
+forest edges, hills, a path, decor spots, wind, par, out-of-bounds distance, bank slope, roughness and a seed (the
+registry stamps the course's `ThemeE` and woods' conifer share on each hole: the trees' forms come from them). The
+`holes` sim suite checks every registered hole automatically (dry tee and pin, puttable pin area, reachable fairway, the
+computer's average within par + 2, never stuck, a water band one level all along without gaps and with banks without
+cliffs); add a tee/green/water/tree layout and run `--sim --check --suite holes`.
+
+**Water bands** (`WaterBandS`): a river or the sea as one sheet of water. `m_path` is the centre line (`BandPointS`:
+position and full width), in the current's direction; `m_level` one level for the whole band (`WaterBandS::FromTerrain`:
+the low quarter of the ground along both shores, less 0.35 m); `m_depth` the bed below it; `m_bank` how far the banks
+blend into the terrain (plus 2.5 m per metre of height they make up: the ground near the shore is lowered or raised to
+just above the level, never under the green or a tee); `m_sway` how far the shoreline sways; `m_flow` the current (0..1,
+the water shader's drift and glitter run downstream, per vertex); `m_sea` surf on the shore instead. The `Terrain` puts
+them into its coarse fields (signed distance to the shore, level, current), so the ball reads a band like a pond
+(`surfaceAt` WATER, `waterLevelAt` its level). Rebenhang's river (`river()`) and Duenenkamm's sea (`sea()`) are bands;
+on the vineyard the willows stand on their banks and the barge glides up and down the hole's river.
 
 ### A character
 
@@ -224,7 +236,7 @@ the settings suite checks it). Mulligans are wired
 | `--closeup [--angle A]` | the camera close by the golfer (0 behind, 180 face-on, 270 a side view) |
 | `--pose P [--putt]` | the golfer held at swing phase P (0 address, 1 top, 2 impact, 3 finish) |
 | `--character N`, `--difficulty N`, `--lang de\|en`, `--graphics N` | this run only; `--character customK` plays custom golfer K (a free slot gets a random one) |
-| `--size WxH`, `--windowed`, `--fullscreen`, `--mute`, `--bench` | display, sound, frame times |
+| `--size WxH`, `--windowed`, `--fullscreen`, `--mute`, `--bench` | display, sound; `--bench` prints at the end the frame times (median, 95 %), the GPU time of each pass (shadow map, mirror, scene, post, HUD; mean and 95 %, desktop GL timestamp queries, `src/Bench.*`), the CPU's update/draw/swap and the start's moments (window, renderer, golfer, terrain, scenery, decor, title or first frame) |
 | `--screenshot F.png --shot-at S [--shot-every S]` | one picture at S seconds, or a series `F_000.png ...` |
 | `--quit-after S` | end after S seconds |
 | `--title`, `--scorecard` | stay on the title; jump to the scorecard after the first hole |
@@ -350,13 +362,44 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
 
 ## Rendering notes
 
+- **Render profiles** (`RenderProfileS`, `pickRenderProfile()` in `Renderer.*`): what high and medium spend on this
+  machine. Desktop: the full look (shadow map 4096 on high, the mirror at half the frame's size every frame). Steam Deck
+  (`runningOnSteamDeck()`): shadow map 2048, the mirror at a quarter of the frame's size drawn every second frame (shown
+  again in between unless the view jumped; a frame that redrew the shadow map waits one more frame for it), the trees'
+  far versions at 0.75 of the distance, grass tufts 0.8 as far and 0.75 as dense. Android: `phone-low` / `phone-mid` /
+  `phone-high` by `deviceMemoryMb()` and the GPU's name (shadow map 1024-2048, detail textures 256-512, the 3D scene
+  drawn at 0.67-0.8 of the screen and scaled up, 30 or 60 fps). The environment variable `EVERGREEN_RP` overrides any
+  field for tests, e.g. `EVERGREEN_RP=shadow=4096,rdiv=2,revery=1,lod=1,tuft=1,dens=1` is the desktop profile on the
+  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, hw, tex, fps, scale).
+- The frame-rate setting (`fps_cap`: automatic, 30, 60; Options -> Display) caps with `SetTargetFPS`; automatic is the
+  profile's (phones) or vsync alone (desktop, Deck).
+- `MeshBuilder::build()` merges equal vertices and draws through 16-bit indices where the mesh stays below 65536 of
+  them (the blobs of the crowns and the animals: about 6.5 times fewer vertices to transform).
+- The shadow taps read the map through a comparing, filtering sampler object on slot 15 (`shadowCmp`, one fetch
+  instead of four; `hw=0` in `EVERGREEN_RP` goes back to the manual taps, the picture is the same).
+- The grass tufts, flowers and heather of the cells in view are gathered into one instanced draw each.
+- The start: `critterPrebuildStart()` sculpts every animal on two worker threads (`MeshBuilder::deferUploads()`: no GL
+  there, the layer uploads at its first spawn), `Golfer::prefetch()` reads the clip libraries on worker threads, the
+  title hole's `Terrain` is built on a worker while the renderer and the golfers load (`Game::init()`). GL work stays on
+  the main thread.
+
 - One shader source per program (`Shaders.h`); `shaderSource( GlslE, body )` adds the prelude for GLSL 330 or GLSL ES
   3.00. ES notes in the file (bone array size). The renderer currently always compiles the desktop dialect.
 - Trees are instanced (`DrawMeshInstanced`; raylib 5.5 binds the per-instance matrix at the shader's
   `SHADER_LOC_MATRIX_MODEL` location, which `Renderer::init()` points at the `instanceTransform` attribute).
 - The ground is indexed chunks of a tensor grid (0.5 m bands through the green, 1 m elsewhere on high quality).
 - Physics and rendering read the same `Terrain` grid (0.5 m); the water surface is a plane per level cut by the
-  terrain, faded by depth at the banks.
+  terrain, faded by depth at the banks; its vertices carry the current of a band or a brook in uv2 (zero: the
+  landscape's own, `GroundLookS::m_flow`).
+- **Trees as the ball meets them:** the `Terrain` gives every tree its form (`TreeFormE`: broadleaf, birch, conifer,
+  poplar, willow, Scots pine, coastal pine, juniper) from the hole's landscape and a hash of its place, the prototype's
+  scale (`TreeS::m_scale`) and the crown the ball meets, measured off the prototype as drawn (`m_crownLo`/`m_crownHi`,
+  the widest radius `m_crown`, a column's top `m_crownTop`, the leaning pines' and the willow's offset `m_crownOff`,
+  `m_trunkTop`; `crownReach()` gives the radius at a height: a ball, a flat-bottomed clump, a cone or a column). The
+  scenery draws exactly that (`Scenery::prototypeOf()`); the woods beyond out of bounds are thinned in the `Terrain` as
+  the landscape wants, so no invisible tree stops a ball. The physics suite flies a ball through and one beside the
+  drawn crown of each form (`Scenery::prototypeShape()` gives the prototype's vertices without a window;
+  `EVERGREEN_TREE_PROFILE=1` prints drawn against met radius by height).
 
 ## Landscapes (themes)
 
@@ -370,19 +413,20 @@ landscape lifts its sky and ground light for the shaded fairways but takes the l
 - **HEATH** (Heidekamp): heather over the rough and the semirough (the ground shader's cushions with a green-brown
   undertone, `GroundLookS::m_bloom` / `m_russet` through the year, plus 3D cushions), sandy paths and unraked natural sand
   scrapes for bunkers (`m_sandy`), birches and Scots pines (`PaletteS::m_scots`: orange-red upper trunks, flat crowns),
-  dark junipers as the bushes and scattered in the rough, peat-brown moor ponds with a peaty edge and cotton grass, the
+  dark junipers scattered in the rough (trees of the `Terrain`: the ball meets them), peat-brown moor ponds with a peaty edge and cotton grass, the
   woods beyond out of bounds thinned to pine and birch groups; backdrop `BackdropE::HEATH`: low swells, heather and
   grass patches, sandy blow-outs, two thatched farmsteads. Decor: bee skeps by the bench, a thatched shepherd's hut.
 - **VINEYARD** (Rebenhang): its own season is autumn, the vintage (`nativeSeason()`). Walnuts, limes, low fruit trees,
-  poplars (the conifers and every broadleaf of 19 m or more; the Terrain's crown stays the ball's), willows at the water;
+  poplars (the conifers and every broadleaf of 19 m or more), willows among the broadleaves and on the river's banks;
   the hole's "vines" spots are blocks of 4 rows x 16 m (`Scenery::buildSpots()`, instanced `VINE` segments of 3.2 m
   standing on the ground at their place, so the rows step down the slopes, a cheap strip from 56 m (high) / 38 m
   (medium)), "wall" spots 12 m of dry-stone wall (`WALL`, drawn PLAIN), "heather" spots extra heather. The vine and wall
   meshes hang below their origin so the instanced shader's wind leaves them still. Backdrop `BackdropE::VALLEY`: a broad
   river along one side, the far bank rising steep with vineyard parcels (the TERRAIN shader draws their rows from
   uv = row coordinate, vine amount; `VINE_FAR` strips near the hole and out of bounds), a wine village with slate roofs
-  and a slender spire, a castle ruin, a barge; the water's current (`m_flow`, `m_flowDir`) drifts ripples and glitter
-  downstream. Decor: a wine barrel (grape crates in autumn) by the tee, a stone vineyard hut.
+  and a slender spire, a castle ruin, a barge gliding up and down (`Scenery::bargeAt()`: on the hole's own river when
+  it has one, smaller there, else now and then on the broad river); the water's current (`m_flow`, `m_flowDir`, a
+  band's own in uv2) drifts ripples and glitter downstream. Decor: a wine barrel (grape crates in autumn) by the tee, a stone vineyard hut.
 
 To judge a landscape on any course, two environment variables override the course:
 
@@ -448,7 +492,13 @@ trees, and how tall the sheet stands in the picture (under about a degree it is 
 landing ring blue (`Game::drawPreview()`) and the HUD element `waterdrop` (order 9, `HudWater.cpp`) draws a water drop
 with "Wasser" / "Water" at its place. `WaterHintS::m_near` (water within 40-70 m of the shot's line) widens and
 brightens the ponds' shore band with a gentle glint (`Renderer::setWaterHint()`, uniform `waterHint`); the water is a
-little lighter at grazing angles anyway, and the banks near the line of play carry more and taller reeds.
+little lighter at grazing angles anyway, and the banks near the line of play carry more and taller reeds and a pale
+band of gravel and dried mud (`Scenery::buildGround()`, from a chamfered distance to the water). Hidden water makes the
+band wider and brighter still. From the tee: the `Terrain` thins the trees that stand in the sight lines from the
+aiming camera's usual place to water near the line of play (`thinSightLines()`: about two of three go, physics and
+drawing alike), and the aiming camera (`aimPlace()` in `CameraRig.cpp`) stands higher and further back by how much of
+the water out to the shot's landing zone that usual place would not see (`hiddenWaterAhead()`: behind a rise or
+trees, or under a degree and a half).
 
 ## Weather and the time of day
 

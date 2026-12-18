@@ -7,7 +7,7 @@
  * Hole coordinates as in Course.h: +z from the tee towards the green, +x is the player's left. Heights are metres above
  * the river; a hole's own heights only matter relative to each other. The vine terraces are decor spots tagged "vines"
  * (m_angle along the row, i.e. along the slope's contour) in the rough beside the fairways, the dry-stone walls spots
- * tagged "wall"; the river is a row of overlapping ponds.
+ * tagged "wall"; the river is a water band (Course.h: WaterBandS) with one level and a gentle current.
  *
  * @author Rene Weller
  */
@@ -80,7 +80,8 @@ float lineX( const HoleSpecS &h, float z )
 }
 
 /**
- * @brief The calm river beside the hole: a chain of overlapping ponds with a gentle bend.
+ * @brief The calm river beside the hole: one band of water with one level and a gentle current, its near bank swaying
+ *        gently, its far bank out towards the edge of the hole's ground.
  * @param[in,out] h       the hole
  * @param[in]     side    +1 left, -1 right
  * @param[in]     near    distance of the near bank from the centre line (m)
@@ -94,25 +95,35 @@ void river( HoleSpecS &h, float side, float near, float width, float z0, float z
 {
     if ( near2 < 0.0f ) near2 = near;
     const std::vector<FairwayPointS> &f = h.m_fairway;
+    // The water stays inside the terrain grid (it reaches bounds + 45 m beyond the line) with 22 m to spare.
     float xlo = f[0].m_pos.x, xhi = xlo;
     for ( const FairwayPointS &p : f ) xlo = std::min( xlo, p.m_pos.x ), xhi = std::max( xhi, p.m_pos.x );
     const float reach = h.m_bounds + 45.0f - 22.0f;
     xlo -= reach;
     xhi += reach;
     const float zlo = f.front().m_pos.y - reach, zhi = f.back().m_pos.y + reach;
-    const float rz = 40.0f, step = 26.0f;
     const float ph = static_cast<float>( h.m_seed % 13u );
-    for ( float z = z0 - 10.0f; z < z1 + 10.0f + step; z += step )
+    WaterBandS  band;
+    band.m_depth = 2.6f;
+    band.m_sway = 1.5f;
+    band.m_flow = 0.55f;
+    const float za = std::max( z0 - 50.0f, zlo ), zb = std::min( z1 + 50.0f, zhi );
+    const int   n = std::max( 2, static_cast<int>( std::ceil( ( zb - za ) / 26.0f ) ) );
+    for ( int i = 0; i <= n; ++i )
     {
-        const float zc = clampf( std::min( z, z1 + 10.0f ), zlo + rz, zhi - rz );
+        const float zc = za + ( zb - za ) * i / n;
         const float t = clampf( ( zc - z0 ) / std::max( 1.0f, z1 - z0 ), 0.0f, 1.0f );
         const float shore = near + ( near2 - near ) * t + wander * std::sin( zc * 0.017f + ph );
         const float xin = lineX( h, zc ) + side * shore;
         const float xout = side > 0.0f ? xhi : xlo;
         const float rx = clampf( std::min( width * 0.5f, std::fabs( xout - xin ) * 0.5f ), 10.0f, 60.0f );
-        h.m_ponds.push_back( { { xin + side * rx, zc }, { rx, rz }, 0.0f, 0.02f, 2.6f } );
-        if ( z >= z1 + 10.0f ) break;
+        // The ends come in a little (the band's ends are round).
+        const float inset = i == 0 ? rx * 0.7f : i == n ? -rx * 0.7f : 0.0f;
+        band.m_path.push_back( { { xin + side * rx, zc + inset }, 2.0f * rx } );
     }
+    // The current flows down the valley: one way or the other.
+    if ( h.m_seed % 4 >= 2 ) std::reverse( band.m_path.begin(), band.m_path.end() );
+    h.m_bands.push_back( band );
 }
 
 /** @brief A row of decor spots along a straight run (absolute coordinates), each turned along the run. */
@@ -570,8 +581,16 @@ HoleSpecS faehrmannsfurt()
     valley( h, 58.0f );
     h.m_tees[0].m_raise = 0.7f;
     shapeGreen( h, 13, 11, 0, 0.16f, 110, { 1, 2 }, { 0.006f, -0.010f }, { { { 4, 2 }, 7, 0.12f }, { { -4, -3 }, 6, -0.10f } } );
-    for ( int i = 0; i < 5; ++i )   // the river's bend: five overlapping ponds across the hole
-        h.m_ponds.push_back( { { -52.0f + 26.0f * i, 94.0f + 5.0f * std::sin( i * 1.3f ) }, { 28, 22 }, 0.0f, 0.04f, 2.4f } );
+    {
+        // The river's bend across the hole: one band, its current running across.
+        WaterBandS band;
+        band.m_depth = 2.4f;
+        band.m_sway = 1.5f;
+        band.m_flow = 0.55f;
+        for ( int i = 0; i < 5; ++i )
+            band.m_path.push_back( { { -52.0f + 26.0f * i + ( i == 0 ? -8.0f : i == 4 ? 8.0f : 0.0f ), 94.0f + 5.0f * std::sin( i * 1.3f ) }, 44.0f } );
+        h.m_bands.push_back( band );
+    }
     addBunker( h, -15, 170, 5, 3.4f, -20, 0.8f );
     addBunker( h, 16, 176, 4.5f, 3.2f, 20, 0.8f );
     addBunker( h, 0, 192, 7, 3.0f, 0, 0.7f );
@@ -633,7 +652,7 @@ HoleSpecS pfirsichgarten()
     vines( h, 1, 56, 60, 300, 1, 9.0f, true );
     river( h, -1, 40.0f, 50.0f, 300, 420, 3.0f );
     poplars( h, -1, 32, 300, 360, 30 );
-    addDecor( h, -26, 280, "picnic", 70 );
+    addDecor( h, -20, 280, "picnic", 70 );
     addDecor( h, -18, 8, "bench", 160 );
     return h;
 }

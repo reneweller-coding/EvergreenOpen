@@ -91,6 +91,33 @@ struct StreamS
     float                m_depth = 0.9f;  ///< the channel's depth below the banks (m)
 };
 
+/** @brief A point of a water band's centre line. */
+struct BandPointS
+{
+    Vector2 m_pos;      ///< x, z
+    float   m_width;    ///< the water's full width here (m)
+};
+
+/**
+ * @brief A river or the sea as one sheet of water: a band along a line with its widths and ONE level, a continuous
+ *        shoreline (swaying a little), its bed dug below the level and its banks shaped into the terrain around
+ *        (lowered or raised to the level over a width that grows with the height to make up). The ball reads it like
+ *        a pond (penalty, drop). A river's current flows from the first point to the last (the water's ripples and
+ *        glitter drift with it); the sea has surf at its shore instead.
+ */
+struct WaterBandS
+{
+    static constexpr float FromTerrain = -1.0e9f;   ///< m_level: take it from the terrain along the band
+
+    std::vector<BandPointS> m_path;                 ///< the centre line, in the current's direction
+    float                   m_level = FromTerrain;  ///< the water level (m); FromTerrain: the low quarter of the ground along both shores, less 0.35 m
+    float                   m_depth = 2.4f;         ///< the bed below the level in the middle (m)
+    float                   m_bank = 6.0f;          ///< the banks blend into the terrain over this much (m), plus 2.5 m per metre to make up
+    float                   m_sway = 2.0f;          ///< the shoreline sways in and out by this much (m)
+    float                   m_flow = 0.6f;          ///< the current, 0 still .. 1 brisk (the shader's drift; a river is gentle)
+    bool                    m_sea = false;          ///< the sea: surf on the shore, no current
+};
+
 /** @brief Trees standing together. */
 struct TreeGroupS
 {
@@ -131,6 +158,8 @@ struct HoleWindS
     float m_gusts = 0.3f;       ///< 0 steady .. 1 very gusty
 };
 
+enum class ThemeE : int;
+
 /** @brief One hole. */
 struct HoleSpecS
 {
@@ -144,6 +173,7 @@ struct HoleSpecS
     std::vector<BunkerS>       m_bunkers;         ///< bunkers
     std::vector<PondS>         m_ponds;           ///< ponds
     std::vector<StreamS>       m_streams;         ///< streams
+    std::vector<WaterBandS>    m_bands;           ///< rivers and the sea (one level each)
     std::vector<TreeGroupS>    m_treeGroups;      ///< groups of trees
     std::vector<ForestEdgeS>   m_forests;         ///< forest edges
     std::vector<BumpS>         m_hills;           ///< hills and hollows of the terrain
@@ -154,6 +184,8 @@ struct HoleSpecS
     float                      m_banks = 0.05f;   ///< the terrain rises this much per metre away from the fairway
     float                      m_roughness = 1.0f;   ///< how wavy the rough is (scales the terrain noise)
     unsigned                   m_seed = 1;        ///< trees' and terrain noise's seed
+    ThemeE                     m_theme{};         ///< the course's landscape (the registry sets it): the trees' forms (Terrain)
+    float                      m_woodConifers = 0.25f;   ///< the course's conifer share in the woods beyond out of bounds (the registry sets it)
 };
 
 /** @brief Light and mood of a course. */

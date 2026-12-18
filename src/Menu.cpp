@@ -488,6 +488,16 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              true, L( "Niedriger ist flüssiger auf schwachen Geräten.", "Lower is smoother on weaker devices." ) );
         add( L( "Überflug am Lochbeginn", "Flyover at each hole" ), onOff( st.m_flyover ), [&]( int ) { st.m_flyover = !st.m_flyover; }, true,
              L( "Die Kamera fliegt vom Grün zurück zum Abschlag.", "The camera flies from the green back to the tee." ) );
+        add( L( "Bildrate", "Frame rate" ), st.m_fpsCap == 30 ? "30" : st.m_fpsCap == 60 ? "60" : L( "automatisch", "automatic" ),
+             [&]( int d )
+             {
+                 static const int caps[3] = { 0, 30, 60 };
+                 const int        at = st.m_fpsCap == 30 ? 1 : st.m_fpsCap == 60 ? 2 : 0;
+                 st.m_fpsCap = caps[cyc( at, d, 3 )];
+                 out.m_changed |= CH_GRAPHICS;
+             },
+             true, L( "30 schont den Akku auf Telefonen; automatisch: was das Gerät gut schafft.",
+                      "30 saves a phone's battery; automatic: what the device manages well." ) );
         add( L( "FPS anzeigen", "Show FPS" ), onOff( st.m_showFps ), [&]( int ) { st.m_showFps = !st.m_showFps; }, true );
         add( L( "Farbenblind-Palette", "Colour-blind palette" ), onOff( st.m_colorBlind ),
              [&]( int )

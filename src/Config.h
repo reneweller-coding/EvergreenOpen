@@ -99,6 +99,7 @@ struct SettingsS
     int   m_windowHeight = 800;          ///< window size
     int   m_graphics = 2;                ///< 0 low, 1 medium, 2 high
     bool  m_showFps = false;             ///< frames per second in a corner
+    int   m_fpsCap = 0;                  ///< the frame rate's cap: 0 the machine's own (phones 30 or 60 by their GPU), 30, 60
     bool  m_flyover = true;              ///< the hole's flyover at its start
     bool  m_colorBlind = false;          ///< blue/orange instead of green/red
     bool  m_vibration = true;            ///< the gamepad rumbles

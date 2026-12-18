@@ -408,6 +408,13 @@ void critterSetCloseup( const std::string &kind, float angleDeg );
 /** @return the close-up's kind ("" in normal play; "decor:hut" ... asks the furniture layer for a look at a thing) and angle */
 const std::string &critterCloseupKind( float *angleDeg = nullptr );
 
+/**
+ * @brief Starts sculpting every kind's model (and the variants) on a worker thread, so the first hole's animals are
+ *        ready when it is shown (the start: about a second on the Steam Deck). The critter layer takes them when it
+ *        first spawns, waiting for the worker if it is not done; the meshes are uploaded then, on the main thread.
+ */
+void critterPrebuildStart();
+
 /** @brief What the layer plans for a hole: where each animal starts. */
 struct CritterPlanS
 {

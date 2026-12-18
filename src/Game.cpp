@@ -8,6 +8,7 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "Bench.h"
 #include "CharacterEditor.h"
 #include "Clubs.h"
 #include "CritterAlbum.h"
@@ -122,8 +123,25 @@ void Game::init()
     }
     if ( !m_launch.m_demo && !m_launch.m_sim && m_launch.m_page.empty() && !m_launch.background() && steamInit() ) steamCatchUp( m_settings );   // Steam.h: only real runs
     setColorBlind( m_settings.m_colorBlind );
+    const bool title = m_launch.m_page.empty() && !m_launch.m_demo && !m_launch.m_play;
+    if ( title )
+    {
+        // The title shows the first hole behind the menu: its ground is worked out on a worker thread meanwhile (pure
+        // CPU; loadHole() waits for it and keeps it).
+        m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
+        const CourseSpecS &c = course( m_round.m_course );
+        if ( !c.m_holes.empty() )
+        {
+            const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
+            m_groundHole = idx;
+            m_groundCourse = m_round.m_course;
+            m_groundJob = std::async( std::launch::async, [this, spec = eventHoleSpec( c.m_holes[idx] )]() { m_terrain.build( spec ); } );
+        }
+    }
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
+    applyFrameRate();
+    benchStartup( "renderer" );
     m_ui.init();
     m_show.init( m_launch.m_show, m_launch.m_cam );
     if ( !m_launch.m_mute && m_audio.init() )
@@ -134,6 +152,7 @@ void Game::init()
         m_audio.setMusicSynth( m_settings.m_musicSynth );
     }
     m_golfer.load( assetsDir() );
+    benchStartup( "golfer" );
     critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
     m_decor = makeDecorLayers();
     m_ballMesh = GenMeshSphere( BallRadius, 10, 14 );
@@ -161,8 +180,7 @@ void Game::init()
     }
     else
     {
-        // The title shows the first hole behind the menu.
-        m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
+        // The title shows the first hole behind the menu (m_round was set up above, with its ground on the way).
         loadHole();
         m_screen = ScreenE::TITLE;
         m_menuUi.open( PageE::TITLE );
@@ -182,6 +200,7 @@ void Game::shutdown()
         std::printf( "bench %s: frames %d, median %.2f ms, 95%% %.2f ms\n",
                      quality[std::clamp( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics, 0, 2 )], static_cast<int>( m_frameTimes.size() ),
                      m_frameTimes[m_frameTimes.size() / 2] * 1000.0f, m_frameTimes[m_frameTimes.size() * 95 / 100] * 1000.0f );
+        benchReport( stdout );
     }
     for ( auto &d : m_decor ) d->unloadHole();
     m_decor.clear();
@@ -299,14 +318,19 @@ void Game::loadHole()
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
         for ( auto &d : m_decor ) d->unloadHole();
-        m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
+        if ( m_groundJob.valid() ) m_groundJob.get();   // the title hole's ground from init()'s worker
+        if ( m_groundHole != idx || m_groundCourse != m_round.m_course ) m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
+        m_groundHole = m_groundCourse = -1;
+        benchStartup( "terrain" );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
         m_scenery.setSeason( season, idx, static_cast<int>( c.m_holes.size() ) );
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
+        benchStartup( "scenery" );
         m_minimap = makeMinimap( m_terrain );
         for ( auto &d : m_decor ) d->loadHole( m_terrain );
+        benchStartup( "decor" );
         m_loadedHole = idx;
         m_loadedCourse = m_round.m_course;
     }
@@ -318,7 +342,7 @@ void Game::loadHole()
     m_play.start( m_terrain, eventHoleSeed( m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u ), difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
     m_audio.setScene( c.m_look.m_theme, mood, clampf( Vector3Length( m_play.wind().mean() ) / 7.0f, 0.15f, 1.0f ),
-                      m_terrain.hole().m_ponds.empty() ? 0.0f : 0.35f, m_terrain.hole().m_streams.empty() ? 0.0f : 0.45f );
+                      m_terrain.hole().m_ponds.empty() && m_terrain.hole().m_bands.empty() ? 0.0f : 0.35f, m_terrain.hole().m_streams.empty() ? 0.0f : 0.45f );
     if ( m_launch.m_start == "approach" )
     {
         const float len = m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along;
@@ -867,6 +891,14 @@ void Game::openMenuOver( PageE page )
     m_menuUi.open( page );
 }
 
+void Game::applyFrameRate()
+{
+    // The setting, else the profile's (phones: 30 or 60 by their GPU; the desktop and the Deck: vsync alone). Test
+    // runs and --bench are never capped.
+    const int cap = m_settings.m_fpsCap > 0 ? m_settings.m_fpsCap : renderProfile().m_fps;
+    SetTargetFPS( m_launch.m_bench || m_launch.background() || m_launch.m_demoSpeed > 1 ? 0 : cap );
+}
+
 void Game::refreshBackdrop()
 {
     m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
@@ -892,7 +924,7 @@ void Game::handleMenu( const MenuOutS &o )
 {
     if ( o.m_moved ) m_audio.play( SoundE::MENU_MOVE );
     if ( o.m_chosen ) m_audio.play( SoundE::MENU_SELECT );
-    if ( o.m_changed & CH_GRAPHICS ) m_renderer.setQuality( m_settings.m_graphics );
+    if ( o.m_changed & CH_GRAPHICS ) m_renderer.setQuality( m_settings.m_graphics ), applyFrameRate();
     if ( o.m_changed & CH_VOLUME )
     {
         m_audio.setVolume( m_settings.m_volume );
@@ -1368,6 +1400,7 @@ void Game::draw()
 {
     BeginDrawing();
     ClearBackground( BLACK );
+    benchMark( BenchMarkE::START );
     if ( m_holeLoaded ) drawScene();
 
     // The HUD and the menus lay themselves out inside the safe area (Ui::viewW/viewH) and are drawn shifted into it.
@@ -1478,7 +1511,10 @@ void Game::draw()
     rlPopMatrix();
     m_touch.draw( m_ui );
     if ( m_settings.m_showFps ) DrawFPS( 10, 10 );
+    benchMark( BenchMarkE::HUD );
     EndDrawing();
+    benchFrameEnd();
+    benchStartup( m_screen == ScreenE::TITLE ? "title" : "first frame" );
     takeScreenshot();
 }
 
@@ -1584,7 +1620,9 @@ void Game::drawScene()
                                drawGolfers();
                                for ( auto &d : m_decor ) d->draw( m_renderer );
                            } );
+    benchMark( BenchMarkE::SHADOW );
     if ( !charPage ) m_scenery.reflect( m_renderer, cam, m_light, m_time, sway );
+    benchMark( BenchMarkE::REFLECT );
     {
         // Water within reach of the shot but out of sight (WaterHint.h): the ring turns blue, the HUD marks it.
         const bool aiming = ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_preview.size() > 1 && m_setup.m_type != ShotTypeE::PUTT &&

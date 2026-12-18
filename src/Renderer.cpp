@@ -5,7 +5,9 @@
  */
 #include "Renderer.h"
 
+#include "Bench.h"
 #include "Config.h"
+#include "Platform.h"
 #include "Shaders.h"
 #include "Weather.h"
 
@@ -14,6 +16,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <string>
 
 namespace evergreen
@@ -72,7 +75,130 @@ Vector3 rgb( Color c )
     return { c.r / 255.0f, c.g / 255.0f, c.b / 255.0f };
 }
 
+RenderProfileS g_profile;   ///< renderProfile()
+
+// GL 3.3 / GLES 3.0 sampler objects (raylib has no wrapper): the shadow map read through a comparing, filtering sampler.
+using GenSamplersF = void ( * )( int, unsigned * );
+using DeleteSamplersF = void ( * )( int, const unsigned * );
+using BindSamplerF = void ( * )( unsigned, unsigned );
+using SamplerParameteriF = void ( * )( unsigned, unsigned, int );
+GenSamplersF       g_glGenSamplers = nullptr;
+DeleteSamplersF    g_glDeleteSamplers = nullptr;
+BindSamplerF       g_glBindSampler = nullptr;
+SamplerParameteriF g_glSamplerParameteri = nullptr;
+
+/** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8"). */
+void overrideProfile( RenderProfileS &p )
+{
+    const char *env = std::getenv( "EVERGREEN_RP" );
+    if ( !env || !*env ) return;
+    std::string s = env;
+    size_t      at = 0;
+    while ( at < s.size() )
+    {
+        size_t            end = s.find( ',', at );
+        const std::string item = s.substr( at, end == std::string::npos ? std::string::npos : end - at );
+        at = end == std::string::npos ? s.size() : end + 1;
+        const size_t eq = item.find( '=' );
+        if ( eq == std::string::npos ) continue;
+        const std::string key = item.substr( 0, eq );
+        const float       v = static_cast<float>( std::atof( item.c_str() + eq + 1 ) );
+        if ( key == "shadow" ) p.m_shadowRes = std::clamp( static_cast<int>( v ), 256, 8192 );
+        else if ( key == "rdiv" ) p.m_reflectDiv = std::clamp( static_cast<int>( v ), 1, 8 );
+        else if ( key == "revery" ) p.m_reflectEvery = std::clamp( static_cast<int>( v ), 1, 4 );
+        else if ( key == "lod" ) p.m_lod = std::clamp( v, 0.2f, 2.0f );
+        else if ( key == "tuft" ) p.m_tuftReach = std::clamp( v, 0.0f, 2.0f );
+        else if ( key == "dens" ) p.m_tuftDensity = std::clamp( v, 0.0f, 1.0f );
+        else if ( key == "hw" ) p.m_hwShadow = v > 0.5f;
+        else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
+        else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
+        else if ( key == "scale" ) p.m_renderScale = std::clamp( v, 0.25f, 1.0f );
+    }
+    p.m_name = "custom";
+}
+
+/** @return the name holds one of the words (case as the drivers write them) */
+bool named( const std::string &name, std::initializer_list<const char *> words )
+{
+    for ( const char *w : words )
+        if ( name.find( w ) != std::string::npos ) return true;
+    return false;
+}
+
 }   // namespace
+
+const RenderProfileS &renderProfile()
+{
+    return g_profile;
+}
+
+RenderProfileS pickRenderProfile( const char *glRenderer )
+{
+    RenderProfileS    p;
+    const std::string gpu = glRenderer ? glRenderer : "";
+    if ( runningOnSteamDeck() )
+    {
+        // The Deck (RDNA 2, 8 CUs, 1280x800): high keeps its look but spends less where it hardly shows: the shadow map
+        // at 2048 (the screen has few pixels for its detail), the water's mirror at a quarter of the frame's size and
+        // drawn every second frame (ripples blur it anyway), the far versions of the trees a little sooner, the grass
+        // tufts not quite as far and not quite as dense.
+        p.m_name = "deck";
+        p.m_shadowRes = 2048;
+        p.m_reflectDiv = 4;
+        p.m_reflectEvery = 2;
+        p.m_lod = 0.75f;
+        p.m_tuftReach = 0.8f;
+        p.m_tuftDensity = 0.75f;
+    }
+    else if ( onAndroid() )
+    {
+        // Phones by their memory and their GPU's class: a weak or small one gets small textures and shadow map, a
+        // cheap mirror, near far versions, few tufts and 30 frames a second (the settings' 30/60 row overrides it).
+        const int  mb = deviceMemoryMb();
+        const bool strongGpu = named( gpu, { "Adreno (TM) 7", "Adreno (TM) 8", "Immortalis", "Xclipse", "Mali-G710", "Mali-G715", "Mali-G720",
+                                             "Mali-G610", "Mali-G615", "Mali-G78", "Mali-G77" } );
+        const bool weakGpu = named( gpu, { "Adreno (TM) 5", "Adreno (TM) 4", "Mali-G5", "Mali-G3", "Mali-T", "PowerVR", "SwiftShader", "llvmpipe" } );
+        if ( weakGpu || ( mb > 0 && mb < 3500 ) )
+        {
+            p.m_name = "phone-low";
+            p.m_shadowRes = 1024;
+            p.m_reflectDiv = 4;
+            p.m_reflectEvery = 2;
+            p.m_lod = 0.5f;
+            p.m_tuftReach = 0.5f;
+            p.m_tuftDensity = 0.4f;
+            p.m_textureMax = 256;
+            p.m_fps = 30;
+            p.m_renderScale = 0.67f;
+        }
+        else if ( strongGpu && ( mb == 0 || mb >= 7000 ) )
+        {
+            p.m_name = "phone-high";
+            p.m_shadowRes = 2048;
+            p.m_reflectDiv = 4;
+            p.m_reflectEvery = 2;
+            p.m_lod = 0.75f;
+            p.m_tuftReach = 0.8f;
+            p.m_tuftDensity = 0.75f;
+            p.m_fps = 60;
+        }
+        else
+        {
+            p.m_name = "phone-mid";
+            p.m_shadowRes = 2048;
+            p.m_reflectDiv = 4;
+            p.m_reflectEvery = 2;
+            p.m_lod = 0.6f;
+            p.m_tuftReach = 0.6f;
+            p.m_tuftDensity = 0.55f;
+            p.m_textureMax = 512;
+            p.m_fps = 30;
+            p.m_renderScale = 0.8f;
+        }
+    }
+    overrideProfile( p );
+    return p;
+}
 
 LightS lightFor( MoodE mood )
 {
@@ -278,6 +404,10 @@ void Renderer::setWaterHint( float strength )
 
 void Renderer::init()
 {
+    g_profile = pickRenderProfile( glRendererName() );
+    TraceLog( LOG_INFO, "RENDER: profile %s (shadow %d, mirror 1/%d every %d, lod %.2f, tufts %.2f/%.2f) on %s", g_profile.m_name,
+              g_profile.m_shadowRes, g_profile.m_reflectDiv, g_profile.m_reflectEvery, g_profile.m_lod, g_profile.m_tuftReach,
+              g_profile.m_tuftDensity, glRendererName() );
     m_lit = load( LitVs, LitFs );
     m_inst = load( InstVs, LitFs );
     m_skin = load( SkinVs, LitFs );
@@ -313,8 +443,26 @@ void Renderer::init()
     m_depthInstMat = LoadMaterialDefault();
     m_depthInstMat.shader = m_depthInst;
     makeShadowMap( m_shadowRes );
-    const int slot = 10;
+    const int slot = 10, cmpSlot = 15;
     uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
+    uniform( "shadowCmp", &cmpSlot, SHADER_UNIFORM_INT );   // set always: two sampler types on one unit would fail to draw
+    {
+        g_glGenSamplers = reinterpret_cast<GenSamplersF>( glFunction( "glGenSamplers" ) );
+        g_glDeleteSamplers = reinterpret_cast<DeleteSamplersF>( glFunction( "glDeleteSamplers" ) );
+        g_glBindSampler = reinterpret_cast<BindSamplerF>( glFunction( "glBindSampler" ) );
+        g_glSamplerParameteri = reinterpret_cast<SamplerParameteriF>( glFunction( "glSamplerParameteri" ) );
+        if ( g_glGenSamplers && g_glDeleteSamplers && g_glBindSampler && g_glSamplerParameteri )
+        {
+            g_glGenSamplers( 1, &m_shadowSampler );
+            g_glSamplerParameteri( m_shadowSampler, 0x884C /* COMPARE_MODE */, 0x884E /* COMPARE_REF_TO_TEXTURE */ );
+            g_glSamplerParameteri( m_shadowSampler, 0x884D /* COMPARE_FUNC */, 0x0203 /* LEQUAL: lit */ );
+            g_glSamplerParameteri( m_shadowSampler, 0x2801 /* MIN_FILTER */, 0x2601 /* LINEAR */ );
+            g_glSamplerParameteri( m_shadowSampler, 0x2800 /* MAG_FILTER */, 0x2601 );
+            g_glSamplerParameteri( m_shadowSampler, 0x2802 /* WRAP_S */, 0x812F /* CLAMP_TO_EDGE */ );
+            g_glSamplerParameteri( m_shadowSampler, 0x2803 /* WRAP_T */, 0x812F );
+        }
+        TraceLog( LOG_INFO, "RENDER: shadow sampler %u", m_shadowSampler );
+    }
     const float off = 0.0f;
     uniform( "shadowOn", &off, SHADER_UNIFORM_FLOAT );
     setOutfit( { 70, 130, 200, 255 }, { 230, 225, 210, 255 }, { 245, 245, 245, 255 }, { 224, 178, 140, 255 } );
@@ -354,6 +502,8 @@ void Renderer::init()
             if ( ( noPaint && *noPaint && *noPaint != '0' ) || !FileExists( path.c_str() ) ) continue;
             Image img = LoadImage( path.c_str() );
             if ( img.data == nullptr ) continue;
+            while ( img.width > g_profile.m_textureMax || img.height > g_profile.m_textureMax )   // phones with little memory
+                ImageResize( &img, std::max( 1, img.width / 2 ), std::max( 1, img.height / 2 ) );
             m_detail[k] = LoadTextureFromImage( img );
             UnloadImage( img );
             GenTextureMipmaps( &m_detail[k] );
@@ -402,7 +552,7 @@ void Renderer::makeShadowMap( int size )
 
 void Renderer::setQuality( int level )
 {
-    const int size = level >= 2 ? 4096 : 2048;
+    const int size = level >= 2 ? g_profile.m_shadowRes : std::min( 2048, g_profile.m_shadowRes );
     if ( level > 0 && size != m_shadowRes ) makeShadowMap( size );
     m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
     m_postOn = level > 0;
@@ -434,7 +584,9 @@ void Renderer::setGround( const Texture2D &mask, Vector2 origin, float cell, Vec
 
 void Renderer::ensureTargets()
 {
-    const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
+    // Phones may draw the 3D scene smaller than the screen (the composite scales it up; the HUD stays sharp).
+    const float s = g_profile.m_renderScale;
+    const int   w = std::max( static_cast<int>( GetRenderWidth() * s ), 16 ), h = std::max( static_cast<int>( GetRenderHeight() * s ), 16 );
     if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
     for ( RenderTexture2D *t : { &m_glowA, &m_glowB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
@@ -445,6 +597,7 @@ void Renderer::ensureTargets()
     }
     if ( m_reflect.id > 0 ) UnloadRenderTexture( m_reflect );
     m_reflect = {};
+    m_reflectHeld = false;
     // The depth as a texture where the driver allows it (the depth of field reads it), else a renderbuffer.
     m_scene = loadTarget( w, h, true, true, true );
     m_depthTex = m_scene.id > 0;
@@ -576,6 +729,7 @@ void Renderer::shutdown()
     UnloadTexture( m_softLine );
     UnloadTexture( m_softDot );
     UnloadMesh( m_dome );
+    if ( m_shadowSampler != 0 ) g_glDeleteSamplers( 1, &m_shadowSampler ), m_shadowSampler = 0;
     m_ready = false;
 }
 
@@ -613,6 +767,11 @@ void Renderer::bindTextures( bool on )
         else rlDisableTexture();
     };
     if ( m_shadowValid ) bind( 10, m_shadowMap.depth.id );
+    if ( m_shadowValid && shadowHw() )
+    {
+        bind( 15, m_shadowMap.depth.id );
+        g_glBindSampler( 15, on ? m_shadowSampler : 0 );
+    }
     if ( m_groundMask.id > 0 ) bind( 11, m_groundMask.id );
     if ( m_reflectValid && !m_inReflection ) bind( 12, m_reflect.texture.id );
     if ( m_detail[0].id > 0 ) bind( 13, m_detail[0].id );
@@ -622,8 +781,9 @@ void Renderer::bindTextures( bool on )
 
 void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vector3 wind )
 {
-    const float on = m_shadowValid ? 1.0f : 0.0f;
+    const float on = m_shadowValid ? 1.0f : 0.0f, hw = m_shadowValid && shadowHw() ? 1.0f : 0.0f;
     uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
+    uniform( "shadowHw", &hw, SHADER_UNIFORM_FLOAT );
     if ( m_shadowValid )
     {
         for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
@@ -679,11 +839,34 @@ void Renderer::reflectionPass( const Camera3D &camera, const LightS &holeLight, 
 {
     m_reflectValid = false;
     if ( !m_ready || m_quality < 2 || !m_postOn ) return;
+    m_reflectAsked = true;
     const LightS light = weatherLight( holeLight );
     ensureTargets();
+    {
+        // A profile that draws the mirror every second frame shows the last one again in between, unless the view jumped
+        // (a cut, a fast turn) or the water is another one: no reprojection, a frame's lag of a soft, rippled picture.
+        ++m_reflectAge;
+        const Vector3 f0 = Vector3Normalize( camera.target - camera.position ), f1 = Vector3Normalize( m_reflectCam.target - m_reflectCam.position );
+        const bool    still = Vector3Distance( camera.position, m_reflectCam.position ) < 1.5f && Vector3DotProduct( f0, f1 ) > 0.9985f &&
+                           std::fabs( camera.fovy - m_reflectCam.fovy ) < 0.5f;
+        // A frame that drew the shadow map waits one more frame for the mirror: the two costly passes take turns.
+        const int keep = g_profile.m_reflectEvery + ( g_profile.m_reflectEvery > 1 && m_shadowAge == 0 ? 1 : 0 );
+        if ( m_reflectHeld && m_reflectAge < keep && std::fabs( level - m_reflectLevel ) < 0.01f && still )
+        {
+            m_reflectValid = true;
+            return;
+        }
+    }
+    const int rw = std::max( 16, m_rtW / g_profile.m_reflectDiv ), rh = std::max( 16, m_rtH / g_profile.m_reflectDiv );
+    if ( m_reflect.id > 0 && ( m_reflect.texture.width != rw || m_reflect.texture.height != rh ) )
+    {
+        UnloadRenderTexture( m_reflect );
+        m_reflect = {};
+    }
     if ( m_reflect.id == 0 )
     {
-        m_reflect = loadTarget( std::max( 16, m_rtW / 2 ), std::max( 16, m_rtH / 2 ), true, m_hdr );
+        m_reflectHeld = false;
+        m_reflect = loadTarget( rw, rh, true, m_hdr );
         if ( m_reflect.id == 0 ) return;
         SetTextureFilter( m_reflect.texture, TEXTURE_FILTER_BILINEAR );
     }
@@ -730,6 +913,9 @@ void Renderer::reflectionPass( const Camera3D &camera, const LightS &holeLight, 
     uniform( "mirrored", &plain, SHADER_UNIFORM_FLOAT );
     m_inReflection = false;
     m_reflectValid = true;
+    m_reflectHeld = true;
+    m_reflectAge = 0;
+    m_reflectCam = camera;
     m_reflectLevel = level;
 }
 
@@ -751,7 +937,8 @@ void Renderer::begin( const Camera3D &camera, const LightS &holeLight, float tim
     ClearBackground( clear );
     frameUniforms( camera.position, light, time, wind );
     bindTextures( true );
-    const Vector4 refl = { m_reflectValid ? 1.0f : 0.0f, m_reflectLevel, 1.0f / std::max( 1, GetRenderWidth() ), 1.0f / std::max( 1, GetRenderHeight() ) };
+    const int     fw = m_toTarget ? m_rtW : GetRenderWidth(), fh = m_toTarget ? m_rtH : GetRenderHeight();   // gl_FragCoord's frame
+    const Vector4 refl = { m_reflectValid ? 1.0f : 0.0f, m_reflectLevel, 1.0f / std::max( 1, fw ), 1.0f / std::max( 1, fh ) };
     uniform( "reflectInfo", &refl, SHADER_UNIFORM_VEC4 );
     rlSetClipPlanes( 0.05, 6000.0 );
     BeginMode3D( camera );
@@ -771,14 +958,18 @@ void Renderer::end()
     rlDrawRenderBatchActive();
     EndMode3D();
     bindTextures( false );
+    benchMark( BenchMarkE::SCENE );
     if ( m_toTarget )
     {
         EndTextureMode();
         composite();
     }
+    benchMark( BenchMarkE::POST );
     m_toTarget = false;
     m_shadowValid = false;
     m_reflectValid = false;
+    if ( !m_reflectAsked ) m_reflectHeld = false;   // a frame without water in view: the next mirror is drawn afresh
+    m_reflectAsked = false;
     m_aperture = 0.0f;
 }
 

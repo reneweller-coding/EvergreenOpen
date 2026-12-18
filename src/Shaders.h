@@ -34,7 +34,7 @@ inline std::string shaderSource( GlslE dialect, const char *body )
 {
     // ES: sampler2D defaults to lowp in a fragment stage, which would crush the shadow map's depth and the masks.
     std::string s = dialect == GlslE::ES_300
-                        ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\n#define EVERGREEN_PACKED_BONES\n"
+                        ? "#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DShadow;\n#define EVERGREEN_PACKED_BONES\n"
                         : "#version 330\n";
     return s + body;
 }
@@ -213,6 +213,8 @@ uniform vec3 trousersColor;
 uniform vec3 shoesColor;
 uniform vec3 skinColor;
 uniform sampler2D shadowMap;
+uniform sampler2DShadow shadowCmp;   // the same map through a comparing, filtering sampler (Renderer: slot 15)
+uniform float shadowHw;              // 1: shadowCmp is bound (one fetch a tap instead of four)
 uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
@@ -250,6 +252,8 @@ float noise( vec2 p )
 }
 float shadowTap( vec2 uv, float z )
 {
+    // The hardware compares the four texels round uv and filters them bilinearly: the same as the four taps below.
+    if ( shadowHw > 0.5 ) return texture( shadowCmp, vec3( uv, z ) );
     vec2 t = uv / shadowTexel - 0.5;
     vec2 f = fract( t );
     vec2 b = ( floor( t ) + 0.5 ) * shadowTexel;
@@ -678,9 +682,12 @@ void main()
         vec2 p = fragPos.xz;
         float e = 0.2;
         vec2 t1 = vec2( time * 0.12, time * 0.09 ), t2 = vec2( -time * 0.2, time * 0.05 );
-        // A river's current carries the ripples downstream.
-        t1 -= flowDir * time * 0.25 * landLook.w;
-        t2 -= flowDir * time * 0.45 * landLook.w;
+        // A river's current carries the ripples downstream (a band's or a brook's own current in uv2, else the landscape's).
+        float flowK = length( fragUv2 );
+        vec2 flowD = flowK > 0.01 ? fragUv2 / flowK : flowDir;
+        flowK = flowK > 0.01 ? flowK : landLook.w;
+        t1 -= flowD * time * 0.25 * flowK;
+        t2 -= flowD * time * 0.45 * flowK;
         float n0 = noise( p * 0.55 + t1 ) + 0.5 * noise( p * 1.6 + t2 );
         float nx = noise( ( p + vec2( e, 0.0 ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( e, 0.0 ) ) * 1.6 + t2 );
         float nz = noise( ( p + vec2( 0.0, e ) ) * 0.55 + t1 ) + 0.5 * noise( ( p + vec2( 0.0, e ) ) * 1.6 + t2 );
@@ -756,13 +763,13 @@ void main()
         col = mix( body, sky * mix( vec3( 1.0 ), waterLook.rgb, 0.5 ), fres * 0.85 );
         float glint = pow( max( dot( r, sunDir ), 0.0 ), 220.0 );
         float sparkle = smoothstep( 0.86, 0.97, noise( p * 5.0 + vec2( time * 0.8, -time * 0.6 ) ) ) * pow( max( dot( r, sunDir ), 0.0 ), 24.0 );
-        if ( landLook.w > 0.0 )
+        if ( flowK > 0.0 )
         {
             // The current's glitter: little streaks drifting downstream.
-            vec2 fd = normalize( flowDir + vec2( 1e-4 ) );
+            vec2 fd = normalize( flowD + vec2( 1e-4 ) );
             vec2 q = vec2( dot( p, fd ), dot( p, vec2( -fd.y, fd.x ) ) );
             float streak = smoothstep( 0.8, 0.95, noise( vec2( q.x * 0.9 - time * 1.1, q.y * 5.0 ) ) );
-            sparkle = max( sparkle, streak * landLook.w * 0.7 * pow( max( dot( r, sunDir ), 0.0 ), 10.0 ) );
+            sparkle = max( sparkle, streak * flowK * 0.7 * pow( max( dot( r, sunDir ), 0.0 ), 10.0 ) );
         }
         col += sunColor * ( glint * 5.0 + sparkle * 2.0 ) * sh;
         // Foam and a pale rim where the water meets the bank.
