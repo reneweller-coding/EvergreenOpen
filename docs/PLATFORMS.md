@@ -232,9 +232,11 @@ noticed. The cause is **not found**. Lifetimes of the emulator with the same APK
 a rough order): plain 0.5.0 ~1 min (twice); the critters' draw switched off (test switch, removed again) ~3 min; the vertex
 merging of `MeshBuilder::build()` off (`debug.ev.noidx 1`) ~7 min, during which it went through the title, the menus,
 "Los geht's!" (the second hole build), the flyover and to the aim screen of hole 1 (tee screenshot taken: touch layer,
-golfer, minimap, power bar), and then died the same way. So the emulator's host dies after an amount of rendering work, and
-what 0.5 added makes it come sooner (the merged meshes are drawn through a 16-bit index list, `glDrawElements`; 0.4 drew
-plain lists; the toon-shaded critters help too); a hole change is not needed. A leak in the host's GL translator or in
+golfer, minimap, power bar), and then died the same way; a second run with the merge off (default APK of that time) died after ~3 min, still
+exit 139 (so the merge is not the cause, lifetimes of 1-7 min only scatter with the machine's load). The emulator's host dies
+after an amount of rendering work and no hole change is needed; which 0.5 addition feeds it is not isolated (candidates: the
+merged meshes drawn through a 16-bit index list with `glDrawElements`, the toon-shaded critters, the shadow sampler
+on unit 15 and its `glBindSampler`, the render-target sizes of `phone-low`). A leak in the host's GL translator or in
 SwiftShader's JIT cache over thousands of draws is the best guess, not shown.
 
 Ruled out: a leak of meshes or textures at the hole change (the desktop's `EVERGREEN_GL_CHECK=1` is clean and the crash needs

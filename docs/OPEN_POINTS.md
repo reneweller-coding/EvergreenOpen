@@ -45,8 +45,8 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 - **Android-Emulator beendet sich (Exit 139) mit 0.5.0 (neu in 0.5, Ursache nicht gefunden):** der Emulator-Prozess
   (SwiftShader) stirbt nach etwa einer Minute Rendern, auch ohne Eingabe und ohne Lochwechsel (0.4.0 kommt in die Runde);
   das Spiel meldet keinen Absturz, auf dem PC keine GL-Fehler (`EVERGREEN_GL_CHECK=1`). Ohne die in 0.5 neue
-  Vertex-Zusammenführung (`debug.ev.noidx 1`) hielt er rund 7 Minuten, durch Titel, Menüs, Rundenstart und bis zum
-  Abschlag (Screenshot gemacht), dann starb er genauso. Vermutung: die Menge der Zeichenarbeit (Leck im GL-Übersetzer des
+  Vertex-Zusammenführung (`debug.ev.noidx 1`) hielt er einmal rund 7 Minuten (durch Titel, Menüs, Rundenstart bis zum
+  Abschlag, Screenshot gemacht), einmal 3 Minuten, dann starb er genauso: die Zusammenführung ist nicht die Ursache. Vermutung: die Menge der Zeichenarbeit (Leck im GL-Übersetzer des
   Emulators oder im JIT von SwiftShader); ob ein echtes Telefon betroffen ist, ist offen. Was ausgeschlossen ist und was
   noch zu probieren bleibt: `docs/PLATFORMS.md`.
 - **Android-Touch:** der Zurück-Kreis der Touch-Ebene überdeckt auf breiten Menüseiten (Spielen, Gemütlich spielen) den
