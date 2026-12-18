@@ -218,7 +218,9 @@ shower stops; joy at a par or better, comfort after a bogey, a splash or out of 
 tap on it with touch) brings it behind the golfer's back, wiggling, hearts puff up. While a shot is set up and swung it
 walks round the golfer and behind the ball (`routeVia()`), never across the line or through the swing. Gaits without
 sliding feet (the stride follows the speed, the legs' sweep follows the stride); the hedgehog rolls and the duck flies
-for the long way; far away at a new shot it trots in from beside the camera. Pure presentation, never the ball. Sim suite
+for the long way; far away at a new shot it trots in from beside the camera. When the next player has another companion
+(hot seat, minigolf) the old one hops out and shrinks away (0.5 s, `CritterS::m_pop`/`m_hop`, `CaddieStateS::m_swapT`), the
+new one runs in from further out (`companionStart( ..., comeFrom )`) and pops in (`m_inT`). Pure presentation, never the ball. Sim suite
 `companions` (every hole x every companion, a played hole with petting and rain: never in water/out of bounds, on the
 line, in the swing or a rolling ball's way, the flag let go in time; the unlock rules). Close-ups:
 `--critter-closeup caddie:<id> --start green` with env `EVERGREEN_CADDIE_ACT=walk|trot|sit|happy|pet|comfort|shake|sniff|flag|bark`;
@@ -332,7 +334,7 @@ the settings suite checks it). Mulligans are wired
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
 | `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms`, `decor:harvest`, `decor:vines` ... look at a decor piece; `joys:squirrel`, `joys:duck`, `joys:mole`, `joys:butterfly` force that mini-event at its first chance and watch it, `joys:holeout` plays the course's hole-out moment 2 s into the hole, `joys:ball` looks at the ball); env `EVERGREEN_CRITTER_THEME=0..7` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
-| `--show slowmo,replay,banners,fx,photo` | force presentation moments for screenshots: slow motion from the first bounce, a replay after every shot, every banner in turn while aiming (use `--play`), effects in front of the camera, the photo mode (env `EVERGREEN_PHOTO_LOOK=filter,frame,pose,snap`, e.g. `1,2,1,1`: warm, postcard, posing, a photo saved after a second; `EVERGREEN_PHOTO_FRONT=1` opens the camera in front of the golfer) |
+| `--show slowmo,replay,banners,fx,photo` | force presentation moments for screenshots: slow motion from the first bounce, a replay after every shot, every banner in turn while aiming (use `--play`), effects in front of the camera, the photo mode (env `EVERGREEN_PHOTO_LOOK=filter,frame,pose,snap`, e.g. `1,2,1,1`: warm, postcard, posing, a photo saved after a second; `EVERGREEN_PHOTO_FRONT=1` opens the camera in front of the golfer; in the walk and the minigolf (`EVERGREEN_EVENT=walk|minigolf --play --show photo`) the hook waits until the figure is in the picture: 1.5 s in the walk, an aimed lane in the minigolf) |
 | `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 | `--season N` | the season (0 spring, 1 summer, 2 autumn, 3 winter; see "Seasons"); this run only, the setup's row is `SettingsS::m_season` |
@@ -481,7 +483,8 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   poplar, willow, Scots pine, coastal pine, juniper) from the hole's landscape and a hash of its place, the prototype's
   scale (`TreeS::m_scale`) and the crown the ball meets, measured off the prototype as drawn (`m_crownLo`/`m_crownHi`,
   the widest radius `m_crown`, a column's top `m_crownTop`, the leaning pines' and the willow's offset `m_crownOff`,
-  `m_trunkTop`; `crownReach()` gives the radius at a height: a ball, a flat-bottomed clump, a cone or a column). The
+  `m_trunkTop`; `crownReach()` gives the radius at a height: a ball, a flat-bottomed clump, a cone or a column; a
+  conifer's lowest tier, drooping to a tenth of its height, keeps its full width down to `m_crownLo`). The
   scenery draws exactly that (`Scenery::prototypeOf()`); the woods beyond out of bounds are thinned in the `Terrain` as
   the landscape wants, so no invisible tree stops a ball. The physics suite flies a ball through and one beside the
   drawn crown of each form (`Scenery::prototypeShape()` gives the prototype's vertices without a window;
@@ -555,7 +558,10 @@ the effects and the critters) and to `weatherSetSeason()` before `weatherForHole
 - Play: winter only, `ConditionsS::m_fairwayRoll` 0.86 on fairways and tees (the ball's weather hook in `Ball.cpp`; the
   HUD's weather line says "Gefrorener Boden: Fairways rollen weiter"). The sims never set a season.
 - Critters: in winter no butterflies, bees, dragonflies, fireflies, frogs, fish, and the hedgehog, marmot and mole
-  sleep (`Critters.cpp`, after `planCritters()`).
+  sleep (`Critters.cpp`, after `planCritters()`). The hedgehog *companion* walks on, in a knitted cap and a scarf, slower and
+  sleepy (`buildCompanion( m, k, winter )`, `CompanionFrameS::m_winter`: the critter layer sets it from `activeSeason()`).
+- The minigolf's garden (`HoleSpecS::m_garden`): the mown lawn lies under snow too (`GroundLookS::m_lawnSnow` -> uniform
+  `lawnSnow`; the rough's snow was always there).
 - Golfers: in play they wear the season's dress over their outfit (`seasonDressed()` in `Outfit.cpp`, set by
   `Golfer::setSeasonDress()`; each dress is a figure of its own in the golfer's cache). Winter: a knitted set in the
   character's own colours (the knitted hat's or the scarf's colour, else the first of hat, towel, bag, second colour
