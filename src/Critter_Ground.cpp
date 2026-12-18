@@ -838,4 +838,8 @@ EVERGREEN_WRAP( Hedgehog )
 EVERGREEN_WRAP( Dachshund )
 EVERGREEN_WRAP( Mole )
 
+const QuadP &dachshundQuad() { return dachshundP(); }
+const QuadP &hedgehogQuad() { return hedgehogP(); }
+void hedgehogCoat( Sculpt &s, const QuadP &p ) { hedgehogBody( s, p ); }
+
 }   // namespace evergreen

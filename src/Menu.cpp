@@ -8,8 +8,10 @@
 #include "Achievements.h"
 #include "Album.h"
 #include "Audio.h"
+#include "BallLook.h"
 #include "CharacterEditor.h"
 #include "Characters.h"
+#include "Companion.h"
 #include "Career.h"
 #include "Course.h"
 #include "Events.h"
@@ -259,6 +261,37 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                                : L( "Zwei Spieler mit derselben Figur tragen verschiedene Outfits.", "Two players with the same character wear different outfits." ) );
                 r[k].m_chip = dressed( character( c ), o ).m_shirt;
             }
+            {
+                // the caddie companion, kept per character (Companion.h)
+                const std::string     cid = character( c ).m_id;
+                const int             mate = companionOf( st, cid );
+                const bool            viaAll = companionFromUnlockAll( st, mate );
+                const CompanionInfoS &ci = companionInfo( mate );
+                add( std::string( "      " ) + L( "Begleiter", "Companion" ), std::string( L( ci.m_nameDe, ci.m_nameEn ) ) + ( viaAll ? L( " Â· Album", " Â· album" ) : "" ),
+                     [&st, cid, mate]( int d ) { setCompanionOf( st, cid, nextCompanion( st, mate, d < 0 ? -1 : 1 ) ); }, true,
+                     viaAll ? L( "Album-Begleiter: entdecke dieses Tier auf den PlÃ¤tzen (mit â€žAlles freigeschaltetâ€œ schon jetzt dabei).",
+                                 "Album companion: find this animal on the courses (with everything unlocked it comes along now)." )
+                            : L( ci.m_descDe, ci.m_descEn ) );
+            }
+            // the ball's look and its trail (BallLook.h): only looks, a few free, the rest from the album's pages
+            const int look = ballLookOf( st, p ), trail = ballTrailOf( st, p );
+            const int b = add( std::string( "      " ) + L( "Ball", "Ball" ), ballLookName( look ),
+                               [&st, p]( int d )
+                               {
+                                   ballCycleLook( st, p, d );
+                                   ballPickNote();
+                               },
+                               true, L( "Nur zum Anschauen: Farbe und Muster. Weitere Bälle schenken die Album-Seiten der Plätze.",
+                                        "Just for looks: colour and pattern. More balls come from the courses' album pages." ) );
+            r[b].m_chip = ballLookColours( look ).front();
+            add( std::string( "      " ) + L( "Spur", "Trail" ), ballTrailName( trail ),
+                 [&st, p]( int d )
+                 {
+                     ballCycleTrail( st, p, d );
+                     ballPickNote();
+                 },
+                 true, L( "Was der Ball im Flug hinter sich lässt. Weitere Spuren schenken die Album-Seiten.",
+                          "What the ball leaves behind in flight. More trails come from the album pages." ) );
         }
         add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],
              [&]( int d )
@@ -289,6 +322,9 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              L( "Regen macht die Grüns langsamer, eine steife Brise die Böen stärker.", "Rain slows the greens, a stiff breeze makes the gusts stronger." ) );
         add( L( "Übungsrunde", "Practice round" ), onOff( st.m_practice ), [&]( int ) { st.m_practice = !st.m_practice; }, true,
              L( "Zählt nicht für Rekorde; ein Loch darf neu begonnen werden.", "Does not count for records; a hole may be restarted." ) );
+        add( L( "Kleine Überraschungen", "Little surprises" ), onOff( st.m_surprises ), [&]( int ) { st.m_surprises = !st.m_surprises; }, true,
+             L( "Selten und kurz: ein Eichhörnchen, eine Ente, ein Maulwurf, ein Schmetterling. Ball und Zählung bleiben unberührt.",
+                "Rare and short: a squirrel, a duck, a mole, a butterfly. The ball and the score are never touched." ) );
         add( L( "Freischalten durch Spielen", "Unlock by playing" ), onOff( !unlockAll( st ) ), [&]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
              L( "An: Plätze 3–6 und Figuren 5–8 schaltet die Evergreen Tour frei. Aus: alles sofort.",
                 "On: the Evergreen Tour unlocks courses 3–6 and characters 5–8. Off: everything right away." ) );

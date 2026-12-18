@@ -55,6 +55,7 @@ BindingsS defaultBindings()
     k( ActionE::SKIP, KEY_X, GAMEPAD_BUTTON_LEFT_TRIGGER_1 );
     k( ActionE::TAKE_BACK, KEY_M, GAMEPAD_BUTTON_LEFT_THUMB );
     k( ActionE::AIM_PIN, KEY_F, GAMEPAD_BUTTON_RIGHT_THUMB );
+    k( ActionE::PET, KEY_H, GAMEPAD_BUTTON_LEFT_TRIGGER_2 );   // P is the pause, Y looks ahead: LT is free
     return b;
 }
 
@@ -165,6 +166,7 @@ const char *actionName( ActionE a )
     case ActionE::SKIP: return L( "Überspringen / schneller", "Skip / faster" );
     case ActionE::TAKE_BACK: return L( "Schlag zurücknehmen", "Take the shot back" );
     case ActionE::AIM_PIN: return L( "Auf die Fahne zielen", "Aim at the pin" );
+    case ActionE::PET: return L( "Begleiter streicheln", "Pet your companion" );
     default: return "";
     }
 }

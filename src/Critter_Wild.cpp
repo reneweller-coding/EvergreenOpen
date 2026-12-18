@@ -721,4 +721,10 @@ EVERGREEN_WRAP( Sheep )
 EVERGREEN_WRAP( Marmot )
 EVERGREEN_WRAP( Cat )
 
+const QuadP &foxQuad() { return foxP(); }
+void foxFace( Sculpt &s, const QuadP &p ) { foxHead( s, p ); }
+const QuadP &lambQuad() { return sheepLamb(); }
+void sheepFleece( Sculpt &s, const QuadP &p ) { sheepBody( s, p ); }
+void sheepFace( Sculpt &s, const QuadP &p ) { sheepHead( s, p ); }
+
 }   // namespace evergreen

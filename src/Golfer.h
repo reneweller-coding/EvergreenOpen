@@ -94,7 +94,8 @@ public:
      * @brief Draws the golfer and the club (cel shaded with outlines; plain depth in the shadow pass).
      * @param[in,out] r       the renderer
      * @param[in]     world   model to world
-     * @param[in]     golfer  the character (colours, outfit)
+     * @param[in]     golfer  the character (its colours and outfit come from the figure update() made for it, as dressed
+     *                        for the season)
      */
     void draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) const;
 
@@ -129,6 +130,13 @@ public:
 
     /** @return loaded */
     bool ready() const { return m_ready; }
+
+    /**
+     * @brief Dresses the golfers for a season over their outfits from now on (seasonDressed(): winter's knitted set,
+     *        autumn's light jacket); each dress is built once and kept.
+     * @param[in] season  SeasonE as a number (-1: as chosen, e.g. in the editor and on the characters page)
+     */
+    void setSeasonDress( int season ) { m_dressSeason = season; }
 
     /// How high a teed ball sits over the ground (m; the game draws the ball that much higher on the tee).
     static constexpr float TeeLift = 0.016f;
@@ -176,6 +184,7 @@ private:
         std::map<int, std::pair<Vector3, float>> m_address;   ///< per club (lie, putt): the ball and the drawn length
         Mesh                   m_bag = {};  ///< the golf bag (rigid)
         Mesh                   m_tee = {};  ///< the tee peg (rigid)
+        CharacterS             m_dressed;   ///< the golfer as dressed for the season (the outfit's uniforms)
     };
 
     /** @brief The extras on top of the swing this frame. */
@@ -214,6 +223,7 @@ private:
     std::vector<Matrix>    m_bones;
     std::map<std::string, FigureCacheS> m_figures;
     const FigureCacheS    *m_current = nullptr;
+    int                    m_dressSeason = -1;   ///< the season the golfers are dressed for (-1: as chosen)
     Shader                 m_skinShader = {}, m_rigidShader = {};
     Material               m_material = {};      ///< the body's material (its shader set when drawn)
     mutable bool           m_registered = false;

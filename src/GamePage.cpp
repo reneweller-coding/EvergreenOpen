@@ -143,7 +143,8 @@ void Game::preparePage()
     if ( name == "editor" || name == "editorname" || name == "lineup" )
     {
         // The editor with a random golfer (EVERGREEN_EDITOR_SEED, EVERGREEN_EDITOR_ROW selects a row,
-        // EVERGREEN_EDITOR_ACT 0..3 a preview move); the lineup: three random golfers side by side.
+        // EVERGREEN_EDITOR_ACT 0..3 a preview move); the lineup: three random golfers side by side (EVERGREEN_LINEUP_ALL=1:
+        // the eight and two random ones).
         const char    *e = std::getenv( "EVERGREEN_EDITOR_SEED" );
         const unsigned seed = e ? static_cast<unsigned>( std::max( 1, std::atoi( e ) ) ) : 3u;
         backdrop();
@@ -152,6 +153,14 @@ void Game::preparePage()
             for ( int k = 0; k < 3; ++k ) st.m_custom[k] = customToText( randomCustom( seed + static_cast<unsigned>( k ) * 11u ) );
             customLoadAll( st );
             m_lineup = { builtinCharacterCount(), builtinCharacterCount() + 1, builtinCharacterCount() + 2 };
+            if ( const char *all = std::getenv( "EVERGREEN_LINEUP_ALL" ); all && std::atoi( all ) > 0 )
+            {
+                // Every built-in golfer and two custom ones (to judge them side by side from afar, with
+                // EVERGREEN_LINEUP_DIST).
+                m_lineup.clear();
+                for ( int c = 0; c < builtinCharacterCount(); ++c ) m_lineup.push_back( c );
+                m_lineup.push_back( builtinCharacterCount() ), m_lineup.push_back( builtinCharacterCount() + 1 );
+            }
             m_menuUi.close();
             return;
         }

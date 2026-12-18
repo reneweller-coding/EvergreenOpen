@@ -1,7 +1,8 @@
 /**
  * @file Outfit.h
  * @brief What the golfers wear on their round heads and carry: caps (forwards and backwards), visors, bobble hats,
- *        flat caps, bucket hats, round glasses, sunglasses pushed up on the head; and the gear beside them: the golf
+ *        flat caps, bucket hats, ear muffs, round glasses, sunglasses pushed up on the head; the season's dress over the
+ *        outfit (seasonDressed()); and the gear beside them: the golf
  *        bag with its club heads in knitted covers and a little towel, the tee peg. The headwear is built into the
  *        figure's skinned mesh on the head bone, fitted to the head's ball and the hair on it; the gear is rigid.
  * @author Rene Weller
@@ -46,6 +47,17 @@ void addGlasses( fig::SkinMeshBuilder &sb, const HeadBallS &h, int bone );
  * @param[in]     kind   the headwear under them
  */
 void addSunglasses( fig::SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color frame, HeadwearE kind );
+
+/**
+ * @brief Dresses a golfer for the season over the chosen outfit. Winter: a knitted set in the character's own colours
+ *        (a bobble hat, or ear muffs over buns, a visor's band or loose long hair; warm hats stay), a scarf, mittens,
+ *        long sleeves under a polo or a vest, tights under shorts and a skirt. Autumn: a light zipped jacket instead of
+ *        a polo. Spring and summer: as chosen.
+ * @param[in] c       the golfer as chosen
+ * @param[in] season  SeasonE as a number (0 spring .. 3 winter; anything else: as chosen)
+ * @return the golfer as dressed
+ */
+CharacterS seasonDressed( const CharacterS &c, int season );
 
 /**
  * @brief Builds the golf bag: a round bag on a foot, a coloured band and pocket, a strap, three club heads in knitted

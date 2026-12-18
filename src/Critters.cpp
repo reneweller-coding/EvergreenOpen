@@ -50,6 +50,7 @@ EVERGREEN_KIND( Marmot )
 EVERGREEN_KIND( Bee )
 EVERGREEN_KIND( Cat )
 EVERGREEN_KIND( Owl )
+EVERGREEN_KIND( Badger )
 
 namespace
 {
@@ -105,6 +106,8 @@ const KindOpsS g_ops[static_cast<int>( CritterKindE::COUNT )] = {
                    1.8f, 2.0f, 0.22f, Cat ),
     EVERGREEN_OPS( "owl", "Eule", "Owl", "Sitzt am Abend im Baum und dreht den Kopf nach jedem Ball.",
                    "Sits in a tree in the evening and turns its head after every ball.", 1.8f, 1.6f, 0.2f, Owl ),
+    EVERGREEN_OPS( "badger", "Dachs", "Badger", "SchnÃ¼ffelt am Waldrand nach WÃ¼rmern und setzt sich neugierig auf, wenn ein Ball kommt.",
+                   "Snuffles for worms at the forest's edge and sits up curiously when a ball comes.", 1.5f, 2.2f, 0.16f, Badger ),
 };
 
 /** @brief A swimmable spot every 2 m with its water level. */
@@ -1031,6 +1034,11 @@ std::vector<CritterPlanS> planCritters( const Terrain &t, int graphics, bool eve
                 q.y += 0.7f;
                 add( CritterKindE::FIREFLY, q, k, 3.0f );
             }
+    // The badger at the forest's edge: every third hole by day, at dusk on all of them (planned last, so the other
+    // animals keep their places).
+    if ( wants( CritterKindE::BADGER ) && ( parkland || autumn || heath || closeup ) && ( g > 0 || closeup ) &&
+         ( closeup || evening || t.hole().m_seed % 3u == 0u ) && f.land( q, 5.0f, 18.0f, 0.2f, 0.85f ) )
+        add( CritterKindE::BADGER, q, 0, 5.0f );
     if ( closeup )
     {
         // Close-up: the first of the kind (a duck's whole family).
@@ -1099,6 +1107,8 @@ struct PrebuildS
 {
     ModelS            m_models[static_cast<int>( CritterKindE::COUNT )];
     ModelS            m_variants[4];   ///< as CritterLayer::m_variants
+    ModelS            m_mates[static_cast<int>( CompanionE::COUNT )];   ///< the caddie companions (as CritterLayer::m_mates)
+    ModelS            m_fx;            ///< the companion's heart and drop
     std::future<void> m_done;
 };
 
@@ -1116,7 +1126,7 @@ void uploadModel( ModelS &m )
  * @param[in,out] models    the layer's models by kind
  * @param[in,out] variants  the layer's variants
  */
-void takePrebuilt( ModelS *models, ModelS *variants )
+void takePrebuilt( ModelS *models, ModelS *variants, ModelS *mates, ModelS &fx )
 {
     if ( !g_prebuild.m_done.valid() ) return;
     g_prebuild.m_done.get();
@@ -1129,6 +1139,8 @@ void takePrebuilt( ModelS *models, ModelS *variants )
     };
     for ( int k = 0; k < static_cast<int>( CritterKindE::COUNT ); ++k ) take( g_prebuild.m_models[k], models[k] );
     for ( int v = 0; v < 4; ++v ) take( g_prebuild.m_variants[v], variants[v] );
+    for ( int i = 0; i < companionCount(); ++i ) take( g_prebuild.m_mates[i], mates[i] );
+    take( g_prebuild.m_fx, fx );
 }
 
 }   // namespace
@@ -1167,6 +1179,12 @@ void critterPrebuildStart()
             buildCritterVariant( g_prebuild.m_variants[2], CritterKindE::SHEEP, 1 );
             buildCritterVariant( g_prebuild.m_variants[3], CritterKindE::DEER, 1 );
         }
+        else
+        {
+            // the caddie companions and their hearts (only MeshBuilder: the upload waits for the main thread)
+            for ( int i = 0; i < companionCount(); ++i ) buildCompanion( g_prebuild.m_mates[i], i );
+            buildCaddieFx( g_prebuild.m_fx );
+        }
         MeshBuilder::deferUploads( false );
     };
     g_prebuild.m_done = std::async( std::launch::async,
@@ -1190,6 +1208,8 @@ public:
         unloadHole();
         for ( ModelS &m : m_models ) m.release();
         for ( ModelS &m : m_variants ) m.release();
+        for ( ModelS &m : m_mates ) m.release();
+        m_fx.release();
         if ( m_disc.vertexCount > 0 ) UnloadMesh( m_disc );
     }
 
@@ -1213,6 +1233,7 @@ public:
         if ( m_static.vertexCount > 0 ) UnloadMesh( m_static );
         m_static = {};
         m_spawned = false;
+        companionSetPlace( false, {}, 0.0f );
     }
 
     void update( float dt, const DecorContextS &ctx ) override
@@ -1230,7 +1251,7 @@ public:
         if ( const char *mood = std::getenv( "EVERGREEN_MOOD" ) ) m_w.m_evening = std::atoi( mood ) == 3;
         if ( !m_spawned ) spawn( ctx );
         const bool closeup = !g_closeupKind.empty();
-        if ( closeup ) scriptCloseup( dt );
+        if ( closeup && !m_demo.m_on ) scriptCloseup( dt );
         else if ( ctx.m_ball )
         {
             m_w.m_ball = ctx.m_ball->m_pos;
@@ -1245,7 +1266,7 @@ public:
             if ( g_photoLook.m_on && c.m_visible )
             {
                 // The photo mode: heads to the camera; the dachshund sits by the posing golfer (critterPhotoLook()).
-                if ( c.m_kind == CritterKindE::DACHSHUND && g_photoLook.m_posing )
+                if ( ( c.m_companion >= 0 || c.m_kind == CritterKindE::DACHSHUND ) && g_photoLook.m_posing )
                 {
                     const Vector3 side = { std::cos( g_photoLook.m_golferYaw ), 0.0f, -std::sin( g_photoLook.m_golferYaw ) };
                     c.m_pos = g_photoLook.m_golfer + side * 0.75f;
@@ -1257,7 +1278,8 @@ public:
                 if ( dist2( c.m_pos, g_photoLook.m_camera ) < 22.0f )
                     watchPoint( c, headAt( c, 0.25f ), g_photoLook.m_camera, std::max( g_photoLook.m_dt, 1.0f / 60.0f ), 1.3f, 0.0f );
             }
-            kindOps( c.m_kind ).m_update( c, std::min( dt, 0.05f ), m_w );
+            if ( c.m_companion >= 0 ) updateCaddie( c, dt, ctx );
+            else kindOps( c.m_kind ).m_update( c, std::min( dt, 0.05f ), m_w );
             c.m_age += dt;
             c.m_t += dt;
             if ( !c.m_seen && c.m_visible && ctx.m_settings ) noticeCritter( c, ctx );
@@ -1273,7 +1295,9 @@ public:
             if ( e.m_strokes < e.m_par ) m_w.m_cheer = 6.0f;
             else if ( e.m_strokes > e.m_par ) m_w.m_sad = 5.0f;
         }
-        for ( CritterS &c : m_c ) kindOps( c.m_kind ).m_event( c, e, m_w );
+        for ( CritterS &c : m_c )
+            if ( c.m_companion >= 0 ) companionEvent( c, e, m_w, m_frame );
+            else kindOps( c.m_kind ).m_event( c, e, m_w );
     }
 
     void draw( Renderer &r ) const override
@@ -1334,6 +1358,7 @@ public:
             }
         }
         if ( m_static.vertexCount > 0 ) m_toon.add( m_static, MatrixIdentity(), 2, 0.012f );
+        if ( !shadow ) drawCaddieFx();
         m_toon.flush( r );
         for ( const ShadowS &s : m_shadows ) r.draw( m_disc, LitModeE::DECAL, s.m_at, s.m_tint );
         m_shadows.clear();
@@ -1361,6 +1386,10 @@ private:
     };
     ModelS         m_models[static_cast<int>( CritterKindE::COUNT )];
     ModelS         m_variants[4];   ///< the drake, the duckling, the lamb, the fawn
+    ModelS         m_mates[static_cast<int>( CompanionE::COUNT )];   ///< the companions (built when first chosen)
+    ModelS         m_fx;            ///< the companion's heart and drop
+    CompanionFrameS m_frame;        ///< what the game told the companion last
+    CompanionFrameS m_demo;         ///< --critter-closeup caddie:<id>: the close-up's frame
     Mesh           m_disc = {};
     Mesh           m_static = {};   ///< the hole's mole hills, lily pads, gull posts, marmot mounds
     bool           m_built = false;
@@ -1381,7 +1410,10 @@ private:
         m_spawned = true;
         m_c.clear();
         m_stage = -1;
-        std::vector<CritterPlanS> plans = planCritters( *m_terrain, ctx.m_graphics, m_w.m_evening, g_closeupKind, m_w.m_theme );
+        // --critter-closeup caddie:<id>: the caddie's place, then the companion shows its act
+        const bool caddieDemo = g_closeupKind.compare( 0, 7, "caddie:" ) == 0;
+        m_demo = CompanionFrameS{};
+        std::vector<CritterPlanS> plans = planCritters( *m_terrain, ctx.m_graphics, m_w.m_evening, caddieDemo ? std::string( "dachshund" ) : g_closeupKind, m_w.m_theme );
         if ( activeSeason() == SeasonE::WINTER && g_closeupKind.empty() )
         {
             // Winter (Season.h): no insects, frogs or fish; the hedgehog, the marmot and the mole sleep. Robins and
@@ -1400,7 +1432,7 @@ private:
                 if ( p.m_parent >= 0 ) p.m_parent = p.m_parent < static_cast<int>( moved.size() ) ? moved[p.m_parent] : -1;
             plans = kept;
         }
-        takePrebuilt( m_models, m_variants );   // the worker's models (critterPrebuildStart()), once
+        takePrebuilt( m_models, m_variants, m_mates, m_fx );   // the worker's models (critterPrebuildStart()), once
         MeshBuilder statics;
         for ( const CritterPlanS &p : plans )
         {
@@ -1422,6 +1454,33 @@ private:
                 c.m_stage = true;
                 c.m_radius = std::min( c.m_radius, 1.4f );
                 if ( !critterPerched( p ) ) c.m_yaw = g_closeupAngle * DegToRad + 0.55f;
+            }
+            if ( p.m_kind == CritterKindE::DACHSHUND && ( caddieDemo || ctx.m_companion.m_on ) )
+            {
+                // the caddie: the player's companion
+                int k = ctx.m_companion.m_companion;
+                if ( caddieDemo )
+                    for ( int i = 0; i < companionCount(); ++i )
+                        if ( g_closeupKind.substr( 7 ) == companionInfo( i ).m_id ) k = i;
+                const float yaw = c.m_yaw;
+                becomeCompanion( c, k, ctx.m_companion );
+                c.m_pos = p.m_pos;
+                c.m_yaw = yaw;
+                c.m_prevYaw = yaw;
+                c.m_caddie.m_spot = { p.m_pos.x, 0.0f, p.m_pos.z };
+                if ( caddieDemo )
+                {
+                    // on the tee's mown grass (start the run with --start green: the golfer is away on the green)
+                    const Vector3 tee = m_terrain->tee();
+                    c.m_pos = c.m_home = c.m_target = tee;
+                    c.m_caddie.m_spot = { tee.x, 0.0f, tee.z };
+                    const char *act = std::getenv( "EVERGREEN_CADDIE_ACT" );
+                    const std::string a = act ? act : "walk";
+                    // walking is seen from the side, the rest three-quarters from the front
+                    c.m_yaw = g_closeupAngle * DegToRad + ( a == "walk" || a == "trot" ? 0.5f * Pi : 0.55f );
+                    c.m_prevYaw = c.m_yaw;
+                    m_demo = companionDemo( c, a );
+                }
             }
             m_c.push_back( c );
         }
@@ -1517,6 +1576,61 @@ private:
         if ( crossed( 6.5f ) ) fire( { wet ? DecorEventE::SPLASH : DecorEventE::BALL_LANDED, land, 1.0f } );
         if ( crossed( 10.0f ) ) fire( { DecorEventE::HOLED, m_w.m_pin, 1.0f, 3, 4 } );
         if ( crossed( 14.0f ) ) fire( { DecorEventE::HOLED, m_w.m_pin, 1.0f, 5, 4 } );
+    }
+
+    /** @brief Makes the caddie critter a companion (the model built when first needed). */
+    void becomeCompanion( CritterS &c, int k, const CompanionFrameS &f )
+    {
+        k = std::clamp( k, 0, companionCount() - 1 );
+        ModelS &m = m_mates[k];
+        if ( m.m_nodes.empty() ) buildCompanion( m, k );
+        if ( m_fx.m_nodes.empty() ) buildCaddieFx( m_fx );
+        c.m_model = &m;
+        companionStart( c, k, m_w, f );
+        c.m_seen = k != 0;   // only the dachshund is an album find as the caddie (the others are found in the wild)
+    }
+
+    /** @brief The caddie's frame: the companion the player chose (another player: another companion). */
+    void updateCaddie( CritterS &c, float dt, const DecorContextS &ctx )
+    {
+        const CompanionFrameS &f = m_demo.m_on ? m_demo : ctx.m_companion;
+        m_frame = f;
+        if ( !m_demo.m_on && f.m_on && f.m_companion != c.m_companion ) becomeCompanion( c, f.m_companion, f );
+        companionUpdate( c, std::min( dt, 0.05f ), m_w, f );
+        static float logT = 0.0f;
+        if ( std::getenv( "EVERGREEN_CADDIE_LOG" ) && ( logT += dt ) > 0.5f )
+        {
+            logT = 0.0f;
+            TraceLog( LOG_INFO, "CADDIE %d at %.2f %.2f job %d act %d phase %d spot %.2f %.2f ball %.2f %.2f pin %.2f %.2f golfer %.2f %.2f putt %d green %d",
+                      c.m_companion, c.m_pos.x, c.m_pos.z, c.m_caddie.m_job, c.m_caddie.m_act, static_cast<int>( f.m_phase ), c.m_caddie.m_spot.x,
+                      c.m_caddie.m_spot.z, f.m_ball.x, f.m_ball.z, f.m_pin.x, f.m_pin.z, f.m_golfer.x, f.m_golfer.z, f.m_putt, f.m_onGreen );
+        }
+        companionSetPlace( c.m_visible, { c.m_pos.x, c.m_pos.y + 0.15f * c.m_scale, c.m_pos.z }, 0.25f * c.m_scale );
+    }
+
+    /** @brief The companion's hearts and drops (popping in, shrinking away, turned to the camera). */
+    void drawCaddieFx() const
+    {
+        if ( m_fx.m_nodes.size() < 2 ) return;
+        for ( const CritterS &c : m_c )
+        {
+            if ( c.m_companion < 0 ) continue;
+            for ( const CaddieFxS &x : c.m_caddie.m_fx )
+            {
+                if ( x.m_age < 0.0f || x.m_age > x.m_life ) continue;
+                const int mi = m_fx.m_nodes[static_cast<size_t>( x.m_kind == 1 ? 1 : 0 )].m_mesh;
+                if ( mi < 0 ) continue;
+                const float pop = x.m_kind == 1 ? 1.0f : std::min( smooth01( x.m_age / 0.18f ) * 1.15f, 1.0f + 0.15f * ( 1.0f - smooth01( ( x.m_age - 0.18f ) / 0.2f ) ) );
+                const float fade = smooth01( ( x.m_life - x.m_age ) / 0.3f );
+                const float sz = x.m_size * pop * fade;
+                if ( sz < 0.004f ) continue;
+                const float yaw = std::atan2( m_w.m_camera.x - x.m_pos.x, m_w.m_camera.z - x.m_pos.z );
+                const float tilt = x.m_kind == 1 ? std::atan2( std::hypot( x.m_vel.x, x.m_vel.z ), -x.m_vel.y ) : 0.12f * std::sin( x.m_age * 6.0f );
+                const Matrix at = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( sz, sz, sz ), MatrixRotateZ( tilt ) ), MatrixRotateY( yaw ) ),
+                                                  MatrixTranslate( x.m_pos.x, x.m_pos.y, x.m_pos.z ) );
+                m_toon.add( m_fx.m_meshes[static_cast<size_t>( mi )], at, 0, 0.05f * sz );
+            }
+        }
     }
 
     /** @brief A critter close to the camera and in front of it gets into the album. */

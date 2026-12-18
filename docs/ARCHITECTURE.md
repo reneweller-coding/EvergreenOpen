@@ -29,6 +29,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
 | `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
 | `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`), "critters" (`CritterAlbum.cpp`) and "moments" (`Stickers.cpp`) | no |
+| `BallLook` | the ball's looks (nine colours and patterns) and trails (seven), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
+| `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
 | `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, three of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
 | `Clubhouse`, `ClubhouseNotes.cpp` | the title's and the main menu's terrace (meshes on a worker, a site on the hole, its life, the board's polaroids); what it remembers, the trophy shelf, the board's notes (window-free) | yes |
 | `PhotoFrames` | the photo mode's filters, frames and buttons | yes |
@@ -119,6 +121,43 @@ STRAWHAT; pattern 5 acorns; ACC_EDELWEISS, ACC_BLOSSOM) are choices in the edito
 outfits after their own (`baseOutfitCount()`, `outfitReward()`, `nextOutfit()` skips locked ones). Every animal: the
 golden ball trail (settings `golden_trail`, `goldenTrailOn()`).
 
+### Little joys (PLAN_0.5 1D)
+
+**Ball looks** (`BallLook.*`): `BallLookE` classic, rose, sky, lemon, lilac (free), ladybird, strawberry, tennis ball,
+snowball; `BallTrailE` none, soft (default), blossoms, leaves, little stars, soap bubbles, golden. Chosen per player in
+the play setup (rows "Ball" and "Spur" under each player, `BALL_PICK`), kept as `ball0..ball3`, `trail0..trail3`. The
+locked ones open with a course's album page (`ballPageDone( AlbumRewardE )`: ladybird Lindenhain, bubbles Silbersee,
+tennis Dünenkamm, leaves Goldbuche, snowball Almwiese or any winter setup, strawberry Kirschgarten, stars Heidekamp,
+blossoms Rebenhang, golden every animal) or "Alles freigeschaltet"; the sticker book's `stickerPageComplete()` is to
+replace `ballPageDone()`. `golden_trail` on turns the soft trail golden. The looks are vertex colours on a fine sphere
+(one mesh each, `ballLooksInit()`), rolled with the ball (`ballRoll()`); other players' balls show their own look.
+Readability: `ballGroundColours()` lists how each surface looks per season and landscape, `ballReadable()` (WCAG
+contrast 1.6 or CIELAB distance 35), `ballHalo()` picks a dark or light rim where a look is too like its ground (a white
+ball in snowy rough or a bunker), drawn as a back-face shell (`ballDrawRim()`); env `EVERGREEN_BALL_HALO=1` draws it
+everywhere. The trails: the soft and golden ribbons as before, the others a faint ribbon and particles along the path
+(`BallTrailLayer`).
+
+**Hole-out moments** (`MiniEvents.cpp`, half a second after `HOLED`): Lindenhain sparrows flutter up (`CHIRP`),
+Silbersee a fish jumps from the nearest open water with splash rings (`PLOP`), Dünenkamm three gulls glide in and circle
+crying, Goldbuche a gust brings leaves down over the green from the nearest broadleaf (`LEAVES`), Almwiese a marmot pops
+out of a mound and whistles, Kirschgarten petals burst from the cup (a soft `PERFECT` chime), Heidekamp a sheep bleats
+twice and bees rise (`SHEEP_BLEAT`), Rebenhang the village bell rings three times (`VILLAGE_BELL`). In winter the fish,
+the marmot and the bees sleep (sparrows stand in), leaves and petals turn to snow.
+
+**Mini-events** (setting `surprises`, setup row "Kleine Überraschungen", on by default): each once a round at most, by
+the round's dice (`joysRoundStart()`), for the player's own turns, never started during the swing or the flight
+(`JoyPlayS::m_busy`); one under way ends when the swing starts. The squirrel: 14 s hesitating on the tee, it hops over,
+takes the ball (the game does not draw it, `joysBallHidden()`; the ball itself is never touched), sits with it a few
+metres off, lowers its ears and brings it back; the swing waits meanwhile (`joysHoldSwing()`), pressing swing makes it
+hurry back (`joysHurry()`). The duck: a putt aimed for 2.5 s, it waddles in beside the line (never across it), bows,
+waits and watches the putt, then waddles off. The mole: a putt stopping within 2.5 m, a molehill rises behind and beside
+the ball, the mole peeks and shakes its head, and both sink again. The butterfly: a putt aimed for 5 s, it lands on the
+ball and flies off when the swing starts. The animals are the critters' own models and moves (`kindOps()`, their states
+driven from the layer; the layer moves them itself where the kinds may not walk: the tee box, the green), sculpted on a
+worker thread three seconds into the run and uploaded on the main thread. Game hooks: `joysSetPlay()` each frame before
+the decor layers move, `joysRoundStart()` in `startRound()`, `joysHoldSwing()`/`joysHurry()` at the swing,
+`joysBallHidden()` in `drawScene()`.
+
 ### A sound
 
 Add an entry to `SoundE` (`src/Audio.h`, before `COUNT`), a name in `soundName()` and a recipe in `renderSfx()`'s switch
@@ -158,6 +197,31 @@ the edge arrow and the weather pill keep clear of the buttons (`clearOfTouch()`)
 `draw( renderer )`), register it with `DecorRegistrarS`. Hole data carries `DecorSpotS` spots (`m_decor`, free-form
 `m_kind` tags such as "bench", "ducks", "heron", "squirrels", "birdhouse", "picnic", "bridge"). The foundation's
 `FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball. `src/Critters.*` and `Critter_*.cpp` are the animal layer (rig of `NodeS` parts, per-kind state machines, `planCritters()` placement from the terrain, the album in `CritterAlbum.*`; sim suite `critters`).
+
+### The caddie companions
+
+`src/Companion.h` (no GPU): `CompanionE` (dachshund, badger, fox cub, hedgehog, duck, lamb; append only), names and
+lines, `companionUnlocked()` (the dachshund always; the others when their kind is in the animal album - `critter:badger`,
+`critter:fox`, `critter:hedgehog`, `critter:duck`, `critter:sheep` - or with "Alles freigeschaltet", then marked " · Album"),
+the choice per character in `SettingsS::m_companions` (settings keys `companion:<character id>`, the setup's row
+"Begleiter" under each player), `companionVoice()` (the 0.5 sounds). `Game::companionFrame()` (`GameCompanion.cpp`) fills
+`DecorContextS::m_companion` (`CompanionFrameS`: the phase, ball, golfer, pin, aim, putt, wind, rain, the pet action and,
+on easy, whether the club is more than 25 % off or the aim more than 20 degrees off both the pin and the auto aim's line).
+`Critter_Caddie.cpp` carries it out on the caddie critter (the hole's DACHSHUND plan; `CritterS::m_companion`,
+`CaddieStateS`): heel beside the ball on the far side from the golfer; on putts over 2.2 m it holds the flag (sits by the
+pin, a paw on the pole) and steps aside as the putt starts, at the latest when the ball is 3.2 m from the hole (while a
+ball rolls it otherwise keeps still); a ball at rest
+in the semi-rough or rough gets it sitting beside it; while aiming a sniff into the wind now and then; a shake when a
+shower stops; joy at a par or better, comfort after a bogey, a splash or out of bounds; petting (action `PET`: H, LT, or a
+tap on it with touch) brings it behind the golfer's back, wiggling, hearts puff up. While a shot is set up and swung it
+walks round the golfer and behind the ball (`routeVia()`), never across the line or through the swing. Gaits without
+sliding feet (the stride follows the speed, the legs' sweep follows the stride); the hedgehog rolls and the duck flies
+for the long way; far away at a new shot it trots in from beside the camera. Pure presentation, never the ball. Sim suite
+`companions` (every hole x every companion, a played hole with petting and rain: never in water/out of bounds, on the
+line, in the swing or a rolling ball's way, the flag let go in time; the unlock rules). Close-ups:
+`--critter-closeup caddie:<id> --start green` with env `EVERGREEN_CADDIE_ACT=walk|trot|sit|happy|pet|comfort|shake|sniff|flag|bark`;
+`EVERGREEN_CADDIE_LOG=1` logs its place and job twice a second. The wild badger (`CritterKindE::BADGER`) snuffles at the
+forest's edge on parkland, autumn and heath courses (every third hole by day, all at dusk).
 
 ### The album, achievements, toasts
 
@@ -263,7 +327,7 @@ the settings suite checks it). Mulligans are wired
 | `--players N` | hot-seat players 1-4 (with `--demo` the computer plays them all) |
 | `--holes 3\|9\|9b\|18` | the round's length |
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
-| `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms`, `decor:harvest`, `decor:vines` ... look at a decor piece); env `EVERGREEN_CRITTER_THEME=0..7` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
+| `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms`, `decor:harvest`, `decor:vines` ... look at a decor piece; `joys:squirrel`, `joys:duck`, `joys:mole`, `joys:butterfly` force that mini-event at its first chance and watch it, `joys:holeout` plays the course's hole-out moment 2 s into the hole, `joys:ball` looks at the ball); env `EVERGREEN_CRITTER_THEME=0..7` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
 | `--show slowmo,replay,banners,fx,photo` | force presentation moments for screenshots: slow motion from the first bounce, a replay after every shot, every banner in turn while aiming (use `--play`), effects in front of the camera, the photo mode (env `EVERGREEN_PHOTO_LOOK=filter,frame,pose,snap`, e.g. `1,2,1,1`: warm, postcard, posing, a photo saved after a second; `EVERGREEN_PHOTO_FRONT=1` opens the camera in front of the golfer) |
 | `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
@@ -430,7 +494,9 @@ leaf fall and petals from `activeLook()`. `LightS::m_figureSky`/`m_figureGround`
 landscape lifts its sky and ground light for the shaded fairways but takes the lift back for the figures. `m_sunHeight` scales the mood's sun elevation (0.5 keeps it).
 
 - **HEATH** (Heidekamp): heather over the rough and the semirough (the ground shader's cushions with a green-brown
-  undertone, `GroundLookS::m_bloom` / `m_russet` through the year, plus 3D cushions), sandy paths and unraked natural sand
+  undertone, `GroundLookS::m_bloom` / `m_russet` through the year, plus 3D clumps near the camera:
+  `heatherClump()`, a low speckled dome with flower spikes all over it, lighter to the tips; copper in autumn, frosted
+  tips in winter), sandy paths and unraked natural sand
   scrapes for bunkers (`m_sandy`), birches and Scots pines (`PaletteS::m_scots`: orange-red upper trunks, flat crowns),
   dark junipers scattered in the rough (trees of the `Terrain`: the ball meets them), peat-brown moor ponds with a peaty edge and cotton grass, the
   woods beyond out of bounds thinned to pine and birch groups; backdrop `BackdropE::HEATH`: low swells, heather and
@@ -487,6 +553,15 @@ the effects and the critters) and to `weatherSetSeason()` before `weatherForHole
   HUD's weather line says "Gefrorener Boden: Fairways rollen weiter"). The sims never set a season.
 - Critters: in winter no butterflies, bees, dragonflies, fireflies, frogs, fish, and the hedgehog, marmot and mole
   sleep (`Critters.cpp`, after `planCritters()`).
+- Golfers: in play they wear the season's dress over their outfit (`seasonDressed()` in `Outfit.cpp`, set by
+  `Golfer::setSeasonDress()`; each dress is a figure of its own in the golfer's cache). Winter: a knitted set in the
+  character's own colours (the knitted hat's or the scarf's colour, else the first of hat, towel, bag, second colour
+  that stands apart from the top and the hair), a bobble hat or ear muffs (`HeadwearE::EARMUFFS`: over buns, a visor's
+  band, loose long hair; warm hats stay), a scarf, mittens on both hands (`FigureS::m_mittens`), long sleeves under a
+  polo or a vest and tights under shorts and skirts (`FigureS::m_warm`). Autumn: a light zipped jacket instead of a
+  polo. The menus (characters page, editor) show the outfit as chosen. `--page lineup` with `EVERGREEN_LINEUP_ALL=1`
+  lines up all eight and two custom golfers, `EVERGREEN_LINEUP_DIST=M` moves the camera back, `EVERGREEN_LINEUP_BACK=1`
+  turns them round (as the game's camera sees them).
 
 ### The evening round
 
