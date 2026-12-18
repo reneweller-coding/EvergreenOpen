@@ -486,20 +486,37 @@ LightS weatherLight( const LightS &base )
         l.m_clouds = std::min( l.m_clouds, 0.3f );
         break;
     case WeatherE::GOLDEN_HOUR:
-        l.m_sunColor = mix3( l.m_sunColor, { 1.52f, 1.0f, 0.62f }, 0.7f );
-        l.m_horizon = mix3( l.m_horizon, { 1.0f, 0.74f, 0.52f }, 0.5f );
-        l.m_fogColor = mix3( l.m_fogColor, { 0.94f, 0.80f, 0.64f }, 0.45f );
+    {
+        // The beech woods are gold and red already: there the golden hour warms gently (else all turns amber).
+        const bool gold = n.m_theme == ThemeE::AUTUMN;
+        l.m_sunColor = mix3( l.m_sunColor, { 1.52f, 1.0f, 0.62f }, gold ? 0.35f : 0.7f );
+        l.m_horizon = mix3( l.m_horizon, { 1.0f, 0.74f, 0.52f }, gold ? 0.3f : 0.5f );
+        l.m_fogColor = mix3( l.m_fogColor, { 0.94f, 0.80f, 0.64f }, gold ? 0.2f : 0.45f );
         // Warm light in the shade too: a low sun must never leave the ground dull.
-        l.m_skyAmbient = l.m_skyAmbient * Vector3{ 1.22f, 1.12f, 1.0f };
+        l.m_skyAmbient = l.m_skyAmbient * ( gold ? Vector3{ 1.16f, 1.12f, 1.06f } : Vector3{ 1.22f, 1.12f, 1.0f } );
         l.m_groundAmbient = l.m_groundAmbient * 1.2f;
-        l.m_grade = { 1.07f, 0.99f, 0.89f };
+        l.m_grade = gold ? Vector3{ 1.04f, 1.0f, 0.95f } : Vector3{ 1.07f, 0.99f, 0.89f };
         l.m_bloom = std::max( l.m_bloom, 1.35f );
         l.m_clouds = std::clamp( l.m_clouds, 0.3f, 0.45f );
         break;
+    }
     default: break;
     }
     if ( n.m_season != n.m_native ) seasonLight( l, n.m_season );
     if ( n.m_dusk > 0.0f ) twilight( l, n.m_dusk );
+    if ( n.m_dusk > 0.0f && n.m_theme == ThemeE::AUTUMN )
+    {
+        // The beech woods' evening round: the sinking sun leaves the fairways between the tall trees in shade, dark
+        // olive under an orange bounce light. A fuller sky light and a less orange one from the ground keep them
+        // green and readable; the figures (LightS::m_figureSky, m_figureGround) get the lift taken back, or their
+        // faces and shirts wash out.
+        const float t = smooth01( ( n.m_dusk - 0.12f ) / 0.88f );
+        const float ks = 1.0f + 0.3f * t, kg = 1.0f + 0.2f * t;
+        l.m_skyAmbient = l.m_skyAmbient * ks;
+        l.m_groundAmbient = mix3( l.m_groundAmbient, Vector3{ 1.0f, 1.0f, 1.0f } * luma( l.m_groundAmbient ), 0.3f * t ) * kg;
+        l.m_figureSky = l.m_figureSky * ( 1.0f / ks );
+        l.m_figureGround = l.m_figureGround * ( 1.0f / kg );
+    }
     l.m_rain = n.m_rain;
     l.m_wet = n.m_wet;
     l.m_rainbow = n.m_rainbow;
