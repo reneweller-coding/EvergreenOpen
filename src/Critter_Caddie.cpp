@@ -196,6 +196,42 @@ void badgerFace( Sculpt &s, const QuadP &p )
     s.paint( hc + Vector3{ 0.0f, -H.y * 0.25f, H.z * 1.35f }, { H.x * 0.45f, H.y * 0.35f, H.z * 0.45f }, white, 0.25f );
 }
 
+/** @brief The winter hedgehog's knitted cap: a red dome pushed back on the head, a cream rolled brim, a bobble (the head's frame). */
+void hedgehogCap( Sculpt &s, const QuadP &p )
+{
+    const Vector3 hc = quadHeadCentre( p ), H = p.m_head;
+    const Color   wool = { 214, 70, 74, 255 }, cream = { 250, 240, 224, 255 };
+    s.ellipsoid( hc + Vector3{ 0.0f, H.y * 0.8f, -H.z * 0.18f }, { H.x * 1.0f, H.y * 0.6f, H.z * 0.9f }, wool, H.x * 0.08f );
+    // the brim: cream rolls round the head, higher at the front (the eyes stay clear)
+    constexpr int Rolls = 14;
+    for ( int k = 0; k < Rolls; ++k )
+    {
+        const float a = 2.0f * Pi * k / Rolls, y = 0.3f + 0.24f * std::sin( a ), r = std::sqrt( std::max( 0.05f, 1.0f - y * y ) ) * 1.02f;
+        s.ellipsoid( hc + Vector3{ std::cos( a ) * H.x * r, y * H.y, std::sin( a ) * H.z * r }, { H.x * 0.14f, H.x * 0.12f, H.x * 0.14f }, cream, H.x * 0.05f );
+    }
+    s.ellipsoid( hc + Vector3{ 0.0f, H.y * 1.4f, -H.z * 0.26f }, { H.x * 0.32f, H.x * 0.32f, H.x * 0.32f }, cream, H.x * 0.03f );
+}
+
+/** @brief The winter hedgehog's scarf: a ring of red and cream wool round the neck and an end hanging down the side. */
+void hedgehogScarf( ModelS &m, const QuadP &p )
+{
+    const Vector3 a = { 0.0f, p.m_body.y * 0.15f, p.m_body.z * 0.55f }, b = { 0.0f, p.m_body.y * p.m_neckY, p.m_body.z * p.m_neckZ };
+    const Vector3 c = Vector3Lerp( a, b, 0.62f ), ax = Vector3Normalize( b - a );
+    const Vector3 u = Vector3Normalize( Vector3CrossProduct( ax, { 1, 0, 0 } ) ), v = { 1, 0, 0 };
+    const float   r = lerpf( std::min( p.m_body.x, p.m_body.y ) * 0.75f, p.m_head.x * 0.55f, 0.62f ) + 0.013f;
+    const Color   red = { 214, 70, 74, 255 }, cream = { 250, 240, 224, 255 };
+    Sculpt        s;
+    for ( int k = 0; k < 18; ++k )
+    {
+        const float t = k * 2.0f * Pi / 18.0f;
+        s.ellipsoid( c + u * ( std::cos( t ) * r ) + v * ( std::sin( t ) * r ), { 0.017f, 0.017f, 0.017f }, k % 3 == 0 ? cream : red, 0.006f );
+    }
+    const Vector3 end = c - u * ( r * 0.55f ) + v * ( r * 0.95f ) + Vector3{ 0.0f, -0.02f, 0.0f };
+    s.ellipsoid( end, { 0.01f, 0.03f, 0.008f }, red, 0.004f );
+    s.paint( end + Vector3{ 0.0f, -0.016f, 0.0f }, { 0.014f, 0.005f, 0.012f }, cream, 0.3f );
+    m.add( Q_BODY, s, {}, {}, 22 );
+}
+
 const QuadP &foxCubQuad()
 {
     static const QuadP p = []
@@ -310,7 +346,7 @@ void buildDuckMate( ModelS &m )
 
 }   // namespace
 
-void buildCompanion( ModelS &m, int companion )
+void buildCompanion( ModelS &m, int companion, bool winter )
 {
     switch ( static_cast<CompanionE>( std::clamp( companion, 0, companionCount() - 1 ) ) )
     {
@@ -320,7 +356,10 @@ void buildCompanion( ModelS &m, int companion )
         buildQuad( m, foxCubQuad(), &foxFace );
         collar( m, foxCubQuad(), { 80, 130, 220, 255 }, { 250, 206, 80, 255 } );
         break;
-    case CompanionE::HEDGEHOG: buildQuad( m, hedgehogMate(), nullptr, &hedgehogCoat ); break;
+    case CompanionE::HEDGEHOG:
+        buildQuad( m, hedgehogMate(), winter ? &hedgehogCap : nullptr, &hedgehogCoat );
+        if ( winter ) hedgehogScarf( m, hedgehogMate() );
+        break;
     case CompanionE::DUCK: buildDuckMate( m ); break;
     case CompanionE::LAMB:
         buildQuad( m, lambQuad(), &sheepFace, &sheepFleece );
@@ -669,11 +708,28 @@ void moveFx( CritterS &c, float dt )
     }
 }
 
-/** @brief Places the companion at a spot without walking there (a new hole, far away): it trots in the last metres. */
-void arrive( CritterS &c, const WorldS &w, Vector3 spot, float aim )
+/**
+ * @brief Places the companion at a spot without walking there (a new hole, far away): it trots in the last metres.
+ * @param[in,out] c         the companion
+ * @param[in]     w         the world
+ * @param[in]     spot      where it is going to
+ * @param[in]     aim       the shot's aim (it comes from beside and behind the golfer)
+ * @param[in]     comeFrom  1: a few metres off; more (another player's companion): it runs in from further away, as far as
+ *                          there is dry ground for it
+ */
+void arrive( CritterS &c, const WorldS &w, Vector3 spot, float aim, float comeFrom = 1.0f )
 {
     const Vector3 F = fwdOf( aim ), R = rightOf( F );
     Vector3       from = spot + R * 2.2f - F * 2.0f;
+    for ( float k = comeFrom; k > 1.0f && w.m_terrain; k -= 0.4f )
+    {
+        const Vector3 far = spot + R * ( 2.2f * k ) - F * ( 2.0f * k );
+        if ( dryAt( *w.m_terrain, far.x, far.z ) )
+        {
+            from = far;
+            break;
+        }
+    }
     if ( !w.m_terrain || !dryAt( *w.m_terrain, from.x, from.z ) ) from = spot;
     c.m_pos = { from.x, w.ground( from.x, from.z ), from.z };
     c.m_yaw = yawOf( spot.x - from.x, spot.z - from.z );
@@ -697,7 +753,7 @@ struct GoalS
 
 // ---- The companion's frame ----------------------------------------------------------------------------------------
 
-void companionStart( CritterS &c, int companion, const WorldS &w, const CompanionFrameS &f )
+void companionStart( CritterS &c, int companion, const WorldS &w, const CompanionFrameS &f, float comeFrom )
 {
     c.m_companion = std::clamp( companion, 0, companionCount() - 1 );
     c.m_scale = companionScale( c.m_companion );
@@ -716,7 +772,7 @@ void companionStart( CritterS &c, int companion, const WorldS &w, const Companio
     {
         const Vector3 spot = heelSpot( *w.m_terrain, f.m_ball, f.m_aim );
         c.m_caddie.m_spot = spot;
-        arrive( c, w, spot, f.m_aim );
+        arrive( c, w, spot, f.m_aim, comeFrom );
     }
 }
 
@@ -905,6 +961,12 @@ void poseQuadActs( CritterS &c, const QuadP &P, int k, const CompanionFrameS &f,
         alert = std::max( alert, 0.6f );
     }
     if ( hedgehog ) n[Q_HEAD].m_scale.z *= 1.0f + 0.03f * std::sin( c.m_age * 25.0f );   // the nose twitches
+    if ( hedgehog && f.m_winter )
+    {
+        // winter: sleepy, the lids half shut and the head nodding a little
+        n[Q_EYEL].m_scale.y = n[Q_EYER].m_scale.y = std::min( n[Q_EYEL].m_scale.y, 0.55f );
+        n[Q_HEAD].m_rot.x += 0.07f * std::sin( c.m_age * 1.7f ) + 0.05f;
+    }
     quadTail( c, P, tailUp, wag, rate );
     quadEars( c, P, droop, alert );
 }
@@ -1069,8 +1131,9 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
 {
     CaddieStateS   &s = c.m_caddie;
     const int       k = c.m_companion;
-    const GaitInfoS gi = gaitOf( k );
+    GaitInfoS       gi = gaitOf( k );
     CompanionFrameS f = fin;
+    if ( f.m_winter && k == static_cast<int>( CompanionE::HEDGEHOG ) ) gi.m_walk *= 0.8f, gi.m_run *= 0.8f;   // sleepy in the cold
     if ( s.m_demo >= 0 ) demoFrame( c, f );
     poseRest( c, dt );
     if ( !w.m_terrain ) return;

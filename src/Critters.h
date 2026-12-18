@@ -162,6 +162,8 @@ struct CaddieStateS
     int             m_shot = 0;       ///< shots set up (one hint each at most)
     bool            m_barked = false; ///< the hint was given for this shot
     float           m_hintT = 0.0f;   ///< seconds the hint's reason held
+    float           m_swapT = -1.0f;  ///< another player's turn, another companion: seconds since this one began to hop out (negative: none)
+    float           m_inT = -1.0f;    ///< the new companion: seconds since it came in (negative: none)
     float           m_sniffT = 4.0f;  ///< seconds to the next sniff into the wind
     float           m_rain = 0.0f;    ///< the rain it got (slowly forgotten): a shake when it stops
     float           m_aside = -1.0f;  ///< a putt: seconds until it steps aside from the flag (negative: none)
@@ -189,6 +191,8 @@ struct CritterS
     float        m_yaw = 0.0f;      ///< facing (rad about y, 0 towards +z)
     float        m_pitch = 0.0f;    ///< whole body tipped (rad, negative: nose up; the climbing squirrel)
     float        m_scale = 1.0f;    ///< size
+    float        m_pop = 1.0f;      ///< drawn at this share of its size (the companion's change: hopping out, popping in)
+    float        m_hop = 0.0f;      ///< drawn this high above where it stands (m; the same)
     bool         m_visible = true;  ///< drawn
     bool         m_stage = false;   ///< the close-up's animal: stays near its place
 
@@ -509,8 +513,9 @@ CritterS makeCritter( const CritterPlanS &p, const WorldS &w );
  * @brief Builds a companion's meshes and rig (needs the GPU).
  * @param[out] m          the model
  * @param[in]  companion  CompanionE
+ * @param[in]  winter     the winter's look (only the hedgehog has one: a knitted cap and a scarf)
  */
-void buildCompanion( ModelS &m, int companion );
+void buildCompanion( ModelS &m, int companion, bool winter = false );
 
 /** @return a companion's size (the model's scale) */
 float companionScale( int companion );
@@ -521,8 +526,9 @@ float companionScale( int companion );
  * @param[in]     companion  CompanionE
  * @param[in]     w          the world
  * @param[in]     f          the frame (the ball, the aim)
+ * @param[in]     comeFrom   how far out it starts (1: a few metres off, more: it runs in from further away)
  */
-void companionStart( CritterS &c, int companion, const WorldS &w, const CompanionFrameS &f );
+void companionStart( CritterS &c, int companion, const WorldS &w, const CompanionFrameS &f, float comeFrom = 1.0f );
 
 /**
  * @brief The companion's frame: its jobs (heel, the flag on putts, sitting by a ball in the rough), its acts (petting,

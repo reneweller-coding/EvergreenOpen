@@ -657,7 +657,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 8 * 52 + 28 ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
     case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), S( 14 * 44 + 28 ) } );
-    case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 170 ), S( 600 ), S( 8 * 52 + 28 ) } );
+    case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), S( 8 * 52 + 28 ) } );   // the heading above stands clear of the wind panel
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }
 }

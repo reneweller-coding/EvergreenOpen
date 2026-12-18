@@ -280,8 +280,19 @@ void Cosy::drawPause( Game &g, const char *const *lines, int count )
 bool Cosy::photo( Game &g, float dt, const CharacterS &who )
 {
     // The photo mode (F12 / Select): the free camera of the presentation; the mode stands still meanwhile.
+    // The test hook (--show photo) opens it only once the figure stands in the picture: in the walk after the camera has
+    // settled behind it, in the minigolf when a lane is aimed (the first frames show the camera of the title or the flyover).
+    g.m_show.holdPhotoHook( m_clock < 1.5f || ( m_mode == CosyModeE::MINIGOLF && ( m_mini != MiniStepE::AIM || m_stepTime < 1.0f ) ) );
     if ( !g.m_show.photo() && !g.m_show.photoKey() ) return false;
-    const Camera3D c = g.m_camera.camera();
+    Camera3D c = g.m_camera.camera();
+    if ( !g.m_show.photo() && std::getenv( "EVERGREEN_PHOTO_FRONT" ) )
+    {
+        // Screenshots of the pose: the photo camera opens in front of the golfer, a little to the side (as in a round).
+        const Vector3 back = Vector3Normalize( { c.position.x - g.m_golferAt.x, 0.0f, c.position.z - g.m_golferAt.z } );
+        const Vector3 d = { back.x * 0.6f - back.z * 0.8f, 0.0f, back.z * 0.6f + back.x * 0.8f };
+        c.position = g.m_golferAt + d * 4.4f + Vector3{ 0.0f, 1.35f, 0.0f };
+        c.target = g.m_golferAt + Vector3{ 0.0f, 0.75f, 0.0f };
+    }
     if ( !g.m_show.photoUpdate( dt, c.position, c.target, g.m_terrain ) )
     {
         m_posed = false;

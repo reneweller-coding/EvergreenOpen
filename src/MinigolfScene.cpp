@@ -345,6 +345,7 @@ HoleSpecS miniGardenSpec( const CourseSpecS &c )
     shapeGreen( h, 13.0f, 15.0f, 0.0f, 0.1f, 0.0f, { 0.0f, 0.0f }, { 0.0f, -0.01f } );
     h.m_roughness = 0.3f;
     h.m_banks = 0.0f;
+    h.m_garden = true;
     h.m_decor.clear();
     for ( const TreeGroupS g : { TreeGroupS{ { -38.0f, 6.0f }, 9.0f, 5, 0.2f, 13.0f }, TreeGroupS{ { 37.0f, 26.0f }, 10.0f, 6, 0.2f, 14.0f },
                                  TreeGroupS{ { -39.0f, 46.0f }, 10.0f, 6, 0.25f, 15.0f }, TreeGroupS{ { 36.0f, 64.0f }, 9.0f, 5, 0.2f, 13.0f },

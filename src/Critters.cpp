@@ -1199,6 +1199,9 @@ void critterPrebuildStart()
 namespace
 {
 
+constexpr float CompanionHopOut = 0.5f;    ///< seconds the old companion takes to hop out when the next player has another
+constexpr float CompanionPopIn = 0.35f;    ///< seconds the new one takes to pop in (it runs in from beside the golfer)
+
 /** @brief The layer of all the critters. */
 class CritterLayer : public DecorLayer
 {
@@ -1209,6 +1212,7 @@ public:
         for ( ModelS &m : m_models ) m.release();
         for ( ModelS &m : m_variants ) m.release();
         for ( ModelS &m : m_mates ) m.release();
+        m_winterHog.release();
         m_fx.release();
         if ( m_disc.vertexCount > 0 ) UnloadMesh( m_disc );
     }
@@ -1312,12 +1316,14 @@ public:
             if ( glow && shadow ) continue;
             Matrix world[MaxNodes];
             bool   on[MaxNodes];
-            const Matrix root = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( c.m_scale, c.m_scale, c.m_scale ), MatrixRotateX( c.m_pitch ) ),
+            const float  size = c.m_scale * c.m_pop;   // the companion's change: it pops in and hops out
+            if ( size < 0.002f ) continue;
+            const Matrix root = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( size, size, size ), MatrixRotateX( c.m_pitch ) ),
                                                                 MatrixRotateY( c.m_yaw ) ),
-                                                MatrixTranslate( c.m_pos.x, c.m_pos.y, c.m_pos.z ) );
+                                                MatrixTranslate( c.m_pos.x, c.m_pos.y + c.m_hop, c.m_pos.z ) );
             const int    n = static_cast<int>( std::min<size_t>( c.m_model->m_nodes.size(), MaxNodes ) );
             const bool   far = d > 22.0f;
-            const float  outline = c.m_model->m_outline * c.m_scale;
+            const float  outline = c.m_model->m_outline * size;
             for ( int i = 0; i < n; ++i )
             {
                 const NodeS &nd = c.m_pose[i];
@@ -1351,7 +1357,7 @@ public:
                 const float fade = clampf( 1.0f - up / ( 1.2f * c.m_scale ), 0.0f, 1.0f );
                 if ( fade > 0.05f && !critterAquatic( c.m_kind ) )
                 {
-                    const float rad = c.m_model->m_shadow * c.m_scale * ( 0.75f + 0.25f * fade );
+                    const float rad = c.m_model->m_shadow * size * ( 0.75f + 0.25f * fade );
                     const Color tint = { 255, 255, 255, static_cast<unsigned char>( 120.0f * fade ) };
                     m_shadows.push_back( { MatrixMultiply( MatrixMultiply( MatrixScale( rad, 1.0f, rad * 1.25f ), MatrixRotateY( c.m_yaw ) ), MatrixTranslate( c.m_pos.x, base + 0.02f, c.m_pos.z ) ), tint } );
                 }
@@ -1387,6 +1393,7 @@ private:
     ModelS         m_models[static_cast<int>( CritterKindE::COUNT )];
     ModelS         m_variants[4];   ///< the drake, the duckling, the lamb, the fawn
     ModelS         m_mates[static_cast<int>( CompanionE::COUNT )];   ///< the companions (built when first chosen)
+    ModelS         m_winterHog;     ///< the hedgehog companion in winter (a knitted cap and a scarf; built when first needed)
     ModelS         m_fx;            ///< the companion's heart and drop
     CompanionFrameS m_frame;        ///< what the game told the companion last
     CompanionFrameS m_demo;         ///< --critter-closeup caddie:<id>: the close-up's frame
@@ -1579,24 +1586,59 @@ private:
     }
 
     /** @brief Makes the caddie critter a companion (the model built when first needed). */
-    void becomeCompanion( CritterS &c, int k, const CompanionFrameS &f )
+    void becomeCompanion( CritterS &c, int k, const CompanionFrameS &f, float comeFrom = 1.0f )
     {
         k = std::clamp( k, 0, companionCount() - 1 );
-        ModelS &m = m_mates[k];
-        if ( m.m_nodes.empty() ) buildCompanion( m, k );
+        const bool winterHog = activeSeason() == SeasonE::WINTER && k == static_cast<int>( CompanionE::HEDGEHOG );   // the hedgehog's winter dress
+        ModelS    &m = winterHog ? m_winterHog : m_mates[k];
+        if ( m.m_nodes.empty() ) buildCompanion( m, k, winterHog );
         if ( m_fx.m_nodes.empty() ) buildCaddieFx( m_fx );
         c.m_model = &m;
-        companionStart( c, k, m_w, f );
+        c.m_pop = 1.0f, c.m_hop = 0.0f;
+        companionStart( c, k, m_w, f, comeFrom );
         c.m_seen = k != 0;   // only the dachshund is an album find as the caddie (the others are found in the wild)
     }
 
     /** @brief The caddie's frame: the companion the player chose (another player: another companion). */
     void updateCaddie( CritterS &c, float dt, const DecorContextS &ctx )
     {
-        const CompanionFrameS &f = m_demo.m_on ? m_demo : ctx.m_companion;
+        CompanionFrameS f = m_demo.m_on ? m_demo : ctx.m_companion;
+        f.m_winter = activeSeason() == SeasonE::WINTER;
         m_frame = f;
-        if ( !m_demo.m_on && f.m_on && f.m_companion != c.m_companion ) becomeCompanion( c, f.m_companion, f );
+        CaddieStateS &s = c.m_caddie;
+        if ( !m_demo.m_on && f.m_on && s.m_swapT < 0.0f && f.m_companion != c.m_companion )
+        {
+            // The next player has another companion: this one hops out of the picture, the new one runs in.
+            if ( c.m_visible ) s.m_swapT = 0.0f;
+            else becomeCompanion( c, f.m_companion, f );
+        }
+        if ( s.m_swapT >= 0.0f )
+        {
+            s.m_swapT += dt;
+            if ( !f.m_on || m_demo.m_on ) s.m_swapT = -1.0f, c.m_pop = 1.0f, c.m_hop = 0.0f;
+            else if ( s.m_swapT >= CompanionHopOut )
+            {
+                becomeCompanion( c, f.m_companion, f, 1.8f );
+                c.m_caddie.m_inT = 0.0f;
+                c.m_pop = 0.0f;
+            }
+        }
         companionUpdate( c, std::min( dt, 0.05f ), m_w, f );
+        if ( c.m_caddie.m_swapT >= 0.0f )
+        {
+            // hopping out: a little crouch, then up and away, shrinking to nothing
+            const float u = clampf( c.m_caddie.m_swapT / CompanionHopOut, 0.0f, 1.0f );
+            c.m_pop = u < 0.2f ? 1.0f - 0.12f * ( u / 0.2f ) : 0.88f * ( 1.0f - smooth01( ( u - 0.2f ) / 0.8f ) );
+            c.m_hop = 0.55f * std::sin( Pi * u ) * c.m_scale;
+        }
+        else if ( c.m_caddie.m_inT >= 0.0f )
+        {
+            // the new one pops in with a little overshoot while it runs up
+            c.m_caddie.m_inT += dt;
+            const float u = clampf( c.m_caddie.m_inT / CompanionPopIn, 0.0f, 1.0f ), q = u - 1.0f;
+            c.m_pop = 1.0f + 2.2f * q * q * q + 1.2f * q * q;   // ease out with a back overshoot, 0 -> 1
+            if ( u >= 1.0f ) c.m_caddie.m_inT = -1.0f, c.m_pop = 1.0f;
+        }
         static float logT = 0.0f;
         if ( std::getenv( "EVERGREEN_CADDIE_LOG" ) && ( logT += dt ) > 0.5f )
         {

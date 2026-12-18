@@ -8,8 +8,9 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 
 - **Begleiter:** Laufen, Fahne halten, Sitzen beim Ball im Rough, Schnuppern, Schütteln, Freude, Trost und Streicheln
   (H / LT / Tippen) nur per Sim-Prüfung (`companions`), Nahaufnahmen und Demo-Bildreihen. Das Streicheln mit echter
-  Taste und mit dem Finger ist nie ausgelöst worden. Im Hot Seat wechselt der Begleiter beim Spielerwechsel an Ort und
-  Stelle das Tier (ohne Übergang). Der Igel als Begleiter läuft auch im Winter, obwohl die wilden Igel dann schlafen.
+  Taste und mit dem Finger ist nie ausgelöst worden. Der Übergang beim Spielerwechsel im Hot Seat (das alte Tier hüpft
+  weg, das neue läuft herein) und der Winter-Igel (Mütze, Schal, verschlafen) sind nur per Screenshot und Soak-Lauf
+  gesehen, nie als Bewegung von nahem.
 - **Clubhaus-Terrasse:** im Winter, am Abend und mit den Figuren in Winterkleidung per Screenshot geprüft. Die Fotos
   auf der Pinnwand sind nur mit dem Testschalter `EVERGREEN_PHOTO_LOOK` entstanden.
 - **Stickerheft:** Einkleben, volle Seiten und Belohnungen per Sim-Prüfung (`stickers`) und Screenshot; Ballfarben und
@@ -19,11 +20,15 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
   Heidekamp, Ente und Schmetterling auf dem Grün); die Bildfolgen nur als Einzelbilder, nicht als Bewegung von nahem.
 - **Minigolf:** alle Bahnen in der Sim lochbar, Dauerlauf mit 2 und 4 Spielern, Winter, verschiedene Begleiter und
   Bälle per Bildreihe. Der Rasen des Clubgartens bleibt im Winter grün (nur Bäume und Clubhaus sind verschneit).
+  Bälle per Bildreihe. Der Rasen des Clubgartens liegt im Winter unter Schnee
+  (neu, nur per Screenshot gesehen).
+  Am Telefon werden die Schläger-Knöpfe (+/−) eingeblendet, obwohl es nur den Putter gibt.
 - **Spaziergang und Zielspiele:** nur als Computer-Demo (`--soak`; der Spaziergang hat seit dieser Runde ein Ende und
   einen Wachhund) und per Screenshot.
 - **Fotomodus im Spaziergang und im Minigolf:** posiert jetzt wie in der Runde (Figur zur Kamera, Begleiter setzt sich,
-  Auslöser, Schärfe auf der Figur), dazu „Fotomodus“ im Pause-Menü für Touch. Geprüft nur, dass er öffnet und speichert
-  (`--show photo`); dass die Figur sich zur Kamera dreht, ist nur im Code und in der Runde gesehen.
+  Auslöser, Schärfe auf der Figur), dazu „Fotomodus“ im Pause-Menü für Touch. Geprüft per versteckter Bildreihe
+  (`--play --show photo` mit `EVERGREEN_PHOTO_LOOK=0,0,1,0`, `EVERGREEN_PHOTO_FRONT=1`); der Test-Schalter öffnet die
+  Kamera jetzt erst, wenn die Figur im Bild steht. Von Hand mit F12 / Pause-Menü nie ausprobiert.
 - **Bälle im Minigolf:** der gewählte Ball eines Spielers, wenn er die Bälle unterscheidet (sonst Rot/Blau/Gelb/Grün);
   per Bildreihe geprüft.
 
@@ -64,7 +69,7 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
   die Pfeile der Touch-Ebene). Menüzeilen sind auf 6,4 Zoll nur etwa 5 mm hoch.
 - **Schwungbalken-Weiten und Fahnenhilfen:** nur per Screenshot und Sim-Prüfung; die Skala gilt eben und ohne Wind.
 - **Wasser vom Abschlag:** sehr ferne Teiche im Morgennebel (Silbersee 1) bleiben blass; der Wassertropfen hilft.
-- **Wasserbänder und Baumformen:** nur per Screenshot und Sim; die untersten Nadelbaum-Etagen treffen den Ball nicht.
+- **Wasserbänder und Baumformen:** nur per Screenshot und Sim (die unterste Nadelbaum-Etage trifft den Ball jetzt wie gezeichnet, nur per Sim geprüft).
 - **Goldbuche, Heidekraut, Winterkleidung, Silhouetten:** nach Standbildern beurteilt, nicht von Hand gespielt; die
   Fäustlinge nie von nahem in der Bewegung angesehen.
 - **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.
