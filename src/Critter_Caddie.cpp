@@ -419,7 +419,7 @@ bool onLine( Vector3 pos, const CompanionFrameS &f, float margin = 0.0f )
 Vector3 heelSpot( const Terrain &t, Vector3 ball, float aim )
 {
     const Vector3 F = fwdOf( aim ), R = rightOf( F );
-    const Vector3 cand[] = { ball + R * 1.7f - F * 1.0f, ball + R * 1.7f - F * 2.4f, ball + R * 2.6f - F * 0.4f, ball + R * 1.4f - F * 3.2f,
+    const Vector3 cand[] = { ball + R * 1.55f - F * 0.4f, ball + R * 1.7f - F * 1.0f, ball + R * 1.7f - F * 2.4f, ball + R * 2.6f - F * 0.4f, ball + R * 1.4f - F * 3.2f,
                              ball - F * 3.0f, ball - F * 4.5f + R * 0.6f };
     for ( const Vector3 &c : cand )
         if ( dryAt( t, c.x, c.z ) ) return { c.x, 0.0f, c.z };
@@ -445,7 +445,7 @@ Vector3 flagSpot( const Terrain &t, const CompanionFrameS &f, bool aside )
     const Vector3 S = rightOf( B );
     for ( float sd : { 1.0f, -1.0f } )
     {
-        const Vector3 c = aside ? f.m_pin + S * ( 1.75f * sd ) - B * 0.45f : f.m_pin + S * ( 0.58f * sd ) + B * 0.12f;
+        const Vector3 c = aside ? f.m_pin + S * ( 1.75f * sd ) - B * 0.45f : f.m_pin + S * ( 0.42f * sd ) + B * 0.12f;
         if ( dryAt( t, c.x, c.z ) ) return { c.x, 0.0f, c.z };
     }
     return heelSpot( t, f.m_ball, f.m_aim );
@@ -693,7 +693,7 @@ void companionStart( CritterS &c, int companion, const WorldS &w, const Companio
     const int demo = c.m_caddie.m_demo;
     c.m_caddie = CaddieStateS{};
     c.m_caddie.m_demo = demo;
-    c.m_caddie.m_phase = f.m_phase;
+    c.m_caddie.m_phase = CompanionPhaseE::NONE;   // the first frame sees the round's phase begin (a shot set up: to heel)
     c.m_caddie.m_sniffT = c.m_rng.range( 3.0f, 6.0f );
     c.m_sit = 0.0f;
     c.m_gait = 0.0f;
@@ -1204,7 +1204,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     const float distGoal = dist2( c.m_pos, g.m_pos );
     float       moved = 0.0f;
     GaitE       gait = GaitE::WALK;
-    bool        there = distGoal < 0.15f;
+    bool        there = distGoal < 0.2f;
     const bool  longWay = gi.m_far > 0.0f && ( s.m_roll > 0.5f ? distGoal > 0.8f : distGoal > gi.m_far ) && s.m_demo != CD_WALK;
     const float scale = c.m_scale;
     if ( !g.m_stay && !there )
