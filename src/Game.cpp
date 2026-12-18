@@ -1051,9 +1051,15 @@ void Game::frame( float realDt, bool render )
     {   // The touch layer (Touch.h) adds the fingers to the input; the computer's demo needs no controls.
         TouchViewS tv;
         const bool menu = m_screen == ScreenE::TITLE || m_screen == ScreenE::SCORECARD || m_screen == ScreenE::PAUSE;
-        tv.m_mode = m_demo ? TouchModeE::OFF : menu ? ( m_screen != ScreenE::SCORECARD && m_menuUi.rowsTappable() ? TouchModeE::MENU_ROWS : TouchModeE::MENU ) : m_screen == ScreenE::AIM ? TouchModeE::AIM
+        // The title, the scorecards, the how-to cards and the notice board go on at a tap anywhere (no circle covers their text); the list pages
+        // have only the Back circle, the rest the d-pad.
+        const TouchModeE menuMode = m_screen == ScreenE::SCORECARD || m_menuUi.tapAnywhere() ? TouchModeE::TAP
+                                    : m_menuUi.rowsTappable()                             ? TouchModeE::MENU_ROWS
+                                                                                          : TouchModeE::MENU;
+        tv.m_mode = m_demo ? TouchModeE::OFF : menu ? menuMode : m_screen == ScreenE::AIM ? TouchModeE::AIM
                     : m_screen == ScreenE::SWING ? TouchModeE::SWING : TouchModeE::TAP;
         tv.m_putt = m_setup.m_type == ShotTypeE::PUTT;
+        tv.m_clubs = !( m_cosy.active() && m_cosy.mode() == CosyModeE::MINIGOLF );   // minigolf has only the putter
         tv.m_powerOn = m_setup.m_powerShot;
         tv.m_powerAvail = m_powerShots > 0;
         tv.m_impact = m_setup.m_impact;
@@ -1569,6 +1575,7 @@ void Game::draw()
     // The HUD and the menus lay themselves out inside the safe area (Ui::viewW/viewH) and are drawn shifted into it.
     const SafeAreaS safe = safeArea();
     Ui::setInset( { safe.m_left, safe.m_top, safe.m_right, safe.m_bottom } );
+    Ui::setTouch( m_touch.enabled() );
     rlDrawRenderBatchActive();
     rlPushMatrix();
     rlTranslatef( safe.m_left, safe.m_top, 0.0f );
@@ -1655,7 +1662,7 @@ void Game::draw()
     {
         CardViewS v;
         v.m_title = TextFormat( L( "Nach Loch %d", "After hole %d" ), m_round.holesDone() );
-        v.m_hint = L( "Leertaste: weiter", "Space: continue" );
+        v.m_hint = m_touch.enabled() ? L( "Tippen: weiter", "Tap: continue" ) : L( "Leertaste: weiter", "Space: continue" );
         drawScorecard( m_ui, m_round, v );
     }
     if ( m_screen == ScreenE::SCORECARD )
@@ -1663,7 +1670,7 @@ void Game::draw()
         CardViewS v;
         v.m_title = L( "Scorekarte", "Scorecard" );
         v.m_final = true;
-        v.m_hint = m_launch.m_page.empty() ? L( "Leertaste: zurück zum Menü", "Space: back to the menu" ) : "";
+        v.m_hint = !m_launch.m_page.empty() ? "" : m_touch.enabled() ? L( "Tippen: zurück zum Menü", "Tap: back to the menu" ) : L( "Leertaste: zurück zum Menü", "Space: back to the menu" );
         drawScorecard( m_ui, m_round, v );
     }
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );

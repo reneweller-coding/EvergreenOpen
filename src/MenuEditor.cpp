@@ -66,7 +66,8 @@ std::string rewardCourseName( int r )
 Rectangle namePanel()
 {
     const float W = Ui::viewW();
-    const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
     return { x0 + cw - S( 640 ), S( 60 ), S( 640 ), S( 520 ) };
 }
 
@@ -431,7 +432,8 @@ void Menu::drawEditorPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             y += S( 25 );
         }
     }
-    const std::string nav = env.m_in && env.m_in->m_gamepad
+    const std::string nav = env.m_touch ? L( "Zeile tippen: wählen · Pfeile tippen: ändern · Liste ziehen: blättern", "Tap a row to choose · tap the arrows to change · drag the list to scroll" )
+                            : env.m_in && env.m_in->m_gamepad
                                 ? L( "Stick wählen · Links/Rechts ändern · X Bewegung · A bestätigen · B zurück",
                                      "Stick choose · Left/Right change · X move · A confirm · B back" )
                                 : L( "Hoch/Runter wählen · Links/Rechts ändern · Tab Bewegung · Leertaste bestätigt · Esc zurück",
@@ -552,7 +554,8 @@ void Menu::drawNamePage( const MenuEnvS &env ) const
         else t = "OK";
         ui.text( t, r.x + r.width * 0.5f, r.y + ( r.height - S( 28 ) ) * 0.5f, S( 28 ), sel ? White : Ink, AlignE::CENTER, false );
     }
-    const std::string hint = env.m_in && env.m_in->m_gamepad ? L( "A Taste · X löschen · Start fertig · B abbrechen", "A key · X delete · Start done · B cancel" )
+    const std::string hint = env.m_touch ? L( "Tasten tippen · „OK“: fertig · Zurück-Kreis: abbrechen", "Tap the keys · “OK”: done · Back circle: cancel" )
+                             : env.m_in && env.m_in->m_gamepad ? L( "A Taste · X löschen · Start fertig · B abbrechen", "A key · X delete · Start done · B cancel" )
                                                              : L( "Tippen oder Tasten wählen · Eingabe: fertig · Esc: abbrechen", "Type or pick keys · Enter: done · Esc: cancel" );
     ui.text( hint, p.x + p.width * 0.5f, p.y + p.height - S( 44 ), S( 19 ), Soft, AlignE::CENTER, false );
     (void)W, (void)H;

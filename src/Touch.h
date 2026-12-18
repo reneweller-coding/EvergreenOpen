@@ -44,6 +44,7 @@ struct TouchViewS
     bool       m_putt = false;             ///< putting: no shot type, no spin, no power shot, a finer aim
     bool       m_powerOn = false;          ///< the power shot is switched on
     bool       m_powerAvail = true;        ///< there is a power shot to switch on (or it is on)
+    bool       m_clubs = true;             ///< the club buttons (+/-) are shown; minigolf has only the putter
     Vector2    m_impact = { 0, 0 };        ///< the impact point now (-1..1, x right, y up): the spin pad's dot
 };
 
@@ -132,9 +133,19 @@ public:
      * @param[in] height  screen height in pixels
      * @param[in] dpi     pixels per inch
      * @param[in] safe    the safe area's margins in pixels (left, top, right, bottom)
+     * @param[in] clubs   the club +/- buttons are shown (aiming only)
      * @return the controls
      */
-    static std::vector<TouchControlS> layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe );
+    static std::vector<TouchControlS> layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe,
+                                              bool clubs = true );
+
+    /**
+     * @brief How far from the safe area's left edge the Back circle of the menu pages reaches (with a gap): the menus
+     *        keep their content right of it.
+     * @param[in] dpi  pixels per inch
+     * @return pixels
+     */
+    static float menuGutter( float dpi );
 
 private:
     /** @brief A finger the layer follows. */

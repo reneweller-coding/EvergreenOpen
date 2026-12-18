@@ -802,8 +802,10 @@ void Cosy::miniCardDraw( Game &g, bool final )
         ui.text( rec.empty() ? L( "Höchstens sechs Schläge je Bahn – danach zählen sieben.", "Six strokes a lane at most – then seven count." ) : rec, W * 0.5f,
                  y + S( 10 ), S( 20 ), Soft, AlignE::CENTER, false );
     }
-    ui.text( final ? L( "Leertaste: zurück zum Menü", "Space: back to the menu" ) : L( "Leertaste: weiter", "Space: continue" ), W * 0.5f, p.y + p.height - S( 34 ),
-             S( 18 ), Soft, AlignE::CENTER, false );
+    const bool touch = g.m_touch.enabled();
+    ui.text( final ? ( touch ? L( "Tippen: zurück zum Menü", "Tap: back to the menu" ) : L( "Leertaste: zurück zum Menü", "Space: back to the menu" ) )
+                   : ( touch ? L( "Tippen: weiter", "Tap: continue" ) : L( "Leertaste: weiter", "Space: continue" ) ),
+             W * 0.5f, p.y + p.height - S( 34 ), S( 18 ), Soft, AlignE::CENTER, false );
 }
 
 void Cosy::miniHud( Game &g )

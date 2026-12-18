@@ -130,8 +130,9 @@ std::vector<Menu::RowS> Menu::cosyRows( const MenuEnvS &env, MenuOutS &out )
 Rectangle Menu::cosyListArea() const
 {
     const float W = Ui::viewW(), H = Ui::viewH();
-    const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
-    return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
+    return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
 }
 
 void Menu::drawCosyPage( const MenuEnvS &env, const std::vector<RowS> &rs )
@@ -139,7 +140,8 @@ void Menu::drawCosyPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     const Ui        &ui = *env.m_ui;
     const SettingsS &st = *env.m_settings;
     const float      W = Ui::viewW(), H = Ui::viewH();
-    const float      cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
     const Rectangle  area = cosyListArea();
     const int        pgi = static_cast<int>( PageE::COSY );
     const RowS      *selRow = !rs.empty() && m_sel[pgi] < static_cast<int>( rs.size() ) ? &rs[m_sel[pgi]] : nullptr;

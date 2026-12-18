@@ -176,6 +176,9 @@ public:
     /** @return the page is a list whose rows take taps and clicks (the touch layer then hides its d-pad) */
     bool rowsTappable() const;
 
+    /** @return the page is one that a tap anywhere goes on from or leaves: the title, the scorecard, the how-to cards, the notice board */
+    bool tapAnywhere() const { return isOpen() && ( page() == PageE::TITLE || page() == PageE::CARD || page() == PageE::TUTORIAL || page() == PageE::CLUBHOUSE ); }
+
     /** @return the character shown on the characters page, or -1 on other pages (the game draws it in 3D) */
     int previewCharacter() const;
 
@@ -294,7 +297,11 @@ private:
     bool               m_peeled = false, m_stuck = false;   ///< its sounds were asked for
     float              m_fullAge = 99.0f;           ///< seconds since the page became full
     float              m_bookTime = 0.0f;           ///< seconds in the book (the stickers' little life)
-    bool               m_touchUi = false;           ///< played by touch: the book's page leaves room for the Back button
+    bool               m_touchUi = false;           ///< played by touch (set every frame): bigger rows, the finger scrolls, no key hints
+    bool               m_fingerOn = false;          ///< a finger went down on a list and is still down
+    bool               m_fingerDrag = false;        ///< ... and has moved so far that it scrolls (its lifting is no tap)
+    float              m_fingerY = 0.0f;            ///< where it went down (layout pixels)
+    int                m_fingerScroll = 0;          ///< the list's first row then
 
     /** @brief The controls page waits for a key: reads it, binds it. @return true while capturing */
     bool captureUpdate( const MenuEnvS &env, MenuOutS &out );
@@ -307,6 +314,9 @@ private:
     void              listDraw( const MenuEnvS &env, const std::vector<RowS> &rows, Rectangle area, float rowH ) const;
     Rectangle         listArea( const MenuEnvS &env ) const;
     float             rowHeight() const;
+    float             rowBase() const;
+    Rectangle         touchFit( Rectangle r ) const;
+    void              touchBegin( const MenuEnvS &env );
     void              drawPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     void              drawSetupSide( const MenuEnvS &env, Rectangle r ) const;
     void              drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) const;

@@ -3,6 +3,7 @@
  * @brief The touch suite: the controls' size and place on several screens, and what fingers do to the input (see Touch.h).
  * @author Rene Weller
  */
+#include "MenuUtil.h"
 #include "Sim.h"
 #include "Touch.h"
 
@@ -32,7 +33,7 @@ void touchSuite( SimLog &log, unsigned seed )
     {
         const float mm = s.dpi / 25.4f;
         bool        big = true, inside = true, apart = true;
-        for ( TouchModeE mode : { TouchModeE::AIM, TouchModeE::SWING, TouchModeE::MENU } )
+        for ( TouchModeE mode : { TouchModeE::AIM, TouchModeE::SWING, TouchModeE::MENU, TouchModeE::MENU_ROWS, TouchModeE::TAP } )
             for ( bool putt : { false, true } )
             {
                 const auto list = Touch::layout( mode, putt, s.w, s.h, s.dpi, notch );
@@ -53,6 +54,31 @@ void touchSuite( SimLog &log, unsigned seed )
         log.check( big, "%s: every control is at least 9 mm across", s.name );
         log.check( inside, "%s: every control is inside the safe area", s.name );
         log.check( apart, "%s: no two controls overlap", s.name );
+
+        // The menu pages keep their content right of the Back circle (menuGutter), whatever the screen's width.
+        const auto rows = Touch::layout( TouchModeE::MENU_ROWS, false, s.w, s.h, s.dpi, notch );
+        const float gutter = Touch::menuGutter( s.dpi );
+        bool        clear = rows.size() == 1 && rows[0].m_id == ControlE::BACK;
+        if ( clear ) clear = rows[0].m_centre.x + rows[0].m_radius * 1.12f - notch.x <= gutter + 0.01f;
+        log.check( clear, "%s: the Back circle of the list pages ends %.1f mm from the safe area; the menus start right of that", s.name, gutter / mm );
+        float x0 = 0.0f, cw = 0.0f;
+        const float scale = s.h / 800.0f * 1.15f;   // the layout's scale on this screen (Ui::scale() with the phones' 1.15)
+        menu::spanOf( s.w - notch.x, 80.0f * scale, 1180.0f * scale, 24.0f * scale, gutter, x0, cw );
+        log.check( x0 >= gutter - 0.01f && x0 + cw <= s.w - notch.x + 0.01f && cw > 0.0f, "%s: wide pages start at %.0f px (gutter %.0f) and stay on the screen", s.name, x0, gutter );
+        const float row = menu::touchRowHeight( 52.0f * scale, s.h, s.dpi );
+        log.check( row >= 52.0f * scale - 0.01f && row <= std::max( 52.0f * scale, 0.115f * s.h ) + 0.01f, "%s: a touch row is %.1f mm (%.1f %% of the height): never below the design's, at most 11.5 %%", s.name,
+                   row / mm, 100.0f * row / s.h );
+    }
+    {
+        // A phone: 6.4 inch, 2400x1080: the rows grow from about 5 mm to over 7 mm.
+        const float dpi = 411.0f, mm = dpi / 25.4f, scale = 1080.0f / 800.0f * 1.15f;
+        const float before = 52.0f * scale, after = menu::touchRowHeight( before, 1080.0f, dpi );
+        log.check( before < 5.5f * mm && after >= 7.0f * mm, "phone rows: %.1f mm before, %.1f mm after", before / mm, after / mm );
+        // The finger scrolls a list a row for each row's height; up is further down the list; the ends hold.
+        log.check( menu::fingerScroll( 3, -2.0f * after, after, 11, 5 ) == 5 && menu::fingerScroll( 3, 1.0f * after, after, 11, 5 ) == 2 &&
+                       menu::fingerScroll( 3, -9.0f * after, after, 11, 5 ) == 6 && menu::fingerScroll( 3, 9.0f * after, after, 11, 5 ) == 0 &&
+                       menu::fingerScroll( 0, -3.0f * after, after, 4, 5 ) == 0 && menu::fingerScroll( 3, 0.3f * after, after, 11, 5 ) == 3,
+                   "a finger drag scrolls the list row by row and stops at both ends" );
     }
 
     // What fingers do.
@@ -150,6 +176,25 @@ void touchSuite( SimLog &log, unsigned seed )
         log.check( std::fabs( landed.x - 0.5f ) < 0.01f && std::fabs( landed.y - 0.25f ) < 0.01f, "the spin pad takes the impact point to the finger (%.2f, %.2f)", landed.x, landed.y );
         frame( {}, aim );
     }
+    // Minigolf has only the putter: no club buttons; everything else stays.
+    {
+        TouchViewS mini = aim;
+        mini.m_putt = true;
+        mini.m_clubs = false;
+        frame( {}, mini );
+        bool clubs = false, others = false;
+        for ( const TouchControlS &k : t.controls() )
+        {
+            clubs = clubs || k.m_id == ControlE::CLUB_LONGER || k.m_id == ControlE::CLUB_SHORTER;
+            others = others || k.m_id == ControlE::SWING || k.m_id == ControlE::PAUSE || k.m_id == ControlE::LOOK;
+        }
+        TouchViewS putt = aim;
+        putt.m_putt = true;
+        frame( {}, putt );
+        bool clubsOn = false;
+        for ( const TouchControlS &k : t.controls() ) clubsOn = clubsOn || k.m_id == ControlE::CLUB_LONGER;
+        log.check( !clubs && others && clubsOn, "minigolf hides the club buttons (swing, look and pause stay); a round's putting keeps them" );
+    }
     // Putting has no type, power or spin.
     {
         TouchViewS putt = aim;
@@ -201,6 +246,21 @@ void touchSuite( SimLog &log, unsigned seed )
             log.check( frame( { on( *back ) }, v ).pressed( ActionE::BACK ), "menu back" );
             frame( {}, v );
         }
+    }
+    // The list pages have only the Back circle, and a finger on it is BACK; the pages that go on at a tap have no circle at all.
+    {
+        TouchViewS v;
+        v.m_mode = TouchModeE::MENU_ROWS;
+        frame( {}, v );
+        const TouchControlS *back = t.controls().size() == 1 ? &t.controls()[0] : nullptr;
+        log.check( back && back->m_id == ControlE::BACK, "list pages show only Back" );
+        if ( back ) log.check( frame( { on( *back ) }, v ).pressed( ActionE::BACK ), "list pages' Back" );
+        frame( {}, v );
+        TouchViewS tap;
+        tap.m_mode = TouchModeE::TAP;
+        const InputS i = frame( { { 9, { 300, 200 } } }, tap );
+        frame( {}, tap );
+        log.check( t.controls().empty() && i.pressed( ActionE::SWING ), "title, scorecard and how-to cards: no circles, a tap anywhere goes on" );
     }
     // Off: nothing.
     {

@@ -165,6 +165,7 @@ void Cosy::beginHud( Game &g )
 {
     const SafeAreaS safe = safeArea();
     Ui::setInset( { safe.m_left, safe.m_top, safe.m_right, safe.m_bottom } );
+    Ui::setTouch( g.m_touch.enabled() );
     rlDrawRenderBatchActive();
     rlPushMatrix();
     rlTranslatef( safe.m_left, safe.m_top, 0.0f );

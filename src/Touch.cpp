@@ -23,6 +23,9 @@ constexpr float AimRate = 0.45f;           ///< the game's aim speed at full inp
 constexpr float AimRatePutt = 0.22f;
 constexpr float ImpactRate = 1.6f;         ///< the game's impact speed at full input (1/s), Game::updateAim()
 constexpr float Forgiving = 1.12f;         ///< a finger counts this much outside a control's rim
+constexpr float MarginLeft = 4.0f;         ///< mm from the safe area's left edge to the first control
+constexpr float BackRadius = 7.0f;         ///< mm: the menus' Back circle
+constexpr float BackGap = 1.5f;            ///< mm kept free right of it (a little air)
 
 /** @return the action a control presses (SWING for the spin pad is never asked) */
 ActionE actionOf( ControlE c )
@@ -56,13 +59,18 @@ bool repeats( ControlE c )
 
 }   // namespace
 
-std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe )
+float Touch::menuGutter( float dpi )
+{
+    return ( MarginLeft + BackRadius * ( 1.0f + Forgiving ) + BackGap ) * dpi / 25.4f;
+}
+
+std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe, bool clubs )
 {
     std::vector<TouchControlS> out;
     if ( mode == TouchModeE::OFF || mode == TouchModeE::TAP ) return out;
     const float mm = dpi / 25.4f;
     // The usable area: the safe area, and a margin where the thumbs and the system's edge gestures are.
-    const float L = std::max( safe.x, 0.0f ) + 4.0f * mm, T = std::max( safe.y, 0.0f ) + 3.0f * mm;
+    const float L = std::max( safe.x, 0.0f ) + MarginLeft * mm, T = std::max( safe.y, 0.0f ) + 3.0f * mm;
     const float R = width - std::max( safe.z, 0.0f ) - 4.0f * mm, B = height - std::max( safe.w, 0.0f ) - 5.0f * mm;
     auto        add = [&]( ControlE id, float x, float y, float rMm ) { out.push_back( { id, { x, y }, std::max( rMm, 4.5f ) * mm } ); };
     if ( mode == TouchModeE::SWING )
@@ -72,7 +80,7 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     }
     if ( mode == TouchModeE::MENU_ROWS )
     {
-        add( ControlE::BACK, L + 7.0f * mm, T + 7.0f * mm, 7.0f );   // top left: the pages' rows are centred or on the left below it
+        add( ControlE::BACK, L + BackRadius * mm, T + BackRadius * mm, BackRadius );   // top left: the menus keep their content right of it (menuGutter())
         return out;
     }
     if ( mode == TouchModeE::MENU )
@@ -96,8 +104,11 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
         add( ControlE::SHOT_TYPE, sx - 31.0f * mm, rowY, 7.0f );
     }
     const float y1 = std::max( height * 0.33f, T + 9.0f * mm );
-    add( ControlE::CLUB_LONGER, L + 7.0f * mm, y1, 7.0f );
-    add( ControlE::CLUB_SHORTER, L + 7.0f * mm, y1 + 16.0f * mm, 7.0f );
+    if ( clubs )
+    {
+        add( ControlE::CLUB_LONGER, L + 7.0f * mm, y1, 7.0f );
+        add( ControlE::CLUB_SHORTER, L + 7.0f * mm, y1 + 16.0f * mm, 7.0f );
+    }
     add( ControlE::PIN, std::max( R - 68.0f * mm, L + 20.0f * mm ), T + 5.0f * mm, 5.0f );
     if ( !putt ) add( ControlE::SPIN, L + 32.0f * mm, y1 + 8.0f * mm, 11.0f );
     add( ControlE::PAUSE, R - 29.0f * mm, T + 5.0f * mm, 5.0f );
@@ -143,7 +154,7 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
         m_lastMode = view.m_mode;
     }
     m_modeTime += dt;
-    m_controls = m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe ) : std::vector<TouchControlS>();
+    m_controls = m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe, view.m_clubs ) : std::vector<TouchControlS>();
     for ( bool &d : m_down ) d = false;
     m_spinHeld = false;
     m_spinDot = view.m_impact;

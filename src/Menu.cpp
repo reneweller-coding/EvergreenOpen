@@ -17,7 +17,9 @@
 #include "Events.h"
 #include "Lang.h"
 #include "MenuUtil.h"
+#include "Platform.h"
 #include "Stickers.h"
+#include "Touch.h"
 #include "Weather.h"
 
 #include <raylib.h>
@@ -29,6 +31,11 @@ namespace evergreen
 {
 
 using namespace menu;
+
+namespace
+{
+constexpr float TouchSlopMm = 2.5f;   ///< a finger on a list moves this far before it scrolls instead of tapping
+}   // namespace
 
 PageE pageFromName( const std::string &n, int *tab )
 {
@@ -635,21 +642,22 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
 {
     (void)env;
     const float W = Ui::viewW(), H = Ui::viewH();
-    const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
     switch ( page() )
     {
-    case PageE::MAIN: return { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), S( 10 * 48 + 28 ) };   // right: the clubhouse on the left
+    case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), S( 10 * 48 + 28 ) } );   // right: the clubhouse on the left
     case PageE::COSY: return cosyListArea();
-    case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
-    case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };
-    case PageE::EDITOR: return { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) };   // on the right: the golfer on the left
-    case PageE::ALBUM: return { x0, S( 100 ), S( 470 ), H - S( 180 ) };
-    case PageE::OPTIONS: return { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) };
-    case PageE::OPT_ASSISTS: return { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) };
-    case PageE::OPT_DISPLAY: return { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 8 * 52 + 28 ) };
-    case PageE::OPT_SOUND: return { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) };
-    case PageE::OPT_CONTROLS: return { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), S( 14 * 44 + 28 ) };
-    case PageE::PAUSE: return { W * 0.5f - S( 300 ), S( 170 ), S( 600 ), S( 8 * 52 + 28 ) };
+    case PageE::SETUP: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
+    case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
+    case PageE::EDITOR: return touchFit( { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) } );   // on the right: the golfer on the left
+    case PageE::ALBUM: return touchFit( { x0, S( 100 ), S( 470 ), H - S( 180 ) } );
+    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) } );
+    case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
+    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 8 * 52 + 28 ) } );
+    case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
+    case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), S( 14 * 44 + 28 ) } );
+    case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 170 ), S( 600 ), S( 8 * 52 + 28 ) } );
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }
 }
@@ -660,6 +668,39 @@ bool Menu::rowsTappable() const
 }
 
 float Menu::rowHeight() const
+{
+    const float base = rowBase();
+    return m_touchUi ? touchRowHeight( base, Ui::viewH(), screenDpi() ) : base;   // a finger wants about 8 mm
+}
+
+void Menu::touchBegin( const MenuEnvS &env )
+{
+    m_touchUi = env.m_touch;
+    touchGutter() = env.m_touch ? Touch::menuGutter( screenDpi() ) : 0.0f;
+}
+
+Rectangle Menu::touchFit( Rectangle r ) const
+{
+    // Bigger rows on a touch screen: the page's list grows with them (down; a list at the bottom of the screen up), as far as
+    // the screen allows; what does not fit scrolls under the finger.
+    if ( !m_touchUi || r.width <= 0.0f ) return r;
+    const float base = rowBase(), now = rowHeight();
+    if ( now <= base ) return r;
+    const float H = Ui::viewH();
+    const float want = ( r.height - S( 28 ) ) * now / base + S( 28 );
+    if ( r.y + r.height > H - S( 100 ) && r.height < S( 200 ) )   // anchored at the bottom: the prize-giving's and the drill result's buttons
+    {
+        const float bottom = std::max( r.y + r.height, H - S( 16 ) );
+        r.height = want;
+        r.y = bottom - want;
+        return r;
+    }
+    const float room = std::max( now + S( 28 ), H - ( page() == PageE::MAIN ? S( 16 ) : S( 80 ) ) - r.y );
+    r.height = std::max( r.height, std::min( want, room ) );
+    return r;
+}
+
+float Menu::rowBase() const
 {
     const PageE pg = page();
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
@@ -701,21 +742,60 @@ bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle are
     const InputS &in = *env.m_in;
     if ( in.pressed( ActionE::CLUB_UP ) ) move( -1 );
     if ( in.pressed( ActionE::CLUB_DOWN ) ) move( 1 );
+    const Vector2 mp = Ui::mouse();
+    // The finger (touch layer on: the mouse is a finger): a drag past a threshold scrolls the list a row for each row's height
+    // it moves, and the selection follows the view; a touch that stays put is a tap and acts when the finger lifts.
+    const bool touch = env.m_touch;
+    const bool down = IsMouseButtonPressed( MOUSE_BUTTON_LEFT );
+    bool       tap = false;
+    if ( touch )
+    {
+        if ( down )
+        {
+            m_fingerOn = CheckCollisionPointRec( mp, area );
+            m_fingerDrag = false;
+            m_fingerY = mp.y;
+            m_fingerScroll = scroll;
+        }
+        if ( m_fingerOn && IsMouseButtonDown( MOUSE_BUTTON_LEFT ) )
+        {
+            const float dy = mp.y - m_fingerY;
+            if ( !m_fingerDrag && std::fabs( dy ) > TouchSlopMm * screenDpi() / 25.4f ) m_fingerDrag = true;
+            if ( m_fingerDrag )
+            {
+                scroll = fingerScroll( m_fingerScroll, dy, rowH, n, visible );
+                if ( sel < scroll || sel >= scroll + visible )
+                {
+                    const int dir = sel < scroll ? 1 : -1;
+                    for ( int i = sel < scroll ? scroll : scroll + visible - 1; i >= scroll && i < scroll + visible; i += dir )
+                        if ( ok( i ) )
+                        {
+                            sel = i;
+                            break;
+                        }
+                }
+            }
+        }
+        if ( IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) )
+        {
+            tap = m_fingerOn && !m_fingerDrag;
+            m_fingerOn = m_fingerDrag = false;
+        }
+    }
     if ( scroll > sel ) scroll = sel;
     if ( sel >= scroll + visible ) scroll = sel - visible + 1;
     scroll = std::clamp( scroll, 0, std::max( 0, n - visible ) );
     // The mouse: hovering selects, a click acts; the arrows' halves step.
-    const Vector2 mp = Ui::mouse();
-    const bool    moved = std::fabs( mp.x - m_mouse.x ) + std::fabs( mp.y - m_mouse.y ) > 1.0f;
+    const bool moved = std::fabs( mp.x - m_mouse.x ) + std::fabs( mp.y - m_mouse.y ) > 1.0f;
     m_mouse = mp;
-    const bool click = IsMouseButtonPressed( MOUSE_BUTTON_LEFT );
+    const bool click = touch ? tap : down;
     int        hovered = -1;
     for ( int i = scroll; i < std::min( n, scroll + visible ); ++i )
     {
         const Rectangle rr = { area.x + S( 12 ), area.y + S( 14 ) + ( i - scroll ) * rowH, area.width - S( 24 ), rowH - S( 4 ) };
         if ( CheckCollisionPointRec( mp, rr ) && rs[i].m_selectable ) hovered = i;
     }
-    if ( hovered >= 0 && ( moved || click ) )
+    if ( hovered >= 0 && ( touch ? ( down || tap ) : ( moved || click ) ) )
     {
         if ( sel != hovered ) out.m_moved = true;
         sel = hovered;
@@ -731,7 +811,7 @@ bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle are
             {
                 const float vw = env.m_ui->width( rs[idx].m_value, S( 24 ) );
                 const float right = area.x + area.width - S( 24 );
-                if ( mp.x < right - vw - S( 4 ) && mp.x > right - vw - S( 60 ) ) act = -1;
+                if ( mp.x < right - vw - S( 4 ) && mp.x > right - vw - S( touch ? 100 : 60 ) ) act = -1;
                 else if ( mp.x >= right - vw * 0.5f ) act = 1;
             }
         }
@@ -800,6 +880,7 @@ bool Menu::captureUpdate( const MenuEnvS &env, MenuOutS &out )
 MenuOutS Menu::update( const MenuEnvS &env )
 {
     MenuOutS out;
+    touchBegin( env );
     if ( m_stack.empty() ) return out;
     if ( m_capture >= 0 && page() == PageE::OPT_CONTROLS && captureUpdate( env, out ) ) return out;
     m_capture = -1;
@@ -910,6 +991,13 @@ MenuOutS Menu::update( const MenuEnvS &env )
             SettingsS &st = *env.m_settings;
             if ( in.pressed( ActionE::CLUB_UP ) ) st.m_course = cyc( st.m_course, -1, std::max( 1, courseCount() ) ), out.m_moved = true;
             if ( in.pressed( ActionE::CLUB_DOWN ) ) st.m_course = cyc( st.m_course, 1, std::max( 1, courseCount() ) ), out.m_moved = true;
+            if ( env.m_touch && IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
+            {
+                float cw = 0.0f, x0 = 0.0f;
+                pageSpan( Ui::viewW(), x0, cw );
+                if ( CheckCollisionPointRec( Ui::mouse(), { x0, S( 100 ), cw * 0.5f, S( 80 ) } ) )
+                    st.m_course = cyc( st.m_course, 1, std::max( 1, courseCount() ) ), out.m_moved = true;
+            }
             if ( in.pressed( ActionE::BACK ) || in.pressed( ActionE::SWING ) ) pop();
             return out;
         }

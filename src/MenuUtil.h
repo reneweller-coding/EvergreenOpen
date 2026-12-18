@@ -10,6 +10,7 @@
 #include <raylib.h>
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -33,6 +34,75 @@ const Color White = { 255, 252, 240, 255 };    ///< text on the scene
 inline float S( float v )
 {
     return v * Ui::scale();
+}
+
+/**
+ * @brief The room the touch layer's Back circle takes at the left of the pages.
+ * @return a reference to it: pixels from the layout's left edge, 0 where there is no such circle (the menu sets it every frame)
+ */
+inline float &touchGutter()
+{
+    static float gutter = 0.0f;
+    return gutter;
+}
+
+/**
+ * @brief The arithmetic of pageSpan(): centred, and right of the gutter.
+ * @param[in]  W       the layout's width
+ * @param[in]  margin  what the width leaves free in all
+ * @param[in]  maxW    the widest the content gets
+ * @param[in]  right   what stays free at the right when the gutter pushed the content right
+ * @param[in]  gutter  the room at the left that stays free (0: none)
+ * @param[out] x0      the left edge
+ * @param[out] cw      the width
+ */
+inline void spanOf( float W, float margin, float maxW, float right, float gutter, float &x0, float &cw )
+{
+    cw = std::min( W - margin, maxW );
+    x0 = W * 0.5f - cw * 0.5f;
+    if ( x0 < gutter )
+    {
+        x0 = gutter;
+        cw = std::min( cw, W - x0 - right );
+    }
+}
+
+/**
+ * @brief The first row of a list after a finger dragged it: the list follows the finger a row for each row's height.
+ * @param[in] start    the first row when the finger went down
+ * @param[in] dy       how far the finger has moved down the screen (pixels; up is negative)
+ * @param[in] rowH     a row's height (pixels)
+ * @param[in] rows     the number of rows
+ * @param[in] visible  how many are visible
+ * @return the first visible row
+ */
+inline int fingerScroll( int start, float dy, float rowH, int rows, int visible )
+{
+    return std::clamp( start - static_cast<int>( std::lround( dy / rowH ) ), 0, std::max( 0, rows - visible ) );
+}
+
+/**
+ * @brief Where a wide page's content lies: centred, at most 1180 design pixels wide, and right of the touch layer's Back circle.
+ * @param[in]  W   the layout's width
+ * @param[out] x0  the left edge
+ * @param[out] cw  the width
+ */
+inline void pageSpan( float W, float &x0, float &cw )
+{
+    spanOf( W, S( 80 ), S( 1180 ), S( 24 ), touchGutter(), x0, cw );
+}
+
+/**
+ * @brief The height of a list row on a touch screen: a finger wants about 8 mm, but not more than 11.5 % of the screen's
+ *        height (a phone's rows are otherwise 5 mm); never less than the design's height.
+ * @param[in] base    the row's height in the design (pixels)
+ * @param[in] viewH   the layout's height (pixels)
+ * @param[in] dpi     pixels per inch
+ * @return pixels
+ */
+inline float touchRowHeight( float base, float viewH, float dpi )
+{
+    return std::max( base, std::min( 8.0f * dpi / 25.4f, 0.115f * viewH ) );
 }
 
 /**

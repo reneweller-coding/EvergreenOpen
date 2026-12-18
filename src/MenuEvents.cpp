@@ -296,17 +296,18 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
 Rectangle Menu::eventListArea() const
 {
     const float W = Ui::viewW(), H = Ui::viewH();
-    const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
     switch ( page() )
     {
-    case PageE::TOURNAMENT: return { W * 0.5f - S( 300 ), S( 160 ), S( 600 ), S( 5 * 52 + 28 ) };
-    case PageE::CAREER: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
-    case PageE::STANDINGS: return { W * 0.5f - S( 300 ), S( 110 ), S( 600 ), H - S( 190 ) };
+    case PageE::TOURNAMENT: return touchFit( { W * 0.5f - S( 300 ), S( 160 ), S( 600 ), S( 5 * 52 + 28 ) } );
+    case PageE::CAREER: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
+    case PageE::STANDINGS: return touchFit( { W * 0.5f - S( 300 ), S( 110 ), S( 600 ), H - S( 190 ) } );
     case PageE::TOURNEY_SETUP:
-    case PageE::MATCH_SETUP: return { x0, S( 40 ), S( 560 ), S( 6 * 52 + 28 ) };
-    case PageE::PRIZES: return { W * 0.5f - S( 160 ), H - S( 118 ), S( 320 ), S( 52 + 28 ) };
-    case PageE::TRAINING: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
-    case PageE::TRAINING_DONE: return { W * 0.5f - S( 200 ), H - S( 170 ), S( 400 ), S( 2 * 52 + 28 ) };
+    case PageE::MATCH_SETUP: return touchFit( { x0, S( 40 ), S( 560 ), S( 6 * 52 + 28 ) } );
+    case PageE::PRIZES: return touchFit( { W * 0.5f - S( 160 ), H - S( 118 ), S( 320 ), S( 52 + 28 ) } );
+    case PageE::TRAINING: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
+    case PageE::TRAINING_DONE: return touchFit( { W * 0.5f - S( 200 ), H - S( 170 ), S( 400 ), S( 2 * 52 + 28 ) } );
     default: return { 0, 0, 0, 0 };
     }
 }
@@ -316,7 +317,8 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     const Ui         &ui = *env.m_ui;
     const SettingsS  &st = *env.m_settings;
     const float       W = Ui::viewW(), H = Ui::viewH();
-    const float       cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
     const Rectangle   area = eventListArea();
     const PageE       pg = page();
     const int         pgi = static_cast<int>( pg );

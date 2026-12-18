@@ -167,7 +167,7 @@ void introPlate( const HudContextS &h )
     ui.text( name, x + S( 112 ), y + S( 26 ), S( 40 ), fade( Ink, a ), AlignE::LEFT, false );
     ui.text( facts, x + S( 112 ), y + S( 66 ), S( 24 ), fade( { 80, 130, 70, 255 }, a ), AlignE::LEFT, false );
     if ( !h.m_demo )
-        ui.text( h.m_gamepad ? L( "A: überspringen", "A: skip" ) : L( "Leertaste: überspringen", "Space: skip" ), W - S( 30 ), H - S( 44 ), S( 20 ),
+        ui.text( h.m_touch ? L( "Tippen: überspringen", "Tap: skip" ) : h.m_gamepad ? L( "A: überspringen", "A: skip" ) : L( "Leertaste: überspringen", "Space: skip" ), W - S( 30 ), H - S( 44 ), S( 20 ),
                  fade( { 255, 255, 255, 220 }, a ), AlignE::RIGHT );
 }
 
@@ -861,7 +861,7 @@ void badges( const HudContextS &h )
         const float k = smooth01( h.m_show->replayAge() / 0.4f ) * S( 44 );
         DrawRectangleRec( { -Ui::inset().m_left, 0, W + Ui::inset().m_left + Ui::inset().m_right, k }, { 0, 0, 0, 200 } );
         DrawRectangleRec( { -Ui::inset().m_left, H - k, W + Ui::inset().m_left + Ui::inset().m_right, k }, { 0, 0, 0, 200 } );
-        ui.text( h.m_gamepad ? L( "A: weiter", "A: continue" ) : L( "Leertaste: weiter", "Space: continue" ), W - S( 24 ), H - k + S( 10 ), S( 20 ),
+        ui.text( h.m_touch ? L( "Tippen: weiter", "Tap: continue" ) : h.m_gamepad ? L( "A: weiter", "A: continue" ) : L( "Leertaste: weiter", "Space: continue" ), W - S( 24 ), H - k + S( 10 ), S( 20 ),
                  { 255, 255, 255, 200 }, AlignE::RIGHT, false );
     }
     else if ( h.m_show->slowMotion() && h.m_flying )

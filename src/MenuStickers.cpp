@@ -135,8 +135,9 @@ void Menu::bookTurn( int dir, MenuOutS &out )
 Rectangle Menu::bookPageRect() const
 {
     const float W = Ui::viewW(), H = Ui::viewH();
-    const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
-    const float left = m_touchUi ? S( 96 ) : S( 26 );   // the touch layer's Back button sits top left
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
+    const float left = S( 26 );   // (the touch layer's Back button: pageSpan() keeps x0 right of it)
     return { x0 + left, S( 100 ), cw * 0.6f - left, H - S( 176 ) };
 }
 
@@ -249,7 +250,8 @@ void Menu::drawBook( const MenuEnvS &env )
     m_touchUi = env.m_touch;
     const Ui       &ui = *env.m_ui;
     const float     W = Ui::viewW();
-    const float     cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
     const Rectangle page = bookPageRect();
     const int       n = stickerPageCount();
     const Color     line = { 186, 200, 214, 120 };
@@ -525,7 +527,8 @@ void Menu::drawClubhousePage( const MenuEnvS &env ) const
     // The polaroids, the newest first.
     const float py = cork.y + cork.height - S( 220 ), pw = S( 190 ), ph = S( 196 );
     if ( env.m_photoCount == 0 )
-        ui.text( L( "Noch keine Fotos – im Spiel mit F12 oder Select den Fotomodus öffnen.", "No photos yet – open the photo mode with F12 or Select during a round." ),
+        ui.text( env.m_touch ? L( "Noch keine Fotos – im Spiel im Pause-Menü den Fotomodus öffnen.", "No photos yet – open the photo mode from the pause menu during a round." )
+                             : L( "Noch keine Fotos – im Spiel mit F12 oder Select den Fotomodus öffnen.", "No photos yet – open the photo mode with F12 or Select during a round." ),
                  cork.x + S( 28 ), py + S( 80 ), S( 20 ), { 90, 64, 44, 255 }, AlignE::LEFT, false );
     for ( int i = 0; i < env.m_photoCount && i < 5; ++i )
     {
@@ -567,7 +570,7 @@ void Menu::drawClubhousePage( const MenuEnvS &env ) const
         if ( !tr.m_champion && tr.m_tournaments == 0 && tr.m_matches == 0 && !tr.m_tourEvent && !tr.m_daily && tr.m_rewards.empty() )
             item( L( "Noch leer – das wird schon!", "Empty yet – it will fill up!" ) );
     }
-    ui.text( L( "Esc / B: zurück", "Esc / B: back" ), W * 0.5f, H - S( 40 ), S( 18 ), { 255, 255, 255, 210 }, AlignE::CENTER );
+    ui.text( env.m_touch ? L( "Tippen: zurück", "Tap: back" ) : L( "Esc / B: zurück", "Esc / B: back" ), W * 0.5f, H - S( 40 ), S( 18 ), { 255, 255, 255, 210 }, AlignE::CENTER );
 }
 
 }   // namespace evergreen

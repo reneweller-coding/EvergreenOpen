@@ -84,6 +84,14 @@ void Menu::listDraw( const MenuEnvS &env, const std::vector<RowS> &rs, Rectangle
         }
         if ( row.m_bar >= 0.0f ) bar( rr.x + rr.width * 0.45f, rr.y + rr.height - S( 6 ), rr.width * 0.55f - S( 40 ), S( 5 ), row.m_bar, Leaf );
     }
+    if ( m_touchUi && n > visible )
+    {
+        // A slim scroll bar at the right edge: the finger drags the list, and sees how much more there is.
+        const float track = area.height - S( 36 ), th = std::max( S( 36 ), track * visible / n );
+        const float ty = area.y + S( 18 ) + ( track - th ) * ( n > visible ? static_cast<float>( scroll ) / ( n - visible ) : 0.0f );
+        DrawRectangleRounded( { area.x + area.width - S( 9 ), area.y + S( 18 ), S( 4 ), track }, 0.5f, 4, { 226, 216, 198, 200 } );
+        DrawRectangleRounded( { area.x + area.width - S( 9 ), ty, S( 4 ), th }, 0.5f, 4, { 150, 138, 124, 230 } );
+    }
     const float cx = area.x + area.width * 0.5f;
     if ( scroll > 0 ) DrawTriangle( { cx, area.y + S( 5 ) }, { cx - S( 8 ), area.y + S( 13 ) }, { cx + S( 8 ), area.y + S( 13 ) }, Soft );
     if ( scroll + visible < n )
@@ -208,7 +216,8 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
     float       x = r.x + S( 30 ), y = r.y + S( 20 );
     DrawTriangle( { x, y + S( 20 ) }, { x + S( 12 ), y + S( 8 ) }, { x + S( 12 ), y + S( 32 ) }, Leaf );
     ui.text( courseName( c ), x + S( 24 ), y, S( 34 ), Ink, AlignE::LEFT, false );
-    ui.text( L( "Hoch/Runter wechselt den Platz", "Up/Down changes the course" ), x + S( 24 ), y + S( 42 ), S( 17 ), Soft, AlignE::LEFT, false );
+    ui.text( env.m_touch ? L( "Hier tippen wechselt den Platz", "Tap here to change the course" ) : L( "Hoch/Runter wechselt den Platz", "Up/Down changes the course" ), x + S( 24 ),
+             y + S( 42 ), S( 17 ), Soft, AlignE::LEFT, false );
     y += S( 76 );
     const char *lens[4] = { "3", "9", "9b", "18" };
     const char *lensName[4] = { L( "3 Loch", "3 holes" ), L( "Vordere 9", "Front 9" ), L( "Hintere 9", "Back 9" ), L( "18 Loch", "18 holes" ) };
@@ -330,8 +339,10 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
         const float t = std::fmod( env.m_time * 0.5f, 1.0f );
         DrawCircleV( { bx + bw * ( t < 0.6f ? t / 0.6f * 0.9f : 0.9f - ( t - 0.6f ) / 0.4f * 0.65f ), by + S( 7 ) }, S( 9 ), Ink );
     }
-    ui.text( pad ? L( "A: weiter · B: überspringen", "A: next · B: skip" ) : L( "Leertaste: weiter · Esc: überspringen", "Space: next · Esc: skip" ), W * 0.5f,
-             py + ph - S( 36 ), S( 19 ), Soft, AlignE::CENTER, false );
+    ui.text( env.m_touch ? L( "Tippen: weiter", "Tap: next" )
+             : pad       ? L( "A: weiter · B: überspringen", "A: next · B: skip" )
+                         : L( "Leertaste: weiter · Esc: überspringen", "Space: next · Esc: skip" ),
+             W * 0.5f, py + ph - S( 36 ), S( 19 ), Soft, AlignE::CENTER, false );
 }
 
 void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
@@ -340,7 +351,8 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     const float     W = Ui::viewW(), H = Ui::viewH();
     const PageE     pg = page();
     const int       pgi = static_cast<int>( pg );
-    const float     cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
+    float cw = 0.0f, x0 = 0.0f;
+    pageSpan( W, x0, cw );
     const Rectangle area = listArea( env );
     const float     rowH = rowHeight();
     auto            hintAt = [&]( const std::string &t )
@@ -455,8 +467,9 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
                 }
             }
         }
-        ui.text( L( "Links/Rechts wechselt die Seite · Hoch/Runter wählt · Esc zurück", "Left/Right changes the tab · Up/Down chooses · Esc back" ), W * 0.5f, H - S( 40 ), S( 18 ),
-                 { 255, 255, 255, 210 }, AlignE::CENTER );
+        ui.text( env.m_touch ? L( "Reiter oben tippen · Liste ziehen: blättern", "Tap a tab on top · drag the list to scroll" )
+                             : L( "Links/Rechts wechselt die Seite · Hoch/Runter wählt · Esc zurück", "Left/Right changes the tab · Up/Down chooses · Esc back" ),
+                 W * 0.5f, H - S( 40 ), S( 18 ), { 255, 255, 255, 210 }, AlignE::CENTER );
         return;
     }
     case PageE::OPTIONS:
@@ -486,7 +499,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     {
         CardViewS v;
         v.m_title = L( "Scorekarte", "Scorecard" );
-        v.m_hint = L( "Leertaste oder Esc: zurück", "Space or Esc: back" );
+        v.m_hint = env.m_touch ? L( "Tippen: zurück", "Tap: back" ) : L( "Leertaste oder Esc: zurück", "Space or Esc: back" );
         if ( env.m_round ) drawScorecard( ui, *env.m_round, v );
         return;
     }
@@ -504,12 +517,26 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::EDITOR_NAME: drawNamePage( env ); return;
     default: break;
     }
-    ui.text( navHint, W * 0.5f, H - S( 36 ), S( 18 ), { 255, 255, 255, 200 }, AlignE::CENTER );
+    std::string tip = navHint;
+    if ( env.m_touch )
+    {
+        // On a touch screen the keys' hint gives way to what a finger does: only where the page has something to tell.
+        bool arrows = false;
+        for ( const RowS &row : rs ) arrows = arrows || row.m_arrows;
+        const int visible = std::max( 1, static_cast<int>( ( area.height - S( 28 ) ) / rowH + 0.02f ) );
+        const bool scrolls = static_cast<int>( rs.size() ) > visible;
+        tip = arrows && scrolls ? L( "Pfeile tippen: ändern · Liste ziehen: blättern", "Tap the arrows to change · drag the list to scroll" )
+              : arrows          ? L( "Pfeile tippen: ändern", "Tap the arrows to change" )
+              : scrolls         ? L( "Liste ziehen: blättern", "Drag the list to scroll" )
+                                : "";
+    }
+    if ( !tip.empty() ) ui.text( tip, W * 0.5f, H - S( 36 ), S( 18 ), { 255, 255, 255, 200 }, AlignE::CENTER );
 }
 
 void Menu::draw( const MenuEnvS &env )
 {
     if ( m_stack.empty() ) return;
+    touchBegin( env );
     MenuOutS          dummy;
     std::vector<RowS> rs;
     const PageE       pg = page();

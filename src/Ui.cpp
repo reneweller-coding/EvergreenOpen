@@ -104,6 +104,21 @@ float Ui::userScale()
     return g_userScale;
 }
 
+namespace
+{
+bool g_touch = false;
+}   // namespace
+
+void Ui::setTouch( bool on )
+{
+    g_touch = on;
+}
+
+bool Ui::touch()
+{
+    return g_touch;
+}
+
 Vector2 Ui::mouse()
 {
     const Vector2 m = GetMousePosition();

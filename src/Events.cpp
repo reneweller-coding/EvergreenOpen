@@ -402,7 +402,7 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
         drawLeaderboard( ui, { p.x + S( 30 ), p.y + S( 92 ), p.width - S( 60 ), p.height - S( 140 ) }, board,
                          std::max( 4, static_cast<int>( ( p.height - S( 160 ) ) / S( 34 ) ) ) );
         const std::string foot = ready < done ? L( "Das Feld ist noch unterwegs …", "The field is still out on the course …" )
-                                              : L( "Leertaste: weiter", "Space: continue" );
+                                              : Ui::touch() ? L( "Tippen: weiter", "Tap: continue" ) : L( "Leertaste: weiter", "Space: continue" );
         ui.text( foot, p.x + p.width * 0.5f, p.y + p.height - S( 36 ), S( 19 ), Soft, AlignE::CENTER, false );
         return true;
     }
@@ -437,7 +437,8 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
         }
         ui.text( TextFormat( L( "Gewonnen %d · verloren %d · geteilt %d", "Won %d · lost %d · halved %d" ), m.m_wonA, m.m_wonB, m.m_played - m.m_wonA - m.m_wonB ),
                  p.x + p.width * 0.5f, p.y + S( 196 ), S( 21 ), Soft, AlignE::CENTER, false );
-        ui.text( L( "Leertaste: weiter", "Space: continue" ), p.x + p.width * 0.5f, p.y + p.height - S( 40 ), S( 19 ), Soft, AlignE::CENTER, false );
+        ui.text( Ui::touch() ? L( "Tippen: weiter", "Tap: continue" ) : L( "Leertaste: weiter", "Space: continue" ), p.x + p.width * 0.5f, p.y + p.height - S( 40 ), S( 19 ), Soft,
+                 AlignE::CENTER, false );
         return true;
     }
     if ( g_s.m_kind == EventKindE::TRAINING && g_s.m_session.m_drill == DrillE::NEAREST && !g_s.m_session.m_shots.empty() )
@@ -451,7 +452,8 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
                                : std::string( L( "Leider im Wasser – der nächste wird besser.", "In the water, sadly – the next one will be better." ) ),
                  p.x + p.width * 0.5f, p.y + S( 70 ), S( 28 ), Leaf, AlignE::CENTER, false );
         ui.text( TextFormat( L( "Punkte gesamt %d", "Points so far %d" ), g_s.m_session.m_score ), p.x + p.width * 0.5f, p.y + S( 116 ), S( 21 ), Soft, AlignE::CENTER, false );
-        ui.text( L( "Leertaste: weiter", "Space: continue" ), p.x + p.width * 0.5f, p.y + p.height - S( 38 ), S( 19 ), Soft, AlignE::CENTER, false );
+        ui.text( Ui::touch() ? L( "Tippen: weiter", "Tap: continue" ) : L( "Leertaste: weiter", "Space: continue" ), p.x + p.width * 0.5f, p.y + p.height - S( 38 ), S( 19 ), Soft,
+                 AlignE::CENTER, false );
         return true;
     }
     return false;

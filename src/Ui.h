@@ -101,6 +101,12 @@ public:
     /** @return the user scale */
     static float userScale();
 
+    /** @brief Says whether the touch layer is on (Game::draw does it every frame): texts then speak of taps, not of keys. */
+    static void setTouch( bool on );
+
+    /** @return played by touch (see setTouch()) */
+    static bool touch();
+
     /** @return the mouse position in layout coordinates (the screen position minus the margin) */
     static Vector2 mouse();
 
