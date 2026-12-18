@@ -19,7 +19,6 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
   Heidekamp, Ente und Schmetterling auf dem Grün); die Bildfolgen nur als Einzelbilder, nicht als Bewegung von nahem.
 - **Minigolf:** alle Bahnen in der Sim lochbar, Dauerlauf mit 2 und 4 Spielern, Winter, verschiedene Begleiter und
   Bälle per Bildreihe. Der Rasen des Clubgartens bleibt im Winter grün (nur Bäume und Clubhaus sind verschneit).
-  Am Telefon werden die Schläger-Knöpfe (+/−) eingeblendet, obwohl es nur den Putter gibt.
 - **Spaziergang und Zielspiele:** nur als Computer-Demo (`--soak`; der Spaziergang hat seit dieser Runde ein Ende und
   einen Wachhund) und per Screenshot.
 - **Fotomodus im Spaziergang und im Minigolf:** posiert jetzt wie in der Runde (Figur zur Kamera, Begleiter setzt sich,
@@ -32,6 +31,11 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 
 - **Spielen mit der Hand überhaupt:** alle Runden, Turniere, Lochspiele, Übungen, Minigolf und der Spaziergang liefen nur
   als Computer-Demo. Gefühl des Schwungbalkens, Tempo der Menüs, Lesbarkeit im echten Spiel: ungeprüft.
+- **Menüs mit dem Finger (Telefon):** Wischen in Listen, Tippen auf Zeilen und Pfeile (Aktion beim Loslassen),
+  8-mm-Zeilen, Zurück-Kreis mit freiem Rand, Tippen auf Titel/Scorekarte/Anleitung: Logik per Sim-Prüfung (`touch`) und
+  Screenshots mit `--touch` (2400x1080, 1280x720, mit Kerbe), aber nie mit einem echten Finger; die Schwelle (2,5 mm) und
+  das zeilenweise Mitgehen der Liste sind Schätzungen. Am Telefon sieht man durch die größeren Zeilen weniger auf einmal
+  (Hauptmenü: sechs von zehn, der Rest wird gewischt).
 - **Gamepad:** Belegung steht im Code und auf der Steuerungsseite, aber kein Controller war angeschlossen. Vibration
   ungetestet.
 - **Maus und Gamepad in den Menüs, Tastenbelegung ändern:** nur per Screenshot, Sim-Test und Code.
@@ -47,17 +51,14 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
   eine Runde. Titel, Menüs und Minigolf laufen; das Spiel selbst meldet keinen Absturz, auf dem PC keine GL-Fehler
   (`EVERGREEN_GL_CHECK=1`). Die APK 0.4.0 kommt auf demselben Emulator in die Runde. Ob ein echtes Telefon betroffen ist,
   ist offen; deshalb gibt es von 0.5.0 auf Android keinen Abschlag-Screenshot. Details in `docs/PLATFORMS.md`.
-- **Android-Touch:** der Zurück-Kreis der Touch-Ebene überdeckt auf breiten Menüseiten (Spielen, Gemütlich spielen) den
-  linken Rand; auf dem Titel liegt der OK-Kreis über „Zum Starten tippen“; die Menüs zeigen unten die Tastatur-Hinweise
-  (Leertaste/Esc) auch am Telefon; die Liste der Spieleinstellungen lässt sich nicht mit dem Finger schieben (nur über
-  die Pfeile der Touch-Ebene). Menüzeilen sind auf 6,4 Zoll nur etwa 5 mm hoch.
 - **Schwungbalken-Weiten und Fahnenhilfen:** nur per Screenshot und Sim-Prüfung; die Skala gilt eben und ohne Wind.
 - **Wasser vom Abschlag:** sehr ferne Teiche im Morgennebel (Silbersee 1) bleiben blass; der Wassertropfen hilft.
 - **Wasserbänder und Baumformen:** nur per Screenshot und Sim; die untersten Nadelbaum-Etagen treffen den Ball nicht.
 - **Goldbuche, Heidekraut, Winterkleidung, Silhouetten:** nach Standbildern beurteilt, nicht von Hand gespielt; die
   Fäustlinge nie von nahem in der Bewegung angesehen.
 - **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.
-- **Pause in der Runde:** die Überschrift „Pause“ berührt unten die Windanzeige.
+- **Pause in der Runde:** die Überschrift „Pause“ berührt unten die Windanzeige; am Telefon liegt der Zurück-Kreis über
+  der Lochinfo links oben.
 - **Regen- und Tierklänge:** synthetisch bzw. aus dem lokalen Generator, nur offline gerendert und numerisch geprüft,
   nie mit Ohren gehört.
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit (nicht gerechnet).

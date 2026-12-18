@@ -91,7 +91,7 @@ makes once in `work/android/debug.keystore` (git-ignored, like all `*.keystore`)
   drawn into render textures; phone EGL configs often lack multisampling and raylib then fails to create a context), the log
   level is INFO (`adb logcat -s raylib`).
 * **Safe area:** `Platform.cpp::safeArea()` reads the root window insets and the display cut-out. The touch layer keeps its controls inside it (plus 4 mm); HUD, menus, scorecard, toasts and the other pages lay themselves out inside it too: `Ui::viewW()/viewH()` replace `GetScreenWidth()/Height()` in their layout code, `Game::draw` shifts everything by the inset (`rlTranslatef`), `Ui::mouse()` gives the pointer in layout coordinates, full-screen veils extend under the margin. Zero insets: layout unchanged. Desktop test: `--safe-inset L,T,R,B` (pixels).
-* **UI scale:** `Ui::scale()` is inner height / 800 times a user scale: `--ui-scale K`, or automatically on Android and with `--touch` up to 1.15 on screens with a short side below about 11 cm (the main menu still fits at 2400x1080; 1.3 did not). Row height on a 6.4" phone is about 5 mm.
+* **UI scale:** `Ui::scale()` is inner height / 800 times a user scale: `--ui-scale K`, or automatically on Android and with `--touch` up to 1.15 on screens with a short side below about 11 cm (the main menu still fits at 2400x1080; 1.3 did not). On a touch screen the menu rows grow to about 8 mm (at most 11.5 % of the height; a 6.4" phone's rows were 5 mm; `menu::touchRowHeight()`), the lists grow with them (`Menu::touchFit()`) and scroll under the finger (`FingerListS`: a drag past 2.5 mm scrolls a row for each row's height, a tap acts when the finger lifts, a slim scroll bar shows how much more there is). Desktop and Deck are unchanged.
 * **Lifecycle:** raylib blocks inside `EndDrawing` while the app is in the background (and keeps the GL context across pause/resume), so `main.cpp` writes the settings every 4 s on Android instead of only at exit. HOME then relaunch on the emulator: same process, rendering continues.
 * **Density:** the touch layer sizes everything in millimetres from `AConfiguration_getDensity`; on the desktop
   `screenDpi()` pretends the window's short side is 68 mm, a phone, so `--touch` shows what a phone shows.
@@ -117,17 +117,17 @@ the gamepad; the game's own code only gained a few additive lines in `Game.cpp` 
 
 | Mode (screen) | Controls |
 |---|---|
-| AIM | drag left/right on the scene = aim (0.7 rad per screen width, half while putting); big round **Schlag/Swing** button (a tap is the meter's click); club **+** (longer) / **-** (shorter), held = repeats; **Typ/Type** shot type; **Power**; **Blick/Look**; **pause**; the **spin pad**: drag the orange dot on the ball (it moves the impact point to the finger) |
+| AIM | drag left/right on the scene = aim (0.7 rad per screen width, half while putting); big round **Schlag/Swing** button (a tap is the meter's click); club **+** (longer) / **-** (shorter), held = repeats (not in minigolf: only the putter); **Typ/Type** shot type; **Power**; **Blick/Look**; **pause**; the **spin pad**: drag the orange dot on the ball (it moves the impact point to the finger) |
 | SWING | a tap anywhere clicks the meter (on touch-down, no delay) |
 | flyover, flight, result, hole done | a tap goes on, a finger held skips / fast-forwards |
-| menu pages with rows (`Menu::rowsTappable()`: main, setup, options, album, events ...) | only a Back button top left; the rows take taps themselves (mode `MENU_ROWS`) |
-| other menu screens (title, scorecard, how-to cards) | d-pad, OK, Back |
+| menu pages with rows (`Menu::rowsTappable()`: main, setup, options, album, events ...) | only a Back circle top left; the content starts right of it (`Touch::menuGutter()`, `menu::pageSpan()`), a tap on a row acts when the finger lifts, a drag scrolls the list (mode `MENU_ROWS`) |
+| title, scorecards, how-to cards, the notice board | no circles: a tap anywhere goes on (mode `TAP`, `Menu::tapAnywhere()`); the d-pad mode `MENU` is left as a fallback |
 | the computer plays (`--demo`) or a gamepad is in use on Android | nothing shown |
 
 Every control is a circle of at least 9 mm (usually 14-24 mm) inside the safe area; a finger counts 12 % outside the rim. Putting hides
-type, power and spin. The `touch` sim suite (`--sim --check --suite touch`, in ctest) checks sizes, safe-area containment and
+type, power and spin; minigolf hides the club buttons as well (`TouchViewS::m_clubs`). The `touch` sim suite (`--sim --check --suite touch`, in ctest) checks sizes, safe-area containment and
 non-overlap on four screens (1280x720, 2400x1080, 1920x1200, 1600x720) and what fingers do to the input (tap, hold, repeat, drag
-direction and amount, the spin pad landing on the finger, the menus).
+direction and amount, the spin pad landing on the finger, the menus, the Back circle's gutter, the touch rows, the finger on a list).
 
 Screenshots of the layer (hidden window, nothing covers the screen):
 
