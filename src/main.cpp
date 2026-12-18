@@ -81,9 +81,9 @@ int main( int argc, char **argv )
 
     SettingsS  settings;
     const bool hadFile = loadSettings( settings );
-    // The Deck: fullscreen, and medium graphics -- high stays under 16.7 ms on average there but stutters (95 % at about
-    // 22 ms on a hole with a reflecting pond); medium runs at 7-8 ms. The options page can raise it.
-    if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true, settings.m_graphics = 1;
+    // The Deck: fullscreen. High runs there in its own render profile (Renderer.h: shadow map 2048, a cheaper mirror,
+    // earlier far versions): about 7.5 ms median, 10 ms at 95 % on the pond holes (was 11 / 15 ms; medium 6 / 7 ms).
+    if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
     if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
 
     SetTraceLogLevel( launch.background() || onAndroid() ? LOG_INFO : LOG_WARNING );   // Android: the log is the only way to see inside

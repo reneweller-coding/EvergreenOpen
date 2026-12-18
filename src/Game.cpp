@@ -140,6 +140,7 @@ void Game::init()
     }
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
+    applyFrameRate();
     benchStartup( "renderer" );
     m_ui.init();
     m_show.init( m_launch.m_show, m_launch.m_cam );
@@ -890,6 +891,14 @@ void Game::openMenuOver( PageE page )
     m_menuUi.open( page );
 }
 
+void Game::applyFrameRate()
+{
+    // The setting, else the profile's (phones: 30 or 60 by their GPU; the desktop and the Deck: vsync alone). Test
+    // runs and --bench are never capped.
+    const int cap = m_settings.m_fpsCap > 0 ? m_settings.m_fpsCap : renderProfile().m_fps;
+    SetTargetFPS( m_launch.m_bench || m_launch.background() || m_launch.m_demoSpeed > 1 ? 0 : cap );
+}
+
 void Game::refreshBackdrop()
 {
     m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
@@ -915,7 +924,7 @@ void Game::handleMenu( const MenuOutS &o )
 {
     if ( o.m_moved ) m_audio.play( SoundE::MENU_MOVE );
     if ( o.m_chosen ) m_audio.play( SoundE::MENU_SELECT );
-    if ( o.m_changed & CH_GRAPHICS ) m_renderer.setQuality( m_settings.m_graphics );
+    if ( o.m_changed & CH_GRAPHICS ) m_renderer.setQuality( m_settings.m_graphics ), applyFrameRate();
     if ( o.m_changed & CH_VOLUME )
     {
         m_audio.setVolume( m_settings.m_volume );

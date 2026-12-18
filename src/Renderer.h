@@ -84,7 +84,7 @@ struct GroundLookS
 /**
  * @brief What the renderer spends on the high and medium levels on this machine: the desktop's full look, a cheaper
  *        mix for the Steam Deck, steps for phones by their memory and GPU (pickRenderProfile()). Debug override: the
- *        environment variable EVERGREEN_RP, e.g. "shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1".
+ *        environment variable EVERGREEN_RP, e.g. "shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8".
  */
 struct RenderProfileS
 {
@@ -98,6 +98,7 @@ struct RenderProfileS
     bool        m_hwShadow = true;    ///< the shadow map's taps filtered by the hardware (one fetch instead of four)
     int         m_textureMax = 4096;  ///< the painted detail textures are halved until they fit (phones with little memory)
     int         m_fps = 0;            ///< a frame rate cap (0: none; phones may run at 30)
+    float       m_renderScale = 1.0f; ///< the 3D scene's size against the screen (phones: smaller, scaled up; high/medium)
 };
 
 /** @return the profile in use (Renderer::init() picks it) */

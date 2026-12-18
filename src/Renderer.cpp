@@ -87,7 +87,7 @@ DeleteSamplersF    g_glDeleteSamplers = nullptr;
 BindSamplerF       g_glBindSampler = nullptr;
 SamplerParameteriF g_glSamplerParameteri = nullptr;
 
-/** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30"). */
+/** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8"). */
 void overrideProfile( RenderProfileS &p )
 {
     const char *env = std::getenv( "EVERGREEN_RP" );
@@ -112,6 +112,7 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "hw" ) p.m_hwShadow = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
         else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
+        else if ( key == "scale" ) p.m_renderScale = std::clamp( v, 0.25f, 1.0f );
     }
     p.m_name = "custom";
 }
@@ -168,6 +169,7 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
             p.m_tuftDensity = 0.4f;
             p.m_textureMax = 256;
             p.m_fps = 30;
+            p.m_renderScale = 0.67f;
         }
         else if ( strongGpu && ( mb == 0 || mb >= 7000 ) )
         {
@@ -191,6 +193,7 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
             p.m_tuftDensity = 0.55f;
             p.m_textureMax = 512;
             p.m_fps = 30;
+            p.m_renderScale = 0.8f;
         }
     }
     overrideProfile( p );
@@ -581,7 +584,9 @@ void Renderer::setGround( const Texture2D &mask, Vector2 origin, float cell, Vec
 
 void Renderer::ensureTargets()
 {
-    const int w = std::max( GetRenderWidth(), 16 ), h = std::max( GetRenderHeight(), 16 );
+    // Phones may draw the 3D scene smaller than the screen (the composite scales it up; the HUD stays sharp).
+    const float s = g_profile.m_renderScale;
+    const int   w = std::max( static_cast<int>( GetRenderWidth() * s ), 16 ), h = std::max( static_cast<int>( GetRenderHeight() * s ), 16 );
     if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
     for ( RenderTexture2D *t : { &m_glowA, &m_glowB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
@@ -932,7 +937,8 @@ void Renderer::begin( const Camera3D &camera, const LightS &holeLight, float tim
     ClearBackground( clear );
     frameUniforms( camera.position, light, time, wind );
     bindTextures( true );
-    const Vector4 refl = { m_reflectValid ? 1.0f : 0.0f, m_reflectLevel, 1.0f / std::max( 1, GetRenderWidth() ), 1.0f / std::max( 1, GetRenderHeight() ) };
+    const int     fw = m_toTarget ? m_rtW : GetRenderWidth(), fh = m_toTarget ? m_rtH : GetRenderHeight();   // gl_FragCoord's frame
+    const Vector4 refl = { m_reflectValid ? 1.0f : 0.0f, m_reflectLevel, 1.0f / std::max( 1, fw ), 1.0f / std::max( 1, fh ) };
     uniform( "reflectInfo", &refl, SHADER_UNIFORM_VEC4 );
     rlSetClipPlanes( 0.05, 6000.0 );
     BeginMode3D( camera );

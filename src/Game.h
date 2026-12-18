@@ -175,6 +175,8 @@ private:
     void startRound();
     /** @brief Builds the current hole. */
     void loadHole();
+    /** @brief The frame rate's cap from the setting or the render profile (SetTargetFPS). */
+    void applyFrameRate();
     /** @brief Sets up the next shot. */
     void beginShot();
     /** @brief Recomputes the trajectory preview. */
