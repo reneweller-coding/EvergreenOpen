@@ -21,6 +21,7 @@
 #include "Assets.h"
 #include "Config.h"
 #include "Music.h"
+#include "Samples.h"
 #include "Sfx.h"
 #include "Voice.h"
 
@@ -294,7 +295,9 @@ bool heavy( SoundE s )
     case SoundE::MOTIF_BOGEY:
     case SoundE::STING_HOLE:
     case SoundE::STING_UNLOCK:
-    case SoundE::FANFARE_ROUND: return true;
+    case SoundE::FANFARE_ROUND:
+    case SoundE::PET_HAPPY:
+    case SoundE::VILLAGE_BELL: return true;
     default: return false;
     }
 }
@@ -302,7 +305,7 @@ bool heavy( SoundE s )
 /** @return the sound is built once and kept (a jingle is the same every time) */
 bool kept( SoundE s )
 {
-    return s >= SoundE::JINGLE_PAR || s == SoundE::AWW;
+    return ( s >= SoundE::JINGLE_PAR && s <= SoundE::FANFARE_ROUND ) || s == SoundE::AWW;
 }
 
 /** @brief Resamples linearly to the engine's rate (the voices come at 24 kHz). */
@@ -342,7 +345,7 @@ Stereo buildSound( SoundE s, float strength, uint32_t seed )
             return out;
         }
     }
-    return renderSfx( s, strength, seed );
+    return makeSound( s, strength, seed );
 }
 
 /** @brief The sound builder's loop. */
@@ -658,6 +661,7 @@ void serviceVoice()
 void sfxLoop()
 {
     static uint32_t seed = 100u;
+    preloadSamples();   // the generated short sounds, decoded once before the game asks for them
     for ( ;; )
     {
         SfxRequestS req{ SoundE::COUNT, false };
@@ -919,7 +923,7 @@ void Audio::play( SoundE s, float strength )
         return;
     }
     ShotS v;
-    v.m_data = std::make_shared<const Stereo>( renderSfx( s, strength, counter++ ) );
+    v.m_data = std::make_shared<const Stereo>( makeSound( s, strength, counter++ ) );
     std::lock_guard<std::mutex> lock( g_shared.m_lock );
     g_shared.m_new.push_back( std::move( v ) );
 }

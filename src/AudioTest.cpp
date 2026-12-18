@@ -11,6 +11,7 @@
 #include "Config.h"
 #include "Lang.h"
 #include "Music.h"
+#include "Samples.h"
 #include "Sfx.h"
 #include "Voice.h"
 #include "Weather.h"
@@ -240,13 +241,28 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         const std::string name = std::string( "sfx_" ) + soundName( s );
         if ( !wanted( what, name, "sfx" ) ) continue;
         const auto   r0 = std::chrono::steady_clock::now();
-        const Stereo rendered = renderSfx( s, 1.0f, 1u );
+        const Stereo synthesized = renderSfx( s, 1.0f, 1u );
         const double ms = std::chrono::duration<double, std::milli>( std::chrono::steady_clock::now() - r0 ).count();
         if ( ms > slowSfxMs ) slowSfxMs = ms, slowSfx = name;
         if ( ms > 4.0 ) std::printf( "  (building %s took %.1f ms)\n", name.c_str(), ms );
-        failed += emit( dir, name, rendered ) ? 0 : 1;
-        failed += emit( dir, name + "_soft", renderSfx( s, 0.2f, 2u ) ) ? 0 : 1;
+        // As the game plays it (a generated take where there is one), and then the recipe alone to compare.
+        const Stereo played = makeSound( s, 1.0f, 1u );
+        const bool   sample = played.size() != synthesized.size() || played.m_l != synthesized.m_l;
+        failed += emit( dir, name, played ) ? 0 : 1;
+        failed += emit( dir, name + "_soft", makeSound( s, 0.2f, 2u ) ) ? 0 : 1;
         count += 2;
+        if ( sample )
+        {
+            failed += emit( dir, name + "_synth", synthesized ) ? 0 : 1;
+            ++count;
+        }
+        // The 0.5 sounds come in variants: two more of each.
+        if ( s >= SoundE::DOG_BARK )
+            for ( uint32_t v = 2; v <= 3; ++v )
+            {
+                failed += emit( dir, name + "_v" + std::to_string( v ), makeSound( s, 1.0f, 10u + v ) ) ? 0 : 1;
+                ++count;
+            }
     }
     // The ambiences: 20 s each.
     for ( int t = 0; t < 8; ++t )
@@ -289,6 +305,16 @@ int runAudioTest( const std::string &what, const std::string &outDir )
             s.m_rain = 0.8f;
             failed += emit( dir, "amb_rain_heavy", Ambience::render( s, 20.0f, 23u ) ) ? 0 : 1;
             ++count;
+            if ( sampleLoop( "rain" ) )   // the generated rain under it: the synthesized one alone too, to compare
+            {
+                setSamplesEnabled( false );
+                failed += emit( dir, "amb_rain_heavy_synth", Ambience::render( s, 20.0f, 23u ) ) ? 0 : 1;
+                AmbienceSceneS d = sceneFor( 3, 2 );
+                d.m_rain = 0.45f, d.m_drizzle = true;
+                failed += emit( dir, "amb_rain_drizzle_synth", Ambience::render( d, 20.0f, 22u ) ) ? 0 : 1;
+                setSamplesEnabled( true );
+                count += 2;
+            }
         }
         if ( wanted( what, "amb_breezy", "amb" ) )
         {
@@ -304,8 +330,18 @@ int runAudioTest( const std::string &what, const std::string &outDir )
     {
         const std::string name = std::string( "amb_creature_" ) + Ambience::speciesName( i );
         if ( !wanted( what, name, "amb" ) ) continue;
-        failed += emit( dir, name, Ambience::renderSpecies( i, 3, 5u + static_cast<uint32_t>( i ) ) ) ? 0 : 1;
+        const Stereo heard = Ambience::renderSpecies( i, 3, 5u + static_cast<uint32_t>( i ) );
+        failed += emit( dir, name, heard ) ? 0 : 1;
         ++count;
+        // Where a generated take stands in, the synthesized creature too (to compare).
+        setSamplesEnabled( false );
+        const Stereo synthesized = Ambience::renderSpecies( i, 3, 5u + static_cast<uint32_t>( i ) );
+        setSamplesEnabled( true );
+        if ( synthesized.size() != heard.size() || synthesized.m_l != heard.m_l )
+        {
+            failed += emit( dir, name + "_synth", synthesized ) ? 0 : 1;
+            ++count;
+        }
     }
     // The instruments, single notes, to check their tuning (tools/audio_check.py).
     if ( what == "all" || what.rfind( "tune", 0 ) == 0 )
@@ -393,6 +429,14 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         run( 5.0f );
         audio.playScore( 3, 4 );
         run( 5.0f );
+        // The 0.5 sounds through the engine: a generated take (the bark), the background builder (petting, the bell).
+        audio.play( SoundE::DOG_BARK );
+        run( 0.6f );
+        audio.play( SoundE::PET_HAPPY );
+        audio.play( SoundE::DOG_WHINE, 0.7f );
+        run( 1.5f );
+        audio.play( SoundE::VILLAGE_BELL );
+        run( 3.0f );
         audio.setMixer( 0.5f, 1.0f, 1.0f );
         audio.setMusic( MusicE::ROUND_SOFT );
         audio.playScore( 5, 4 );
@@ -418,6 +462,22 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         audio.shutdown();
         failed += emit( dir, "engine_mix", mix ) ? 0 : 1;
         ++count;
+    }
+    // What the sound costs in the package (the APK must stay under 40 MB in all).
+    if ( what == "all" || what.rfind( "size", 0 ) == 0 )
+    {
+        uintmax_t total = 0;
+        for ( const char *sub : { "music", "sound", "voice" } )
+        {
+            uintmax_t       bytes = 0;
+            int             files = 0;
+            std::error_code e2;
+            for ( auto it = fs::recursive_directory_iterator( assetsDir() + "/" + sub, e2 ); !e2 && it != fs::recursive_directory_iterator(); it.increment( e2 ) )
+                if ( it->is_regular_file( e2 ) ) bytes += it->file_size( e2 ), ++files;
+            std::printf( "size %-6s %4d files %6.2f MB\n", sub, files, bytes / 1e6 );
+            total += bytes;
+        }
+        std::printf( "size audio  %.2f MB\n", total / 1e6 );
     }
     if ( slowSfxMs > 0.0 ) std::printf( "slowest sound to build: %s %.1f ms\n", slowSfx.c_str(), slowSfxMs );
     if ( slowBlockMs > 0.0 ) std::printf( "slowest engine block (1024 frames = 23 ms of sound): %.2f ms\n", slowBlockMs );

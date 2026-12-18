@@ -163,6 +163,69 @@ Mono glideVoice( float dur, float f0, float f1, float attack, float tau, float h
     return out;
 }
 
+Mono formantVoice( Rng &rng, float dur, const std::function<float( float )> &pitch, const std::function<float( float )> &env,
+                   std::initializer_list<FormantS> formants, float breath, float rough, float bright )
+{
+    const size_t n = static_cast<size_t>( std::max( dur, 0.01f ) * Rate );
+    Mono         out( n, 0.0f );
+    Svf          fmt[6];
+    float        gain[6] = {};
+    int          count = 0;
+    for ( const FormantS &f : formants )
+    {
+        if ( count >= 6 ) break;
+        fmt[count].set( std::min( f.m_hz, 0.45f * Rate ), f.m_q );
+        gain[count++] = f.m_gain;
+    }
+    OnePole jit, tilt, tilt2;
+    jit.set( 35.0f );
+    float ph = 0.0f, tiltHz = -1.0f;
+    bool  odd = false;
+    for ( size_t i = 0; i < n; ++i )
+    {
+        const float x = static_cast<float>( i ) / static_cast<float>( n );
+        const float f0 = std::max( 20.0f, pitch( x ) );
+        const float f = f0 * ( 1.0f + rough * 0.09f * jit.run( rng.white() ) * 3.0f );
+        const float dt = std::min( f / Rate, 0.45f );
+        ph += dt;
+        if ( ph >= 1.0f )
+        {
+            ph -= 1.0f;
+            odd = !odd;
+        }
+        // A saw with its step smoothed (polyBLEP): no aliasing whistle on the high calls.
+        float saw = 2.0f * ph - 1.0f;
+        if ( ph < dt )
+        {
+            const float t = ph / dt;
+            saw -= t + t - t * t - 1.0f;
+        }
+        else if ( ph > 1.0f - dt )
+        {
+            const float t = ( ph - 1.0f ) / dt;
+            saw -= t * t + t + t + 1.0f;
+        }
+        // Hoarse: every other period a little weaker (a subharmonic), as a rough throat does.
+        saw *= 1.0f - 0.55f * rough * ( odd ? 1.0f : 0.0f );
+        if ( ( i & 31 ) == 0 )
+        {
+            const float want = f0 * ( 1.5f + 24.0f * bright * bright );
+            if ( std::fabs( want - tiltHz ) > 1.0f )
+            {
+                tiltHz = want;
+                tilt.set( std::min( want, 0.4f * Rate ) );
+                tilt2.set( std::min( want * 1.6f, 0.4f * Rate ) );
+            }
+        }
+        const float src = tilt2.run( tilt.run( saw ) ) * ( 1.0f - breath ) + rng.white() * breath * 0.6f;
+        float       y = 0.0f;
+        for ( int k = 0; k < count; ++k ) y += fmt[k].run( src ) * gain[k];
+        out[i] = y * env( x );
+    }
+    fadeEnd( out, std::min( 0.008f, dur * 0.2f ) );
+    return out;
+}
+
 Mono pluckGuitar( Rng &rng, float hz, float dur, float vel, float bright )
 {
     const size_t n = static_cast<size_t>( dur * Rate );

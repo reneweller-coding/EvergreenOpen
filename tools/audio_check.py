@@ -93,7 +93,8 @@ def main(d):
         if dc > 0.01:
             notes.append('DC')
         if peak < 0.02:
-            notes.append('SILENT')
+            # a stem of a part the piece does not have (the Links piece has no bells) is silent by design
+            notes.append('silent (no such part)' if name.startswith('stem_') else 'SILENT')
         # a click: a jump much larger than the sound's own movement (not for the sharp impacts)
         tail = np.abs(m[-int(0.005 * rate):]).max() if len(m) > 300 else 0.0
         if name.startswith('sfx_') and tail > 0.01:
@@ -116,7 +117,7 @@ def main(d):
                 share, tot = in_key_share(x, rate, *KEYS[name])
                 notes.append('in key %.0f %%' % (share * 100))
                 if share < 0.85:
-                    notes.append('OUT OF KEY', 'OUT OF TUNE')
+                    notes.append('OUT OF KEY')
         if name.startswith('amb_'):
             w = int(2 * rate)
             levels = [np.sqrt((m[i:i + w] ** 2).mean()) for i in range(0, len(m) - w + 1, w)]

@@ -69,6 +69,30 @@ enum class SoundE : int
     STING_HOLE,      ///< a new hole's little chime
     STING_UNLOCK,    ///< something unlocked
     FANFARE_ROUND,   ///< the round is won
+    // ---- 0.5: the companions, the clubhouse, the sticker album, the photo mode, minigolf and the little events ----
+    DOG_BARK,          ///< the dachshund: one soft "wuff" (sometimes two); the tip on "easy", a greeting
+    DOG_YIP,           ///< the dachshund (or a puppy): one to three short happy yips; a good shot, fetching the ball
+    DOG_WHINE,         ///< the dachshund: a happy whine; petted, comforting after a bad hole
+    BADGER_HUFF,       ///< the badger: two or three huffs with a little grunt (its bark, its joy)
+    FOX_YIP,           ///< the fox cub: one or two squeaky yips
+    HEDGEHOG_SNIFF,    ///< the hedgehog: a quick run of sniffs (curious, sniffing the wind)
+    HEDGEHOG_HUFF,     ///< the hedgehog: a few soft puffs and snorts (its "bark", its joy)
+    DUCK_QUACK,        ///< the duck companion: one to three quacks
+    SHEEP_BLEAT,       ///< the sheep companion: a near, soft "baa" (the heath's far flock uses the same voice)
+    PET_HAPPY,         ///< petting: a stroke of fur and a little happy wiggle (play the animal's own happy call with it)
+    STICKER_PEEL,      ///< a sticker peeled off its sheet
+    STICKER_STICK,     ///< a sticker pressed onto the album's page
+    PAGE_TURN,         ///< an album or a scorecard page turned
+    PHOTO_SHUTTER,     ///< the photo mode: an instant camera's click and its motor pushing the print out
+    PHOTO_PIN,         ///< a photo or a note pinned to the clubhouse's cork board
+    BALL_PICK,         ///< choosing a ball colour or a trail: a soft round blip
+    MINI_RAIL,         ///< minigolf: the ball off a wooden rail (strength: how hard)
+    MINI_WINDMILL,     ///< minigolf: a windmill's sail sweeping past, its axle creaking
+    MINI_CUP,          ///< minigolf: the ball into the cup in the felt
+    MINI_BRIDGE,       ///< minigolf: the ball rolling over the little wooden bridge (strength: speed)
+    FROG_JUMP,         ///< a hole-out moment: a frog's croak and its plop into the pond
+    VILLAGE_BELL,      ///< a hole-out moment on Rebenhang: the village church bell's ding down the valley
+    SQUIRREL_CHITTER,  ///< the squirrel stealing (and bringing back) the ball: a cheeky chitter
     COUNT          ///< how many
 };
 
