@@ -126,8 +126,8 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
              next < tourEventCount() ? std::string( TextFormat( L( "Turnier %d von %d", "Event %d of %d" ), next + 1, tourEventCount() ) )
                                      : std::string( L( "Saison beendet", "Season over" ) ),
              [this]( int ) { push( PageE::CAREER ); }, false,
-             L( "Eine Saison über alle sechs Plätze – mit Punktetabelle und Freischaltungen.",
-                "A season over all six courses – with a points table and unlocks." ) );
+             L( "Eine Saison über alle acht Plätze – mit Punktetabelle und Freischaltungen.",
+                "A season over all eight courses – with a points table and unlocks." ) );
         add( L( "Turnier", "Tournament" ), L( "Zählspiel", "Stroke play" ), [this]( int ) { push( PageE::TOURNEY_SETUP ); }, false,
              L( "Du gegen ein ganzes Feld, mit Zwischenstand nach jedem Loch.", "You against a whole field, with a leaderboard after every hole." ) );
         add( L( "Lochspiel", "Match play" ), L( "1 gegen 1", "1 on 1" ), [this]( int ) { push( PageE::MATCH_SETUP ); }, false,

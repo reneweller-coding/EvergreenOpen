@@ -102,8 +102,8 @@ std::vector<RivalS> tourRivals()
               "Sometimes a birdie, sometimes a bunker – never a dull round with him.", "hinnerk", Lv::GOOD, 0.01f, St::STREAKY,
               { 110, 170, 80, 255 }, { 60, 66, 74, 255 }, { 220, 90, 70, 255 }, { 250, 250, 250, 255 } ),
         // Pros: the tour's best, and the kindest about it.
-        make( 12, "marlene", "Marlene", "Marlene", "Hat auf allen sechs Plätzen gewonnen und ist trotzdem ganz bescheiden.",
-              "Has won on all six courses and is still as modest as can be.", "selma", Lv::PRO, 0.0f, St::STEADY, { 40, 60, 90, 255 },
+        make( 12, "marlene", "Marlene", "Marlene", "Hat auf allen acht Plätzen gewonnen und ist trotzdem ganz bescheiden.",
+              "Has won on all eight courses and is still as modest as can be.", "selma", Lv::PRO, 0.0f, St::STEADY, { 40, 60, 90, 255 },
               { 236, 232, 222, 255 }, { 236, 232, 222, 255 }, { 200, 170, 90, 255 } ),
         make( 13, "anouk", "Anouk", "Anouk", "Ihre Drives sind so lang, wie ihr Lachen laut ist.", "Her drives are as long as her laugh is loud.",
               "juna", Lv::PRO, 0.0f, St::LONG, { 230, 90, 130, 255 }, { 40, 44, 56, 255 }, { 40, 44, 56, 255 }, { 250, 200, 220, 255 } ),

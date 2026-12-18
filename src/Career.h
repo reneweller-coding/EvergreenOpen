@@ -1,6 +1,6 @@
 /**
  * @file Career.h
- * @brief The career, "Evergreen Tour": a season of events over all six courses (9-hole openers, 18-hole tournaments,
+ * @brief The career, "Evergreen Tour": a season of events over all eight courses (9-hole openers, 18-hole tournaments,
  *        a match-play cup, a final), a points table, and the unlocks earned by playing (courses beyond the first two,
  *        characters 5-8, the stronger rival tiers). Everything lives in SettingsS::m_stats ("career:*", "unlock:*") so
  *        no new settings keys are needed. The option "Alles freigeschaltet" / "Everything unlocked" lifts every lock.
