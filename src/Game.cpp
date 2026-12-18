@@ -8,6 +8,7 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "Bench.h"
 #include "CharacterEditor.h"
 #include "Clubs.h"
 #include "CritterAlbum.h"
@@ -124,6 +125,7 @@ void Game::init()
     setColorBlind( m_settings.m_colorBlind );
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
+    benchStartup( "renderer" );
     m_ui.init();
     m_show.init( m_launch.m_show, m_launch.m_cam );
     if ( !m_launch.m_mute && m_audio.init() )
@@ -134,6 +136,7 @@ void Game::init()
         m_audio.setMusicSynth( m_settings.m_musicSynth );
     }
     m_golfer.load( assetsDir() );
+    benchStartup( "golfer" );
     critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
     m_decor = makeDecorLayers();
     m_ballMesh = GenMeshSphere( BallRadius, 10, 14 );
@@ -182,6 +185,7 @@ void Game::shutdown()
         std::printf( "bench %s: frames %d, median %.2f ms, 95%% %.2f ms\n",
                      quality[std::clamp( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics, 0, 2 )], static_cast<int>( m_frameTimes.size() ),
                      m_frameTimes[m_frameTimes.size() / 2] * 1000.0f, m_frameTimes[m_frameTimes.size() * 95 / 100] * 1000.0f );
+        benchReport( stdout );
     }
     for ( auto &d : m_decor ) d->unloadHole();
     m_decor.clear();
@@ -300,13 +304,16 @@ void Game::loadHole()
     {
         for ( auto &d : m_decor ) d->unloadHole();
         m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
+        benchStartup( "terrain" );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
         m_scenery.setSeason( season, idx, static_cast<int>( c.m_holes.size() ) );
         m_scenery.build( m_terrain, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
         if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
+        benchStartup( "scenery" );
         m_minimap = makeMinimap( m_terrain );
         for ( auto &d : m_decor ) d->loadHole( m_terrain );
+        benchStartup( "decor" );
         m_loadedHole = idx;
         m_loadedCourse = m_round.m_course;
     }
@@ -1367,6 +1374,7 @@ void Game::draw()
 {
     BeginDrawing();
     ClearBackground( BLACK );
+    benchMark( BenchMarkE::START );
     if ( m_holeLoaded ) drawScene();
 
     // The HUD and the menus lay themselves out inside the safe area (Ui::viewW/viewH) and are drawn shifted into it.
@@ -1477,7 +1485,10 @@ void Game::draw()
     rlPopMatrix();
     m_touch.draw( m_ui );
     if ( m_settings.m_showFps ) DrawFPS( 10, 10 );
+    benchMark( BenchMarkE::HUD );
     EndDrawing();
+    benchFrameEnd();
+    benchStartup( m_screen == ScreenE::TITLE ? "title" : "first frame" );
     takeScreenshot();
 }
 
@@ -1583,7 +1594,9 @@ void Game::drawScene()
                                drawGolfers();
                                for ( auto &d : m_decor ) d->draw( m_renderer );
                            } );
+    benchMark( BenchMarkE::SHADOW );
     if ( !charPage ) m_scenery.reflect( m_renderer, cam, m_light, m_time, sway );
+    benchMark( BenchMarkE::REFLECT );
     {
         // Water within reach of the shot but out of sight (WaterHint.h): the ring turns blue, the HUD marks it.
         const bool aiming = ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_preview.size() > 1 && m_setup.m_type != ShotTypeE::PUTT &&

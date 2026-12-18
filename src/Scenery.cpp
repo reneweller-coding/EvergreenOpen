@@ -2801,7 +2801,7 @@ void Scenery::buildCells()
 void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const
 {
     // Far versions from a distance that follows the quality (the Steam Deck and phones: sooner).
-    const float lodTrees = m_quality >= 2 ? 140.0f : m_quality == 1 ? 95.0f : 65.0f;
+    const float lodTrees = ( m_quality >= 2 ? 140.0f : m_quality == 1 ? 95.0f : 65.0f ) * renderProfile().m_lod;
     for ( int k = 0; k < PROTO_COUNT; ++k ) m_drawNear[k].clear(), m_drawFar[k].clear();
     for ( const TreeCellS &c : m_cells )
     {
@@ -2918,17 +2918,24 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
     if ( !r.inShadowPass() && !mirror )
     {
         // Grass tufts, flowers and heather near the camera (less far on medium; none on low).
-        const float   reach = m_quality >= 2 ? 75.0f : 40.0f;
+        const float   reach = ( m_quality >= 2 ? 75.0f : 40.0f ) * renderProfile().m_tuftReach;
         const Vector2 eye = { camera.position.x, camera.position.z };
+        // The cells in view gathered into one list per plant: three instanced draws instead of three a cell (each
+        // draw uploads its own instance buffer).
+        std::vector<Matrix> &tufts = m_drawNear[TUFT], &flowers = m_drawNear[FLOWERS], &heather = m_drawNear[HEATHER];
+        tufts.clear(), flowers.clear(), heather.clear();
         for ( const TuftCellS &c : m_tufts )
         {
             if ( Vector2Distance( c.m_centre, eye ) > reach + 12.0f ) continue;
             const float y = m_terrain->heightAt( c.m_centre.x, c.m_centre.y );
             if ( !r.inView( { c.m_centre.x, y, c.m_centre.y }, 16.0f ) ) continue;
-            r.drawInstanced( m_trees[TUFT], LitModeE::FOLIAGE, c.m_at.data(), static_cast<int>( c.m_at.size() ) );
-            r.drawInstanced( m_trees[FLOWERS], LitModeE::FOLIAGE, c.m_flowers.data(), static_cast<int>( c.m_flowers.size() ) );
-            r.drawInstanced( m_trees[HEATHER], LitModeE::FOLIAGE, c.m_heather.data(), static_cast<int>( c.m_heather.size() ) );
+            tufts.insert( tufts.end(), c.m_at.begin(), c.m_at.end() );
+            flowers.insert( flowers.end(), c.m_flowers.begin(), c.m_flowers.end() );
+            heather.insert( heather.end(), c.m_heather.begin(), c.m_heather.end() );
         }
+        r.drawInstanced( m_trees[TUFT], LitModeE::FOLIAGE, tufts.data(), static_cast<int>( tufts.size() ) );
+        r.drawInstanced( m_trees[FLOWERS], LitModeE::FOLIAGE, flowers.data(), static_cast<int>( flowers.size() ) );
+        r.drawInstanced( m_trees[HEATHER], LitModeE::FOLIAGE, heather.data(), static_cast<int>( heather.size() ) );
     }
     r.draw( m_pole, LitModeE::PLAIN, m_flagAt );
     r.draw( m_flag, LitModeE::CLOTH,

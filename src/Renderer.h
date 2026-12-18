@@ -82,6 +82,35 @@ struct GroundLookS
 };
 
 /**
+ * @brief What the renderer spends on the high and medium levels on this machine: the desktop's full look, a cheaper
+ *        mix for the Steam Deck, steps for phones by their memory and GPU (pickRenderProfile()). Debug override: the
+ *        environment variable EVERGREEN_RP, e.g. "shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1".
+ */
+struct RenderProfileS
+{
+    const char *m_name = "desktop";   ///< for the log and --bench
+    int         m_shadowRes = 4096;   ///< the shadow map's size on high (medium: at most 2048, low: none)
+    int         m_reflectDiv = 2;     ///< the water's mirror: the frame's size divided by this
+    int         m_reflectEvery = 1;   ///< the mirror is drawn every N frames; in between the last one is shown again
+    float       m_lod = 1.0f;         ///< factor on the distance where the trees and vine rows turn into their far versions
+    float       m_tuftReach = 1.0f;   ///< factor on how far from the camera grass tufts, flowers and heather are drawn
+    float       m_tuftDensity = 1.0f; ///< share of the rough's grass tufts placed when a hole is built (0..1)
+    bool        m_hwShadow = true;    ///< the shadow map's taps filtered by the hardware (one fetch instead of four)
+    int         m_textureMax = 4096;  ///< the painted detail textures are halved until they fit (phones with little memory)
+    int         m_fps = 0;            ///< a frame rate cap (0: none; phones may run at 30)
+};
+
+/** @return the profile in use (Renderer::init() picks it) */
+const RenderProfileS &renderProfile();
+
+/**
+ * @brief Picks the profile for this machine: the Steam Deck, Android by its memory and GPU, else the desktop.
+ * @param[in] glRenderer  the GL_RENDERER string (the GPU's name), may be empty
+ * @return the profile, with the EVERGREEN_RP override applied
+ */
+RenderProfileS pickRenderProfile( const char *glRenderer );
+
+/**
  * @param[in] mood  a course's mood
  * @return its light
  */
@@ -366,7 +395,14 @@ private:
     float           m_focus = 50.0f, m_aperture = 0.0f;   ///< the lens (setLens)
     bool            m_depthTex = false;                   ///< the scene's depth is a texture (depth of field)
     RenderTexture2D m_reflect = {};                       ///< the water's mirror
-    bool            m_reflectValid = false;               ///< drawn this frame
+    bool            m_reflectValid = false;               ///< drawn (or kept) for this frame
+    bool            m_reflectHeld = false;                ///< the mirror's texture holds a picture that may be shown again
+    int             m_reflectAge = 0;                     ///< frames since the mirror was drawn
+    Camera3D        m_reflectCam = {};                    ///< the view it was drawn for
+    bool            m_reflectAsked = false;               ///< reflectionPass() ran this frame
+    unsigned        m_shadowSampler = 0;                  ///< the comparing, filtering sampler of the shadow map (slot 15)
+    /** @return the shadow taps are filtered by the hardware */
+    bool shadowHw() const { return m_shadowSampler != 0 && renderProfile().m_hwShadow; }
     bool            m_inReflection = false;
     float           m_reflectLevel = 0.0f;
     Texture2D       m_detail[2] = {};                     ///< ground_detail.png, nature_detail.png
