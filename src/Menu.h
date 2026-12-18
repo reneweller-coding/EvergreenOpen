@@ -292,6 +292,7 @@ private:
     bool               m_peeled = false, m_stuck = false;   ///< its sounds were asked for
     float              m_fullAge = 99.0f;           ///< seconds since the page became full
     float              m_bookTime = 0.0f;           ///< seconds in the book (the stickers' little life)
+    bool               m_touchUi = false;           ///< played by touch: the book's page leaves room for the Back button
 
     /** @brief The controls page waits for a key: reads it, binds it. @return true while capturing */
     bool captureUpdate( const MenuEnvS &env, MenuOutS &out );

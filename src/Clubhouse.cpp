@@ -362,7 +362,7 @@ void Clubhouse::PartsS::build()
     m_cat0 = { 3.66f, 0.48f, 5.3f };
     bench( { -3.6f, 0.0f, 7.0f }, Pi, 1.7f );
     {
-        const Vector3 t = { -2.4f, 0.0f, 4.6f };
+        const Vector3 t = { -3.9f, 0.0f, 5.9f };
         st.frustum( t, 0.7f, 0.06f, 0.06f, 8, WoodDark, WoodDark );
         st.frustum( t, 0.04f, 0.3f, 0.3f, 10, WoodDark, WoodDark, true );
         st.frustum( t + Vector3{ 0, 0.68f, 0 }, 0.06f, 0.56f, 0.56f, 16, { 236, 236, 232, 255 }, { 236, 236, 232, 255 }, true );
@@ -410,7 +410,7 @@ void Clubhouse::PartsS::build()
     }
     m_golferAt[0] = { 0.0f, 0.0f, 4.2f };
     m_golferAt[1] = { -1.2f, 0.0f, 5.4f };
-    m_golferAt[2] = { -2.4f, 0.0f, 4.6f };
+    m_golferAt[2] = { -2.3f, 0.0f, 4.0f };
 
     // Flower boxes on the front rail and under the windows, the flowers by season.
     std::vector<Vector3> boxes = { { 2.7f, 1.03f, 7.55f }, { -2.2f, 1.03f, 7.55f }, { -4.6f, 1.03f, 7.55f } };

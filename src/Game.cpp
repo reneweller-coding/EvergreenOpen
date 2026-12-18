@@ -955,6 +955,7 @@ void Game::returnToMenu()
     m_loadedHole = -1;
     m_screen = ScreenE::TITLE;   // the clubhouse's view (loadHole())
     loadHole();
+    m_screen = ScreenE::TITLE;   // loadHole() set up a shot
     m_clubhouse.refreshPhotos();   // a photo taken in the round goes up on the notice board
     m_menuUi.openStack( eventAfterPages() );   // after an event: its hub and the prize-giving
     m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );

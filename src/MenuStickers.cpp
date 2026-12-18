@@ -136,7 +136,8 @@ Rectangle Menu::bookPageRect() const
 {
     const float W = Ui::viewW(), H = Ui::viewH();
     const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
-    return { x0 + S( 26 ), S( 100 ), cw * 0.6f - S( 26 ), H - S( 176 ) };
+    const float left = m_touchUi ? S( 96 ) : S( 26 );   // the touch layer's Back button sits top left
+    return { x0 + left, S( 100 ), cw * 0.6f - left, H - S( 176 ) };
 }
 
 Vector2 Menu::bookSlot( int slot, int count, float *radius ) const
@@ -158,6 +159,7 @@ void Menu::bookUpdate( const MenuEnvS &env, MenuOutS &out )
 {
     const float   dt = 1.0f / 60.0f;
     const InputS &in = *env.m_in;
+    m_touchUi = env.m_touch;
     const int     n = stickerPageCount();
     m_bookTime += dt;
     m_flip += dt;
@@ -244,6 +246,7 @@ void Menu::bookUpdate( const MenuEnvS &env, MenuOutS &out )
 
 void Menu::drawBook( const MenuEnvS &env )
 {
+    m_touchUi = env.m_touch;
     const Ui       &ui = *env.m_ui;
     const float     W = Ui::viewW();
     const float     cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
@@ -302,10 +305,10 @@ void Menu::drawBook( const MenuEnvS &env )
         if ( stickerPageComplete( pi ) && !( live && ( m_arriving >= 0 || !m_arrivals.empty() ) ) )
         {
             const float   pop = live ? 1.0f + 0.35f * std::max( 0.0f, 1.0f - m_fullAge / 0.35f ) : 1.0f;
-            const Vector2 s = { page.x + page.width - S( 76 ), page.y + S( 96 ) };
-            DrawCircleV( s, S( 40 ) * pop, { 224, 86, 96, 200 } );
-            DrawCircleV( s, S( 33 ) * pop, { 252, 240, 236, 230 } );
-            ui.text( L( "Voll!", "Full!" ), s.x, s.y - S( 13 ) * pop, S( 26 ) * pop, { 214, 70, 84, 255 }, AlignE::CENTER, false );
+            const Vector2 s = { page.x + page.width - S( 128 ), page.y + S( 50 ) };
+            DrawCircleV( s, S( 34 ) * pop, { 224, 86, 96, 200 } );
+            DrawCircleV( s, S( 28 ) * pop, { 252, 240, 236, 230 } );
+            ui.text( L( "Voll!", "Full!" ), s.x, s.y - S( 11 ) * pop, S( 22 ) * pop, { 214, 70, 84, 255 }, AlignE::CENTER, false );
         }
     };
 

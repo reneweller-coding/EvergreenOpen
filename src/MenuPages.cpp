@@ -358,13 +358,12 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         // The clubhouse's terrace on the left (Clubhouse.h): the name over the view on the right.
         const float pulse = 0.75f + 0.25f * std::sin( env.m_time * 3.0f );
         const float cx = W - S( 36 ) - S( 225 );
-        ui.panel( { cx - S( 240 ), H * 0.16f, S( 480 ), S( 300 ) }, { 40, 60, 48, 110 } );
+        ui.panel( { cx - S( 240 ), H * 0.16f, S( 480 ), S( 370 ) }, { 40, 60, 48, 140 } );
         ui.text( "Evergreen", cx, H * 0.16f + S( 20 ), S( 96 ), White, AlignE::CENTER );
         ui.text( "Open", cx, H * 0.16f + S( 112 ), S( 96 ), White, AlignE::CENTER );
         ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), cx, H * 0.16f + S( 226 ), S( 28 ), { 255, 250, 235, 235 }, AlignE::CENTER );
         const std::string go = env.m_touch ? L( "Zum Starten tippen", "Tap to start" ) : env.m_in && env.m_in->m_gamepad ? L( "A drücken", "Press A" ) : L( "Leertaste oder Klick", "Press Space or click" );
-        ui.panel( { cx - ui.width( go, S( 30 ) ) * 0.5f - S( 24 ), H * 0.72f - S( 10 ), ui.width( go, S( 30 ) ) + S( 48 ), S( 54 ) }, { 40, 60, 48, static_cast<unsigned char>( 90 + 60 * pulse ) } );
-        ui.text( go, cx, H * 0.72f, S( 30 ), { 255, 252, 240, static_cast<unsigned char>( 255 * pulse ) }, AlignE::CENTER );
+        ui.text( go, cx, H * 0.16f + S( 292 ), S( 30 ), { 255, 252, 240, static_cast<unsigned char>( 255 * pulse ) }, AlignE::CENTER );
         ui.text( "v" EVERGREEN_VERSION, W * 0.5f, H - S( 34 ), S( 16 ), { 255, 252, 240, 150 }, AlignE::CENTER );   // CMake's project version
         return;
     }
@@ -399,7 +398,8 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         if ( m_tab == 0 )
         {
             drawBook( env );   // MenuStickers.cpp
-            ui.text( env.m_in && env.m_in->m_gamepad ? L( "Links/Rechts blättert · Hoch/Runter wählt · X: nächster Reiter · B zurück", "Left/Right turns the page · Up/Down chooses · X: next tab · B back" )
+            ui.text( env.m_touch ? L( "Ecke tippen: blättern · Sticker tippen: ansehen · Reiter oben", "Tap a corner to turn · tap a sticker to look · tabs on top" )
+                     : env.m_in && env.m_in->m_gamepad ? L( "Links/Rechts blättert · Hoch/Runter wählt · X: nächster Reiter · B zurück", "Left/Right turns the page · Up/Down chooses · X: next tab · B back" )
                                                      : L( "Links/Rechts blättert · Hoch/Runter wählt · Tab: nächster Reiter · Esc zurück", "Left/Right turns the page · Up/Down chooses · Tab: next tab · Esc back" ),
                      W * 0.5f, H - S( 40 ), S( 18 ), { 255, 255, 255, 210 }, AlignE::CENTER );
             return;
