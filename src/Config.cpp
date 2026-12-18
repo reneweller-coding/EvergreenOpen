@@ -313,6 +313,9 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key.compare( 0, 10, "companion:" ) == 0 ) s.m_companions[key.substr( 10 )] = std::clamp( n, 0, 63 );
         if ( key.size() == 7 && key.compare( 0, 6, "custom" ) == 0 && key[6] >= '0' && key[6] <= '3' ) s.m_custom[key[6] - '0'] = value;
         if ( key == "golden_trail" ) s.m_goldenTrail = v != 0.0f;
+        if ( key.size() == 5 && key.compare( 0, 4, "ball" ) == 0 && key[4] >= '0' && key[4] <= '3' ) s.m_ball[key[4] - '0'] = std::clamp( n, 0, 63 );
+        if ( key.size() == 6 && key.compare( 0, 5, "trail" ) == 0 && key[5] >= '0' && key[5] <= '3' ) s.m_trail[key[5] - '0'] = std::clamp( n, 0, 63 );
+        if ( key == "surprises" ) s.m_surprises = v != 0.0f;
         AssistsS &as = s.m_assists;
         if ( key == "assist_auto_club" ) as.m_autoClub = v != 0.0f;
         if ( key == "assist_auto_type" ) as.m_autoShotType = v != 0.0f;
@@ -395,6 +398,8 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     for ( int i = 0; i < 4; ++i )
         if ( !s.m_custom[i].empty() ) out << "custom" << i << "=" << s.m_custom[i] << "\n";
     out << "golden_trail=" << ( s.m_goldenTrail ? 1 : 0 ) << "\n";
+    for ( int i = 0; i < 4; ++i ) out << "ball" << i << "=" << s.m_ball[i] << "\n" << "trail" << i << "=" << s.m_trail[i] << "\n";
+    out << "surprises=" << ( s.m_surprises ? 1 : 0 ) << "\n";
     const AssistsS &as = s.m_assists;
     out << "assist_auto_club=" << ( as.m_autoClub ? 1 : 0 ) << "\n";
     out << "assist_auto_type=" << ( as.m_autoShotType ? 1 : 0 ) << "\n";
