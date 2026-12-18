@@ -1093,6 +1093,9 @@ void Game::frame( float realDt, bool render )
             m_pose.m_reaction = act == Menu::PreviewActE::CELEBRATE ? ReactionE::HOP : act == Menu::PreviewActE::OH_WELL ? ReactionE::SHRUG : ReactionE::NONE;
             m_pose.m_habitNow = act == Menu::PreviewActE::HABIT;
         }
+        // In play the golfers wear the season's dress over their outfits; on the menus (the characters page, the
+        // editor) the outfit as chosen.
+        m_golfer.setSeasonDress( m_screen == ScreenE::TITLE && m_lineup.empty() ? -1 : static_cast<int>( activeSeason() ) );
         m_golfer.update( m_pose, golfer(), dt );
         DecorContextS ctx;
         ctx.m_terrain = &m_terrain;
@@ -1562,7 +1565,9 @@ void Game::drawScene()
     if ( lineup )
     {
         const Vector3 at = m_terrain.tee();
-        cam.position = { at.x + std::sin( 0.55f ) * 6.2f, at.y + 1.5f, at.z + std::cos( 0.55f ) * 6.2f };
+        const char   *far = std::getenv( "EVERGREEN_LINEUP_DIST" );   // judging the figures from afar
+        const float   d = far ? std::max( 2.0f, static_cast<float>( std::atof( far ) ) ) : 6.2f;
+        cam.position = { at.x + std::sin( 0.55f ) * d, at.y + 1.5f + 0.06f * ( d - 6.2f ), at.z + std::cos( 0.55f ) * d };
         cam.target = { at.x, at.y + 0.85f, at.z };
     }
     const Vector3   wind = m_play.wind().shown( m_play.windTime() );
@@ -1600,7 +1605,7 @@ void Game::drawScene()
         {
             const CharacterS &c = character( m_lineup[i] );
             const Vector3     p = m_terrain.tee() + side * ( ( i - ( n - 1 ) * 0.5f ) * 1.35f );
-            const float       yaw = 0.55f - 0.3f * ( i - ( n - 1 ) * 0.5f );
+            const float       yaw = 0.55f - 0.3f * ( i - ( n - 1 ) * 0.5f ) + ( std::getenv( "EVERGREEN_LINEUP_BACK" ) ? Pi : 0.0f );   // as the game's camera sees them
             const Vector3     fz = { std::sin( yaw ), 0.0f, std::cos( yaw ) }, fx = { fz.z, 0.0f, -fz.x };
             Matrix            m = MatrixIdentity();
             m.m0 = fx.x, m.m1 = fx.y, m.m2 = fx.z, m.m4 = 0, m.m5 = 1, m.m6 = 0, m.m8 = fz.x, m.m9 = fz.y, m.m10 = fz.z;

@@ -516,7 +516,9 @@ void Golfer::unload()
 
 Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
 {
-    const std::string key = g.m_id + "#" + std::to_string( g.m_outfit );
+    // Each season's dress is a figure of its own (only winter and autumn change anything).
+    const int         season = m_dressSeason == 2 || m_dressSeason == 3 ? m_dressSeason : -1;
+    const std::string key = g.m_id + "#" + std::to_string( g.m_outfit ) + ( season >= 0 ? "#s" + std::to_string( season ) : "" );
     auto              it = m_figures.find( key );
     if ( it != m_figures.end() && it->second.m_rev == g.m_rev ) return it->second;
     if ( it != m_figures.end() )
@@ -529,7 +531,8 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
     }
     FigureCacheS    &c = m_figures[key];
     c.m_rev = g.m_rev;
-    const FigureS   &f = g.m_figure;
+    c.m_dressed = seasonDressed( g, season );
+    const FigureS   &f = c.m_dressed.m_figure;
     const int        which = g.m_female ? 1 : 0;
     const SkinModel &m = m_body[which];
 
@@ -582,7 +585,7 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
     c.m_rest.resize( m.bones() );
     for ( int b = 0; b < m.bones(); ++b ) c.m_rest[b] = m.bindPose( b );
     applyProportions( m, c.m_scales, c.m_rest );
-    c.m_body = buildFigureBody( m, c.m_rest, g );
+    c.m_body = buildFigureBody( m, c.m_rest, c.m_dressed );
     c.m_bag = buildGolfBag( f.m_bag, f.m_bag2, f.m_towel );
     c.m_tee = buildTeePeg( f.m_towel );
     TraceLog( LOG_INFO, "GOLFER: %s (outfit %d) built: %d triangles, head radius %.3f", g.m_name.c_str(), g.m_outfit, c.m_body.m_triangles,
@@ -1117,7 +1120,7 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     }
 }
 
-void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) const
+void Golfer::draw( Renderer &r, const Matrix &world, [[maybe_unused]] const CharacterS &golfer ) const
 {
     if ( !m_ready || !m_current || m_bones.empty() ) return;
     if ( !m_registered )
@@ -1127,7 +1130,8 @@ void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) 
         m_registered = true;
     }
     const FigureBodyS &fb = m_current->m_body;
-    const FigureS     &fig = golfer.m_figure;
+    const CharacterS  &worn = m_current->m_dressed;   // the outfit as dressed for the season (its uniforms)
+    const FigureS     &fig = worn.m_figure;
     // A touch of squash and stretch about the feet, a twirl.
     const Matrix at = MatrixMultiply( MatrixMultiply( MatrixScale( 1.0f + m_squash * 0.5f, 1.0f - m_squash, 1.0f + m_squash * 0.5f ), MatrixRotateY( m_spin * DegToRad ) ),
                                       world );
@@ -1156,7 +1160,7 @@ void Golfer::draw( Renderer &r, const Matrix &world, const CharacterS &golfer ) 
 
     // The outfit's and the face's uniforms.
     auto          rgb = []( Color c ) { return Vector3{ c.r / 255.0f, c.g / 255.0f, c.b / 255.0f }; };
-    const Vector3 cols[4] = { rgb( golfer.m_shirt ), rgb( fig.m_top2 ), rgb( fig.m_hairColor ), rgb( fig.m_iris ) };
+    const Vector3 cols[4] = { rgb( worn.m_shirt ), rgb( fig.m_top2 ), rgb( fig.m_hairColor ), rgb( fig.m_iris ) };
     const char   *names[4] = { "cTop", "cTop2", "cHair", "cIris" };
     const Vector4 outfit = { static_cast<float>( fig.m_top ), static_cast<float>( fig.m_pattern ), static_cast<float>( fig.m_legwear ), fb.m_stripes };
     const ExprS  &e = m_expr;
