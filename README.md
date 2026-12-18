@@ -1,9 +1,10 @@
 # Evergreen Open
 
-Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, sechs Plätze in warmen Landschaften, runde
-Spielzeugfiguren mit eigenen Outfits, Tiere am Wegesrand, Wetter, Turniere und Training. C++20 mit raylib 5.5, für
-Windows, Linux/Steam Deck und Android. Der Plan steht in `docs/PLAN.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`,
-die Plattformen in `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
+Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, acht Plätze in warmen Landschaften, runde
+Spielzeugfiguren mit eigenen Outfits, Begleiter-Tiere, Tiere am Wegesrand, Wetter und Jahreszeiten, Turniere, Training,
+Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.5.0. Der Plan steht
+in `docs/PLAN.md` und `docs/PLAN_0.5.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
+`docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
 ## Spielen
 
@@ -12,11 +13,71 @@ die Plattformen in `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 | Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde |
 | Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle sechs Plätze mit Punkten und Siegerehrung) |
 | Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesaufgabe |
+| Gemütlich spielen | **Minigolf im Clubgarten** (9 Bahnen, 1–4 Spieler), **Spaziergang** über einen Platz ohne Zählen, **Zielspiele** je Platz (Heuballen, Strandkorb, Weinfass …) und Nearest to the Pin |
 | Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur; dazu bis zu vier **eigene Figuren** (*+ Eigene Figur gestalten*) |
-| Album & Rekorde | Sammlung (Album-Belohnungen je Platz, Plätze, entdeckte Tiere), Erfolge, Rekorde und Statistik |
+| Stickerheft & Rekorde | das **Stickerheft** (je Platz eine Seite Tiere, drei Seiten besondere Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
+| Pinnwand | die Zettel und Fotos der Clubhaus-Pinnwand aus der Nähe |
 
-Die sechs Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
-Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling) – je 18 Löcher.
+Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
+Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
+(Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
+
+## Neu in 0.5: Gemütliches zwischen den Schlägen
+
+**Das Clubhaus ist das Hauptmenü:** hinter dem Menü steht die Terrasse des Clubhauses am Platz der letzten Runde – in
+ihrer Jahreszeit und Tageszeit, mit Trophäenregal (Pokale aus Turnieren und Lochspielen, Album-Belohnungen), der
+Pinnwand (Rekorde, Tagesaufgabe, letzte Runde als Zettel, die neuesten Fotos als Polaroids), der Katze auf der Bank,
+Spatzen am Vogelhaus, Rauch aus dem Kamin; die eigenen Figuren und ein Rivale stehen auf der Terrasse und winken (im
+Winter in Mütze, Schal und Fäustlingen). Nach einer Runde geht es zurück auf die Terrasse.
+
+**Begleiter:** jede Figur hat ein Tier dabei – **Dackel** (immer), **Dachs**, **Fuchswelpe**, **Igel**, **Ente** und
+**Lamm** (kommen, sobald das Tier im Album ist, mit *Alles freigeschaltet* gleich). Gewählt wird unter *Spielen* in der
+Zeile *Begleiter* unter jedem Spieler. Der Begleiter läuft auf seine Art mit (der Igel rollt, die Ente fliegt weite
+Wege), hält beim Putten die Fahne und geht rechtzeitig zur Seite, setzt sich zu einem Ball im Rough, schnuppert in den
+Wind, schüttelt sich nach dem Regen, freut sich über ein Par und tröstet nach einem Bogey. Auf *leicht* bellt (quakt,
+blökt) er einmal, wenn Schläger oder Richtung deutlich danebenliegen. **Streicheln** zwischen den Schlägen: **H**
+(Gamepad **LT**, Touch: auf das Tier tippen) – er kommt, wackelt, Herzchen steigen auf. Kein Spielvorteil, nur Herz; nie
+auf der Spiellinie. Im Hot Seat hat jeder Spieler seinen eigenen.
+
+**Bälle und Spuren:** unter jedem Spieler die Zeilen *Ball* (Klassisch weiß, Rosa, Himmelblau, Zitronengelb, Flieder;
+Marienkäfer, Erdbeere, Tennisball, Schneeball) und *Spur* (keine, Sanft weiß, Blüten, Blätter, Sternchen,
+Seifenblasen, Gold). Die besonderen kommen mit einer vollen Stickerheft-Seite (Marienkäfer: Lindenhain, Erdbeere:
+Kirschgarten, Tennisball: Dünenkamm, Schneeball: Almwiese oder jede Winterrunde, Blüten: Rebenhang, Blätter:
+Goldbuche, Sternchen: Heidekamp, Seifenblasen: Silbersee, Gold: alle Tiere). Nur Optik; wo ein Ball seinem Boden zu
+ähnlich ist (weiß im Schnee), bekommt er einen feinen Rand.
+
+**Einloch-Momente und kleine Überraschungen:** nach dem Einlochen flattern in Lindenhain Spatzen auf, springt am
+Silbersee ein Fisch, kreisen am Dünenkamm Möwen, fällt in Goldbuche Laub, pfeift auf der Almwiese ein Murmeltier,
+platzen im Kirschgarten Blüten aus dem Loch, blökt am Heidekamp ein Schaf, läutet am Rebenhang die Dorfglocke. Selten
+und kurz (Zeile *Kleine Überraschungen*, an/aus): ein Eichhörnchen holt sich bei langem Zögern den Ball vom Tee und legt
+ihn verlegen zurück (Schlagtaste: es beeilt sich), eine Ente watschelt höflich neben die Puttlinie, ein Maulwurf
+schaut neben einem knapp verpassten Putt heraus, ein Schmetterling setzt sich auf den Ball. Nie ballbeeinflussend.
+
+**Stickerheft:** das Album ist ein Heft mit Stickern – je Platz die Tiere seiner Landschaft, dazu besondere Schläge
+(erstes Birdie, Chip-in …), besondere Runden (Regenbogen, Schneerunde, Abendrunde bis zu den Sternen) und schöne Tage.
+Neue Sticker lösen sich beim Aufschlagen der Seite vom Bogen und werden eingeklebt. Volle Seiten bringen Outfit-Teile,
+Ballfarben und Spuren, die vollen Moment-Seiten einen goldenen Fotorahmen, Wimpelketten und eine Wetterfahne fürs
+Clubhaus, das ganze Heft einen Sticker-Rahmen. Links/rechts blättert, hoch/runter wählt einen Sticker, Tab/X wechselt
+den Reiter.
+
+**Gemütlich spielen:**
+- *Minigolf im Clubgarten:* neun Bahnen aus Holz und Hecken (Welle, Brücke, Schnecke, Tunnel, Slalom, Rampe, Bande,
+  Teich, Windmühle) hinter dem Clubhaus, nur mit dem Putter und dem Schwungbalken, abwechselnd für 1–4 Spieler (die
+  unter *Spielen* gewählten Figuren, Begleiter und Bälle), höchstens sechs Schläge je Bahn. Steuerung: ←/→ zielen
+  (X fein), Leertaste putten, F gerade aufs Loch, C Überblick, H streicheln, F12 Foto, P Pause (Gamepad: Stick, A, RS,
+  Y, LT, Start).
+- *Spaziergang:* ein Platz ohne Zählen – WASD/Pfeile (linker Stick, Touch: ziehen) gehen, Q/E (rechter Stick) schauen,
+  Umschalt (LB) laufen, Leertaste (A, Tippen) auf einer Bank oder Picknickdecke rasten, den Ball spielen oder einen
+  hinlegen und schlagen, Tab (X) nächstes Loch, H (LT) streicheln, F12 (Select) Foto, P (Start) Pause.
+- *Zielspiele:* je Platz ein Ding im Fairway eines Par 4 (Heuballen, Strandkorb, Weinfass, Picknickdecke, Steg,
+  Kürbisse, Bienenkörbe, Schäferwagen) mit Ringen für 10, 6, 3 und 1 Punkte, fünf Bälle; dazu Nearest to the Pin auf
+  den Par 3 des Platzes.
+
+**Fotomodus:** F12 (Gamepad Select, im Pause-Menü *Fotomodus*) – in der Runde, beim Spaziergang und im Minigolf. Freie
+Kamera, **1** Filter (warm, Pastell, Abend), **2** Rahmen (Polaroid mit Platz und Datum, Postkarte „Grüße vom
+Silbersee“, vergoldet und Sticker-Rahmen, sobald verdient), **3** oder **P** Pose (die Figur dreht sich zur Kamera und
+jubelt, der Begleiter setzt sich dazu, die Tiere schauen in die Kamera), Leertaste speichert. Die Fotos landen im Ordner
+`photos` und auf der Pinnwand im Clubhaus.
 
 **Eigene Figur:** unter *Figuren → + Eigene Figur gestalten* entsteht eine Figur aus denselben Bausteinen wie die acht:
 Gestalt, Größe, Rundlichkeit, Kopf, Arme & Beine, Bauch, Hautton; Augen, Brauen, Mund, Lächeln, Wangen (Sommersprossen,
@@ -29,7 +90,7 @@ ab (bis zu vier, in `settings.ini` als `custom0` … `custom3`) und wählt sie f
 im Lochspiel und auf der Tour steht sie allen Spielern offen. Links/Rechts auf einer eigenen Figur öffnet sie wieder im
 Editor (dort auch *Figur löschen*).
 
-**Album-Belohnungen:** Wer alle Tiere eines Platzes im Album hat, bekommt ein Stück zum Anziehen – für die eigenen
+**Album-Belohnungen:** Wer alle Tiere eines Platzes hat (die volle Seite im Stickerheft), bekommt ein Stück zum Anziehen – für die eigenen
 Figuren im Editor und für die acht als zusätzliches Outfit: Lindenhain die Eichhörnchenmütze, Silbersee den
 entengelben Regenhut, Dünenkamm die möwenweiße Kappe, Goldbuche den Eichelpulli, Almwiese den Edelweiß-Anstecker,
 Kirschgarten die Kirschblüten-Spange, Heidekamp die Schafwollmütze mit Heidezweig, Rebenhang den Weinblatt-Strohhut; alle Tiere zusammen die goldene Ballspur (an/aus im Album). Das Album zeigt je Platz
@@ -90,12 +151,14 @@ zielt genau darauf.
 | Auf die Fahne zielen (oder die geplante Linie) | F | rechten Stick drücken | Fahnen-Knopf oben |
 | Schlag zurücknehmen | M | linken Stick drücken | Pause-Menü |
 | Überspringen / schneller | X (halten) | LB | Finger halten |
-| Fotomodus | F12 | Select/View | – |
+| Begleiter streicheln (zwischen den Schlägen) | H | LT | auf das Tier tippen |
+| Fotomodus | F12 | Select/View | Pause-Menü *Fotomodus* |
 | Pause / zurück | Esc, P | Start / B | Pause-Knopf, Zurück-Taste |
 | Vollbild | F11, Alt+Enter | – | – |
 
 Menüs gehen mit Tastatur, Gamepad, Maus und Fingertipp. Im Fotomodus: Pfeile/rechter Stick drehen, W A S D/linker
-Stick fahren, R/F hoch/runter, Mausrad oder −/= zoomt, T/Y schaltet die Tiefenschärfe, Leertaste/A speichert das Foto, Esc/F12 beendet.
+Stick fahren, R/F hoch/runter, Mausrad oder −/= zoomt, T/Y schaltet die Tiefenschärfe, 1 Filter, 2 Rahmen, 3/P Pose
+(Gamepad: Steuerkreuz links/rechts, hoch/runter, X), Leertaste/A speichert das Foto, Esc/F12 beendet.
 
 ## Bauen
 
@@ -104,6 +167,7 @@ Windows (Visual Studio 2026):
     cmake --preset msvc
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
+                                             #   voices roll companions joys stickers minigolf
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.
@@ -117,11 +181,12 @@ Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
 
     .\tools\build_android.ps1                # bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
 
-Die Version (`<version>`, jetzt 0.2.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
+Die Version (`<version>`, jetzt 0.5.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
 `EVERGREEN_VERSION` im Code (klein auf dem Titelbild). Der Android-Manifest-Eintrag `versionName` ist davon getrennt und von Hand zu pflegen.
 
 Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`, README) und
-`dist/EvergreenOpen-<version>-windows-x64.zip`; `dist/` ist nicht im Git.
+`dist/EvergreenOpen-<version>-windows-x64.zip`, dazu die APK `dist/EvergreenOpen-<version>-android.apk`; `dist/` ist nicht
+im Git.
 
 ## Wichtige Kommandozeilen-Optionen
 
@@ -138,7 +203,8 @@ Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`,
 | `--meter P [--meter-set]` | der Balken bei Kraft P (0..1) angehalten; mit `--meter-set` ist die Kraft gesetzt |
 | `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`); `editor`, `editorname`, `lineup` (drei Zufallsfiguren nebeneinander; `EVERGREEN_EDITOR_SEED`, `EVERGREEN_EDITOR_ROW`, `EVERGREEN_EDITOR_ACT`) |
 | `--character N\|customK` | Spieler 1 spielt Figur N oder die eigene Figur K (0..3; ein freier Platz bekommt für diesen Start eine Zufallsfigur) |
-| `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…`) |
+| `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`) |
+| `--critter-closeup caddie:<id>` | ein Begleiter aus der Nähe (`EVERGREEN_CADDIE_ACT=walk\|pet\|flag\|…`); `joys:squirrel\|duck\|mole\|butterfly\|holeout` die kleinen Freuden |
 
 Testläufe mit `--screenshot`, `--quit-after` oder `--soak` öffnen ein verstecktes Fenster ohne Fokus und speichern keine
 Einstellungen. Alle Optionen: `docs/ARCHITECTURE.md`.
