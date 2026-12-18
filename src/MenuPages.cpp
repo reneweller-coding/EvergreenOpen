@@ -478,7 +478,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     }
     case PageE::PAUSE:
         veil( 0.35f );
-        ui.text( L( "Pause", "Paused" ), W * 0.5f, S( 100 ), S( 52 ), White, AlignE::CENTER );
+        ui.text( L( "Pause", "Paused" ), W * 0.5f, S( 126 ), S( 44 ), White, AlignE::CENTER );   // under the HUD's wind panel (it ends at 118)
         listDraw( env, rs, area, rowH );
         hintAt( selRow ? selRow->m_hint : "" );
         break;
