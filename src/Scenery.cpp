@@ -2965,6 +2965,7 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
     {
         GroundLookS ground = paletteFor( m_look, m_mood, m_season ).m_ground;
         ground.m_flowDir = m_flowDir;
+        ground.m_lawnSnow = m_terrain->hole().m_garden ? ground.m_snow : 0.0f;
         r.setGroundLook( ground );
         const GreenS &g = m_terrain->hole().m_green;
         const float   sa = g.m_stripeAngle * DegToRad;

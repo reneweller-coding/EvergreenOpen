@@ -74,6 +74,7 @@ struct GroundLookS
     float   m_frost = 0.0f;                        ///< winter: a frosty sheen on the cleared fairways and greens 0..1
     float   m_ice = 0.0f;                          ///< winter: ice along the ponds' banks (the water stays open) 0..1
     float   m_fresh = 0.0f;                        ///< spring: young, light green grass 0..1
+    float   m_lawnSnow = 0.0f;                     ///< winter in the minigolf's garden: the mown lawn under snow 0..1
     float   m_bloom = 0.0f;                        ///< the heath: the heather in bloom 0 (green-brown) .. 1 (purple)
     float   m_russet = 0.0f;                       ///< the heath in autumn: the heather gone russet 0..1
     float   m_sandy = 0.0f;                        ///< the heath: sandy paths and natural sand scrapes instead of gravel and raked bunkers 0..1

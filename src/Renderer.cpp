@@ -392,6 +392,7 @@ void Renderer::setGroundLook( const GroundLookS &g )
     uniform( "backFog", &g.m_backFog, SHADER_UNIFORM_FLOAT );
     const Vector4 season = { g.m_snow, g.m_frost, g.m_ice, g.m_fresh };
     uniform( "seasonLook", &season, SHADER_UNIFORM_VEC4 );
+    uniform( "lawnSnow", &g.m_lawnSnow, SHADER_UNIFORM_FLOAT );
     const Vector4 land = { g.m_bloom, g.m_russet, g.m_sandy, g.m_flow };
     uniform( "landLook", &land, SHADER_UNIFORM_VEC4 );
     uniform( "flowDir", &g.m_flowDir, SHADER_UNIFORM_VEC2 );

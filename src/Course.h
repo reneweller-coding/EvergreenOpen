@@ -186,6 +186,7 @@ struct HoleSpecS
     unsigned                   m_seed = 1;        ///< trees' and terrain noise's seed
     ThemeE                     m_theme{};         ///< the course's landscape (the registry sets it): the trees' forms (Terrain)
     float                      m_woodConifers = 0.25f;   ///< the course's conifer share in the woods beyond out of bounds (the registry sets it)
+    bool                       m_garden = false;   ///< the minigolf's clubhouse garden (its lawn lies under snow in winter)
 };
 
 /** @brief Light and mood of a course. */

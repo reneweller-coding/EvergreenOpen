@@ -238,6 +238,7 @@ uniform float texDetail;     // the painted detail is loaded
 uniform float backFog;       // the backdrop's haze factor
 uniform vec4 weatherFx;      // x rain falling, y wet grass, z the rainbow, w the evening's dusk (Weather.h)
 uniform vec4 seasonLook;     // x snow lying, y frost on the mown grass, z ice at the banks, w fresh spring green (Season.h)
+uniform float lawnSnow;      // winter in the clubhouse garden: the mown lawn lies under snow too 0..1 (Season.h)
 uniform float waterHint;     // water near the line of play while aiming: the shore band brighter, glinting (WaterHint.h)
 uniform vec4 landLook;       // x the heather's bloom, y the heather russet (autumn), z sandy paths and sand scrapes (the heath), w the river's current
 uniform vec2 flowDir;        // the current's direction (x, z)
@@ -473,6 +474,22 @@ void main()
             base = mix( base, base * vec3( 0.94, 1.0, 1.04 ) + vec3( 0.05, 0.06, 0.08 ), 0.5 * fr );
             wetSheen = max( wetSheen, 0.45 * fr );
             spec = max( spec, 0.1 * fr );
+        }
+        if ( lawnSnow > 0.0 )
+        {
+            // Winter in the clubhouse garden: the mown lawn lies under snow like the rough, a little grass showing in
+            // the drifts' gaps and at the edge of the paths; a glitter of ice crystals close by.
+            float lawn = max( mown, max( green, collar ) );
+            float drift = noise( p * 0.21 + 3.0 ) * 0.6 + noise( p * 1.3 ) * 0.4;
+            float lc = lawnSnow * lawn * clamp( 0.9 + ( drift - 0.5 ) * 0.8, 0.0, 1.0 );
+            lc *= 1.0 - 0.3 * smoothstep( 0.55, 0.75, noise( p * 6.5 ) ) * near;
+            lc *= smoothstep( 0.3, 0.62, n.y );
+            vec3 lawnCol = vec3( 0.86, 0.89, 0.94 ) * ( 0.95 + 0.07 * noise( p * 0.9 ) );
+            base = mix( base, lawnCol, lc );
+            wetSheen = max( wetSheen, 0.2 * lc );
+            float lglit = step( 0.985, hash( floor( p * 30.0 ) ) ) * near * lc;
+            spec = max( spec, lglit * 0.9 );
+            specPow = mix( specPow, 120.0, lglit );
         }
         // The gravel path (the heath's: pale sand, soft and trodden).
         if ( path > 0.0 )
