@@ -463,6 +463,12 @@ ExprS reactionFace( ReactionE r, float t, const StyleS &style )
 
 }   // namespace
 
+void Golfer::prefetch( const std::string &assets )
+{
+    const std::string dir = assets + "/models/quaternius/";
+    prefetchAnimations( { dir + "anim_library2.glb", dir + "anim_library.glb" } );
+}
+
 bool Golfer::load( const std::string &assets )
 {
     // The skeletons and their clips (the bodies' own meshes are not drawn: the figures are built in FigureBody).

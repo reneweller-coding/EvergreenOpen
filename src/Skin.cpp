@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <future>
 #include <map>
 
 namespace evergreen
@@ -27,18 +28,30 @@ constexpr float FrameRate = 1000.0f / 17.0f;   ///< raylib samples glTF animatio
  * @param[out] count  how many clips
  * @return the clips (nullptr if there are none)
  */
+using ClipsT = std::pair<ModelAnimation *, int>;   ///< an animation file's clips and their count
+
+/** @return the files read so far (or being read by prefetchAnimations()) */
+std::map<std::string, std::shared_future<ClipsT>> &animationFiles()
+{
+    static std::map<std::string, std::shared_future<ClipsT>> files;
+    return files;
+}
+
 const ModelAnimation *animations( const std::string &file, int &count )
 {
-    static std::map<std::string, std::pair<ModelAnimation *, int>> files;
-    auto                                                           it = files.find( file );
+    auto &files = animationFiles();
+    auto  it = files.find( file );
     if ( it == files.end() )
     {
-        int             n = 0;
-        ModelAnimation *anims = LoadModelAnimations( file.c_str(), &n );
-        it = files.emplace( file, std::make_pair( anims, n ) ).first;
+        std::promise<ClipsT> read;
+        int                  n = 0;
+        ModelAnimation      *anims = LoadModelAnimations( file.c_str(), &n );
+        read.set_value( { anims, n } );
+        it = files.emplace( file, read.get_future().share() ).first;
     }
-    count = it->second.second;
-    return it->second.first;
+    const ClipsT &clips = it->second.get();   // waits for a prefetch still reading
+    count = clips.second;
+    return clips.first;
 }
 
 /** @brief The Rigify name (the first animation library's rig) of a bone of the Unreal-style rig, or "". */
@@ -97,6 +110,23 @@ Transform blend( const Transform &a, const Transform &b, float w )
 }
 
 }   // namespace
+
+void prefetchAnimations( const std::vector<std::string> &files )
+{
+    for ( const std::string &file : files )
+    {
+        if ( animationFiles().count( file ) ) continue;
+        // Parsing and sampling the clips is CPU work only (no GL): a worker thread each.
+        animationFiles()[file] = std::async( std::launch::async,
+                                             [file]()
+                                             {
+                                                 int             n = 0;
+                                                 ModelAnimation *anims = LoadModelAnimations( file.c_str(), &n );
+                                                 return ClipsT( anims, n );
+                                             } )
+                                     .share();
+    }
+}
 
 bool SkinModel::load( const std::string &body, const std::string &tpose )
 {

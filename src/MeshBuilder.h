@@ -123,10 +123,17 @@ public:
     bool empty() const { return m_pos.empty(); }
 
     /**
-     * @brief Uploads the mesh to the GPU.
+     * @brief Uploads the mesh to the GPU (or, on a thread that deferUploads(), only makes it: uploadPending() later).
      * @return the mesh (vertexCount 0 when empty)
      */
     Mesh build() const;
+
+    /**
+     * @brief For a worker thread: build() makes the meshes without touching the GPU (the GL context belongs to the
+     *        main thread); the main thread hands them to uploadPending() before they are drawn.
+     * @param[in] on  for the calling thread
+     */
+    static void deferUploads( bool on );
 
 private:
     std::vector<float>         m_pos;   ///< xyz per vertex
@@ -138,5 +145,11 @@ private:
     bool                       m_hasPivot = false; ///< a pivot is set
     bool                       m_anyPivot = false; ///< some vertex had one (the mesh gets texcoords2)
 };
+
+/**
+ * @brief Uploads a mesh that a worker thread built with deferred uploads (no-op for an uploaded or empty one).
+ * @param[in,out] mesh  the mesh
+ */
+void uploadPending( Mesh &mesh );
 
 }   // namespace evergreen

@@ -12,6 +12,21 @@
 namespace evergreen
 {
 
+namespace
+{
+thread_local bool g_deferUploads = false;   ///< MeshBuilder::deferUploads() of this thread
+}
+
+void MeshBuilder::deferUploads( bool on )
+{
+    g_deferUploads = on;
+}
+
+void uploadPending( Mesh &mesh )
+{
+    if ( mesh.vertexCount > 0 && mesh.vaoId == 0 && mesh.vboId == nullptr ) UploadMesh( &mesh, false );
+}
+
 void MeshBuilder::vertex( Vector3 p, Vector3 n, Color color, Vector2 uv )
 {
     m_pos.insert( m_pos.end(), { p.x, p.y, p.z } );
@@ -194,7 +209,7 @@ Mesh MeshBuilder::build() const
         mesh.indices = static_cast<unsigned short *>( MemAlloc( static_cast<unsigned>( idx.size() * sizeof( unsigned short ) ) ) );
         std::memcpy( mesh.indices, idx.data(), idx.size() * sizeof( unsigned short ) );
     }
-    UploadMesh( &mesh, false );
+    if ( !g_deferUploads ) UploadMesh( &mesh, false );
     return mesh;
 }
 

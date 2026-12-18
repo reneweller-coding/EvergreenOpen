@@ -12,6 +12,8 @@
 #include "Config.h"
 #include "AudioTest.h"
 #include "Bench.h"
+#include "Critters.h"
+#include "Golfer.h"
 #include "Game.h"
 #include "IconPng.h"
 #include "Platform.h"
@@ -72,6 +74,11 @@ int main( int argc, char **argv )
     if ( launch.m_shaderCheck ) return runShaderCheck( launch );
     if ( !launch.m_audioTest.empty() ) return runAudioTest( launch.m_audioTest, launch.m_out );
 
+    // The slow parts of the start that need no GL begin at once on worker threads: the critters' models and (on the
+    // desktop; Android reads its assets only once the window is up) the golfers' clip libraries.
+    critterPrebuildStart();
+    if ( !onAndroid() ) Golfer::prefetch( assetsDir() );
+
     SettingsS  settings;
     const bool hadFile = loadSettings( settings );
     // The Deck: fullscreen, and medium graphics -- high stays under 16.7 ms on average there but stutters (95 % at about
@@ -89,6 +96,7 @@ int main( int argc, char **argv )
     InitWindow( onAndroid() ? 0 : w, onAndroid() ? 0 : h, "Evergreen Open" );   // Android: 0 = the whole display, no letterbox
     if ( launch.m_bench ) benchEnable();
     benchStartup( "window" );
+    if ( onAndroid() ) Golfer::prefetch( assetsDir() );
     if ( onAndroid() ) enterImmersive();   // Android: the window is the whole screen, the system bars hidden
     setFakeSafeArea( { launch.m_inset[0], launch.m_inset[1], launch.m_inset[2], launch.m_inset[3] } );
     if ( launch.m_uiScale > 0.0f )

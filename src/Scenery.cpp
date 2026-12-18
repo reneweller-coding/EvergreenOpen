@@ -2535,8 +2535,10 @@ void Scenery::buildPlants()
                 m_tufts[static_cast<size_t>( j ) * cx + i].m_centre = t.gridMin() + Vector2{ ( i + 0.5f ) * cell, ( j + 0.5f ) * cell };
         for ( int proto : { TUFT, FLOWERS, HEATHER } )
         {
+            const float keep = proto == TUFT ? renderProfile().m_tuftDensity : 1.0f;   // the plain grass thinned on cheaper profiles
             for ( const Matrix &m : m_instances[proto] )
             {
+                if ( keep < 1.0f && hash2( m.m12 * 3.1f, m.m14 * 2.7f ) >= keep ) continue;
                 const int  i = std::clamp( static_cast<int>( ( m.m12 - t.gridMin().x ) / cell ), 0, cx - 1 );
                 const int  j = std::clamp( static_cast<int>( ( m.m14 - t.gridMin().y ) / cell ), 0, cz - 1 );
                 TuftCellS &c = m_tufts[static_cast<size_t>( j ) * cx + i];

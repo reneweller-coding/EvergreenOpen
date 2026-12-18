@@ -123,6 +123,21 @@ void Game::init()
     }
     if ( !m_launch.m_demo && !m_launch.m_sim && m_launch.m_page.empty() && !m_launch.background() && steamInit() ) steamCatchUp( m_settings );   // Steam.h: only real runs
     setColorBlind( m_settings.m_colorBlind );
+    const bool title = m_launch.m_page.empty() && !m_launch.m_demo && !m_launch.m_play;
+    if ( title )
+    {
+        // The title shows the first hole behind the menu: its ground is worked out on a worker thread meanwhile (pure
+        // CPU; loadHole() waits for it and keeps it).
+        m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
+        const CourseSpecS &c = course( m_round.m_course );
+        if ( !c.m_holes.empty() )
+        {
+            const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
+            m_groundHole = idx;
+            m_groundCourse = m_round.m_course;
+            m_groundJob = std::async( std::launch::async, [this, spec = eventHoleSpec( c.m_holes[idx] )]() { m_terrain.build( spec ); } );
+        }
+    }
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
     benchStartup( "renderer" );
@@ -164,8 +179,7 @@ void Game::init()
     }
     else
     {
-        // The title shows the first hole behind the menu.
-        m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
+        // The title shows the first hole behind the menu (m_round was set up above, with its ground on the way).
         loadHole();
         m_screen = ScreenE::TITLE;
         m_menuUi.open( PageE::TITLE );
@@ -303,7 +317,9 @@ void Game::loadHole()
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
         for ( auto &d : m_decor ) d->unloadHole();
-        m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
+        if ( m_groundJob.valid() ) m_groundJob.get();   // the title hole's ground from init()'s worker
+        if ( m_groundHole != idx || m_groundCourse != m_round.m_course ) m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
+        m_groundHole = m_groundCourse = -1;
         benchStartup( "terrain" );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape

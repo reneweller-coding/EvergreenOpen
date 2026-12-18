@@ -35,6 +35,13 @@ struct SkinState
     float m_fadeLength = 0.25f;   ///< seconds the crossfade takes
 };
 
+/**
+ * @brief Starts reading animation files on worker threads (the golfers' two clip libraries take most of the start);
+ *        SkinModel::load() and addClips() wait for a file still being read.
+ * @param[in] files  the paths
+ */
+void prefetchAnimations( const std::vector<std::string> &files );
+
 /** @brief A body with its animations. */
 class SkinModel
 {
