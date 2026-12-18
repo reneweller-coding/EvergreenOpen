@@ -177,6 +177,9 @@ private:
     Vector3   m_camPos{}, m_camTarget{};     ///< the camera's wish
     float     m_camRate = 3.0f;              ///< how fast the camera follows
     BallS     m_ctxBall;                     ///< the ball as the critters and the companion see it
+    Vector3   m_compBall{};                  ///< the companion's last spot (the photo mode keeps it there)
+    float     m_compAim = 0.0f;              ///< ... and the aim beside it
+    bool      m_posed = false;               ///< the photo mode's pose was shown last frame
     bool      m_recorded = false;            ///< the round's records were written
 
     // The walk.
@@ -209,7 +212,8 @@ private:
     void drawPause( Game &g, const char *const *lines, int count );
     void say( const std::string &text, const std::string &sub );
     void soak( Game &g, int step, bool done );
-    bool photo( Game &g, float dt );
+    bool photo( Game &g, float dt, const CharacterS &who );
+    float photoYaw( const Game &g, float yaw ) const;
     void photoHud( Game &g );
 
     // Minigolf (MinigolfPlay.cpp).

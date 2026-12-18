@@ -19,6 +19,7 @@
 
 #include <rlgl.h>
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -193,6 +194,7 @@ void Cosy::drawBanner( Game &g )
 
 void Cosy::companion( Game &g, Vector3 ball, float aim, bool pet, float dt, const CharacterS &who )
 {
+    m_compBall = ball, m_compAim = aim;
     // The critters and the companion: the companion is told that a shot is set up at "ball" along "aim", so it keeps
     // at heel beside that spot (the walk: beside the golfer; minigolf: beside the lane, watching).
     DecorContextS ctx;
@@ -274,17 +276,49 @@ void Cosy::drawPause( Game &g, const char *const *lines, int count )
     }
 }
 
-bool Cosy::photo( Game &g, float dt )
+bool Cosy::photo( Game &g, float dt, const CharacterS &who )
 {
     // The photo mode (F12 / Select): the free camera of the presentation; the mode stands still meanwhile.
     if ( !g.m_show.photo() && !g.m_show.photoKey() ) return false;
     const Camera3D c = g.m_camera.camera();
-    if ( !g.m_show.photoUpdate( dt, c.position, c.target, g.m_terrain ) ) return false;
+    if ( !g.m_show.photoUpdate( dt, c.position, c.target, g.m_terrain ) )
+    {
+        m_posed = false;
+        return false;
+    }
     CamInputS in;
     g.m_show.photoCamera( in );
     g.m_camera.update( CamModeE::FREE, in, g.m_terrain, dt );
     g.m_show.update( 0.0f, false, false, g.m_camera.camera() );
+    if ( g.m_show.takeShutter() ) g.m_audio.play( SoundE::PHOTO_SHUTTER );
+    g.m_show.setPhotoSubject( g.m_golferAt + Vector3{ 0.0f, 0.8f, 0.0f } );
+    // The pose, as in a round (Game::frame()): the golfer turns to the camera and cheers, the companion sits by, the
+    // animals look into the camera.
+    const float   pose = g.m_show.photoPose();
+    const Vector3 cp = g.m_camera.camera().position;
+    if ( pose >= 0.0f )
+    {
+        SwingPoseS p = g.m_pose;
+        p.m_phase = 0.0f;
+        p.m_carry = false, p.m_sit = 0.0f, p.m_putt = true;   // the walk: up from the bench, the putter in hand
+        p.m_react = 1.0f;
+        p.m_reaction = ReactionE::HOP;
+        p.m_reactClock = std::fmod( pose, 3.2f );
+        g.m_golfer.update( p, who, dt );
+    }
+    else if ( m_posed ) g.m_golfer.update( g.m_pose, who, 0.0f );
+    m_posed = pose >= 0.0f;
+    critterPhotoLook( true, cp, dt, pose >= 0.0f, g.m_golferAt, photoYaw( g, g.m_golferYaw ) );
+    companion( g, m_compBall, m_compAim, false, 0.0f, who );
+    critterPhotoLook( false, cp, 0.0f, false, g.m_golferAt, g.m_golferYaw );
     return true;
+}
+
+float Cosy::photoYaw( const Game &g, float yaw ) const
+{
+    if ( g.m_show.photoPose() < 0.0f ) return yaw;
+    const Vector3 cp = g.m_camera.camera().position;
+    return std::atan2( cp.x - g.m_golferAt.x, cp.z - g.m_golferAt.z );   // posing: facing the camera
 }
 
 void Cosy::photoHud( Game &g )

@@ -285,7 +285,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     }
 
     // The photo mode: the walk stands still.
-    if ( m_walkStep != WalkStepE::PAUSE && !m_demo && photo( g, dt ) )
+    if ( m_walkStep != WalkStepE::PAUSE && !m_demo && photo( g, dt, g.golfer() ) )
     {
         if ( render ) walkDraw( g );
         g.m_show.afterFrame();
@@ -454,7 +454,8 @@ void Cosy::walkDraw( Game &g )
     BeginDrawing();
     ClearBackground( BLACK );
     const Camera3D cam = g.m_camera.camera();
-    const Vector3  f = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
+    const float    yaw = photoYaw( g, m_yaw );   // posing for a photo: facing the camera
+    const Vector3  f = { std::sin( yaw ), 0.0f, std::cos( yaw ) };
     Matrix         gm = MatrixIdentity();
     gm.m0 = f.z, gm.m1 = 0.0f, gm.m2 = -f.x;
     gm.m8 = f.x, gm.m9 = 0.0f, gm.m10 = f.z;

@@ -374,7 +374,7 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
     const MiniHoleS &h = m_lanes[m_lane];
     InputS          &in = g.m_in;
     // The photo mode while aiming or after a stroke: the garden stands still.
-    if ( ( m_mini == MiniStepE::AIM || m_mini == MiniStepE::RESULT || m_mini == MiniStepE::LANE_DONE || g.m_show.photo() ) && !m_demo && photo( g, dt ) )
+    if ( ( m_mini == MiniStepE::AIM || m_mini == MiniStepE::RESULT || m_mini == MiniStepE::LANE_DONE || g.m_show.photo() ) && !m_demo && photo( g, dt, m_looks[m_player] ) )
     {
         if ( render ) miniDraw( g );
         g.m_show.afterFrame();
@@ -678,7 +678,8 @@ void Cosy::miniDraw( Game &g )
     const MiniHoleS  &h = m_lanes[m_lane];
     const CharacterS &look = m_looks[m_player];
     const Camera3D    cam = g.m_camera.camera();
-    const Vector3     f = { std::sin( g.m_golferYaw ), 0.0f, std::cos( g.m_golferYaw ) };
+    const float       yaw = photoYaw( g, g.m_golferYaw );   // posing for a photo: facing the camera
+    const Vector3     f = { std::sin( yaw ), 0.0f, std::cos( yaw ) };
     Matrix            gm = MatrixIdentity();
     gm.m0 = f.z, gm.m1 = 0.0f, gm.m2 = -f.x;
     gm.m8 = f.x, gm.m9 = 0.0f, gm.m10 = f.z;
