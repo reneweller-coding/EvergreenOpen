@@ -169,11 +169,11 @@ bool CameraRig::clearView( const Terrain &terrain, Vector3 a, Vector3 b, float m
         terrain.treesNear( p.x, p.z, 14.0f, near );
         for ( int i : near )
         {
-            // The crown as a squashed ball round two thirds of the tree's height, a little larger than drawn.
+            // The crown as a squashed ball round its middle, a little larger than drawn.
             const TreeS  &t = terrain.trees()[i];
-            const Vector3 c = { t.m_pos.x, t.m_pos.y + t.m_height * ( t.m_conifer ? 0.5f : 0.64f ), t.m_pos.z };
+            const Vector3 c = crownMiddle( t );
             const float   r = t.m_crown * 1.5f + margin;
-            const float   ry = t.m_height * ( t.m_conifer ? 0.55f : 0.42f ) + margin;
+            const float   ry = ( t.m_crownHi - t.m_crownLo ) * 0.55f + margin;
             const float   dx = ( p.x - c.x ) / r, dy = ( p.y - c.y ) / ry, dz = ( p.z - c.z ) / r;
             if ( dx * dx + dy * dy + dz * dz < 1.0f ) return false;
         }

@@ -123,6 +123,13 @@ NearestS nearestOn( const std::vector<Vector2> &poly, Vector2 p )
     return r;
 }
 
+/** @return a hash of a position in [0, 1) (the scenery's hash2(): the same trees get the same forms) */
+float hashPos( float x, float z )
+{
+    const float v = std::sin( x * 12.9898f + z * 78.233f ) * 43758.5453f;
+    return v - std::floor( v );
+}
+
 /**
  * @brief A Gaussian bump.
  * @param[in] p  the point
@@ -146,6 +153,51 @@ float outlineMeasure( Vector2 p, Vector2 centre, Vector2 radii, float angle, flo
     if ( lobe <= 0.0f ) return q;
     const float th = std::atan2( l.y / radii.y, l.x / radii.x );
     return q / ( 1.0f + lobe * std::cos( 2.0f * th + phase * DegToRad ) + 0.4f * lobe * std::sin( 3.0f * th ) );
+}
+
+float crownReach( const TreeS &t, float y )
+{
+    if ( y <= t.m_crownLo || y >= t.m_crownHi ) return 0.0f;
+    const float span = std::max( t.m_crownHi - t.m_crownLo, 1e-3f );
+    switch ( t.m_form )
+    {
+    case TreeFormE::CONIFER: return t.m_crown * ( t.m_crownHi - y ) / span;
+    case TreeFormE::POPLAR:
+    case TreeFormE::JUNIPER:
+    {
+        // A column narrowing upwards, its top rounded off.
+        const float f = ( y - t.m_crownLo ) / span;
+        return lerpf( t.m_crown, t.m_crownTop, f ) * std::sqrt( std::min( 1.0f, ( 1.0f - f ) / 0.15f ) );
+    }
+    case TreeFormE::PINE:
+    case TreeFormE::SEAPINE:
+    case TreeFormE::WILLOW:
+    {
+        // A flat-bottomed crown of clumps (a willow's curtain of twigs): fuller towards its bottom and top.
+        const float q = std::fabs( y - 0.5f * ( t.m_crownLo + t.m_crownHi ) ) / ( 0.5f * span );
+        return t.m_crown * std::cbrt( std::max( 0.0f, 1.0f - q * q * q ) );
+    }
+    default:
+    {
+        const float q = ( y - 0.5f * ( t.m_crownLo + t.m_crownHi ) ) / ( 0.5f * span );
+        return t.m_crown * std::sqrt( std::max( 0.0f, 1.0f - q * q ) );
+    }
+    }
+}
+
+float birchShare( ThemeE theme )
+{
+    switch ( theme )
+    {
+    case ThemeE::LAKES: return 0.32f;
+    case ThemeE::LINKS: return 0.0f;
+    case ThemeE::AUTUMN: return 0.08f;
+    case ThemeE::ALPINE: return 0.04f;
+    case ThemeE::ORCHARD: return 0.04f;
+    case ThemeE::HEATH: return 0.55f;
+    case ThemeE::VINEYARD: return 0.03f;
+    default: return 0.14f;
+    }
 }
 
 void Terrain::build( const HoleSpecS &hole )
@@ -278,9 +330,15 @@ void Terrain::build( const HoleSpecS &hole )
                 {
                     c.m_stream = d;
                     c.m_streamLevel = lerpf( level[n.m_seg], level[std::min( n.m_seg + 1, static_cast<int>( sp.size() ) - 1 )], n.m_t );
+                    // A brook runs briskly down its line.
+                    const Vector2 dir = Vector2Normalize( sp[std::min( n.m_seg + 1, static_cast<int>( sp.size() ) - 1 )] - sp[n.m_seg] );
+                    c.m_flowX = dir.x * 0.8f;
+                    c.m_flowZ = dir.y * 0.8f;
                 }
             }
     }
+
+    buildBands();
 
     // Levels of what is flattened: the green, the tees, the ponds.
     m_greenBase = baseHeight( hole.m_green.m_centre.x, hole.m_green.m_centre.y ) + 0.25f;
@@ -317,6 +375,7 @@ void Terrain::build( const HoleSpecS &hole )
                     if ( pmm < 1.0f && ( pd.m_inner <= 0.0f || pmm > pd.m_inner + 0.1f ) ) level = std::max( level, m_pondLevel[p] );
                 }
                 if ( c.m_stream < 0.0f ) level = std::max( level, c.m_streamLevel );
+                if ( c.m_band < 0.0f ) level = std::max( level, c.m_bandLevel );
                 m_water[k] = level;
             }
         }
@@ -341,6 +400,16 @@ Terrain::CoarseS Terrain::coarseAt( float x, float z ) const
     r.m_stream = mix4( &CoarseS::m_stream );
     r.m_streamLevel = mix4( &CoarseS::m_streamLevel );
     r.m_forest = mix4( &CoarseS::m_forest );
+    if ( !m_hole.m_bands.empty() )
+    {
+        r.m_band = mix4( &CoarseS::m_band );
+        r.m_bandLevel = mix4( &CoarseS::m_bandLevel );
+        r.m_bandDepth = mix4( &CoarseS::m_bandDepth );
+        r.m_bandBank = mix4( &CoarseS::m_bandBank );
+        r.m_sea = mix4( &CoarseS::m_sea );
+    }
+    r.m_flowX = mix4( &CoarseS::m_flowX );
+    r.m_flowZ = mix4( &CoarseS::m_flowZ );
     return r;
 }
 
@@ -369,12 +438,14 @@ float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
     const GreenS &g = m_hole.m_green;
     const float   gm = greenMeasure( x, z );
     const float   gr = 0.5f * ( g.m_radii.x + g.m_radii.y );
+    float         keep = 0.0f;   // how much the green and the tees hold their own ground (against a band's banks)
     if ( gm < 1.0f + 10.0f / gr )
     {
         float plane = m_greenBase + g.m_tilt.x * ( x - g.m_centre.x ) + g.m_tilt.y * ( z - g.m_centre.y );
         for ( const BumpS &b : g.m_bumps ) plane += bump( p, b );
         const float w = 1.0f - smooth01( ( gm - 1.0f ) * gr / 8.0f );
         h = lerpf( h, plane, w );
+        keep = w;
     }
     // The tees: flat boxes, raised a little.
     for ( size_t t = 0; t < m_hole.m_tees.size(); ++t )
@@ -385,6 +456,16 @@ float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
         const float   v = Vector2DotProduct( d, dir ), u = d.x * dir.y - d.y * dir.x;
         const float   db = std::max( std::fabs( u ) - tee.m_size.x * 0.5f, std::fabs( v ) - tee.m_size.y * 0.5f );
         if ( db < 3.0f ) h = lerpf( h, m_teeLevel[t], 1.0f - smooth01( db / 3.0f ) );
+        keep = std::max( keep, 1.0f - smooth01( ( db - 2.0f ) / 6.0f ) );
+    }
+    // A water band's banks: the ground near the shore lowered or raised to just above the band's one level, blended
+    // into the terrain over a width that grows with the height made up (no steps along a river that runs downhill).
+    if ( c.m_band >= 0.0f && c.m_band < 45.0f )
+    {
+        const float shore = c.m_bandLevel + 0.3f;
+        const float reach = std::min( c.m_bandBank + 2.5f * std::fabs( h - shore ), 45.0f );
+        const float k = ( 1.0f - smooth01( c.m_band / reach ) ) * ( 1.0f - keep );
+        h = lerpf( h, shore, k );
     }
     // Bunkers: dug in, with a small lip.
     for ( const BunkerS &b : m_hole.m_bunkers )
@@ -417,6 +498,8 @@ float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
         else
             h = lerpf( std::max( h, level + 0.35f ), h, smooth01( c.m_stream / 4.0f ) );
     }
+    // A water band's bed: shelving down from the shore to its depth over a few metres.
+    if ( c.m_band < 0.0f ) h = c.m_bandLevel - 0.15f - c.m_bandDepth * smooth01( -c.m_band / 6.0f );
     return h;
 }
 
@@ -428,7 +511,7 @@ SurfaceE Terrain::computeSurface( float x, float z, const CoarseS &c ) const
         const float pm = outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe );
         if ( pm < 1.0f && ( pd.m_inner <= 0.0f || pm > pd.m_inner + 0.1f ) ) return SurfaceE::WATER;
     }
-    if ( c.m_stream < 0.0f ) return SurfaceE::WATER;
+    if ( c.m_stream < 0.0f || c.m_band < 0.0f ) return SurfaceE::WATER;
     if ( c.m_dist > m_hole.m_bounds ) return SurfaceE::OB;
     for ( const BunkerS &b : m_hole.m_bunkers )
         if ( outlineMeasure( p, b.m_centre, b.m_radii, b.m_angle, b.m_lobe, 30.0f ) < 1.0f ) return SurfaceE::BUNKER;
@@ -462,13 +545,13 @@ void Terrain::plantTrees()
     const float        gr = 0.5f * ( m_hole.m_green.m_radii.x + m_hole.m_green.m_radii.y );
     std::vector<int>   near;
     // Where a tree may stand: not on what is played, not in the water, not too close to the green, bunkers or tees.
-    auto ok = [&]( Vector2 p, float fairwayGap, float spacing )
+    auto ok = [&]( Vector2 p, float fairwayGap, float spacing, float waterGap = 5.0f )
     {
         if ( p.x < m_min.x + 2.0f || p.y < m_min.y + 2.0f || p.x > gridMax().x - 2.0f || p.y > gridMax().y - 2.0f ) return false;
         const SurfaceE s = surfaceAt( p.x, p.y );
         if ( s != SurfaceE::ROUGH && s != SurfaceE::FOREST && s != SurfaceE::OB ) return false;
         const CoarseS c = coarseAt( p.x, p.y );
-        if ( c.m_edge < fairwayGap || c.m_path < 3.0f || c.m_stream < 3.0f ) return false;
+        if ( c.m_edge < fairwayGap || c.m_path < 3.0f || c.m_stream < 3.0f || c.m_band < waterGap ) return false;
         // Never on the line of play, and the tee shot's first metres stay open.
         if ( c.m_dist < 12.0f || ( c.m_along < 50.0f && c.m_dist < 22.0f ) ) return false;
         if ( greenMeasure( p.x, p.y ) < 1.0f + 7.0f / gr ) return false;
@@ -543,6 +626,51 @@ void Terrain::plantTrees()
             if ( c.m_dist > m_hole.m_bounds + 1.0f && rng.uniform() < 0.8f && ok( p, 10.0f, 3.5f ) )
                 plant( p, 17.0f, 0.35f );
         }
+    // The heath's junipers: dark columns alone or in little groups in the rough, out of play (the ball meets them).
+    if ( m_hole.m_theme == ThemeE::HEATH )
+        for ( float z = m_min.y; z < gridMax().y; z += 7.0f )
+            for ( float x = m_min.x; x < gridMax().x; x += 7.0f )
+            {
+                const Vector2 p = { x + rng.range( 0.0f, 7.0f ), z + rng.range( 0.0f, 7.0f ) };
+                const float   dense = 0.22f * smooth01( ( fbm( p.x * 0.04f + 17.0f, p.y * 0.04f ) - 0.45f ) / 0.15f );
+                const float   h = rng.range( 1.3f, 3.4f ), wide = h * rng.range( 0.75f, 0.95f );
+                if ( rng.uniform() > dense || waterLevelAt( p.x, p.y ) != NoWater || !ok( p, 7.0f, 2.5f ) ) continue;
+                TreeS t;
+                t.m_form = TreeFormE::JUNIPER;
+                t.m_conifer = true;
+                t.m_height = h;
+                t.m_scale = { wide, h };
+                t.m_trunk = 0.1f;
+                t.m_turn = rng.range( 0.0f, 2.0f * Pi );
+                t.m_variant = 0;
+                t.m_pos = { p.x, heightAt( p.x, p.y ) - 0.05f, p.y };
+                m_trees.push_back( t );
+            }
+    // The vineyard's willows on the river's banks, well away from play: obstacles like any tree.
+    if ( m_hole.m_theme == ThemeE::VINEYARD && !m_hole.m_bands.empty() )
+        for ( float z = m_min.y; z < gridMax().y; z += 3.0f )
+            for ( float x = m_min.x; x < gridMax().x; x += 3.0f )
+            {
+                const Vector2 p = { x + rng.range( 0.0f, 3.0f ), z + rng.range( 0.0f, 3.0f ) };
+                const CoarseS c = coarseAt( p.x, p.y );
+                if ( c.m_band < 1.5f || c.m_band > 4.5f || c.m_sea > 0.5f || rng.uniform() > 0.06f ) continue;
+                bool crowded = false;
+                for ( const TreeS &o : m_trees ) crowded = crowded || ( o.m_form == TreeFormE::WILLOW && Vector2Distance( { o.m_pos.x, o.m_pos.z }, p ) < 14.0f );
+                if ( crowded || !ok( p, 20.0f, 5.0f, 1.0f ) ) continue;
+                const float h = rng.range( 7.0f, 10.0f );
+                TreeS       t;
+                t.m_form = TreeFormE::WILLOW;
+                t.m_conifer = false;
+                t.m_height = h;
+                t.m_scale = { h, h };
+                t.m_trunk = 0.16f + h * 0.02f;
+                t.m_turn = rng.range( 0.0f, 2.0f * Pi );
+                t.m_variant = 0;
+                t.m_pos = { p.x, heightAt( p.x, p.y ) - 0.1f, p.y };
+                m_trees.push_back( t );
+            }
+    dressTrees();
+    thinSightLines();
 
     // The lookup cells.
     m_bnx = static_cast<int>( ( gridMax().x - m_min.x ) / BucketSize ) + 1;
@@ -554,6 +682,235 @@ void Terrain::plantTrees()
         const int j = std::clamp( static_cast<int>( ( m_trees[t].m_pos.z - m_min.y ) / BucketSize ), 0, m_bnz - 1 );
         m_buckets[static_cast<size_t>( j ) * m_bnx + i].push_back( static_cast<int>( t ) );
     }
+}
+
+void Terrain::dressTrees()
+{
+    const ThemeE theme = m_hole.m_theme;
+    const float  birch = birchShare( theme );
+    std::vector<TreeS> kept;
+    kept.reserve( m_trees.size() );
+    for ( TreeS t : m_trees )
+    {
+        const float x = t.m_pos.x, z = t.m_pos.z;
+        if ( t.m_form != TreeFormE::JUNIPER && t.m_form != TreeFormE::WILLOW )
+        {
+            if ( surfaceAt( x, z ) == SurfaceE::OB )
+            {
+                // The woods beyond out of bounds follow the landscape: none on the dunes but a few pines, spruce groups
+                // in the mountains, pine and birch groves on the heath, trees here and there among the vines.
+                const float u2 = hashPos( z + 3.1f, x - 7.7f );
+                if ( theme == ThemeE::LINKS && u2 > 0.05f ) continue;
+                if ( theme == ThemeE::ALPINE && ( fbm( x * 0.025f + 4.0f, z * 0.025f ) < 0.58f || u2 < 0.35f ) ) continue;
+                if ( theme == ThemeE::HEATH && ( fbm( x * 0.018f + 9.0f, z * 0.018f ) < 0.6f || u2 < 0.6f ) ) continue;
+                if ( theme == ThemeE::VINEYARD && ( fbm( x * 0.02f + 2.0f, z * 0.02f ) < 0.62f || u2 < 0.75f ) ) continue;
+                t.m_conifer = u2 < m_hole.m_woodConifers;
+                t.m_crown = t.m_height * ( t.m_conifer ? 0.22f : 0.32f );
+            }
+            const float u = hashPos( x, z );
+            if ( t.m_conifer )
+                t.m_form = theme == ThemeE::LINKS ? TreeFormE::SEAPINE
+                         : theme == ThemeE::HEATH ? TreeFormE::PINE
+                         : theme == ThemeE::VINEYARD && hashPos( x + 1.7f, z ) < 0.8f ? TreeFormE::POPLAR
+                                                                                      : TreeFormE::CONIFER;
+            else
+            {
+                t.m_form = u < birch ? TreeFormE::BIRCH : TreeFormE::BROAD;
+                // The vineyard: willows among the broadleaves, and its tall trees are poplars.
+                if ( theme == ThemeE::VINEYARD && u >= birch && u < birch + 0.05f ) t.m_form = TreeFormE::WILLOW;
+                if ( theme == ThemeE::VINEYARD && t.m_height >= 19.0f ) t.m_form = TreeFormE::POPLAR;
+            }
+            // The scale the scenery draws the prototype at (they are 1 m tall, their crowns as wide as below).
+            const float sx = t.m_crown / ( t.m_conifer ? 0.24f : t.m_form == TreeFormE::BIRCH ? 0.26f : 0.32f );
+            t.m_scale = { t.m_form == TreeFormE::POPLAR && !t.m_conifer ? sx * 1.35f : sx, t.m_height };
+        }
+        // The crown the ball meets, measured off the prototype as drawn (offsets turn with the tree).
+        const float h = t.m_height, sx = t.m_scale.x;
+        const int   v = t.m_variant % 2;
+        float       off = 0.0f;
+        t.m_crownTop = 0.0f;
+        switch ( t.m_form )
+        {
+        case TreeFormE::BROAD:
+            // A round crown from a third of the height up (on the coast lower, flatter and pushed aside, wind-shorn).
+            t.m_crownLo = ( theme == ThemeE::LINKS ? 0.3f : 0.34f ) * h, t.m_crownHi = ( theme == ThemeE::LINKS ? 0.82f : 1.0f ) * h;
+            t.m_trunkTop = 0.42f * h;
+            off = theme == ThemeE::LINKS ? 0.08f * sx : 0.0f;
+            break;
+        case TreeFormE::BIRCH:
+            t.m_crown = 0.29f * sx;
+            t.m_crownLo = 0.38f * h, t.m_crownHi = 0.98f * h, t.m_trunkTop = 0.5f * h;
+            break;
+        case TreeFormE::CONIFER: t.m_crownLo = 0.18f * h, t.m_crownHi = h, t.m_trunkTop = 0.3f * h; break;
+        case TreeFormE::POPLAR:
+            t.m_crown = 0.17f * sx, t.m_crownTop = 0.07f * sx;
+            t.m_crownLo = 0.08f * h, t.m_crownHi = 0.97f * h, t.m_trunkTop = 0.4f * h;
+            break;
+        case TreeFormE::WILLOW:
+            t.m_crown = 0.37f * sx;
+            t.m_crownLo = 0.24f * h, t.m_crownHi = 0.88f * h, t.m_trunkTop = 0.46f * h;
+            off = 0.04f * sx;
+            break;
+        case TreeFormE::PINE:
+            t.m_crown = 0.27f * sx;
+            t.m_crownLo = 0.57f * h, t.m_crownHi = 0.92f * h, t.m_trunkTop = 0.8f * h;
+            off = ( 0.03f + 0.02f * v ) * sx;
+            break;
+        case TreeFormE::SEAPINE:
+            t.m_crown = 0.28f * sx;
+            t.m_crownLo = 0.31f * h, t.m_crownHi = 0.73f * h, t.m_trunkTop = 0.46f * h;
+            off = ( 0.15f + 0.03f * v ) * sx;
+            break;
+        case TreeFormE::JUNIPER:
+            t.m_crown = 0.25f * sx, t.m_crownTop = 0.1f * sx;
+            t.m_crownLo = 0.0f, t.m_crownHi = 0.95f * h, t.m_trunkTop = 0.8f * h;
+            t.m_trunk = 0.35f * t.m_crown;   // dense down to the ground: a rolling ball bounces off it
+            break;
+        }
+        // The prototype's +x turned as the instance turns it (MatrixRotateY: x' = x cos a, z' = -x sin a).
+        t.m_crownOff = { off * std::cos( t.m_turn ), -off * std::sin( t.m_turn ) };
+        kept.push_back( t );
+    }
+    m_trees.swap( kept );
+}
+
+void Terrain::thinSightLines()
+{
+    if ( m_centre.size() < 4 ) return;
+    // Where the aiming camera stands on the tee: a few metres behind and above the ball.
+    const Vector3 teeAt = tee();
+    const Vector2 dir = Vector2Normalize( m_centre[std::min<size_t>( 20, m_centre.size() - 1 )].m_pos - m_centre[0].m_pos );
+    const Vector3 eye = teeAt - Vector3{ dir.x, 0.0f, dir.y } * 6.5f + Vector3{ 0.0f, 2.6f, 0.0f };
+    std::vector<char> blocks( m_trees.size(), 0 );
+    const int         step = 6;   // every 3 m
+    for ( int j = 0; j < m_nz; j += step )
+        for ( int i = 0; i < m_nx; i += step )
+        {
+            const float level = m_water[idx( i, j )];
+            if ( level <= NoWater * 0.5f ) continue;
+            const float x = m_min.x + i * m_cell, z = m_min.y + j * m_cell;
+            if ( level < m_height[idx( i, j )] + 0.02f ) continue;
+            const CoarseS c = coarseAt( x, z );
+            if ( c.m_dist > 45.0f || c.m_along < 40.0f || c.m_along > m_centre.back().m_along ) continue;   // near the line of play
+            const Vector3 w = { x, level + 0.15f, z };
+            const Vector3 d = w - eye;
+            const Vector2 dxz = { d.x, d.z };
+            const float   l2 = std::max( Vector2LengthSqr( dxz ), 1e-4f );
+            for ( size_t k = 0; k < m_trees.size(); ++k )
+            {
+                const TreeS  &t = m_trees[k];
+                const Vector2 tc = { t.m_pos.x + t.m_crownOff.x, t.m_pos.z + t.m_crownOff.y };
+                const float   u = Vector2DotProduct( tc - Vector2{ eye.x, eye.z }, dxz ) / l2;
+                if ( u <= 0.02f || u >= 0.97f ) continue;
+                const Vector3 q = eye + d * u;
+                const float   dc = Vector2Distance( { q.x, q.z }, tc ), dt = Vector2Distance( { q.x, q.z }, { t.m_pos.x, t.m_pos.z } );
+                const float   y = q.y - t.m_pos.y;
+                if ( dc < crownReach( t, y ) * 0.9f || ( dt < t.m_trunk + 0.2f && y < t.m_trunkTop ) ) blocks[k] = 1;
+            }
+        }
+    // Thinned, not cleared: about two of three trees in the sight lines go (the woods stay woods).
+    std::vector<TreeS> kept;
+    kept.reserve( m_trees.size() );
+    for ( size_t k = 0; k < m_trees.size(); ++k )
+        if ( !blocks[k] || hashPos( m_trees[k].m_pos.x * 1.3f + 5.0f, m_trees[k].m_pos.z ) > 0.65f ) kept.push_back( m_trees[k] );
+    m_trees.swap( kept );
+}
+
+void Terrain::buildBands()
+{
+    m_bandLevel.clear();
+    const std::vector<WaterBandS> &bands = m_hole.m_bands;
+    const float                    s = static_cast<float>( m_hole.m_seed % 97u ) * 5.3f;
+    for ( size_t bi = 0; bi < bands.size(); ++bi )
+    {
+        const WaterBandS &band = bands[bi];
+        if ( band.m_path.empty() )
+        {
+            m_bandLevel.push_back( NoWater );
+            continue;
+        }
+        // The dense centre line, its widths and the distance along it.
+        std::vector<Vector2> ctl;
+        for ( const BandPointS &q : band.m_path ) ctl.push_back( q.m_pos );
+        std::vector<float>         par;
+        const std::vector<Vector2> line = densify( ctl, 2.0f, &par );
+        const int                  n = static_cast<int>( line.size() );
+        const int                  last = std::max( 0, static_cast<int>( band.m_path.size() ) - 2 );
+        std::vector<float>         width( n ), along( n, 0.0f );
+        for ( int k = 0; k < n; ++k )
+        {
+            const int   seg = std::clamp( static_cast<int>( par[k] ), 0, last );
+            const float f = par[k] - seg;
+            width[k] = band.m_path.size() >= 2 ? lerpf( band.m_path[seg].m_width, band.m_path[seg + 1].m_width, smooth01( f ) ) : band.m_path[0].m_width;
+            if ( k > 0 ) along[k] = along[k - 1] + Vector2Distance( line[k - 1], line[k] );
+        }
+        // The shoreline sways in and out a little, each side on its own.
+        auto sway = [&]( float a, float side ) { return band.m_sway * ( fbm( a * 0.02f + s + bi * 3.1f, side * 4.7f + 1.3f ) - 0.5f ) * 2.0f; };
+        // One level for the whole band: the low quarter of the ground along both shores, less 0.35 m.
+        float level = band.m_level;
+        if ( level <= WaterBandS::FromTerrain * 0.5f )
+        {
+            std::vector<float> ground;
+            const Vector2      lo = m_min + Vector2{ 4.0f, 4.0f }, hi = gridMax() - Vector2{ 4.0f, 4.0f };
+            for ( int k = 0; k < n; k += 2 )
+            {
+                const Vector2 d = Vector2Normalize( line[std::min( k + 1, n - 1 )] - line[std::max( k - 1, 0 )] );
+                const Vector2 left = { d.y, -d.x };
+                for ( float side : { 1.0f, -1.0f } )
+                {
+                    const Vector2 q = line[k] + left * ( side * ( width[k] * 0.5f + sway( along[k], side ) + 1.0f ) );
+                    if ( q.x > lo.x && q.y > lo.y && q.x < hi.x && q.y < hi.y ) ground.push_back( baseHeight( q.x, q.y ) );
+                }
+            }
+            if ( ground.empty() ) ground.push_back( baseHeight( line[n / 2].x, line[n / 2].y ) );
+            std::sort( ground.begin(), ground.end() );
+            level = ground[ground.size() / 4] - 0.35f;
+        }
+        m_bandLevel.push_back( level );
+        for ( int j = 0; j < m_cnz; ++j )
+            for ( int i = 0; i < m_cnx; ++i )
+            {
+                const Vector2  p = { m_cmin.x + i * CoarseCell, m_cmin.y + j * CoarseCell };
+                CoarseS       &c = m_coarse[static_cast<size_t>( j ) * m_cnx + i];
+                const NearestS nn = nearestOn( line, p );
+                const int      b = std::min( nn.m_seg + 1, n - 1 );
+                const float    w = lerpf( width[nn.m_seg], width[b], nn.m_t ), a = lerpf( along[nn.m_seg], along[b], nn.m_t );
+                const float    d = nn.m_dist - w * 0.5f - sway( a, nn.m_side );
+                if ( d >= c.m_band ) continue;
+                c.m_band = d;
+                c.m_bandLevel = level;
+                c.m_bandDepth = band.m_depth;
+                c.m_bandBank = band.m_bank;
+                c.m_sea = band.m_sea ? 1.0f : 0.0f;
+                if ( d < c.m_stream )
+                {
+                    const Vector2 dir = b != nn.m_seg ? Vector2Normalize( line[b] - line[nn.m_seg] ) : Vector2{ 0.0f, 1.0f };
+                    const float   f = band.m_sea ? 0.0f : band.m_flow;
+                    c.m_flowX = dir.x * f;
+                    c.m_flowZ = dir.y * f;
+                }
+            }
+    }
+}
+
+Vector2 Terrain::flowAt( float x, float z ) const
+{
+    if ( m_coarse.empty() ) return { 0.0f, 0.0f };
+    const CoarseS c = coarseAt( x, z );
+    return { c.m_flowX, c.m_flowZ };
+}
+
+bool Terrain::seaAt( float x, float z ) const
+{
+    if ( m_coarse.empty() || m_hole.m_bands.empty() ) return false;
+    const CoarseS c = coarseAt( x, z );
+    return c.m_sea > 0.5f && c.m_band < 2.0f;
+}
+
+float Terrain::bandDistance( float x, float z ) const
+{
+    if ( m_coarse.empty() || m_hole.m_bands.empty() ) return 1e6f;
+    return coarseAt( x, z ).m_band;
 }
 
 void Terrain::treesNear( float x, float z, float radius, std::vector<int> &out ) const

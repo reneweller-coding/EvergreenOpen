@@ -7,9 +7,11 @@
 #include "Autopilot.h"
 #include "Clubs.h"
 #include "Course.h"
+#include "Scenery.h"
 #include "Sim.h"
 
 #include <cmath>
+#include <cstdlib>
 
 namespace evergreen
 {
@@ -37,6 +39,125 @@ BallLaunchS fullShot( int c, float error = 0.0f, Vector2 impact = { 0, 0 } )
     SwingResultS sw;
     sw.m_error = error;
     return computeLaunch( s, sw, averageCharacter(), SurfaceE::FAIRWAY );
+}
+
+/**
+ * @brief Trees as the ball meets them: for each tree form, a tree standing alone; the crown's drawn width at its middle
+ *        height (the prototype's vertices, scaled and turned as drawn) against the crown the ball meets, then a ball
+ *        flown through the drawn crown (slowed) and one flown just beside it (untouched).
+ * @param[in,out] log  the log
+ */
+void treeFormChecks( SimLog &log )
+{
+    struct WantS
+    {
+        ThemeE      m_theme;
+        TreeFormE   m_form;
+        const char *m_name;
+    };
+    const WantS want[] = { { ThemeE::PARKLAND, TreeFormE::BROAD, "broadleaf" },   { ThemeE::PARKLAND, TreeFormE::CONIFER, "conifer" },
+                           { ThemeE::HEATH, TreeFormE::BIRCH, "birch" },          { ThemeE::HEATH, TreeFormE::PINE, "Scots pine" },
+                           { ThemeE::HEATH, TreeFormE::JUNIPER, "juniper" },      { ThemeE::LINKS, TreeFormE::SEAPINE, "coastal pine" },
+                           { ThemeE::VINEYARD, TreeFormE::POPLAR, "poplar" },     { ThemeE::VINEYARD, TreeFormE::WILLOW, "willow" } };
+    for ( const WantS &wt : want )
+    {
+        // A tree of the form standing alone (nothing else within reach of the test flights), on the course's holes.
+        Terrain      t;
+        const TreeS *tree = nullptr;
+        int          ci = 0;
+        for ( ; ci < courseCount() && !tree; ++ci )
+        {
+            if ( course( ci ).m_look.m_theme != wt.m_theme ) continue;
+            for ( size_t hi = 0; hi < course( ci ).m_holes.size() && !tree; ++hi )
+            {
+                t.build( course( ci ).m_holes[hi] );
+                for ( const TreeS &c : t.trees() )
+                {
+                    if ( c.m_form != wt.m_form || t.surfaceAt( c.m_pos.x, c.m_pos.z ) == SurfaceE::OB ) continue;
+                    bool alone = true;
+                    for ( const TreeS &o : t.trees() )
+                        alone = alone && ( &o == &c || Vector2Distance( { o.m_pos.x, o.m_pos.z }, { c.m_pos.x, c.m_pos.z } ) > c.m_crown * 3.0f + o.m_crown + 6.0f );
+                    if ( alone )
+                    {
+                        tree = &c;
+                        break;
+                    }
+                }
+            }
+        }
+        if ( !tree )
+        {
+            log.check( false, "a %s standing alone to test", wt.m_name );
+            continue;
+        }
+        const CourseSpecS &cs = course( ci - 1 );
+        Scenery            look;
+        look.setSeason( SeasonE::SUMMER, 0, 18 );
+        look.setLook( cs.m_look );
+        look.setMood( cs.m_mood );
+        const TreeS               &tr = *tree;
+        const std::vector<Vector3> shape = look.prototypeShape( look.prototypeOf( tr ) );
+        // The drawn crown's reach at its middle height, round the crown's middle.
+        const Matrix  m = MatrixMultiply( MatrixScale( tr.m_scale.x, tr.m_scale.y, tr.m_scale.x ), MatrixRotateY( tr.m_turn ) );
+        const float   yMid = 0.5f * ( tr.m_crownLo + tr.m_crownHi ), slab = 0.06f * tr.m_height;
+        float         drawn = 0.0f;
+        for ( const Vector3 &v : shape )
+        {
+            const Vector3 p = Vector3Transform( v, m );
+            if ( std::fabs( p.y - yMid ) < slab ) drawn = std::max( drawn, Vector2Distance( { p.x, p.z }, tr.m_crownOff ) );
+        }
+        const float meets = crownReach( tr, yMid );
+        if ( std::getenv( "EVERGREEN_TREE_PROFILE" ) )
+            for ( float f = 0.0f; f <= 1.0f; f += 0.05f )
+            {
+                float r = 0.0f;
+                for ( const Vector3 &v : shape )
+                {
+                    const Vector3 p = Vector3Transform( v, m );
+                    if ( std::fabs( p.y - f * tr.m_height ) < 0.025f * tr.m_height ) r = std::max( r, Vector2Distance( { p.x, p.z }, tr.m_crownOff ) );
+                }
+                log.info( "%s h %.1f sx %.2f  %.2f: drawn %.2f  meets %.2f", wt.m_name, tr.m_height, tr.m_scale.x, f, r / tr.m_scale.x, crownReach( tr, f * tr.m_height ) / tr.m_scale.x );
+            }
+        if ( tr.m_crownLo > 0.1f * tr.m_height && tr.m_form != TreeFormE::CONIFER )
+        {
+            // Below the drawn crown only the trunk and its limbs: nothing there slows the ball.
+            const float yLow = tr.m_crownLo - 0.05f * tr.m_height;
+            float       low = 0.0f;
+            for ( const Vector3 &v : shape )
+            {
+                const Vector3 p = Vector3Transform( v, m );
+                if ( std::fabs( p.y - yLow ) < slab * 0.5f ) low = std::max( low, Vector2Distance( { p.x, p.z }, tr.m_crownOff ) );
+            }
+            log.check( crownReach( tr, yLow ) == 0.0f && low < 0.6f * drawn, "under the %s's crown (%.1f m) only the trunk: drawn %.1f m wide", wt.m_name,
+                       yLow, low );
+        }
+        log.check( drawn > 0.0f && meets > 0.75f * drawn && meets < 1.3f * drawn, "the %s's crown is met as drawn: %.1f m wide at %.1f m (drawn %.1f m)",
+                   wt.m_name, meets, yMid, drawn );
+        // Two flights past the crown's middle at that height: one through the drawn crown, one just beside it.
+        auto fly = [&]( float side, bool trees ) -> std::pair<bool, float>
+        {
+            const Vector3 centre = { tr.m_pos.x + tr.m_crownOff.x, tr.m_pos.y + yMid, tr.m_pos.z + tr.m_crownOff.y };
+            const float   run = std::max( drawn, meets ) + 2.5f, speed = 30.0f, g = 9.81f;
+            const Vector3 dir = { 1.0f, 0.0f, 0.0f }, lat = { 0.0f, 0.0f, 1.0f };
+            BallS         b;
+            launchBall( b, centre - dir * run + lat * side, dir * speed + Vector3{ 0.0f, g * run / speed, 0.0f }, { 0, 0, 0 } );
+            BallWorldS w;
+            w.m_terrain = &t;
+            w.m_trees = trees;
+            std::vector<BallEventS> ev;
+            for ( int i = 0; i < 400 && b.m_phase == BallPhaseE::FLIGHT && Vector3DotProduct( b.m_pos - centre, dir ) < run; ++i )
+                stepBall( b, w, PhysicsStep, &ev );
+            bool leaves = false;
+            for ( const BallEventS &e : ev ) leaves = leaves || e.m_kind == BallEventE::LEAVES || e.m_kind == BallEventE::TRUNK;
+            return { leaves, Vector3Length( b.m_vel ) };
+        };
+        // (The air alone slows the ball a little: the flight beside the crown is compared with one without trees.)
+        const auto through = fly( 0.5f * drawn, true ), beside = fly( drawn + 0.6f, true ), free = fly( drawn + 0.6f, false );
+        log.check( through.first && through.second < free.second - 3.0f, "a ball through the drawn %s crown is slowed (%.1f m/s, %.1f without trees)",
+                   wt.m_name, through.second, free.second );
+        log.check( !beside.first && beside.second > free.second - 0.05f, "a ball just beside the drawn %s crown flies on (%.1f m/s, %.1f without trees)",
+                   wt.m_name, beside.second, free.second );
+    }
 }
 
 void physicsSuite( SimLog &log, unsigned seed )
@@ -213,6 +334,7 @@ void physicsSuite( SimLog &log, unsigned seed )
             break;
         }
     }
+    treeFormChecks( log );
     {
         // The auto club assist: the suggested club carries the distance, the next shorter one does not.
         int bad = 0;

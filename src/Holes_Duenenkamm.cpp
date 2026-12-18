@@ -4,7 +4,7 @@
  *        (the third course).
  *
  * Hole coordinates as in Course.h: +z from the tee towards the green, +x is the player's left. The dunes are laid out
- * by dunes() along the centre line; the sea is a row of overlapping big ponds beside it.
+ * by dunes() along the centre line; the sea is a water band beside it (Course.h: WaterBandS, surf on its beach).
  *
  * @author Rene Weller
  */
@@ -131,7 +131,7 @@ void frameGreen( HoleSpecS &h, float open = 0.0f, float big = 2.6f )
 }
 
 /**
- * @brief The sea beside the hole: one long smooth shore, made of big overlapping ponds along the line.
+ * @brief The sea beside the hole: one band of water with one level and surf on one long, gently swaying beach.
  * @param[in,out] h     the hole
  * @param[in]     side  +1 left, -1 right
  * @param[in]     near  distance of the shore from the centre line (m)
@@ -143,26 +143,34 @@ void sea( HoleSpecS &h, float side, float near, float z0, float z1, float near2 
 {
     if ( near2 < 0.0f ) near2 = near;
     const std::vector<FairwayPointS> &f = h.m_fairway;
-    // The ponds must stay inside the terrain grid (it reaches bounds + 45 m beyond the line, the hole check wants 20 m spare).
+    // The water stays inside the terrain grid (it reaches bounds + 45 m beyond the line) with 22 m to spare.
     float xlo = f[0].m_pos.x, xhi = xlo;
     for ( const FairwayPointS &p : f ) xlo = std::min( xlo, p.m_pos.x ), xhi = std::max( xhi, p.m_pos.x );
     const float reach = h.m_bounds + 45.0f - 22.0f;
     xlo -= reach;
     xhi += reach;
     const float zlo = f.front().m_pos.y - reach, zhi = f.back().m_pos.y + reach;
-    const float rz = 62.0f, step = 30.0f;
     const float ph = static_cast<float>( h.m_seed % 13u );
-    for ( float z = z0 - 10.0f; z < z1 + 10.0f + step; z += step )
+    WaterBandS  band;
+    band.m_sea = true;
+    band.m_depth = 3.5f;
+    band.m_sway = 2.5f;
+    band.m_flow = 0.0f;
+    band.m_bank = 8.0f;
+    const float za = std::max( z0 - 72.0f, zlo ), zb = std::min( z1 + 72.0f, zhi );
+    const int   n = std::max( 2, static_cast<int>( std::ceil( ( zb - za ) / 30.0f ) ) );
+    for ( int i = 0; i <= n; ++i )
     {
-        const float zc = clampf( std::min( z, z1 + 10.0f ), zlo + rz, zhi - rz );
+        const float zc = za + ( zb - za ) * i / n;
         const float t = clampf( ( zc - z0 ) / std::max( 1.0f, z1 - z0 ), 0.0f, 1.0f );
         const float shore = near + ( near2 - near ) * t + 3.5f * std::sin( zc * 0.021f + ph );
         const float xin = lineX( h, zc ) + side * shore;
         const float xout = side > 0.0f ? xhi : xlo;
         const float rx = clampf( std::fabs( xout - xin ) * 0.5f, 20.0f, 60.0f );
-        h.m_ponds.push_back( { { xin + side * rx, zc }, { rx, rz }, 0.0f, 0.02f, 3.5f } );
-        if ( z >= z1 + 10.0f ) break;
+        const float inset = i == 0 ? rx * 0.6f : i == n ? -rx * 0.6f : 0.0f;   // the band's ends are round
+        band.m_path.push_back( { { xin + side * rx, zc + inset }, 2.0f * rx } );
     }
+    h.m_bands.push_back( band );
 }
 
 /** @brief A pot bunker: small and deep. */

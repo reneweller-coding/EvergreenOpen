@@ -65,9 +65,9 @@ bool sees( const Terrain &t, Vector3 eye, Vector3 p )
     const Vector3 dir = d / len;
     for ( const TreeS &tr : t.trees() )
     {
-        // A crown as a ball (a conifer's lower and wider), the trunk as a post.
-        const float   cy = tr.m_height * ( tr.m_conifer ? 0.45f : 0.62f ), cr = tr.m_crown * ( tr.m_conifer ? 0.9f : 0.85f );
-        const Vector3 c = tr.m_pos + Vector3{ 0.0f, cy, 0.0f };
+        // A crown as a ball round its middle (a little smaller than its widest), the trunk as a post.
+        const float   cr = tr.m_crown * 0.85f, cy = tr.m_trunkTop;
+        const Vector3 c = crownMiddle( tr );
         const float   along = Vector3DotProduct( c - eye, dir );
         if ( along < 0.0f || along > len + cr ) continue;
         if ( Vector3Distance( eye + dir * along, c ) < cr ) return false;
