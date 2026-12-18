@@ -104,6 +104,7 @@ void Cosy::frame( Game &g, float dt, bool render )
     m_clock += dt;
     m_stepTime += dt;
     m_bannerAge += dt;
+    g.m_golfer.setSeasonDress( static_cast<int>( activeSeason() ) );   // knitted in the snow, as in a round
     if ( m_mode == CosyModeE::MINIGOLF ) miniFrame( g, dt, render );
     else if ( m_mode == CosyModeE::WALK ) walkFrame( g, dt, render );
 }
