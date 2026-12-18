@@ -286,6 +286,7 @@ public:
         m_closeAngle = ang;
         m_closeup = k.rfind( "joys:", 0 ) == 0;
         m_forceHoleOut = k == "joys:holeout";
+        m_ballView = k == "joys:ball";   // a look at the ball itself (its colours and patterns)
         if ( closeupEvent( k ) != MiniE::NONE ) g_director.force( closeupEvent( k ) );
     }
 
@@ -441,11 +442,12 @@ public:
         float   d = m_focusSet ? m_focusDist : 3.0f;
         Vector3 v = m_focusSet ? m_view : flatDir( m_terrain->pin(), m_terrain->tee() );
         if ( !m_focusSet && m_forceHoleOut ) f = m_terrain->pin() + Vector3{ 0.0f, 0.6f, 0.0f }, d = 9.0f;
+        if ( m_ballView ) f = g_play.m_ball + Vector3{ 0.0f, g_play.m_teeLift, 0.0f }, d = 0.3f;
         const float a = ( m_closeAngle - 180.0f ) * DegToRad;
         v = { v.x * std::cos( a ) + v.z * std::sin( a ), 0.0f, -v.x * std::sin( a ) + v.z * std::cos( a ) };
         target = f;
         pos = { f.x + v.x * d, f.y + 0.3f * d, f.z + v.z * d };
-        pos.y = std::max( pos.y, m_terrain->heightAt( pos.x, pos.z ) + 0.4f );
+        pos.y = std::max( pos.y, m_terrain->heightAt( pos.x, pos.z ) + ( m_ballView ? 0.06f : 0.4f ) );
         return true;
     }
 
@@ -486,6 +488,7 @@ private:
     bool                           m_holedOut = false;
     bool                           m_closeup = false;
     bool                           m_forceHoleOut = false;
+    bool                           m_ballView = false;
     float                          m_closeAngle = 0.0f;
     Vector3                        m_focus{};
     Vector3                        m_view{ 0.0f, 0.0f, 1.0f };   ///< the close-up's side (flat, from the focus to the camera)

@@ -156,6 +156,15 @@ void ballLooksRelease();
 void ballDraw( Renderer &r, int look, Vector3 at, float scale, const Matrix &spin );
 
 /**
+ * @brief Draws the halo (ballHalo()): a ring of the halo's colour round the ball's outline.
+ * @param[in,out] r      the renderer
+ * @param[in]     at     the ball's centre
+ * @param[in]     scale  as the ball is drawn
+ * @param[in]     rim    the ring's colour
+ */
+void ballDrawRim( Renderer &r, Vector3 at, float scale, Color rim );
+
+/**
  * @brief The player's ball rolls: its turning follows the way it went (pattern balls show it). Call once a frame with
  *        the ball's place.
  * @param[in] at  the ball's centre

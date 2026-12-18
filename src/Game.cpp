@@ -1674,8 +1674,10 @@ void Game::drawScene()
             const float g = m_terrain.heightAt( b.x, b.z );
             const float hgt = b.y - g;
             Color       halo;
-            if ( hgt < 0.5f && ballHalo( look, m_terrain.surfaceAt( b.x, b.z ), activeSeason(), m_scenery.look().m_theme, halo ) )
-                m_renderer.drawSoftDot( at, BallRadius * s * 1.9f, { halo.r, halo.g, halo.b, 150 } );   // a soft ring where the ground is too like the ball
+            static const bool haloAlways = std::getenv( "EVERGREEN_BALL_HALO" ) != nullptr;   // to look at it: the dark halo everywhere
+            if ( haloAlways ) halo = { 34, 38, 52, 255 };
+            if ( hgt < 0.5f && ( haloAlways || ballHalo( look, m_terrain.surfaceAt( b.x, b.z ), activeSeason(), m_scenery.look().m_theme, halo ) ) )
+                ballDrawRim( m_renderer, at, s, halo );   // a ring round the ball where the ground is too like it
             const float r = BallRadius * s * ( 1.2f + hgt * 0.04f );
             m_renderer.draw( m_discMesh, LitModeE::DECAL, MatrixMultiply( MatrixScale( r, 1, r ), MatrixTranslate( b.x, g + 0.012f, b.z ) ),
                              { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );

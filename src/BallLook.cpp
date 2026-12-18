@@ -15,6 +15,8 @@
 #include "MiniEvents.h"
 #include "Rng.h"
 
+#include <rlgl.h>
+
 #include <algorithm>
 #include <cmath>
 
@@ -116,7 +118,7 @@ Color patternAt( int look, Vector3 n )
     case BallLookE::TENNIS:
     {
         const float lat = std::asin( clampf( n.y, -1.0f, 1.0f ) ), phi = std::atan2( n.z, n.x );
-        if ( std::fabs( lat - 0.62f * std::sin( 2.0f * phi ) ) < 0.075f ) return { 250, 250, 240, 255 };
+        if ( std::fabs( lat - 0.62f * std::sin( 2.0f * phi ) ) < 0.1f ) return { 250, 250, 240, 255 };
         return { 212, 234, 58, 255 };
     }
     case BallLookE::SNOWBALL:
@@ -378,6 +380,20 @@ void ballDraw( Renderer &r, int look, Vector3 at, float scale, const Matrix &spi
     r.draw( g_meshes[std::clamp( look, 0, LookCount - 1 )], LitModeE::PLAIN, m, WHITE );
 }
 
+void ballDrawRim( Renderer &r, Vector3 at, float scale, Color rim )
+{
+    if ( !g_built ) ballLooksInit();
+    // the back faces of a slightly larger shell, flat in the rim's colour: a ring round the ball's outline (as the
+    // critters' outlines are made)
+    const float  k = scale * 1.24f;
+    const Matrix m = MatrixMultiply( MatrixScale( k, k, k ), MatrixTranslate( at.x, at.y, at.z ) );
+    rlDrawRenderBatchActive();
+    rlSetCullFace( RL_CULL_FACE_FRONT );
+    r.draw( g_meshes[0], LitModeE::UNLIT, m, { rim.r, rim.g, rim.b, 255 } );
+    rlDrawRenderBatchActive();
+    rlSetCullFace( RL_CULL_FACE_BACK );
+}
+
 Matrix ballRoll( Vector3 at )
 {
     static Vector3    last = at;
@@ -487,7 +503,7 @@ public:
             const float f = q.m_age / q.m_life;
             const float fade = clampf( ( 1.0f - f ) * 3.0f, 0.0f, 1.0f ) * clampf( q.m_age * 10.0f, 0.0f, 1.0f );
             const float d = Vector3Distance( r.cameraPosition(), q.m_pos );
-            const float grow = 1.0f + d * 0.02f;
+            const float grow = 1.0f + d * 0.035f;   // far off they still read along the ball's path
             Color       c = q.m_color;
             if ( q.m_kind == static_cast<int>( BallTrailE::STARS ) )
             {
