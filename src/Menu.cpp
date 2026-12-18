@@ -750,36 +750,17 @@ bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle are
     bool       tap = false;
     if ( touch )
     {
-        if ( down )
+        tap = m_finger.step( down, IsMouseButtonDown( MOUSE_BUTTON_LEFT ), IsMouseButtonReleased( MOUSE_BUTTON_LEFT ), mp.y, CheckCollisionPointRec( mp, area ),
+                             TouchSlopMm * screenDpi() / 25.4f, rowH, n, visible, scroll );
+        if ( m_finger.m_drag && ( sel < scroll || sel >= scroll + visible ) )   // the selection follows the view
         {
-            m_fingerOn = CheckCollisionPointRec( mp, area );
-            m_fingerDrag = false;
-            m_fingerY = mp.y;
-            m_fingerScroll = scroll;
-        }
-        if ( m_fingerOn && IsMouseButtonDown( MOUSE_BUTTON_LEFT ) )
-        {
-            const float dy = mp.y - m_fingerY;
-            if ( !m_fingerDrag && std::fabs( dy ) > TouchSlopMm * screenDpi() / 25.4f ) m_fingerDrag = true;
-            if ( m_fingerDrag )
-            {
-                scroll = fingerScroll( m_fingerScroll, dy, rowH, n, visible );
-                if ( sel < scroll || sel >= scroll + visible )
+            const int dir = sel < scroll ? 1 : -1;
+            for ( int i = sel < scroll ? scroll : scroll + visible - 1; i >= scroll && i < scroll + visible; i += dir )
+                if ( ok( i ) )
                 {
-                    const int dir = sel < scroll ? 1 : -1;
-                    for ( int i = sel < scroll ? scroll : scroll + visible - 1; i >= scroll && i < scroll + visible; i += dir )
-                        if ( ok( i ) )
-                        {
-                            sel = i;
-                            break;
-                        }
+                    sel = i;
+                    break;
                 }
-            }
-        }
-        if ( IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) )
-        {
-            tap = m_fingerOn && !m_fingerDrag;
-            m_fingerOn = m_fingerDrag = false;
         }
     }
     if ( scroll > sel ) scroll = sel;

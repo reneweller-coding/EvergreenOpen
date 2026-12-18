@@ -3,6 +3,7 @@
  * @brief The touch suite: the controls' size and place on several screens, and what fingers do to the input (see Touch.h).
  * @author Rene Weller
  */
+#include "Menu.h"
 #include "MenuUtil.h"
 #include "Sim.h"
 #include "Touch.h"
@@ -75,10 +76,44 @@ void touchSuite( SimLog &log, unsigned seed )
         const float before = 52.0f * scale, after = menu::touchRowHeight( before, 1080.0f, dpi );
         log.check( before < 5.5f * mm && after >= 7.0f * mm, "phone rows: %.1f mm before, %.1f mm after", before / mm, after / mm );
         // The finger scrolls a list a row for each row's height; up is further down the list; the ends hold.
-        log.check( menu::fingerScroll( 3, -2.0f * after, after, 11, 5 ) == 5 && menu::fingerScroll( 3, 1.0f * after, after, 11, 5 ) == 2 &&
-                       menu::fingerScroll( 3, -9.0f * after, after, 11, 5 ) == 6 && menu::fingerScroll( 3, 9.0f * after, after, 11, 5 ) == 0 &&
-                       menu::fingerScroll( 0, -3.0f * after, after, 4, 5 ) == 0 && menu::fingerScroll( 3, 0.3f * after, after, 11, 5 ) == 3,
+        log.check( FingerListS::scrolled( 3, -2.0f * after, after, 11, 5 ) == 5 && FingerListS::scrolled( 3, 1.0f * after, after, 11, 5 ) == 2 &&
+                       FingerListS::scrolled( 3, -9.0f * after, after, 11, 5 ) == 6 && FingerListS::scrolled( 3, 9.0f * after, after, 11, 5 ) == 0 &&
+                       FingerListS::scrolled( 0, -3.0f * after, after, 4, 5 ) == 0 && FingerListS::scrolled( 3, 0.3f * after, after, 11, 5 ) == 3,
                    "a finger drag scrolls the list row by row and stops at both ends" );
+        // A finger on a list, frame by frame: a touch that stays put is a tap when it lifts (not when it lands); one that moves past 2.5 mm
+        // scrolls and is no tap; one that went down outside the list does nothing.
+        const float slop = 2.5f * mm;
+        {
+            FingerListS f;
+            int         first = 2;
+            const bool  down = f.step( true, true, false, 500.0f, true, slop, after, 11, 5, first );
+            const bool  held = f.step( false, true, false, 500.0f + slop * 0.5f, true, slop, after, 11, 5, first );
+            const bool  up = f.step( false, false, true, 500.0f + slop * 0.5f, true, slop, after, 11, 5, first );
+            log.check( !down && !held && up && first == 2, "a touch that stays put is a tap when the finger lifts" );
+        }
+        {
+            FingerListS f;
+            int         first = 2;
+            f.step( true, true, false, 800.0f, true, slop, after, 11, 5, first );
+            f.step( false, true, false, 800.0f - slop * 1.2f, true, slop, after, 11, 5, first );   // past the slop but under half a row: still the same row
+            const bool d1 = f.m_drag && first == 2;
+            f.step( false, true, false, 800.0f - 1.2f * after, true, slop, after, 11, 5, first );
+            const bool d2 = first == 3;
+            f.step( false, true, false, 800.0f - 2.6f * after, true, slop, after, 11, 5, first );
+            const bool d3 = first == 5;
+            f.step( false, true, false, 800.0f - 0.2f * after, true, slop, after, 11, 5, first );   // back: the list follows back
+            const bool d4 = first == 2;
+            const bool up = f.step( false, false, true, 800.0f - 0.2f * after, true, slop, after, 11, 5, first );
+            log.check( d1 && d2 && d3 && d4 && !up && !f.m_drag, "a drag scrolls the list under the finger and is no tap when it lifts" );
+        }
+        {
+            FingerListS f;
+            int         first = 0;
+            f.step( true, true, false, 100.0f, false, slop, after, 11, 5, first );
+            f.step( false, true, false, 100.0f - 3.0f * after, false, slop, after, 11, 5, first );
+            const bool up = f.step( false, false, true, 100.0f - 3.0f * after, false, slop, after, 11, 5, first );
+            log.check( first == 0 && !up, "a finger that went down beside the list neither scrolls nor taps it" );
+        }
     }
 
     // What fingers do.

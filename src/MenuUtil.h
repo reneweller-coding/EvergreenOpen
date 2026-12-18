@@ -68,20 +68,6 @@ inline void spanOf( float W, float margin, float maxW, float right, float gutter
 }
 
 /**
- * @brief The first row of a list after a finger dragged it: the list follows the finger a row for each row's height.
- * @param[in] start    the first row when the finger went down
- * @param[in] dy       how far the finger has moved down the screen (pixels; up is negative)
- * @param[in] rowH     a row's height (pixels)
- * @param[in] rows     the number of rows
- * @param[in] visible  how many are visible
- * @return the first visible row
- */
-inline int fingerScroll( int start, float dy, float rowH, int rows, int visible )
-{
-    return std::clamp( start - static_cast<int>( std::lround( dy / rowH ) ), 0, std::max( 0, rows - visible ) );
-}
-
-/**
  * @brief Where a wide page's content lies: centred, at most 1180 design pixels wide, and right of the touch layer's Back circle.
  * @param[in]  W   the layout's width
  * @param[out] x0  the left edge

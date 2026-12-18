@@ -18,6 +18,8 @@
 #include "Round.h"
 #include "Ui.h"
 
+#include <algorithm>
+#include <cmath>
 #include <functional>
 #include <string>
 #include <vector>
@@ -132,6 +134,68 @@ struct MenuEnvS
  * @return the page, or PageE::COUNT when the name is unknown
  */
 PageE pageFromName( const std::string &name, int *tab );
+
+/**
+ * @brief A finger on a scrolling list: a drag scrolls it a row for each row's height the finger moves; a touch that stays
+ *        put is a tap, which acts when the finger lifts (the mouse acts at once; see Menu::listUpdate()).
+ */
+struct FingerListS
+{
+    bool  m_on = false;     ///< went down on the list and is still down
+    bool  m_drag = false;   ///< has moved past the slop: it scrolls
+    float m_y = 0.0f;       ///< where it went down (pixels)
+    int   m_first = 0;      ///< the list's first row then
+
+    /**
+     * @param[in] start    the first row when the finger went down
+     * @param[in] dy       how far the finger has moved down the screen (pixels; up is negative)
+     * @param[in] rowH     a row's height (pixels)
+     * @param[in] rows     the number of rows
+     * @param[in] visible  how many are visible
+     * @return the first visible row after the drag: the list follows the finger
+     */
+    static int scrolled( int start, float dy, float rowH, int rows, int visible )
+    {
+        return std::clamp( start - static_cast<int>( std::lround( dy / rowH ) ), 0, std::max( 0, rows - visible ) );
+    }
+
+    /**
+     * @brief One frame of the finger.
+     * @param[in]     pressed  the finger went down this frame
+     * @param[in]     held     it is down
+     * @param[in]     released it lifted this frame
+     * @param[in]     y        where it is (pixels)
+     * @param[in]     inside   where it went down is on the list (only read when it pressed)
+     * @param[in]     slop     how far it moves before it scrolls instead of tapping (pixels)
+     * @param[in]     rowH     a row's height (pixels)
+     * @param[in]     rows     the number of rows
+     * @param[in]     visible  how many are visible
+     * @param[in,out] first    the list's first visible row
+     * @return a tap completed this frame
+     */
+    bool step( bool pressed, bool held, bool released, float y, bool inside, float slop, float rowH, int rows, int visible, int &first )
+    {
+        if ( pressed )
+        {
+            m_on = inside;
+            m_drag = false;
+            m_y = y;
+            m_first = first;
+        }
+        if ( m_on && held )
+        {
+            if ( !m_drag && std::fabs( y - m_y ) > slop ) m_drag = true;
+            if ( m_drag ) first = scrolled( m_first, y - m_y, rowH, rows, visible );
+        }
+        bool tap = false;
+        if ( released )
+        {
+            tap = m_on && !m_drag;
+            m_on = m_drag = false;
+        }
+        return tap;
+    }
+};
 
 /** @brief The menu. */
 class Menu
@@ -298,10 +362,7 @@ private:
     float              m_fullAge = 99.0f;           ///< seconds since the page became full
     float              m_bookTime = 0.0f;           ///< seconds in the book (the stickers' little life)
     bool               m_touchUi = false;           ///< played by touch (set every frame): bigger rows, the finger scrolls, no key hints
-    bool               m_fingerOn = false;          ///< a finger went down on a list and is still down
-    bool               m_fingerDrag = false;        ///< ... and has moved so far that it scrolls (its lifting is no tap)
-    float              m_fingerY = 0.0f;            ///< where it went down (layout pixels)
-    int                m_fingerScroll = 0;          ///< the list's first row then
+    FingerListS        m_finger;                    ///< the finger on a list (touch)
 
     /** @brief The controls page waits for a key: reads it, binds it. @return true while capturing */
     bool captureUpdate( const MenuEnvS &env, MenuOutS &out );
