@@ -365,6 +365,30 @@ def hear(paths):
             best, "  REDO" if bad else ""), flush=True)
 
 
+def specs(work):
+    """The soundtrack specs to run: music.json without the "more" keys (so the main takes' hashes stay as they were),
+    and for the cues with "more" a second soundtrack of just those takes (its seeds after the main ones', its own bar
+    count), whose files land in work/music/<name>_more. Returns [(spec path, log name)]."""
+    spec = json.load(open(SPEC, encoding="utf-8"))
+    main = dict(spec, cues=[{k: v for k, v in c.items() if k != "more"} for c in spec["cues"]])
+    extra = []
+    for c in spec["cues"]:
+        if "more" in c:
+            cue = {k: v for k, v in c.items() if k != "more"}
+            cue.update({k: v for k, v in c["more"].items() if k != "takes"})
+            extra.append(cue)
+    out = [(os.path.join(work, "spec_main.json"), "gen.log")]
+    with open(out[0][0], "w", encoding="utf-8") as f:
+        json.dump(main, f, indent=1)
+    if extra:
+        more = dict(spec, name=spec["name"] + " more", cues=extra, seed=int(spec.get("seed", 1000)) + int(spec.get("takes", 1)),
+                    takes=max(int(c["more"].get("takes", 1)) for c in spec["cues"] if "more" in c))
+        out.append((os.path.join(work, "spec_more.json"), "gen_more.log"))
+        with open(out[1][0], "w", encoding="utf-8") as f:
+            json.dump(more, f, indent=1)
+    return out
+
+
 def target(cue):
     return LUFS.get(cue, LUFS_DEFAULT)
 
@@ -398,24 +422,33 @@ def main():
     work = args.work
     os.makedirs(work, exist_ok=True)
     if not args.encode_only:
-        cmd = [os.path.join(AUDIOGEN, "venv", "Scripts", "python.exe"), "main.py", "--soundtrack", SPEC,
-               "--soundtrack-out", work, "--out", os.path.join(work, "library")]
-        if args.only:
-            cmd += ["--only", ",".join(args.only)]
-            if args.force:
-                cmd += ["--force"]
-        nice_run(cmd, AUDIOGEN, os.path.join(work, "gen.log"))
+        for spec, log in specs(work):
+            cmd = [os.path.join(AUDIOGEN, "venv", "Scripts", "python.exe"), "main.py", "--soundtrack", spec,
+                   "--soundtrack-out", work, "--out", os.path.join(work, "library")]
+            if args.only:
+                cmd += ["--only", ",".join(args.only)]
+                if args.force:
+                    cmd += ["--force"]
+            nice_run(cmd, AUDIOGEN, os.path.join(work, log))
     found = sorted(d for d in os.listdir(work) if os.path.isfile(os.path.join(work, d, "manifest.json")))
     if not found:
         sys.exit("no manifest.json under " + work)
     total = 0
-    for src, cue in [(os.path.join(work, d), c) for d in found
-                     for c in json.load(open(os.path.join(work, d, "manifest.json"), encoding="utf-8"))["cues"]]:
+    # A cue with "more" takes has them in a second soundtrack folder (<name>_more, sorted after the main one): its
+    # takes follow the main ones in the chain.
+    merged = {}
+    for d in found:
+        for c in json.load(open(os.path.join(work, d, "manifest.json"), encoding="utf-8"))["cues"]:
+            srcs = [os.path.join(work, d, f) for f in c["levels"][0]["files"]]
+            if c["id"] in merged:
+                merged[c["id"]][1].extend(srcs)
+                merged[c["id"]][0]["takes"] = merged[c["id"]][0].get("takes", []) + c.get("takes", [])
+            else:
+                merged[c["id"]] = (dict(c), srcs)
+    for cue, sources in merged.values():
         if args.only and cue["id"] not in args.only:
             continue
-        files = cue["levels"][0]["files"]
         path = os.path.join(out, "%s.ogg" % cue["id"])
-        sources = [os.path.join(src, f) for f in files]
         newest = max(os.path.getmtime(s) for s in sources)
         if not FORCE and os.path.isfile(path) and os.path.getmtime(path) >= newest:
             total += os.path.getsize(path)

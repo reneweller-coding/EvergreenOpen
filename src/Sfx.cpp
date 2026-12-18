@@ -8,7 +8,10 @@
 
 #include "Music.h"
 
+#include "Samples.h"
+
 #include <algorithm>
+#include <functional>
 
 namespace evergreen
 {
@@ -134,6 +137,97 @@ Stereo ooh( Rng &rng )
     return out;
 }
 
+/** @brief A pitch over a call: from `a` to `b` at `at` (0..1 of the call) and on to `c`, gliding exponentially. */
+std::function<float( float )> arc( float a, float b, float c, float at, float vibHz = 0.0f, float vib = 0.0f, float dur = 1.0f )
+{
+    return [=]( float x )
+    {
+        const float f = x < at ? a * std::pow( b / a, x / std::max( at, 1e-3f ) ) : b * std::pow( c / b, ( x - at ) / std::max( 1.0f - at, 1e-3f ) );
+        return vibHz > 0.0f ? f * ( 1.0f + vib * std::sin( TwoPi * vibHz * x * dur ) ) : f;
+    };
+}
+
+/** @brief A call's loudness: a rise over `att` (0..1), then a fall shaped by `shape` (smaller holds longer). */
+std::function<float( float )> swell( float att, float shape )
+{
+    return [=]( float x ) { return x < att ? std::pow( x / att, 0.7f ) : std::pow( std::max( 0.0f, 1.0f - ( x - att ) / ( 1.0f - att ) ), shape ); };
+}
+
+/** @brief A creak: the stick and slip of wood on wood, a run of little pulses through a resonance. */
+Mono creak( Rng &rng, float dur, float rate0, float rate1, float hz )
+{
+    const size_t n = static_cast<size_t>( dur * Rate );
+    Mono         out( n, 0.0f );
+    Svf          body, body2;
+    body.set( hz, 9.0f );
+    body2.set( hz * 2.3f, 7.0f );
+    float ph = 0.0f;
+    for ( size_t i = 0; i < n; ++i )
+    {
+        const float x = static_cast<float>( i ) / static_cast<float>( n );
+        ph += ( rate0 + ( rate1 - rate0 ) * x ) * ( 1.0f + 0.25f * rng.white() ) / Rate;
+        float kick = 0.0f;
+        if ( ph >= 1.0f )
+        {
+            ph -= 1.0f;
+            kick = 0.6f + 0.4f * rng.rnd();
+        }
+        const float env = std::sin( Pi * x );
+        out[i] = ( body.run( kick ) + 0.5f * body2.run( kick ) ) * env;
+    }
+    fadeEnd( out, 0.02f );
+    return out;
+}
+
+/** @brief A sheep's bleat ("baa-a-a": a nasal voice pulsing a few times a second). */
+Mono bleat( Rng &rng, float &dur )
+{
+    dur = rng.range( 0.55f, 0.95f );
+    const float f0 = rng.range( 290.0f, 380.0f ), pulse = rng.range( 7.5f, 10.5f ), d = dur;
+    const float a = f0 * 1.06f, b = f0 * 1.18f, c = f0 * 0.92f;
+    auto        pitch = [=]( float x ) { return ( x < 0.15f ? a + ( b - a ) * x / 0.15f : b + ( c - b ) * ( x - 0.15f ) / 0.85f ) * ( 1.0f + 0.035f * std::sin( TwoPi * pulse * x * d ) ); };
+    auto        env = [=]( float x )
+    {
+        const float shape = x < 0.08f ? x / 0.08f : std::pow( std::max( 0.0f, 1.0f - ( x - 0.08f ) / 0.92f ), 0.6f );
+        return shape * ( 0.62f + 0.38f * std::sin( TwoPi * pulse * x * d - 1.2f ) );
+    };
+    const float vowel = rng.range( 0.92f, 1.08f );
+    return formantVoice( rng, dur, pitch, env, { { 780.0f * vowel, 3.0f, 1.0f }, { 1250.0f * vowel, 4.0f, 0.75f }, { 2600.0f, 5.0f, 0.35f }, { 3500.0f, 6.0f, 0.15f } }, 0.16f,
+                         0.3f, 0.6f );
+}
+
+}   // namespace
+
+Mono sheepBleat( Rng &rng, float &dur )
+{
+    return bleat( rng, dur );
+}
+
+namespace
+{
+
+/** @brief Which generated file a sound may come from (tools/sfx.txt), nullptr: always the recipe. */
+const char *sampleFor( SoundE s )
+{
+    switch ( s )
+    {
+    case SoundE::DOG_BARK: return "dog_bark";
+    case SoundE::DOG_YIP: return "dog_yip";
+    case SoundE::DOG_WHINE: return "dog_whine";
+    case SoundE::BADGER_HUFF: return "badger";
+    case SoundE::FOX_YIP: return "fox";
+    case SoundE::HEDGEHOG_SNIFF: return "hedgehog";
+    case SoundE::QUACK:
+    case SoundE::DUCK_QUACK: return "duck";
+    case SoundE::SHEEP_BLEAT: return "sheep";
+    case SoundE::SQUIRREL_CHITTER: return "squirrel";
+    case SoundE::STICKER_PEEL: return "sticker_peel";
+    case SoundE::PAGE_TURN: return "page_turn";
+    case SoundE::MINI_WINDMILL: return "windmill";
+    default: return nullptr;
+    }
+}
+
 }   // namespace
 
 const char *soundName( SoundE s )
@@ -142,7 +236,10 @@ const char *soundName( SoundE s )
                                    "leaves", "trunk", "flagstick", "cup", "lip_out", "meter", "menu_move", "menu_select", "cheer", "aww",
                                    "chirp", "quack", "plop", "squeak", "hit_wedge", "hit_sand", "bounce_green", "bounce_rough", "roll",
                                    "meter_confirm", "menu_back", "toast", "applause_s", "applause_m", "applause_l", "ooh", "jingle_par",
-                                   "jingle_birdie", "jingle_eagle", "jingle_ace", "motif_bogey", "sting_hole", "sting_unlock", "fanfare_round" };
+                                   "jingle_birdie", "jingle_eagle", "jingle_ace", "motif_bogey", "sting_hole", "sting_unlock", "fanfare_round",
+                                   "dog_bark", "dog_yip", "dog_whine", "badger_huff", "fox_yip", "hedgehog_sniff", "hedgehog_huff", "duck_quack",
+                                   "sheep_bleat", "pet_happy", "sticker_peel", "sticker_stick", "page_turn", "photo_shutter", "photo_pin", "ball_pick",
+                                   "mini_rail", "mini_windmill", "mini_cup", "mini_bridge", "frog_jump", "village_bell", "squirrel_chitter" };
     static_assert( sizeof( names ) / sizeof( names[0] ) == static_cast<size_t>( SoundE::COUNT ), "a name for every sound" );
     const int i = static_cast<int>( s );
     return i >= 0 && i < static_cast<int>( SoundE::COUNT ) ? names[i] : "?";
@@ -477,15 +574,6 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         peak = 0.2f;
         break;
     }
-    case SoundE::QUACK:
-    {
-        Mono q = glideVoice( 0.18f, 480.0f, 300.0f, 0.01f, 0.09f, 0.6f );
-        const Mono n = noiseVoice( rng, 0.18f, 1100.0f, 900.0f, 3.0f, FilterE::BAND, 0.01f, 0.08f );
-        mixInto( q, n, 0.0, 0.5f );
-        mono( q, 0.0 );
-        peak = 0.22f;
-        break;
-    }
     case SoundE::PLOP:
     {
         mono( glideVoice( 0.1f, 520.0f, 1100.0f, 0.003f, 0.03f ), 0.0, 0.9f );
@@ -498,6 +586,315 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         mono( glideVoice( 0.07f, 1800.0f, 2600.0f, 0.004f, 0.03f ), 0.0, 0.8f );
         mono( glideVoice( 0.08f, 2500.0f, 2000.0f, 0.004f, 0.03f ), 0.09, 0.6f );
         peak = 0.18f;
+        break;
+    }
+    case SoundE::DOG_BARK:
+    {
+        // A dachshund's soft "wuff": a short hoarse call from a deep chest for a small dog, now and then twice.
+        const int count = rng.chance( 0.35f ) ? 2 : 1;
+        for ( int i = 0; i < count; ++i )
+        {
+            const float f = rng.range( 400.0f, 500.0f ) * ( i ? 0.94f : 1.0f ), dur = rng.range( 0.13f, 0.19f );
+            mono( formantVoice( rng, dur, arc( f, f * 1.3f, f * 0.78f, 0.25f ), swell( 0.1f, 1.3f ),
+                                { { 650.0f, 2.5f, 1.0f }, { 1400.0f, 3.5f, 0.75f }, { 2500.0f, 4.5f, 0.35f } }, 0.28f, 0.5f, 0.7f ),
+                  0.2 * i, i ? 0.75f : 1.0f );
+            mono( noiseVoice( rng, 0.05f, 1600.0f, 900.0f, 1.0f, FilterE::BAND, 0.002f, 0.012f ), 0.2 * i, 0.35f );
+        }
+        peak = 0.32f;
+        break;
+    }
+    case SoundE::DOG_YIP:
+    {
+        // Short, bright, happy yips: a breathy onset, a quick leap up and a fall.
+        const int count = 1 + rng.index( 3 );
+        for ( int i = 0; i < count; ++i )
+        {
+            const float f = rng.range( 720.0f, 900.0f ) * ( 1.0f + 0.05f * static_cast<float>( i ) ), dur = rng.range( 0.08f, 0.12f );
+            mono( formantVoice( rng, dur, arc( f * 0.85f, f * 1.4f, f * 0.75f, 0.22f ), swell( 0.12f, 1.4f ), { { 1500.0f, 2.0f, 1.0f }, { 3000.0f, 3.0f, 0.7f }, { 4400.0f, 4.0f, 0.3f } },
+                                0.22f, 0.35f, 0.85f ),
+                  0.14 * i, 1.0f - 0.12f * static_cast<float>( i ) );
+            mono( noiseVoice( rng, 0.03f, 2500.0f, 1800.0f, 1.0f, FilterE::BAND, 0.001f, 0.008f ), 0.14 * i, 0.25f );
+        }
+        peak = 0.3f;
+        break;
+    }
+    case SoundE::DOG_WHINE:
+    {
+        // A happy whine through the nose: one or two long, high, wavering notes, falling away at the end.
+        const int count = 1 + rng.index( 2 );
+        double    t = 0.0;
+        for ( int i = 0; i < count; ++i )
+        {
+            const float f = rng.range( 680.0f, 860.0f ), dur = rng.range( 0.45f, 0.7f );
+            auto        pitch = [=]( float x ) { return f * ( x < 0.7f ? 1.0f + 0.12f * x / 0.7f : 1.12f - 0.3f * ( x - 0.7f ) / 0.3f ) * ( 1.0f + 0.03f * std::sin( TwoPi * 5.5f * x * dur ) ); };
+            mono( formantVoice( rng, dur, pitch, swell( 0.15f, 0.6f ), { { 1100.0f, 4.0f, 1.0f }, { 2400.0f, 5.0f, 0.5f }, { 3600.0f, 6.0f, 0.2f } }, 0.15f, 0.08f, 0.5f ), t,
+                  0.85f + 0.15f * rng.rnd() );
+            t += dur + rng.range( 0.08f, 0.15f );
+        }
+        peak = 0.24f;
+        break;
+    }
+    case SoundE::BADGER_HUFF:
+    {
+        // Two or three huffs through the nose, each with a little grunt under it.
+        const int count = 2 + rng.index( 2 );
+        for ( int i = 0; i < count; ++i )
+        {
+            const double at = 0.24 * i + 0.03 * rng.rnd();
+            mono( noiseVoice( rng, 0.18f, 950.0f, 520.0f, 0.7f, FilterE::LOW, 0.008f, 0.06f ), at, 0.8f );
+            const float f = rng.range( 120.0f, 150.0f );
+            mono( formantVoice( rng, 0.12f, arc( f, f * 1.1f, f * 0.85f, 0.2f ), swell( 0.15f, 1.4f ), { { 420.0f, 2.0f, 1.0f }, { 950.0f, 3.0f, 0.4f } }, 0.55f, 0.7f,
+                                0.3f ),
+                  at, 0.6f );
+        }
+        peak = 0.35f;
+        break;
+    }
+    case SoundE::FOX_YIP:
+    {
+        // A fox cub's squeaky, slightly hoarse yip, once or twice.
+        const int count = rng.chance( 0.5f ) ? 2 : 1;
+        for ( int i = 0; i < count; ++i )
+        {
+            const float f = rng.range( 1000.0f, 1200.0f ), dur = rng.range( 0.11f, 0.16f );
+            mono( formantVoice( rng, dur, arc( f, f * 1.5f, f * 0.8f, 0.35f ), swell( 0.12f, 1.2f ), { { 1700.0f, 3.0f, 1.0f }, { 3300.0f, 4.0f, 0.55f } }, 0.3f,
+                                0.45f, 0.7f ),
+                  0.21 * i, i ? 0.8f : 1.0f );
+        }
+        peak = 0.23f;
+        break;
+    }
+    case SoundE::HEDGEHOG_SNIFF:
+    {
+        // A quick run of tiny sniffs, the last a little snort.
+        const int count = 4 + rng.index( 4 );
+        const float pace = rng.range( 0.1f, 0.13f );
+        for ( int i = 0; i < count; ++i )
+            mono( noiseVoice( rng, 0.06f, rng.range( 3800.0f, 5200.0f ), rng.range( 2800.0f, 3800.0f ), 1.4f, FilterE::BAND, 0.006f, 0.016f ),
+                  pace * i * ( 1.0f + 0.12f * rng.white() ), rng.range( 0.55f, 1.0f ) );
+        mono( noiseVoice( rng, 0.09f, 1500.0f, 800.0f, 1.2f, FilterE::BAND, 0.004f, 0.025f ), pace * count + 0.04, 0.8f );
+        peak = 0.22f;
+        break;
+    }
+    case SoundE::HEDGEHOG_HUFF:
+    {
+        // A few soft puffs and snorts: "pff-pff-pff".
+        const int count = 2 + rng.index( 3 );
+        for ( int i = 0; i < count; ++i )
+        {
+            const double at = 0.095 * i;
+            mono( noiseVoice( rng, 0.08f, 1900.0f, 900.0f, 1.2f, FilterE::BAND, 0.003f, 0.028f ), at, 0.9f );
+            mono( formantVoice( rng, 0.06f, arc( 230.0f, 250.0f, 200.0f, 0.3f ), swell( 0.2f, 1.2f ), { { 700.0f, 3.0f, 1.0f }, { 1600.0f, 4.0f, 0.4f } }, 0.8f, 0.5f,
+                                0.4f ),
+                  at, 0.4f );
+        }
+        peak = 0.25f;
+        break;
+    }
+    case SoundE::QUACK:
+    case SoundE::DUCK_QUACK:
+    {
+        // A mallard's nasal, buzzy "quack", closing at the end; the companion now and then quacks two or three times.
+        const int count = s == SoundE::QUACK ? 1 : 1 + rng.index( 3 );
+        for ( int i = 0; i < count; ++i )
+        {
+            const float f = rng.range( 290.0f, 360.0f ), dur = rng.range( 0.15f, 0.22f );
+            auto        env = []( float x ) { return x < 0.06f ? x / 0.06f : x < 0.62f ? 1.0f - 0.25f * ( x - 0.06f ) / 0.56f : 0.75f * std::pow( 1.0f - ( x - 0.62f ) / 0.38f, 0.5f ); };
+            mono( formantVoice( rng, dur, arc( f * 1.08f, f, f * 0.86f, 0.25f ), env, { { 1050.0f, 4.0f, 1.0f }, { 1750.0f, 5.0f, 0.7f }, { 2750.0f, 6.0f, 0.4f } }, 0.12f,
+                                0.5f, 0.9f ),
+                  0.25 * i, 1.0f - 0.18f * static_cast<float>( i ) );
+        }
+        peak = 0.22f + ( s == SoundE::DUCK_QUACK ? 0.06f : 0.0f );
+        break;
+    }
+    case SoundE::SHEEP_BLEAT:
+    {
+        float dur = 0.0f;
+        mono( bleat( rng, dur ), 0.0 );
+        peak = 0.3f;
+        break;
+    }
+    case SoundE::PET_HAPPY:
+    {
+        // Two strokes over soft fur and a little happy wiggle of notes going up.
+        mono( noiseVoice( rng, 0.32f, 1300.0f, 700.0f, 0.6f, FilterE::LOW, 0.07f, 0.12f ), 0.0, 0.55f, 0.45f );
+        mono( noiseVoice( rng, 0.32f, 1200.0f, 650.0f, 0.6f, FilterE::LOW, 0.07f, 0.12f ), 0.27, 0.5f, 0.55f );
+        const float f[4] = { 784.0f, 987.8f, 1174.7f, 1568.0f };
+        for ( int i = 0; i < 4; ++i ) mono( marimba( rng, f[i], 0.4f, 0.45f + 0.08f * static_cast<float>( i ) ), 0.16 + 0.065 * i, 0.55f, 0.35f + 0.1f * static_cast<float>( i ) );
+        reverb( out, 0.35f, 0.5f, 0.15f, 0.4f );
+        peak = 0.26f;
+        loud = false;
+        break;
+    }
+    case SoundE::STICKER_PEEL:
+    {
+        // The glue letting go: a crackle that runs along as the band of noise rises.
+        mono( noiseVoice( rng, 0.42f, 1800.0f, 5200.0f, 1.1f, FilterE::BAND, 0.09f, 0.11f ), 0.0, 0.35f );
+        mono( grains( rng, 0.33f, 64, 2500.0f, 7500.0f, 0.3f, 0.85f ), 0.02, 1.0f );   // done before the band fades
+        peak = 0.22f;
+        loud = false;
+        break;
+    }
+    case SoundE::STICKER_STICK:
+    {
+        // Pressed on: a soft pat, and the thumb smoothing it down.
+        mono( glideVoice( 0.08f, 190.0f, 110.0f, 0.002f, 0.025f ), 0.0, 0.8f );
+        mono( noiseVoice( rng, 0.06f, 2200.0f, 900.0f, 0.8f, FilterE::LOW, 0.002f, 0.014f ), 0.0, 0.6f );
+        mono( noiseVoice( rng, 0.2f, 1400.0f, 2600.0f, 0.9f, FilterE::BAND, 0.04f, 0.06f ), 0.08, 0.3f );
+        peak = 0.3f;
+        loud = false;
+        break;
+    }
+    case SoundE::PAGE_TURN:
+    {
+        // A page lifted and laid over: a papery swish, a few crinkles, a soft flap at the end.
+        const float dur = rng.range( 0.38f, 0.48f );
+        mono( whoosh( rng, dur, 800.0f, 3600.0f, 0.9f, 0.45f ), 0.0, 0.8f );
+        mono( grains( rng, dur * 0.9f, 26, 3000.0f, 7000.0f, 0.12f, 1.0f ), 0.0, 1.0f );
+        mono( noiseVoice( rng, 0.08f, 1300.0f, 700.0f, 0.7f, FilterE::LOW, 0.003f, 0.025f ), dur * 0.85f, 0.6f );
+        peak = 0.22f;
+        loud = false;
+        break;
+    }
+    case SoundE::PHOTO_SHUTTER:
+    {
+        // An instant camera: the shutter's click-clack, then its little motor pushing the print out.
+        mono( click( rng, 3000.0f, 2.0f, 0.003f ), 0.0, 0.8f );
+        mono( ringVoice( 0.06f, 1.0f, { { 1900.0f, 0.5f, 0.01f }, { 4300.0f, 0.3f, 0.006f } } ), 0.0, 0.6f );
+        mono( click( rng, 1900.0f, 2.0f, 0.004f ), 0.055, 0.6f );
+        {
+            const float  dur = rng.range( 0.55f, 0.7f );
+            const size_t n = static_cast<size_t>( dur * Rate );
+            Mono         m( n );
+            Svf          f;
+            f.set( 900.0f, 1.5f );
+            float ph = 0.0f;
+            for ( size_t i = 0; i < n; ++i )
+            {
+                const float x = static_cast<float>( i ) / static_cast<float>( n );
+                ph += 118.0f * ( 1.0f + 0.04f * std::sin( Pi * x ) ) / Rate;
+                ph -= std::floor( ph );
+                const float buzz = ( 2.0f * ph - 1.0f ) * 0.6f + 0.4f * rng.white();
+                const float env = std::min( x / 0.08f, 1.0f ) * std::min( ( 1.0f - x ) / 0.12f, 1.0f );
+                m[i] = f.run( buzz ) * env * ( 0.8f + 0.2f * std::sin( TwoPi * 41.0f * static_cast<float>( i ) / Rate ) );
+            }
+            mono( m, 0.13, 0.45f );
+            mono( noiseVoice( rng, 0.12f, 2400.0f, 1400.0f, 0.8f, FilterE::BAND, 0.02f, 0.04f ), 0.13 + dur - 0.06, 0.25f );
+        }
+        peak = 0.4f;
+        loud = false;
+        break;
+    }
+    case SoundE::PHOTO_PIN:
+    {
+        // A pin pushed into cork: a tiny metal tick and a dull little thunk.
+        mono( ringVoice( 0.05f, 1.0f, { { 3300.0f, 0.6f, 0.006f }, { 5200.0f, 0.3f, 0.004f } } ), 0.0, 0.5f );
+        mono( click( rng, 4200.0f, 1.5f, 0.0015f ), 0.0, 0.3f );
+        mono( glideVoice( 0.07f, 250.0f, 150.0f, 0.002f, 0.018f ), 0.012, 0.7f );
+        mono( noiseVoice( rng, 0.06f, 900.0f, 600.0f, 0.7f, FilterE::LOW, 0.002f, 0.015f ), 0.012, 0.5f );
+        peak = 0.22f;
+        loud = false;
+        break;
+    }
+    case SoundE::BALL_PICK:
+    {
+        // A soft, round blip going up, and a bright little bar on top.
+        mono( glideVoice( 0.1f, 880.0f, 1320.0f, 0.002f, 0.04f, 0.15f ), 0.0, 0.8f );
+        mono( marimba( rng, 1318.5f, 0.3f, 0.6f ), 0.03, 0.6f );
+        peak = 0.24f;
+        loud = false;
+        break;
+    }
+    case SoundE::MINI_RAIL:
+    {
+        // The ball off a wooden rail: a hollow "bonk" of a board.
+        const float f = rng.range( 0.94f, 1.06f );
+        mono( ringVoice( 0.25f, f, { { 410.0f, 1.0f, 0.045f }, { 1040.0f, 0.5f, 0.02f }, { 2300.0f, 0.25f, 0.01f }, { 3700.0f, 0.1f, 0.006f } } ), 0.0, 0.9f );
+        mono( click( rng, 2500.0f, 1.4f, 0.002f ), 0.0, 0.35f );
+        mono( glideVoice( 0.1f, 160.0f, 100.0f, 0.002f, 0.03f ), 0.0, 0.4f );
+        peak = 0.55f;
+        break;
+    }
+    case SoundE::MINI_WINDMILL:
+    {
+        // A sail sweeping past and the axle creaking as it turns.
+        mono( whoosh( rng, rng.range( 0.6f, 0.75f ), 260.0f, 1300.0f, 0.8f, 0.5f ), 0.0, 0.7f );
+        mono( creak( rng, rng.range( 0.45f, 0.6f ), rng.range( 30.0f, 40.0f ), rng.range( 55.0f, 70.0f ), rng.range( 560.0f, 720.0f ) ), 0.12, 0.35f, 0.4f );
+        peak = 0.35f;
+        loud = false;
+        break;
+    }
+    case SoundE::MINI_CUP:
+    {
+        // Into the cup in the felt: a short, damped rattle and a dull drop.
+        mono( ringVoice( 0.08f, 1.0f, { { 900.0f, 1.0f, 0.012f }, { 2100.0f, 0.4f, 0.006f } } ), 0.0, 0.5f );
+        mono( ringVoice( 0.08f, 1.0f, { { 860.0f, 1.0f, 0.01f }, { 2000.0f, 0.4f, 0.005f } } ), 0.07, 0.3f );
+        mono( glideVoice( 0.18f, 300.0f, 160.0f, 0.002f, 0.05f, 0.2f ), 0.12, 0.8f );
+        mono( noiseVoice( rng, 0.1f, 700.0f, 400.0f, 0.7f, FilterE::LOW, 0.002f, 0.03f ), 0.12, 0.5f );
+        peak = 0.5f;
+        break;
+    }
+    case SoundE::MINI_BRIDGE:
+    {
+        // Over the little wooden bridge: the planks knocking under the rolling ball (faster with the strength), a hollow rumble.
+        const float dur = 0.8f - 0.25f * k, rate = 8.0f + 10.0f * k;
+        mono( noiseVoice( rng, dur, 520.0f, 380.0f, 0.7f, FilterE::LOW, 0.06f, dur ), 0.0, 0.45f );
+        for ( float t = 0.02f; t < dur - 0.05f; t += 1.0f / rate )
+            mono( ringVoice( 0.06f, rng.range( 0.92f, 1.08f ), { { 300.0f, 1.0f, 0.02f }, { 760.0f, 0.4f, 0.01f }, { 1500.0f, 0.15f, 0.005f } } ), t,
+                  rng.range( 0.4f, 0.65f ) * std::sin( Pi * std::min( 1.0f, t / dur + 0.1f ) ) );
+        peak = 0.4f;
+        break;
+    }
+    case SoundE::FROG_JUMP:
+    {
+        // A frog's short croak, the leap, and its plop into the pond with a few drops after.
+        const float f = rng.range( 150.0f, 190.0f );
+        mono( formantVoice( rng, 0.1f, arc( f, f * 1.1f, f * 0.85f, 0.3f ), swell( 0.1f, 1.0f ), { { 520.0f, 4.0f, 1.0f }, { 1400.0f, 5.0f, 0.5f } }, 0.2f, 0.7f, 0.8f ),
+              0.0, 0.5f );
+        const double at = rng.range( 0.17f, 0.24f );
+        mono( glideVoice( 0.1f, 460.0f, 1150.0f, 0.003f, 0.03f ), at, 0.9f );
+        mono( click( rng, 1500.0f, 1.0f, 0.02f, FilterE::LOW ), at, 0.3f );
+        for ( int i = 0; i < 3; ++i )
+        {
+            const float d = rng.range( 900.0f, 1800.0f );
+            mono( glideVoice( 0.05f, d, d * 1.6f, 0.003f, 0.015f ), at + rng.range( 0.08f, 0.3f ), rng.range( 0.1f, 0.25f ), rng.range( 0.3f, 0.7f ) );
+        }
+        peak = 0.32f;
+        break;
+    }
+    case SoundE::VILLAGE_BELL:
+    {
+        // One stroke of the village church's bell down in the valley: a bronze bell's partials (hum, prime, the minor
+        // third, fifth, nominal ...), a slow beat between the doubled ones, the clapper's strike, the valley's air.
+        const float b = rng.range( 560.0f, 640.0f );
+        mono( ringVoice( 3.6f, b,
+                         { { 0.5f, 0.35f, 1.7f }, { 1.0f, 0.75f, 1.3f }, { 1.003f, 0.25f, 1.2f }, { 1.19f, 0.5f, 0.95f }, { 1.5f, 0.28f, 0.7f }, { 2.0f, 0.7f, 0.9f },
+                           { 2.006f, 0.2f, 0.8f }, { 2.51f, 0.22f, 0.5f }, { 2.66f, 0.18f, 0.45f }, { 3.01f, 0.14f, 0.35f }, { 4.03f, 0.07f, 0.25f }, { 5.33f, 0.04f, 0.15f } },
+                         0.001f ),
+              0.0, 0.8f );
+        mono( click( rng, 2800.0f, 1.2f, 0.004f ), 0.0, 0.15f );
+        lowpass( out, 4200.0f );
+        reverb( out, 0.6f, 0.45f, 0.25f, 1.2f );
+        peak = 0.3f;
+        loud = false;
+        break;
+    }
+    case SoundE::SQUIRREL_CHITTER:
+    {
+        // A quick, cheeky chitter, running faster, and a squeak at the end.
+        const int   count = 10 + rng.index( 8 );
+        float       t = 0.0f;
+        const float base = rng.range( 2300.0f, 2800.0f );
+        for ( int i = 0; i < count; ++i )
+        {
+            const float f = base * rng.range( 0.9f, 1.15f );
+            mono( formantVoice( rng, 0.035f, arc( f, f * 1.3f, f * 1.05f, 0.4f ), swell( 0.2f, 1.2f ), { { 3400.0f, 3.0f, 1.0f }, { 6000.0f, 4.0f, 0.35f } }, 0.45f, 0.3f,
+                                0.7f ),
+                  t, rng.range( 0.55f, 1.0f ) );
+            t += rng.range( 0.05f, 0.065f ) * ( 1.0f - 0.25f * static_cast<float>( i ) / static_cast<float>( count ) );
+        }
+        mono( glideVoice( 0.09f, 2800.0f, 4200.0f, 0.004f, 0.04f, 0.2f ), t + 0.04f, 0.5f );
+        peak = 0.22f;
         break;
     }
     default: break;
@@ -514,6 +911,29 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         out.m_r[n - 1 - i] *= g;
     }
     return out;
+}
+
+Stereo makeSound( SoundE s, float strength, uint32_t seed )
+{
+    if ( const char *file = sampleFor( s ) )
+    {
+        // A generated take where tools/make_sfx.py kept one: a variant, a little detuned, softer at low strength.
+        Rng  rng( seed * 7919u + static_cast<uint32_t>( s ) );
+        Mono m = pickSample( file, seed, 1.0f + 0.04f * rng.white() );
+        if ( !m.empty() )
+        {
+            // The heath's takes are levelled for the far flock (-20 LUFS); the pond's duck a little farther than the
+            // companion; the bark and the fox's yip as soft as the other pets.
+            const float level = s == SoundE::SHEEP_BLEAT ? 0.6f : s == SoundE::QUACK ? 0.8f : s == SoundE::DOG_BARK || s == SoundE::FOX_YIP ? 0.75f : 1.0f;
+            const float k = std::clamp( strength, 0.0f, 1.0f ), gain = ( 0.45f + 0.55f * k ) * level;
+            for ( float &x : m ) x *= gain;
+            fadeEnd( m, 0.04f );   // a take cut while it still sounds ends softly
+            Stereo out;
+            out.add( m, 0.0, 0.7071f, 0.5f );   // the centre of add()'s pan has both sides at full: the take's own loudness
+            return out;
+        }
+    }
+    return renderSfx( s, strength, seed );
 }
 
 }   // namespace evergreen

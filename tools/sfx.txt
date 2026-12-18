@@ -1,0 +1,23 @@
+# Short generated sounds (TextureGen, Stable Audio Open), one line per sound: tools/make_sfx.py generates a few takes
+# of each, cuts the calls out of them, lets CLAP judge them against the synthesized sound and keeps the clear winners as
+# assets/sound/sfx/<name>_<n>.ogg. A sound without files stays synthesized (src/Sfx.cpp, src/Ambience.cpp).
+# ---- the ambience's far creatures (2.9) ----
+a single domestic sheep bleating in a meadow, natural baa, field recording, quiet background | name=sheep seconds=6
+a common raven calling from a tree, deep hoarse croaking kraa, field recording, quiet background | name=raven seconds=6
+one stroke of a large bronze church bell, village church tower, long ringing decay, outdoors, field recording | name=churchbell seconds=10
+a skylark singing high in the sky over open heathland, long warbling song, field recording | name=lark seconds=10
+herring gulls calling over a beach, laughing gull cries, field recording, quiet background | name=gull seconds=6
+gentle summer rain falling on leaves and grass in a garden, soft patter of drops, no thunder, field recording | name=rain seconds=24
+# ---- the companions (A) ----
+a small dachshund dog barking, single short bark, close, clean recording | name=dog_bark seconds=4
+a small dog yelping with joy, two or three short high-pitched yips, close-up animal recording, no other sounds | name=dog_yip seconds=4
+a dog whimpering softly, a long high nasal whine, close-up animal recording, no other sounds | name=dog_whine seconds=5
+a wild boar piglet snorting and grunting softly, short nasal snorts, close-up animal recording, no other sounds | name=badger seconds=4
+a young fox cub yipping, short high squeaky fox call, clean recording | name=fox seconds=4
+a hedgehog sniffing and snuffling, tiny animal snorts, close, clean recording | name=hedgehog seconds=4
+a mallard duck quacking, a few single quacks, close, clean recording | name=duck seconds=4
+a red squirrel chattering, quick cheeky chitter, clean recording | name=squirrel seconds=4
+# ---- small things (B-E) ----
+peeling a paper sticker off a sheet, close, clean foley recording | name=sticker_peel seconds=3
+turning a page of a paper book, single page flip, close, clean foley recording | name=page_turn seconds=3
+a small wooden windmill turning, gentle creaking wood and a soft whoosh, clean foley recording | name=windmill seconds=5

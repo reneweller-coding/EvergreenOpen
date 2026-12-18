@@ -29,4 +29,22 @@ const char *soundName( SoundE s );
  */
 synth::Stereo renderSfx( SoundE s, float strength, uint32_t seed );
 
+/**
+ * @brief The sound as the game plays it: a generated take (assets/sound/sfx, see Samples.h) where one exists for it,
+ *        else renderSfx().
+ * @param[in] s         which
+ * @param[in] strength  0..1
+ * @param[in] seed      the variant
+ * @return the stereo sound
+ */
+synth::Stereo makeSound( SoundE s, float strength, uint32_t seed );
+
+/**
+ * @brief A sheep's bleat (SHEEP_BLEAT's voice; the heath's far flock places it far away).
+ * @param[in,out] rng  the random source
+ * @param[out]    dur  its length (s)
+ * @return the mono sound
+ */
+synth::Mono sheepBleat( synth::Rng &rng, float &dur );
+
 }   // namespace evergreen

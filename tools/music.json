@@ -89,7 +89,8 @@
    "timesig": "3",
    "key": "G major",
    "style": "warm sunny playful village dance on vine terraces above a river valley, mandolin and acoustic guitar, clarinet melody, upright bass on the downbeat, soft brushes, a hint of a gentle country waltz in three, golden afternoon, charming and tasteful",
-   "hint": "instrumental video game background music, gentle waltz in three, consistent energy, no intro, no ending, no vocals"
+   "hint": "instrumental video game background music, gentle waltz in three, consistent energy, no intro, no ending, no vocals",
+   "more": {"takes": 1, "bars": 36}
   },
   {
    "id": "results",

@@ -12,6 +12,7 @@
 #pragma once
 
 #include <cmath>
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -238,6 +239,30 @@ Mono ringVoice( float dur, float base, std::initializer_list<PartialS> partials,
  * @return the sound
  */
 Mono glideVoice( float dur, float f0, float f1, float attack, float tau, float h2 = 0.0f );
+
+/** @brief A resonance of an animal's throat and mouth. */
+struct FormantS
+{
+    float m_hz;     ///< centre (Hz)
+    float m_q;      ///< resonance
+    float m_gain;   ///< level
+};
+
+/**
+ * @brief A voiced call (a bark, a bleat, a quack, a croak): a band-limited buzz at a moving pitch, some breath noise,
+ *        through a few formants, shaped by an envelope.
+ * @param[in,out] rng       the random source
+ * @param[in]     dur       length (s)
+ * @param[in]     pitch     the pitch over the call, x 0..1 -> Hz
+ * @param[in]     env       the loudness over the call, x 0..1 -> 0..1
+ * @param[in]     formants  the resonances (fixed over the call)
+ * @param[in]     breath    0 a clean buzz .. 1 only breath
+ * @param[in]     rough     0 smooth .. 1 hoarse (pitch jitter and a subharmonic: ravens, barks)
+ * @param[in]     bright    0 dark .. 1 the full buzz
+ * @return the sound
+ */
+Mono formantVoice( Rng &rng, float dur, const std::function<float( float )> &pitch, const std::function<float( float )> &env,
+                   std::initializer_list<FormantS> formants, float breath, float rough, float bright );
 
 /**
  * @brief A plucked guitar string (Karplus-Strong with a tuned loop, a picking position and a body).

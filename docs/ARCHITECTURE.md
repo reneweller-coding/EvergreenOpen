@@ -43,6 +43,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
 | `Audio` | the engine: mixes event sounds (`SoundE`), the ambience and the music, three mixer volumes + master | audio device |
 | `Synth`, `Sfx`, `Ambience`, `Music` | the sound itself, all synthesized in code: building blocks and instruments, the event recipes, the soundscapes, the scores and the band | no |
+| `Samples` | the generated short sounds and the rain loop (OGG through raylib's decoder), standing in for a recipe where they were judged clearly more natural | assets |
 | `Voice` | the spoken lines: which line next (queue, variants), the shot's classification, the game's hooks | no |
 | `AudioTest` | `--audio-test`: every sound, ambience and piece as a WAV file; the generated music and voices listed | no |
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
@@ -221,15 +222,17 @@ same command gives the same picture) and never save settings.
 ## Sound
 
 The event sounds, the ambience's layers and events, the stingers and the fallback music are synthesized in code. The
-music, the ambience beds and the voices are generated locally by the sibling tools (ACE-Step, Stable Audio Open,
-Qwen3-TTS) into OGG files under `assets/music`, `assets/sound`, `assets/voice` (see "Generated audio" below); every one
-of them is optional: a missing file falls back to the synthesized sound or to silence. Nothing is downloaded at run time.
+music, the ambience beds, a few short animal and foley sounds, the rain and the voices are generated locally by the
+sibling tools (ACE-Step, Stable Audio Open, Qwen3-TTS) into OGG files under `assets/music`, `assets/sound`,
+`assets/voice` (see "Generated audio" below); every one of them is optional: a missing file falls back to the
+synthesized sound or to silence. Nothing is downloaded at run time.
 
 | File | Role |
 |---|---|
-| `Synth.*` | `Rng`, `Svf`, `Stereo`, the voices (`noiseVoice`, `ringVoice` for wood, metal and bars, `glideVoice`) and instruments: `pluckGuitar` (Karplus-Strong with a tuned loop), `marimba` (modal, 1 : 4 : 10), `bell`, `flute`, `epiano` (FM), `softBass`, `pad`; `reverb` (Freeverb-like), `echo`, `lowpass`, `writeWav` |
-| `Sfx.*` | `renderSfx( SoundE, strength, seed )`: a recipe a sound (swing whoosh by club speed; impact by club family: driver crack, iron click with turf, wedge thump, bunker blast, putter tock; the perfect-strike sparkle; landings per surface; water splash by speed; leaves, trunk, flagstick, the cup's rattle, lip-out; meter ticks stepping up in pitch, the soft confirm; menu move/select/back, toast; applause of an unseen gallery in three sizes, the "ooh"; jingles for par, birdie, eagle, ace, a kind motif for a bogey; stingers) |
-| `Ambience.*` | the soundscape of a course: continuous layers (wind following the hole's wind, leaves, pond lapping, a brook's babble, surf, dry leaves, crickets, the rolling ball) and random events rendered ahead (blackbird, tits, cuckoo, woodpecker, gulls, marmot, cowbells, bees, owl; heath: larks, sheep, a raven; vineyard: swallows, sparrows, the village clock striking far away, a broad river murmur instead of a brook's babble); species and rates per `ThemeE` and `MoodE` (dawn chorus, bees at midday, crickets and an owl in the evening). Nothing loops. |
+| `Synth.*` | `Rng`, `Svf`, `Stereo`, the voices (`noiseVoice`, `ringVoice` for wood, metal and bars, `glideVoice`, `formantVoice` for animal calls: a band-limited buzz at a moving pitch with breath and hoarseness through a few formants) and instruments: `pluckGuitar` (Karplus-Strong with a tuned loop), `marimba` (modal, 1 : 4 : 10), `bell`, `flute`, `epiano` (FM), `softBass`, `pad`; `reverb` (Freeverb-like), `echo`, `lowpass`, `writeWav` |
+| `Sfx.*` | `renderSfx( SoundE, strength, seed )`: a recipe a sound (swing whoosh by club speed; impact by club family: driver crack, iron click with turf, wedge thump, bunker blast, putter tock; the perfect-strike sparkle; landings per surface; water splash by speed; leaves, trunk, flagstick, the cup's rattle, lip-out; meter ticks stepping up in pitch, the soft confirm; menu move/select/back, toast; applause of an unseen gallery in three sizes, the "ooh"; jingles for par, birdie, eagle, ace, a kind motif for a bogey; stingers; the 0.5 sounds below); `makeSound()` is what the game plays: a generated take where `tools/make_sfx.py` kept one for the sound (a variant, never the same twice in a row, detuned by up to 4 %), else the recipe |
+| `Samples.*` | the generated short sounds `assets/sound/sfx/<name>_<n>.ogg`, decoded once (preloaded by the sound builder's thread) and kept as mono at 44.1 kHz; `sampleLoop()` the generated rain loop; `setSamplesEnabled(false)` gives the recipes alone (`--audio-test` writes both) |
+| `Ambience.*` | the soundscape of a course: continuous layers (wind following the hole's wind, leaves, pond lapping, a brook's babble, surf, dry leaves, crickets, the rolling ball) and random events rendered ahead (blackbird, tits, cuckoo, woodpecker, gulls, marmot, cowbells, bees, owl; heath: larks, sheep, a raven; vineyard: swallows, sparrows, the village clock striking far away, a broad river murmur instead of a brook's babble); species and rates per `ThemeE` and `MoodE` (dawn chorus, bees at midday, crickets and an owl in the evening). The sheep, the raven, the larks and the gulls play generated takes placed far away (darker, an echo, a pan) where there are files, else their recipes (the sheep with SHEEP_BLEAT's voice); the church bell stays synthesized (bronze partials, doubled ones beating). Rain: synthesized drops on leaves and grass over the generated rain loop (`assets/sound/rain.ogg`, following the rain's strength), without it a filtered hiss. Nothing else loops. |
 | `Music.*` | the scores and the band. A piece is a mode (major or Lydian), a tempo, chord degrees a bar and a melody in scale degrees (`"3/2 5/2 1'/3 7/1 \| ..."`, bars checked by `checkScores()`), a style (guitar pattern, chord instrument, lead instruments for the first and second time through). Pieces: title (D major, 92 bpm), one a theme (Parkland G major, Lakes A Lydian, Links E major, Autumn F major, Alpine C major in three, Orchard B flat Lydian), the round-won fanfare and seven stingers. Themes are 32 bars, rendered with their reverb tail folded onto the start, so the loop has no seam. |
 | `Audio.*` | the engine and the API. The audio callback only mixes: it never builds a sound. One-shots are built when asked for (a few ms), the slow ones (jingles, applause, the sparkle, ~20 to 450 ms) and the ambience's events in a background thread, the jingles once and kept; a music piece is either a generated OGG decoded as it plays (raylib's stb_vorbis on bytes read with `LoadFileData`, so also from the APK; the decoder is opened and closed in the worker thread, the callback only decodes) or the synthesized score rendered by the worker (1 to 2 s, kept as 16 bit, two pieces at most); either is crossfaded in over 1.6 s. ROUND_SOFT is the same piece at 0.28 with its highs rolled off above 2.6 kHz (a darker bed). The music ducks by 4 dB while a line is spoken. The landscape's ambience bed (where one exists) loops under the synthesized ambience |
 | `Voice.*` | the spoken lines: `VoiceCatalogue` (assets/voice/voices.txt), `VoiceQueue` (one line at a time, a 0.25 s gap, the more important first: golfer reaction > hole call > result > comment, a line forgotten when it waited too long, routine comments at most every 5 s, variants from a shuffled bag so none repeats back to back), `voiceClassify()` (the shot's outcome as Game::shotEnded()'s banners), and the hooks `voiceWelcome`, `voiceHole`, `voicePerfect`, `voiceLipOut`, `voiceShotEnded`, `voiceRoundEnd`, `voiceCritter` (no-ops until Audio runs, silent for missing files). The language follows `Lang` when a line is asked for |
@@ -247,8 +250,9 @@ the volume, the music and the voices.
 
 | What | Tool (run every GPU step through `G:\Tools\Games\gpu_card.py run`) | Files |
 |---|---|---|
-| Music | `tools/music.json` -> `tools/make_music.py` (AudioGenerator's soundtrack mode, ACE-Step 1.5): two takes a cue chained into one seamless loop of whole bars, levelled (-20.5 LUFS, title -20, results -21, fanfare -16.5, like the synthesized pieces), resampled to 44.1 kHz, OGG q3; `--check` decodes every file and reports length, LUFS, mono loss, holes and the wrap | `assets/music/<cue>.ogg`: title, parkland, lakes, links, autumn, alpine, orchard, heath, vineyard, results (loops), fanfare (once, replaces FANFARE_ROUND) |
+| Music | `tools/music.json` -> `tools/make_music.py` (AudioGenerator's soundtrack mode, ACE-Step 1.5): two takes a cue (a cue's `"more": {"takes", "bars"}` adds takes from a second soundtrack folder `<name>_more`, seeds after the main ones; the vineyard has a third take of 36 bars: 137 s) chained into one seamless loop of whole bars, levelled (-20.5 LUFS, title -20, results -21, fanfare -16.5, like the synthesized pieces), resampled to 44.1 kHz, OGG q3; `--check` decodes every file and reports length, LUFS, mono loss, holes and the wrap | `assets/music/<cue>.ogg`: title, parkland, lakes, links, autumn, alpine, orchard, heath, vineyard, results (loops), fanfare (once, replaces FANFARE_ROUND) |
 | Ambience beds | `tools/ambience.txt` -> `tools/make_ambience.py generate` (TextureGen, Stable Audio Open) -> `judge` (CLAP on the CPU compares the synthesized ambience alone and with the bed under it) -> `encode` (only the beds judged a clear gain) | `assets/sound/amb_<theme>.ogg`, 28 s loops at -33 LUFS |
+| Short sounds | `tools/sfx.txt` -> `tools/make_sfx.py generate` (TextureGen, Stable Audio Open, four takes a prompt) -> `cut` (the calls out of every take: an onset follower) -> `judge` (CLAP on the CPU: how surely each cut names itself among its group's descriptions and "synthetic", against the synthesized sound rendered by `--audio-test sfx amb --out work/audio_synth`; kept only where clearly better) -> `encode` (levelled to the synthesized sound's loudness, the far creatures to -20 LUFS) -> `verify` (the game's renders: each as played against `<ref>_synth.wav`) | `assets/sound/sfx/<name>_<n>.ogg` mono one-shots (sheep, raven, lark, gull, dog_bark, badger, fox, hedgehog, duck, squirrel, windmill); `assets/sound/rain.ogg` (a 10 s stereo loop, judged in the mix) |
 | Voices | `tools/voice_lines.json` (every line in German and English) + `tools/voices.json` (a description, pitch range and sample per speaker) -> `tools/make_voices.py [--lang] [--who] [--only] [--force]` (Qwen3-TTS: a voice designed per speaker and language, kept in `tools/voices/`, every line cloned from it, length-checked, trimmed, levelled to -17 LUFS, golfers -18, OGG mono 24 kHz) -> `tools/check_voices.py` (faster-whisper on the CPU hears every take, writes `work/voice/redo_<lang>.txt` for `--only ... --force`) | `assets/voice/<lang>/<who>/<category>_<n>.ogg`, listed in `assets/voice/voices.txt` |
 
 The sim suite `voices` (in ctest) runs the queue's rules and checks that every line the hooks can ask for has a file in
@@ -257,19 +261,55 @@ both languages (a missing variant is listed, a whole missing category fails).
 ### Looking at the sound without a speaker
 
     bin\msvc\Evergreen.exe --audio-test all --out work\audio      # about 40 s, ~170 WAV files
-    bin\msvc\Evergreen.exe --audio-test sfx_hit --out work\audio   # a name prefix; groups: sfx, amb, music, tune, stem, gen, voice, engine
+    bin\msvc\Evergreen.exe --audio-test sfx_hit --out work\audio   # a name prefix; groups: sfx, amb, music, tune, stem, gen, voice, engine, size
     python tools\audio_check.py work\audio                         # numbers for every file, exit 1 on a problem
 
-`--audio-test` writes every sound at full and low strength (`sfx_*`, `*_soft`), 20 s of every ambience (`amb_<theme>_<mood>`,
+`--audio-test` writes every sound at full and low strength (`sfx_*`, `*_soft`; the 0.5 sounds also as two more variants
+`*_v2`, `*_v3`; where a generated take plays, the recipe alone as `*_synth`, likewise `amb_creature_*_synth` and
+`amb_rain_*_synth`), 20 s of every ambience (`amb_<theme>_<mood>`,
 `amb_creature_*`), every piece of music as its full loop (`music_*`), single notes of the instruments (`tune_*`), the
 players of two pieces alone (`stem_*`), and `engine_mix.wav`: the engine itself pulled without a device (`Audio::initOffline()`
 and `pull()`), with a scene, music crossfades, hits, a roll, the reactions, the mixer and spoken lines over the ducked
 music. `gen` lists the generated music as the game's decoder reads it (length, rate, level, peak, mono loss, the step at
 the loop's wrap) and writes 20 s around each loop's seam (`gen_<cue>_seam.wav`); `voice` runs the voice queue's rules
-offline and lists every line per language and speaker (files, seconds, size, shortest and longest). It also prints the slowest sound
+offline and lists every line per language and speaker (files, seconds, size, shortest and longest); `size` adds up the
+audio in the package (music, sound, voice; the whole APK must stay under 40 MB). It also prints the slowest sound
 to build and the slowest engine block. `tools/audio_check.py` reports per file the peak, RMS, DC offset, clipped samples, NaNs,
 clicks at the ends, and for music the loop seam, the share of the energy on the scale's notes ("in key") and for the
 instruments their tuning in cents.
+
+### The 0.5 sounds (for the game code)
+
+Call `audio.play( SoundE::..., strength )`; every one is short and soft, comes in variants by itself (each call a new
+one) and is numerically checked by `--audio-test sfx` and `tools/audio_check.py`. Strength 0..1 makes the calls and
+knocks softer (a sleepy companion, a gentle tap); the UI and paper sounds keep their level.
+
+| Sound | Use it when | Source |
+|---|---|---|
+| `DOG_BARK` | the dachshund: the tip on "easy" (club or aim clearly off), greeting the player | generated (3) |
+| `DOG_YIP` | the dachshund happy: a good shot, the ball fetched back | synthesized |
+| `DOG_WHINE` | the dachshund: petted, or comforting after a bad hole | synthesized |
+| `BADGER_HUFF` | the badger: its tip, its joy, petted | generated (3) |
+| `FOX_YIP` | the fox cub: its tip, its joy | generated (3) |
+| `HEDGEHOG_SNIFF` | the hedgehog curious: sniffing the wind (pointing the wind), at the flag | generated (3) |
+| `HEDGEHOG_HUFF` | the hedgehog: its tip, its joy | synthesized |
+| `DUCK_QUACK` | the duck companion: its tip, its joy (the pond's ducks keep `QUACK`, now the same takes a little farther) | generated (3) |
+| `SHEEP_BLEAT` | the sheep companion: its tip, its joy | generated (3, the heath's takes, softer) |
+| `PET_HAPPY` | petting, together with the animal's own happy call (`DOG_WHINE`, `BADGER_HUFF`, `FOX_YIP`, `HEDGEHOG_HUFF`, `DUCK_QUACK`, `SHEEP_BLEAT`) | synthesized |
+| `STICKER_PEEL`, `STICKER_STICK` | the album: a sticker taken off its sheet, pressed onto its page (then `TOAST` for a full page) | synthesized |
+| `PAGE_TURN` | the album's or a scorecard's page turned | synthesized |
+| `PHOTO_SHUTTER` | the photo mode takes a picture (an instant camera and its motor, ~0.9 s) | synthesized |
+| `PHOTO_PIN` | a photo or a note pinned to the clubhouse's cork board | synthesized |
+| `BALL_PICK` | choosing a ball colour, a pattern or a trail | synthesized |
+| `MINI_RAIL` | minigolf: the ball off a wooden rail (strength: the ball's speed) | synthesized |
+| `MINI_WINDMILL` | minigolf: a windmill sail sweeping past (once a turn, or when the ball goes through) | generated (1) |
+| `MINI_CUP` | minigolf: holed (instead of `CUP`) | synthesized |
+| `MINI_BRIDGE` | minigolf: the ball onto the little wooden bridge (strength: its speed) | synthesized |
+| `FROG_JUMP` | a hole-out moment: the frog's croak and plop | synthesized |
+| `VILLAGE_BELL` | a hole-out moment on Rebenhang: the village bell's ding (built in the background, ~45 ms) | synthesized |
+| `SQUIRREL_CHITTER` | the squirrel steals the ball from the tee, and again when it brings it back | generated (2) |
+
+The other hole-out moments use what is there: sparrows flutter up with `CHIRP`, falling leaves with `LEAVES`.
 
 ## Screenshots
 
