@@ -6,6 +6,7 @@
  * @author Rene Weller
  */
 #include "Critters.h"
+#include "CritterRigs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,9 +16,6 @@ namespace evergreen
 
 namespace
 {
-
-/** @brief The nodes of every bird, in this order. */
-enum BirdNodeE : int { B_BODY = 0, B_N1, B_N2, B_HEAD, B_TAIL, B_WINGL, B_WINGR, B_LEGL, B_LEGR, B_SHINL, B_SHINR, B_EYEL, B_EYER, B_X1 };
 
 /** @brief What a bird's builder fills in. */
 struct BirdShapeS
@@ -79,8 +77,6 @@ void legShape( Sculpt &s, float len, float r, float toe, Color c, bool foot )
 }
 
 // ---- Sparrow ---------------------------------------------------------------------------------------------------
-
-enum SparrowStateE : int { SP_GROUND = 0, SP_FLY, SP_GONE, SP_RETURN, SP_PERCH };
 
 constexpr float SpLeg = 0.024f;   ///< leg length
 
@@ -336,8 +332,6 @@ void eventSparrowI( CritterS &c, const DecorEventS &e, WorldS &w )
 }
 
 // ---- Duck and swan -----------------------------------------------------------------------------------------------
-
-enum DuckStateE : int { DK_IDLE = 0, DK_SWIM, DK_DABBLE, DK_FLAP, DK_FLEE };
 
 /** @brief Builds the duck (0 hen, 1 drake, 2 duckling) or the swan (3). */
 void buildBird( ModelS &m, int v )
@@ -814,8 +808,6 @@ void eventHeronI( CritterS &c, const DecorEventS &e, WorldS &w )
 }
 
 // ---- Gull --------------------------------------------------------------------------------------------------------
-
-enum GullStateE : int { GL_SAIL = 0, GL_STAND, GL_WALK, GL_UP, GL_LAND };
 
 void buildGullI( ModelS &m )
 {

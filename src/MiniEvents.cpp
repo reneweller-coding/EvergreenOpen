@@ -11,6 +11,7 @@
 #include "Audio.h"
 #include "BallLook.h"
 #include "CritterQuad.h"
+#include "CritterRigs.h"
 #include "Critters.h"
 #include "Decor.h"
 #include "Rng.h"
@@ -184,19 +185,6 @@ MiniDirector &joysDirector()
 
 namespace
 {
-
-/** @brief The bird rig's nodes (Critter_Birds.cpp's addBird() lays them out in this order). */
-enum BirdNodeE : int { B_BODY = 0, B_N1, B_N2, B_HEAD };
-
-/** @brief The kinds' states this layer drives (the kinds' files number them so). */
-constexpr int SquirrelSit = 0, SquirrelHop = 1, SquirrelDash = 2;
-constexpr int SparrowGround = 0, SparrowGone = 2;
-constexpr int DuckIdle = 0;
-constexpr int MoleHide = 0, MolePeek = 1, MoleSad = 4;
-constexpr int FishLead = 1, FishWait = 0;
-constexpr int GullSail = 0;
-constexpr int MarmotWatch = 0, MarmotWhistle = 1, MarmotDown = 2, MarmotPeek = 3;
-constexpr int ButterflyFlutter = 0, ButterflyLanded = 1;
 
 /** @brief The kinds the layer casts. */
 const CritterKindE Cast[] = { CritterKindE::SQUIRREL, CritterKindE::DUCK, CritterKindE::MOLE, CritterKindE::BUTTERFLY, CritterKindE::SPARROW,
@@ -736,7 +724,7 @@ private:
             }
             ActorS &a = cast( CritterKindE::FISH, RoleE::FISH, spot, 0.0f );
             a.m_c.m_home = spot;
-            a.m_c.m_state = FishLead;
+            a.m_c.m_state = FI_LEAD;
             a.m_c.m_vel = { spot.x, 0.0f, spot.z };
             a.m_c.m_age = 0.01f;   // past its first-frame setup (which would hide it for a long while)
             a.m_c.m_visible = false;
@@ -769,7 +757,7 @@ private:
             }
             ActorS &a = cast( CritterKindE::MARMOT, RoleE::MARMOT, at, std::atan2( pin.x - at.x, pin.z - at.z ) );
             a.m_c.m_age = 0.01f;
-            a.m_c.m_state = MarmotPeek;
+            a.m_c.m_state = MM_PEEK;
             a.m_c.m_sit = 1.0f;
             a.m_prop = 1;
             a.m_b = at;
@@ -987,7 +975,7 @@ private:
             at.y = m_terrain->heightAt( at.x, at.z );
             ActorS &a = cast( CritterKindE::MOLE, RoleE::MOLE, at, std::atan2( ball.x - at.x, ball.z - at.z ) );
             a.m_c.m_age = 0.01f;
-            a.m_c.m_state = MoleHide;
+            a.m_c.m_state = ML_HIDE;
             a.m_c.m_wait = 99.0f;
             a.m_c.m_aux[0] = -0.3f;
             a.m_prop = 0;
@@ -1001,7 +989,7 @@ private:
             const Vector3 from = ball + Vector3{ std::sin( a0 ) * 3.5f, 1.1f, std::cos( a0 ) * 3.5f };
             ActorS       &a = cast( CritterKindE::BUTTERFLY, RoleE::BUTTERFLY, from, a0 + Pi, m_rng.below( 4 ) );
             a.m_c.m_age = 0.01f;
-            a.m_c.m_state = ButterflyFlutter;
+            a.m_c.m_state = WS_FLUTTER;
             a.m_c.m_wait = 99.0f;
             a.m_c.m_home = ball;
             a.m_c.m_radius = 50.0f;
@@ -1065,22 +1053,22 @@ private:
         {
         case RoleE::SPARROW:
         {
-            if ( c.m_state == SparrowGround && a.m_t > a.m_flush )
+            if ( c.m_state == SP_GROUND && a.m_t > a.m_flush )
             {
                 // up and away from the cup, chirping
                 DecorEventS e{ DecorEventE::BALL_LANDED, a.m_a };
                 kindOps( c.m_kind ).m_event( c, e, w );
             }
             kindStep( a, dt, w );
-            if ( c.m_state == SparrowGone || a.m_t > 6.0f ) a.m_gone = true;
+            if ( c.m_state == SP_GONE || a.m_t > 6.0f ) a.m_gone = true;
             break;
         }
         case RoleE::FISH:
         {
             const int before = c.m_state;
             kindStep( a, dt, w );
-            if ( before == FishLead && c.m_state != FishLead ) splash( c.m_pos );
-            if ( before != FishWait && c.m_state == FishWait ) splash( c.m_pos ), a.m_gone = a.m_t > 0.3f;
+            if ( before == FI_LEAD && c.m_state != FI_LEAD ) splash( c.m_pos );
+            if ( before != FI_WAIT && c.m_state == FI_WAIT ) splash( c.m_pos ), a.m_gone = a.m_t > 0.3f;
             if ( a.m_t > 5.0f ) a.m_gone = true;
             break;
         }
@@ -1088,7 +1076,7 @@ private:
         {
             if ( a.m_t > 7.5f ) c.m_home = a.m_a + Vector3{ 30.0f, 8.0f, 30.0f };   // off back to the sea
             kindStep( a, dt, w );
-            if ( c.m_state != GullSail ) c.m_state = GullSail;
+            if ( c.m_state != GL_SAIL ) c.m_state = GL_SAIL;
             if ( a.m_step == 0 ) c.m_aux[1] = m_rng.range( 4.0f, 6.0f ), a.m_step = 1;   // a tight circle over the green
             if ( a.m_flush > 0.0f && a.m_t > a.m_flush )
             {
@@ -1102,14 +1090,14 @@ private:
         {
             if ( a.m_step == 0 && a.m_t > 1.5f )
             {
-                c.m_state = MarmotWhistle, c.m_t = 0.0f, a.m_step = 1;
+                c.m_state = MM_WHISTLE, c.m_t = 0.0f, a.m_step = 1;
                 w.sound( SoundE::CHIRP, c.m_pos, 1.0f );
             }
             if ( a.m_step == 1 && a.m_t > 1.9f ) w.sound( SoundE::CHIRP, c.m_pos, 0.8f ), a.m_step = 2;
             w.m_since = 0.0f;   // stays down once down
             kindStep( a, dt, w );
-            if ( c.m_state == MarmotWatch && a.m_step >= 1 ) c.m_state = MarmotDown, c.m_t = 0.0f;
-            if ( ( c.m_state == MarmotDown && !c.m_visible ) || a.m_t > 8.0f )
+            if ( c.m_state == MM_WATCH && a.m_step >= 1 ) c.m_state = MM_DOWN, c.m_t = 0.0f;
+            if ( ( c.m_state == MM_DOWN && !c.m_visible ) || a.m_t > 8.0f )
             {
                 m_static.push_back( { 1, a.m_b, c.m_yaw } );   // its mound stays
                 a.m_gone = true;
@@ -1160,7 +1148,7 @@ private:
                 walking = true;
                 if ( travel( a, a.m_a, 0.6f, dt, false ) || a.m_t > 12.0f ) a.m_gone = true;
             }
-            c.m_state = DuckIdle;
+            c.m_state = DK_IDLE;
             c.m_wait = 99.0f;
             const float lift = 0.058f * c.m_scale;
             c.m_home.y = m_terrain->heightAt( a.m_my.x, a.m_my.z ) + lift;
@@ -1193,19 +1181,19 @@ private:
             if ( a.m_step == 0 )
             {
                 a.m_propK = std::min( 1.0f, a.m_t / 0.6f );
-                if ( a.m_t > 0.5f ) c.m_state = MolePeek, c.m_wait = 99.0f;
+                if ( a.m_t > 0.5f ) c.m_state = ML_PEEK, c.m_wait = 99.0f;
                 if ( a.m_t > 1.0f && a.m_t - dt <= 1.0f ) w.sound( SoundE::SQUEAK, c.m_pos, 0.7f );
                 if ( a.m_t > 2.2f ) a.m_step = 1, a.m_t = 0.0f;
             }
             else if ( a.m_step == 1 )
             {
-                c.m_state = MoleSad;
+                c.m_state = ML_SAD;
                 w.m_sad = 1.0f;
                 if ( a.m_t > 1.8f ) a.m_step = 2, a.m_t = 0.0f;
             }
             else
             {
-                c.m_state = MoleHide;
+                c.m_state = ML_HIDE;
                 c.m_wait = 99.0f;
                 if ( a.m_t > 0.6f ) a.m_propK = std::max( 0.0f, 1.0f - ( a.m_t - 0.6f ) / ( busy ? 0.3f : 0.8f ) );
                 if ( a.m_propK <= 0.0f && a.m_t > 0.7f ) a.m_gone = true;
@@ -1220,21 +1208,21 @@ private:
             const Vector3 top = ball + Vector3{ 0.0f, BallRadius + 0.004f, 0.0f };
             if ( a.m_step == 0 )
             {
-                c.m_state = ButterflyFlutter;
+                c.m_state = WS_FLUTTER;
                 c.m_target = Vector3Distance( c.m_pos, top ) > 0.6f ? top + Vector3{ 0.0f, 0.25f, 0.0f } : top;
                 if ( Vector3Distance( c.m_pos, top ) < 0.06f ) a.m_step = 1, a.m_t = 0.0f;
                 if ( busy || a.m_t > 12.0f ) a.m_step = 2, a.m_t = 0.0f;
             }
             else if ( a.m_step == 1 )
             {
-                c.m_state = ButterflyLanded;
+                c.m_state = WS_LANDED;
                 c.m_target = top;
                 const float stay = g_director.forced() == MiniE::BUTTERFLY ? 4.5f : 9.0f;
                 if ( busy || a.m_t > stay ) a.m_step = 2, a.m_t = 0.0f;
             }
             else
             {
-                c.m_state = ButterflyFlutter;
+                c.m_state = WS_FLUTTER;
                 c.m_target = ball + Vector3{ std::sin( c.m_aux[3] ) * 5.0f, 2.5f, std::cos( c.m_aux[3] ) * 5.0f };
                 if ( a.m_t > 5.0f ) a.m_gone = true;
             }
@@ -1265,7 +1253,7 @@ private:
         default: break;
         }
         // the kind does the hopping and the sitting; this layer says where (and moves it, also over the tee box)
-        c.m_state = moving ? ( speed > 3.0f ? SquirrelDash : SquirrelHop ) : SquirrelSit;
+        c.m_state = moving ? ( speed > 3.0f ? SQ_DASH : SQ_HOP ) : SQ_SIT;
         c.m_other = -1;
         c.m_tree = -1;
         c.m_wait = 99.0f;

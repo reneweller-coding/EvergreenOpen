@@ -6,6 +6,7 @@
  * @author Rene Weller
  */
 #include "CritterQuad.h"
+#include "CritterRigs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -498,7 +499,6 @@ void marmotHead( Sculpt &s, const QuadP &p )
     s.paint( hc + Vector3{ 0.0f, p.m_head.y * 0.7f, p.m_head.z * 0.1f }, { p.m_head.x * 0.9f, p.m_head.y * 0.45f, p.m_head.z * 0.9f }, { 120, 86, 62, 255 }, 0.45f );
 }
 
-enum MarmotStateE : int { MM_WATCH = 0, MM_WHISTLE, MM_DOWN, MM_PEEK };
 
 void buildMarmotI( ModelS &m ) { buildQuad( m, marmotP(), &marmotHead ); }
 

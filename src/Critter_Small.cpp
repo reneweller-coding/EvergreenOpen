@@ -5,6 +5,7 @@
  * @author Rene Weller
  */
 #include "Critters.h"
+#include "CritterRigs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -170,8 +171,6 @@ void eventFrogI( CritterS &c, const DecorEventS &e, WorldS &w )
 
 // ---- Fish --------------------------------------------------------------------------------------------------------
 
-enum FishNodeE : int { FS_BODY = 0, FS_TAIL, FS_EYEL, FS_EYER };
-enum FishStateE : int { FI_WAIT = 0, FI_LEAD, FI_JUMP };
 
 void buildFishI( ModelS &m )
 {
@@ -330,7 +329,7 @@ void updateButterflyI( CritterS &c, float dt, WorldS &w )
     poseRest( c, dt );
     c.m_wait -= dt;
     const float ground = w.ground( c.m_pos.x, c.m_pos.z );
-    if ( c.m_state == 0 )   // fluttering
+    if ( c.m_state == WS_FLUTTER )   // fluttering
     {
         c.m_phase += 7.5f * dt;
         if ( c.m_wait <= 0.0f )
@@ -346,7 +345,7 @@ void updateButterflyI( CritterS &c, float dt, WorldS &w )
             c.m_wait = c.m_rng.range( 2.0f, 4.0f );
             if ( c.m_rng.below( 5 ) == 0 )
             {
-                c.m_state = 1;   // lands for a while
+                c.m_state = WS_LANDED;   // lands for a while
                 c.m_target.y = w.ground( c.m_target.x, c.m_target.z ) + 0.04f;
                 c.m_wait = c.m_rng.range( 3.0f, 5.0f );
             }
@@ -357,22 +356,22 @@ void updateButterflyI( CritterS &c, float dt, WorldS &w )
     else
     {
         c.m_phase += 0.5f * dt;
-        if ( c.m_wait <= 0.0f || w.m_since < 1.0f ) c.m_state = 0, c.m_wait = 0.1f;
+        if ( c.m_wait <= 0.0f || w.m_since < 1.0f ) c.m_state = WS_FLUTTER, c.m_wait = 0.1f;
     }
     Vector3     d = c.m_target - c.m_pos;
     const float dist = Vector3Length( d );
     if ( dist > 0.05f )
     {
         d = d / dist;
-        const float speed = c.m_state == 0 ? 0.7f : 0.5f;
+        const float speed = c.m_state == WS_FLUTTER ? 0.7f : 0.5f;
         c.m_pos += d * ( std::min( speed, dist * 2.0f ) * dt );
         c.m_yaw = turnYaw( c.m_yaw, yawOf( d.x, d.z ), 3.0f, dt );
     }
     // the unsteady flutter: bobbing on every wing beat
-    const float bob = c.m_state == 0 ? 0.03f * std::sin( 2.0f * Pi * c.m_phase ) : 0.0f;
+    const float bob = c.m_state == WS_FLUTTER ? 0.03f * std::sin( 2.0f * Pi * c.m_phase ) : 0.0f;
     c.m_pos.y = std::max( c.m_pos.y + bob * dt * 20.0f, ground + 0.03f );
-    c.m_pitch = c.m_state == 0 ? 0.25f * std::sin( 2.0f * Pi * c.m_phase ) : 0.0f;
-    const float a = c.m_state == 0 ? 0.15f + 0.95f * std::sin( 2.0f * Pi * c.m_phase ) : 1.3f + 0.15f * std::sin( 2.0f * Pi * c.m_phase * 6.0f );
+    c.m_pitch = c.m_state == WS_FLUTTER ? 0.25f * std::sin( 2.0f * Pi * c.m_phase ) : 0.0f;
+    const float a = c.m_state == WS_FLUTTER ? 0.15f + 0.95f * std::sin( 2.0f * Pi * c.m_phase ) : 1.3f + 0.15f * std::sin( 2.0f * Pi * c.m_phase * 6.0f );
     const int   v = c.m_variant & 3;
     for ( int k = 0; k < 4; ++k )
     {

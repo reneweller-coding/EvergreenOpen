@@ -5,6 +5,7 @@
  * @author Rene Weller
  */
 #include "CritterQuad.h"
+#include "CritterRigs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -41,8 +42,6 @@ const QuadP &squirrelP()
     }();
     return p;
 }
-
-enum SquirrelStateE : int { SQ_SIT = 0, SQ_HOP, SQ_DASH, SQ_CLIMB, SQ_HIDE, SQ_DESCEND };
 
 /** @return the base of a tree (where the squirrel stands at it) */
 Vector3 treeFoot( const Terrain &t, int tree, Vector3 from )
@@ -684,8 +683,6 @@ void eventDachshundI( CritterS &c, const DecorEventS &e, WorldS &w )
 
 // ---- Mole --------------------------------------------------------------------------------------------------------
 
-enum MoleNodeE : int { MO_BODY = 0, MO_HEAD, MO_HANDL, MO_HANDR, MO_EYEL, MO_EYER };
-enum MoleStateE : int { ML_HIDE = 0, ML_PEEK, ML_UP, ML_CLAP, ML_SAD };
 
 void buildMoleI( ModelS &m )
 {
