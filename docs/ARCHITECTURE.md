@@ -129,8 +129,8 @@ snowball; `BallTrailE` none, soft (default), blossoms, leaves, little stars, soa
 the play setup (rows "Ball" and "Spur" under each player, `BALL_PICK`), kept as `ball0..ball3`, `trail0..trail3`. The
 locked ones open with a course's album page (`ballPageDone( AlbumRewardE )`: ladybird Lindenhain, bubbles Silbersee,
 tennis Dünenkamm, leaves Goldbuche, snowball Almwiese or any winter setup, strawberry Kirschgarten, stars Heidekamp,
-blossoms Rebenhang, golden every animal) or "Alles freigeschaltet"; the sticker book's `stickerPageComplete()` is to
-replace `ballPageDone()`. `golden_trail` on turns the soft trail golden. The looks are vertex colours on a fine sphere
+blossoms Rebenhang, golden every animal) or "Alles freigeschaltet"; `ballPageDone()` asks the sticker book
+(`stickerPageComplete()` of the page whose `m_reward` it is; the golden trail, without a page, `albumRewardEarned()`). `golden_trail` on turns the soft trail golden. The looks are vertex colours on a fine sphere
 (one mesh each, `ballLooksInit()`), rolled with the ball (`ballRoll()`); other players' balls show their own look.
 Readability: `ballGroundColours()` lists how each surface looks per season and landscape, `ballReadable()` (WCAG
 contrast 1.6 or CIELAB distance 35), `ballHalo()` picks a dark or light rim where a look is too like its ground (a white
@@ -157,7 +157,8 @@ ball and flies off when the swing starts. The animals are the critters' own mode
 driven from the layer; the layer moves them itself where the kinds may not walk: the tee box, the green), sculpted on a
 worker thread three seconds into the run and uploaded on the main thread. Game hooks: `joysSetPlay()` each frame before
 the decor layers move, `joysRoundStart()` in `startRound()`, `joysHoldSwing()`/`joysHurry()` at the swing,
-`joysBallHidden()` in `drawScene()`.
+`joysBallHidden()` in `drawScene()`. The states and rig nodes the layer drives are the kinds' own enums, public in
+`CritterRigs.h` (append, never reorder: the kinds' files use the same ones).
 
 ### A sound
 
@@ -197,7 +198,7 @@ the edge arrow and the weather pill keep clear of the buttons (`clearOfTouch()`)
 `onEvent( DecorEventS )` for HOLE_START, SHOT_STRUCK, BALL_LANDED, BALL_REST, SPLASH, HOLED with strokes and par,
 `draw( renderer )`), register it with `DecorRegistrarS`. Hole data carries `DecorSpotS` spots (`m_decor`, free-form
 `m_kind` tags such as "bench", "ducks", "heron", "squirrels", "birdhouse", "picnic", "bridge"). The foundation's
-`FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball. `src/Critters.*` and `Critter_*.cpp` are the animal layer (rig of `NodeS` parts, per-kind state machines, `planCritters()` placement from the terrain, the album in `CritterAlbum.*`; sim suite `critters`).
+`FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball. `src/Critters.*` and `Critter_*.cpp` are the animal layer (rig of `NodeS` parts, per-kind state machines (the states and nodes other layers drive in `CritterRigs.h`), `planCritters()` placement from the terrain, the album in `CritterAlbum.*`; sim suite `critters`).
 
 ### The caddie companions
 
@@ -257,8 +258,9 @@ board's notes (`clubhouseNotes()`: records, the daily challenge, the last round,
 and the last photos (`refreshPhotos()`: the newest four PNGs of `<data>/photos`, decoded and shrunk on a worker,
 textures on the main thread; a new one drops in with `PHOTO_PIN`) are drawn over the board's projected corners
 (`drawBoard()`); the main menu's row "Pinnwand" opens them up close (`PageE::CLUBHOUSE`). The golfers on the terrace
-are the players' and a rival, posed by the one `Golfer` (`SwingPoseS::m_reactClock`), waving now and then
-(`ReactionE::WAVE`).
+are the players' and a rival, posed by the one `Golfer` (`Golfer::poseOther()`: the player's own clocks and ponytail
+stay as they were, so a round or the minigolf garden behind goes on without a jump; `SwingPoseS::m_reactClock`), dressed
+for the terrace's season, waving now and then (`ReactionE::WAVE`). The hot seat's lineup poses with `poseOther()` too.
 
 **The sticker book** (`Stickers.*`, `StickerArt.*`, `MenuStickers.cpp`): the album's first tab. Pages: one per course
 (its landscape's animals, `themeCritters()`; full = its album reward), three of moments ("Schöne Schläge", "Besondere
@@ -691,7 +693,9 @@ page, the main menu's row), `Training.h/.cpp` (`DrillE::TARGET`, `DrillSessionS:
   to 1.8 degrees), aim with the aim keys (X fine, F straight at the cup, C the lane from above), the power mark and the
   putt line (assists; on easy the whole way, else to the first rail), at most six strokes (then 7 on the card), the
   card after each lane and at the end, records `mini:best` (fewest strokes), counters `mini:rounds`, `mini:aces`. The
-  companion watches from beside the lane. Sounds: `MINI_RAIL` (rails and posts, by the speed into them), `MINI_BRIDGE`,
+  companion of the player at the lane watches from beside it. Each ball wears its player's look where that tells the
+  balls apart (`Cosy::miniBallLook()`; the classic white or a look two players share keep the minigolf colours red,
+  blue, yellow, green); the card's dots follow. Sounds: `MINI_RAIL` (rails and posts, by the speed into them), `MINI_BRIDGE`,
   `MINI_CUP`, `MINI_WINDMILL` (each sail sweeping past, softer from afar, and a ball off a sail), `SPLASH` in the pond.
 - Sim suite `minigolf`: every lane holed by a planned sequence within three strokes (the sails turning), 260 random
   putts per lane never off the felt and all coming to rest, the sails closing the door 28 % of the time, a putt through
@@ -704,7 +708,9 @@ turn the camera, Shift/X (LB) runs, a drag walks with touch. The camera follows 
 and water stop the feet. Space/A (a tap): sit on a bench or a picnic blanket near by (the camera comes round to the
 front), play the ball lying near, or drop one and play it (the game's own shot screens, then back on foot); Tab/X the
 next hole; H/LT pets the companion (it heels beside the walking golfer: `Cosy::companion()` tells it a shot is set up
-just ahead of the feet); F12 the photo mode; the animals are noticed for the album as ever. Nothing is counted: a ball
+just ahead of the feet); F12 the photo mode (as in a round: the pose, the shutter, the focus on the golfer,
+`Cosy::photo()`; the same in the minigolf garden); the golfers wear the season's dress (`Cosy::frame()`); the ball
+lying out there wears the player's look; the animals are noticed for the album as ever. Nothing is counted: a ball
 played on the walk shows no stroke count, no score banners or calls (`Game::m_cosyShot`).
 
 ### Target games
