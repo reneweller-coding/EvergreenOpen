@@ -461,12 +461,15 @@ void Game::beginShot()
     {
         m_plan = ap->plan( m_play, g );
         m_setup = m_plan.m_setup;
+        if ( drillHasTarget() )   // a target game: the computer plays at the object with the club for its distance
+            m_setup.m_aim = toPin, m_setup.m_type = ShotTypeE::NORMAL, m_setup.m_club = suggestClub( d, lie, tee, g, tail ), m_setup.m_powerShot = false;
     }
     else if ( m_launch.m_aimOffset != 0.0f )
         m_setup.m_aim += m_launch.m_aimOffset * DegToRad;   // --aim-offset: the pin is out of the picture
     clubChanged();
     if ( !ap && as.m_autoAim && m_puttAim.m_valid && m_launch.m_aimOffset == 0.0f ) m_setup.m_aim = m_puttAim.m_aim;   // read as the aim point shows it
     if ( ap ) m_aiSwing = ap->swing( m_plan, m_meter.window() );
+    if ( ap && drillHasTarget() ) m_aiSwing.m_power = std::min( m_pinPower.m_power, 1.0f );   // ... at the power its mark says
     placeGolfer();
     m_screen = ScreenE::AIM;
     m_screenTime = 0.0f;

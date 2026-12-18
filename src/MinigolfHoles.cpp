@@ -189,7 +189,7 @@ std::vector<MiniHoleS> makeLanes()
 {
     std::vector<MiniHoleS> v = { wave(), bridge(), snail(), tunnel(), slalom(), ramp(), bank(), pond(), windmill() };
     const Vector2 at[MiniHoleCount] = { { 7.5f, 4.0f },   { 0.0f, 4.0f },  { -7.5f, 4.0f },  { 7.5f, 22.0f }, { 0.0f, 22.0f },
-                                        { -7.5f, 22.0f }, { -8.5f, 40.0f }, { 7.5f, 40.0f }, { 0.0f, 40.0f } };
+                                        { -7.5f, 22.0f }, { -10.2f, 40.0f }, { 7.5f, 40.0f }, { 0.0f, 40.0f } };
     for ( int i = 0; i < MiniHoleCount; ++i )
     {
         v[i].m_origin = { at[i].x, 0.0f, at[i].y };

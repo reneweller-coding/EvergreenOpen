@@ -84,6 +84,9 @@ void Cosy::loadGarden( Game &g )
     for ( int i = 0; i < MiniHoleCount; ++i ) m_lanes.push_back( miniHole( i ) );
     if ( m_scene ) miniSceneFree( m_scene );
     m_scene = miniSceneBuild( m_lanes, g.m_terrain );
+    Vector3 club{};
+    const bool has = g.m_scenery.clubhouseAt( club );
+    TraceLog( LOG_INFO, "MINIGOLF: the garden laid out; the clubhouse %s at %.0f %.0f %.0f", has ? "stands" : "is missing", club.x, club.y, club.z );
 }
 
 void Cosy::miniStart( Game &g )
@@ -192,6 +195,7 @@ void Cosy::miniBeginTurn( Game &g )
     }
     if ( m_players > 1 && m_strokes == 0 )
         say( TextFormat( L( "%s ist dran", "%s to play" ), m_looks[m_player].m_name.c_str() ), TextFormat( L( "Bahn %d", "Lane %d" ), m_lane + 1 ) );
+    if ( m_strokes == 0 && m_player > 0 ) m_camRate = -1.0f;   // the next player at the tee: the camera is there at once (never through the mill)
 }
 
 void Cosy::miniUpdateMark( int bounceLimit )
@@ -476,7 +480,8 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
         g.m_pose.m_phase = std::min( 3.0f, 2.0f + m_follow / 0.7f );
         m_accum += dt * ( in.down( ActionE::SKIP ) ? 3.0f : 1.0f );
         std::vector<MiniEventS> ev;
-        float t = m_clock - m_accum;
+        float         t = m_clock - m_accum;
+        const Vector2 before = m_ball.m_pos;
         while ( m_accum >= MiniStep && m_ball.m_phase == MiniPhaseE::ROLL )
         {
             miniStep( m_ball, h, t, &ev );
@@ -494,6 +499,7 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
             case MiniEventE::LIP: g.m_audio.play( SoundE::LIP_OUT, 0.4f ); break;
             default: break;
             }
+        if ( h.m_mill && before.y < h.m_millDoor.y && m_ball.m_pos.y >= h.m_millDoor.y ) g.m_audio.play( SoundE::MINI_WINDMILL, 0.7f );   // through the door
         const float sp = Vector2Length( m_ball.m_vel );
         g.m_audio.setRoll( m_ball.m_phase == MiniPhaseE::ROLL ? sp / 5.0f : 0.0f, SurfaceE::PUTTING_GREEN );
         if ( sp > 0.2f ) m_rollDir = Vector2Normalize( Vector2Lerp( m_rollDir, m_ball.m_vel / sp, clampf( dt * 2.5f, 0.0f, 1.0f ) ) );
@@ -597,20 +603,27 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
         }
         else
         {
+            if ( m_camRate < 0.0f ) rate = -1.0f, m_camRate = 4.0f;
             // Behind the ball, a little to the side away from the golfer (who stands on the left of the line).
             const Vector3 left = { f.z, 0.0f, -f.x };
             m_camPos = ball - f * 2.4f - left * 0.55f + up * 1.5f;
+            // Just past the windmill the camera would stand in the tower: over its cap instead.
+            if ( h.m_mill && m_ball.m_pos.y > h.m_millDoor.y && m_ball.m_pos.y < h.m_millDoor.y + h.m_millDepth + 2.8f ) m_camPos = m_camPos + up * 1.9f;
             m_camTarget = ball + f * 3.2f - left * 0.1f - up * 0.2f;
         }
-        rate = 4.0f;
+        if ( rate >= 0.0f ) rate = 4.0f;
         break;
     }
     case MiniStepE::ROLL:
     case MiniStepE::RESULT:
     {
-        const Vector3 d = { m_rollDir.x, 0.0f, m_rollDir.y };
-        m_camPos = ball - d * 2.3f + up * 1.7f;
-        m_camTarget = ball + d * 1.2f;
+        // Behind the rolling ball and above it, to the side away from where the golfer stood; it stays where it was
+        // while the ball leaves the golfer (no head in the picture), and looks in from the side through the windmill.
+        const Vector3 d = { m_rollDir.x, 0.0f, m_rollDir.y }, left = { d.z, 0.0f, -d.x };
+        const bool    mill = h.m_mill && m_ball.m_pos.y > h.m_millDoor.y - 1.2f && m_ball.m_pos.y < h.m_millDoor.y + h.m_millDepth + 2.8f;
+        if ( Vector2Distance( m_ball.m_pos, m_from ) > 1.6f || m_mini == MiniStepE::RESULT ) m_camPos = ball - d * 2.5f - left * 0.5f + up * 2.1f;
+        if ( mill ) m_camPos = h.toWorld( { -2.6f, 1.5f, m_ball.m_pos.y - 0.6f } );
+        m_camTarget = ball + d * 1.0f;
         rate = 3.0f;
         break;
     }
@@ -620,10 +633,15 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
         rate = 1.5f;
         break;
     case MiniStepE::CARD:
-        m_camPos = { 16.0f, 12.0f, -12.0f };
-        m_camTarget = { 0.0f, 0.0f, 26.0f };
+    {
+        // Over the garden towards the clubhouse.
+        Vector3 club = { 0.0f, 0.0f, 90.0f };
+        g.m_scenery.clubhouseAt( club );
+        m_camPos = { club.x * 0.2f + 4.0f, g.m_terrain.heightAt( 0.0f, 10.0f ) + 7.0f, 8.0f };
+        m_camTarget = { club.x, club.y - 12.0f, club.z };   // the clubhouse in the picture's upper part, over the card
         rate = 0.8f;
         break;
+    }
     }
     CamInputS ci;
     ci.m_freePos = m_camPos;
@@ -637,12 +655,12 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
     }
     g.m_camera.update( CamModeE::FREE, ci, g.m_terrain, dt );
     g.m_show.update( dt, m_mini == MiniStepE::AIM || m_mini == MiniStepE::SWING, m_mini == MiniStepE::RESULT, g.m_camera.camera() );
-    // The windmill's sails sweep past its door: a creak each quarter turn, softer from afar.
+    // The windmill's sails: a creak once a turn, softer from afar (and when a ball goes through, see ROLL).
     if ( m_scene )
         for ( const MiniHoleS &mh : m_lanes )
             if ( mh.m_mill )
             {
-                const int q = static_cast<int>( std::floor( mh.millAngle( m_clock ) / ( Pi * 0.5f ) ) );
+                const int q = static_cast<int>( std::floor( mh.millAngle( m_clock ) / ( 2.0f * Pi ) ) );
                 if ( q != m_sailIdx )
                 {
                     m_sailIdx = q;
@@ -715,7 +733,7 @@ void Cosy::miniCardDraw( Game &g, bool final )
     const float W = Ui::viewW(), H = Ui::viewH();
     const float cw = std::min( W - S( 80 ), S( 900 ) ), rowH = S( 44 );
     const float ch = S( 150 ) + rowH * ( m_players + 1 ) + ( final ? S( 50 ) : 0.0f );
-    const Rectangle p = { W * 0.5f - cw * 0.5f, H * 0.5f - ch * 0.5f, cw, ch };
+    const Rectangle p = { W * 0.5f - cw * 0.5f, H * 0.5f - ch * 0.5f + ( final ? S( 120 ) : 0.0f ), cw, ch };
     ui.panel( p, Paper );
     ui.text( final ? L( "Minigolf im Clubgarten", "Minigolf in the clubhouse garden" ) : TextFormat( L( "Nach Bahn %d", "After lane %d" ), m_lane + 1 ), W * 0.5f,
              p.y + S( 16 ), S( 36 ), Ink, AlignE::CENTER, false );

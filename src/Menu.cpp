@@ -626,7 +626,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     const float cw = std::min( W - S( 80 ), S( 1180 ) ), x0 = W * 0.5f - cw * 0.5f;
     switch ( page() )
     {
-    case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 160 ), S( 500 ), S( 9 * 52 + 28 ) };
+    case PageE::MAIN: return { W * 0.5f - S( 250 ), S( 166 ), S( 500 ), S( 9 * 52 + 28 ) };
     case PageE::COSY: return cosyListArea();
     case PageE::SETUP: return { x0, S( 40 ), S( 560 ), H - S( 120 ) };
     case PageE::CHARACTERS: return { x0, S( 40 ), S( 420 ), H - S( 120 ) };

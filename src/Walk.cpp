@@ -18,6 +18,8 @@
 #include "Platform.h"
 
 #include <cmath>
+#include <cstdlib>
+#include <string>
 
 namespace evergreen
 {
@@ -131,12 +133,15 @@ void Cosy::walkMove( Game &g, float dt )
     bool  run = in.down( ActionE::SKIP ) || IsKeyDown( KEY_LEFT_SHIFT );
     if ( m_demo )
     {
-        // The demo walks down the fairway (a little to the side of the line), looks round now and then.
+        // The demo first goes to the nearest bench (and sits there a while), then walks down the fairway (a little to
+        // the side of the line).
         const Terrain &t = g.m_terrain;
         const float    a = t.alongOf( { m_at.x, m_at.z } );
         const Vector2  c = t.centreAt( a + 6.0f ), n = t.centreAt( a + 7.0f );
         const Vector2  sideV = Vector2Normalize( { n.y - c.y, -( n.x - c.x ) } );
-        const Vector2  goal = c + sideV * ( 6.0f + 3.0f * std::sin( m_clock * 0.15f ) );
+        Vector2        goal = c + sideV * ( 6.0f + 3.0f * std::sin( m_clock * 0.15f ) );
+        const DecorSpotS *bench = m_clock < 18.0f ? seatNear( t, m_at, 30.0f ) : nullptr;
+        if ( bench ) goal = bench->m_pos;
         const float    want = std::atan2( goal.x - m_at.x, goal.y - m_at.z );
         const float    rel = std::remainder( want - m_camYaw, 2.0f * Pi );
         fwd = std::cos( rel ), side = -std::sin( rel );
@@ -326,13 +331,14 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
             const Vector3 f = { std::sin( a ), 0.0f, std::cos( a ) }, side = { std::cos( a ), 0.0f, -std::sin( a ) };
             const bool    bench = seat->m_kind == "bench";
             const Vector3 base = { seat->m_pos.x, t.heightAt( seat->m_pos.x, seat->m_pos.y ), seat->m_pos.y };
-            m_seat = bench ? base + f * 0.36f - side * 0.25f : base - side * 0.35f - f * 0.1f;
+            m_seat = bench ? base + f * 0.24f - side * 0.25f : base - side * 0.35f - f * 0.1f;
             m_seat.y = t.heightAt( m_seat.x, m_seat.z );
             m_seatYaw = a;
             m_sit = bench ? 0.455f + base.y - m_seat.y : 0.06f;
             m_walkStep = WalkStepE::SIT;
             m_stepTime = 0.0f;
             m_speed = 0.0f;
+            m_camYaw = m_seatYaw + Pi + 0.6f;   // the camera comes round to the front, a little to the side
             say( bench ? L( "Eine kleine Pause", "A little rest" ) : L( "Picknick!", "A picnic!" ), L( "Schau dich in Ruhe um.", "Take your time and look around." ) );
         }
         else if ( action )
@@ -366,6 +372,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
             if ( !walkFree( g, m_at ) ) m_at = m_seat;
             m_at.y = t.heightAt( m_at.x, m_at.z );
             m_yaw = m_seatYaw;
+            m_camYaw = m_yaw;
             m_sit = 0.0f;
             m_walkStep = WalkStepE::WALK;
             m_stepTime = 0.0f;
@@ -425,6 +432,15 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
         for ( int k = 0; k < 6 && !walkFree( g, ci.m_freePos ); ++k ) ci.m_freePos = Vector3Lerp( ci.m_freePos, m_at + Vector3{ 0.0f, 1.9f, 0.0f }, 0.3f );
         ci.m_freeFov = 50.0f;
         ci.m_freeRate = 4.0f;
+        static const char *closeCam = std::getenv( "EVERGREEN_WALK_CAM" );   // test runs: "side" looks at the gait from 2.4 m
+        if ( closeCam && std::string( closeCam ) == "side" )
+        {
+            const Vector3 S = { std::cos( m_yaw ), 0.0f, -std::sin( m_yaw ) };
+            ci.m_freePos = m_at + S * 2.4f + Vector3{ 0.0f, 0.75f, 0.0f };
+            ci.m_freeTarget = m_at + Vector3{ 0.0f, 0.55f, 0.0f };
+            ci.m_freeFov = 40.0f;
+            ci.m_freeRate = 0.0f;
+        }
         g.m_camera.update( CamModeE::FREE, ci, g.m_terrain, dt );
     }
     g.m_show.update( dt, false, false, g.m_camera.camera() );

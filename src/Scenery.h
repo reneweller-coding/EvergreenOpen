@@ -93,6 +93,16 @@ public:
      */
     void setSeason( SeasonE season, int hole, int holes );
 
+    /**
+     * @param[out] at  where the clubhouse stands (the first and the last hole)
+     * @return the hole has it
+     */
+    bool clubhouseAt( Vector3 &at ) const
+    {
+        at = m_clubAt;
+        return m_club;
+    }
+
     /** @return the season the scenery is built for */
     SeasonE season() const { return m_season; }
 

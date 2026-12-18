@@ -233,18 +233,22 @@ public:
             buildThing( mb, g_place.m_thing );
             m_mesh = mb.build();
             MeshBuilder pole;
-            pole.tube( { 0.0f, 0.0f, 0.0f }, { 0.0f, 4.2f, 0.0f }, 0.045f, 6, { 250, 248, 240, 255 } );
-            pole.triangle( { 0.0f, 4.2f, 0.0f }, { 0.0f, 3.55f, 0.0f }, { 0.0f, 3.9f, 0.95f }, { 255, 196, 60, 255 } );
-            pole.triangle( { 0.0f, 3.55f, 0.0f }, { 0.0f, 4.2f, 0.0f }, { 0.0f, 3.9f, 0.95f }, { 255, 196, 60, 255 } );
+            pole.tube( { 0.0f, 0.0f, 0.0f }, { 0.0f, 6.0f, 0.0f }, 0.06f, 6, { 250, 248, 240, 255 } );
+            pole.triangle( { 0.0f, 6.0f, 0.0f }, { 0.0f, 5.0f, 0.0f }, { 0.0f, 5.5f, 1.5f }, { 255, 196, 60, 255 } );
+            pole.triangle( { 0.0f, 5.0f, 0.0f }, { 0.0f, 6.0f, 0.0f }, { 0.0f, 5.5f, 1.5f }, { 255, 196, 60, 255 } );
             m_pole = pole.build();
             m_thing = g_place.m_thing;
             m_built = true;
         }
         const Vector3 p = g_place.m_pos;
-        const Matrix  at = MatrixMultiply( MatrixRotateY( g_place.m_yaw ), MatrixTranslate( p.x, p.y, p.z ) );
+        // Drawn larger than life (a target seen from 130 m): the flat things only across.
+        const float   k = g_place.m_thing == ThingE::HUT ? 1.4f : g_place.m_thing == ThingE::JETTY ? 1.3f : 2.0f;
+        const Matrix  size = g_place.m_thing == ThingE::PICNIC || g_place.m_thing == ThingE::JETTY ? MatrixScale( k, g_place.m_thing == ThingE::JETTY ? 1.0f : 1.6f, k )
+                                                                                                    : MatrixScale( k, k, k );
+        const Matrix  at = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( g_place.m_yaw ) ), MatrixTranslate( p.x, p.y, p.z ) );
         // The pennant beside it, on the tee's side (seen from far), leaning nowhere.
         const Vector3 side = { std::cos( g_place.m_yaw ), 0.0f, -std::sin( g_place.m_yaw ) };
-        const Vector3 q = p + side * ( g_place.m_thing == ThingE::HUT ? 2.4f : g_place.m_thing == ThingE::JETTY ? 1.2f : 1.9f );
+        const Vector3 q = p + side * ( g_place.m_thing == ThingE::HUT ? 3.4f : g_place.m_thing == ThingE::JETTY ? 1.6f : 3.0f );
         const Matrix  poleAt = MatrixMultiply( MatrixRotateY( g_place.m_yaw + 1.2f ), MatrixTranslate( q.x, m_terrain->heightAt( q.x, q.z ), q.z ) );
         if ( r.inShadowPass() )
         {
@@ -260,7 +264,7 @@ public:
         auto           height = [t]( float x, float z ) { return t->heightAt( x, z ); };
         const Color    tint[4] = { { 255, 220, 110, 230 }, { 255, 236, 170, 210 }, { 255, 246, 210, 190 }, { 255, 252, 236, 160 } };
         int            i = 0;
-        for ( const auto &ring : targetRings() ) r.drawGroundRing( p, ring.first, i == 0 ? 0.35f : 0.25f, tint[std::min( i++, 3 )], height );
+        for ( const auto &ring : targetRings() ) r.drawGroundRing( p, ring.first, 0.3f + ring.first * 0.035f, tint[std::min( i++, 3 )], height );
     }
 
 private:
@@ -327,10 +331,13 @@ void targetPlace( DrillSessionS &s, const Terrain &t )
         // The jetty: from the pond's bank on the tee's side out over the water.
         const Vector2 c = t.hole().m_ponds[pond].m_centre;
         const Vector2 dir = Vector2Normalize( Vector2{ tee.x, tee.z } - c );
-        for ( float d = 0.0f; d < 60.0f; d += 0.25f )
+        bool wet = false;   // the march from the middle: (an island,) the water, then the bank
+        for ( float d = 0.0f; d < 80.0f; d += 0.25f )
         {
             const Vector2 p = c + dir * d;
-            if ( t.surfaceAt( p.x, p.y ) != SurfaceE::WATER && t.waterLevelAt( p.x, p.y ) < t.heightAt( p.x, p.y ) )
+            const bool    water = t.surfaceAt( p.x, p.y ) == SurfaceE::WATER || t.waterLevelAt( p.x, p.y ) >= t.heightAt( p.x, p.y );
+            wet = wet || water;
+            if ( wet && !water )
             {
                 const Vector2 q = p + dir * 1.0f;
                 g_place.m_pos = { q.x, t.heightAt( q.x, q.y ), q.y };

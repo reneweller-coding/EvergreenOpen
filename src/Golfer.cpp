@@ -299,17 +299,17 @@ StandS carryPose( const SwingPoseS &pose, float time )
     b.m_pelvisZ = 0.0f;
     b.m_hips = 5.0f * w * c;
     b.m_shoulders = -9.0f * w * c;
-    b.m_lean = 3.0f + 5.0f * w;
+    b.m_lean = 2.0f + 3.0f * w;
     b.m_look = 0.0f;
     b.m_nod = 0.0f;
     b.m_heel = 0.0f;
     b.m_stance = 0.62f;
     b.m_headPitch = 3.0f + std::sin( time * 1.3f ) * 1.2f - 4.0f * w;
     // The lead (left) arm swings back as the left foot goes forward; the club hangs from it, its head a little ahead.
-    s.m_lead = { 0.03f, -0.43f, 0.05f - 0.13f * w * c };
-    s.m_leadDir = { 0.06f, -0.80f, 0.60f };
+    s.m_lead = { 0.03f, -0.43f, 0.04f - 0.16f * w * c };
+    s.m_leadDir = { 0.10f, -0.90f, 0.42f };
     s.m_trailAt = AnchorE::SHOULDER;
-    s.m_trail = { -0.03f, -0.44f, 0.05f + 0.13f * w * c };
+    s.m_trail = { -0.03f, -0.44f, 0.04f + 0.16f * w * c };
     s.m_trailF = { 0.0f, -1.0f, 0.15f };
     s.m_trailPalm = { 0.7f, 0.0f, 0.2f };
     s.m_curl = 0.35f;
@@ -319,7 +319,7 @@ StandS carryPose( const SwingPoseS &pose, float time )
         // Sitting: upright, the hands on the knees, the club leaning against the lead leg.
         b.m_hips = 0.0f, b.m_shoulders = 0.0f, b.m_lean = pose.m_sit > 0.25f ? 4.0f : 12.0f, b.m_stance = 0.75f;
         s.m_lead = { -0.02f, -0.30f, 0.22f };
-        s.m_leadDir = { 0.25f, 0.55f, 0.80f };
+        s.m_leadDir = { 0.20f, -0.80f, 0.56f };   // the club's head on the ground in front, the grip in the lap
         s.m_trail = { 0.02f, -0.30f, 0.22f };
         s.m_trailF = { 0.0f, -0.4f, 1.0f };
         s.m_trailPalm = { 0.0f, -1.0f, 0.0f };
@@ -758,7 +758,7 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     {
         // Sitting: the pelvis on the seat and back over it (its height over the feet's ground, in these proportions).
         body.m_pelvisY = FootHeight + ( pose.m_sit + 0.07f - FootHeight * fig.m_feet ) / std::max( fig.m_legs, 0.3f );
-        body.m_pelvisZ = pose.m_sit > 0.25f ? -0.30f : -0.42f;
+        body.m_pelvisZ = pose.m_sit > 0.25f ? -0.45f : -0.42f;
     }
     m_squash = pose.m_carry ? 0.0f : sReact.m_squash * ex.m_react + hab.m_squash * habW;
     m_spin = body.m_spin;
@@ -782,9 +782,16 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         if ( pose.m_carry )
         {
             const float ph = pose.m_stride + ( s == 0 ? 0.0f : Pi ), w = clampf( pose.m_walk, 0.0f, 1.0f );
-            walkZ = 0.17f * w * std::cos( ph ) * fig.m_legs + 0.05f;
-            walkY = 0.07f * w * std::max( 0.0f, -std::sin( ph ) ) * fig.m_legs;
-            if ( pose.m_sit > 0.0f ) walkZ = clampf( 0.12f + ( 0.45f - pose.m_sit ) * 0.9f, 0.12f, 0.5f ) * fig.m_legs, walkY = 0.0f;
+            walkZ = 0.26f * w * std::cos( ph ) * fig.m_legs + 0.04f;
+            walkY = 0.10f * w * std::max( 0.0f, -std::sin( ph ) ) * fig.m_legs;
+            if ( pose.m_sit > 0.25f )
+            {
+                // On a bench: the thighs along the seat, the calves hanging from its edge (a small figure's feet dangle).
+                walkZ = 0.02f;
+                walkY = std::max( 0.0f, pose.m_sit + 0.07f - ( 0.935f - FootHeight ) * fig.m_legs * 0.52f - FootHeight * fig.m_feet );
+            }
+            else if ( pose.m_sit > 0.0f )
+                walkZ = 0.45f * fig.m_legs, walkY = 0.0f;   // on the ground: the legs out in front
         }
         const Vector3 target = { sign * stance * body.m_stance + body.m_feetSide + heel * 0.12f * fig.m_legs,
                                  FootHeight * fig.m_feet + ground + up * 0.075f * fig.m_feet + kick * 0.07f * fig.m_legs + walkY,

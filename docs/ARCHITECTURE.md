@@ -48,6 +48,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `AudioTest` | `--audio-test`: every sound, ambience and piece as a WAV file; the generated music and voices listed | no |
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
 | `Ui`, `GameHud` | text and panels; the HUD element registry, minimap, the weather pill under it | yes |
+| `Cosy`, `Minigolf*`, `Walk`, `TargetGames`, `MenuCosy` | "Gemütlich spielen": minigolf in the clubhouse garden, the walk, the target games, their menu page (see "Cosy play") | partly |
 | `Game`, `GamePage.cpp`, `GameSoak.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat (a player with the same character as an earlier one wears another outfit: `playerOutfit()`); `--page` sample screens; `--soak` | yes |
 
 Coordinates: metres, y up. A hole's own frame is the world frame: +z runs from the tee towards the green, +x is the
@@ -544,10 +545,90 @@ keep the painted sky and the woods' band. The setting `flyover=0` in settings.in
 
 A match's rival is a hot-seat player with `RoundS::m_computer[1]` and their own golfer in `RoundS::m_look[1]`; the game
 lets the rival's `Autopilot` swing (hold X to hurry it along; Tab concedes the rival's putt). Test runs pick an event
-with the environment variable `EVERGREEN_EVENT=tournament|match|career|range|putting|approach|longest|nearest|daily`
+with the environment variable `EVERGREEN_EVENT=tournament|match|career|range|putting|approach|longest|nearest|daily|target`
+(and the cosy modes `minigolf|walk`, see "Cosy play")
 together with `--demo`. Pages for screenshots: `career`, `tourney`, `match`, `standings`, `prizes`, `prizesmatch`,
 `trainingdone` (the result pages with sample results). Sim suites: `balance` (course x skill table), `career` (the
 rules above).
+
+## Cosy play (Gemütlich spielen)
+
+The main menu's "Gemütlich spielen" / "Cosy play" (`PageE::COSY`, `MenuCosy.cpp`) offers minigolf in the clubhouse garden
+(with the setup's players), the walk on a course, and per course its target game and nearest to the pin. Minigolf and the
+walk are `Cosy` modes: the menu asks with `cosyRequest( mode, course )` and `MenuEventE::START_COSY`; `Game::frame()` then
+hands the whole frame to `Cosy::frame()` (after the input and the toasts). `Cosy` is a friend of `Game` and drives its
+renderer, scenery, terrain, golfer, camera (`CamModeE::FREE`), decor layers (the critters and the companion), meter,
+audio and showcase (the photo mode, F12). The target games are drills (`DrillE::TARGET`, `NEAREST`) played through the
+ordinary round; after them the menu goes back to the cosy page (`cosySetReturn()`, `eventAfterPages()`).
+
+Hooks outside the cosy files: `Game.h` (friend, member `Cosy m_cosy`), `Game.cpp` (`init()`: `startFromEnv()`;
+`shutdown()`; `frame()`: the hand-over; `handleMenu()`: `START_COSY`; `beginShot()`, `updatePinPower()`, `aimAtPin()`,
+`draw()`: a target game aims, marks and measures at its object, `drillAimPoint()`), `Menu.h/.cpp`, `MenuPages.cpp` (the
+page, the main menu's row), `Training.h/.cpp` (`DrillE::TARGET`, `DrillSessionS::m_target`, its scoring, records
+`tgt:<course>`, the HUD panel), `Events.cpp` (`EVERGREEN_EVENT=target`, the way back to the cosy page), `Golfer.h/.cpp`
+(`SwingPoseS::m_carry/m_walk/m_stride/m_sit`: the walk's gait and sitting), `CMakeLists.txt` (suite `minigolf`).
+
+### Minigolf
+
+- `Minigolf.h/.cpp`: the lanes as data (`MiniHoleS`: the felt as polygons, timber rails as segments `MiniSegS` with a
+  thickness and a bounce, posts, height pieces `MiniShapeS` - wave, ramp, bowl, arch -, ponds, the bridge, the tunnel,
+  the windmill: door, depth, a turn of the sails in 8 s, a sail closes the door when it hangs within 12.6 degrees of
+  straight down) and the ball's own physics (`miniStep()`, 240 Hz in two halves: the felt's rolling resistance
+  0.55 m/s^2, the slope, rails and posts, the sail, the cup takes a ball slower than 1.35 m/s, the pond, the bridge;
+  a ball found off the felt is put back and counted). Full power is 4.4 m/s. A lane's rails are looked up in a 25 cm
+  grid (`miniPrepare()`). `miniWayLeft()` is the way to the cup round the rails (Dijkstra on 4 cm cells);
+  `miniPlan()` tries every direction and power (coarse, then fine) and keeps the holing stroke whose neighbours hole
+  too, else the shortest way left; `miniPlanPower()` the power mark along an aim; `miniStrikeTime()` waits for the
+  sails. The computer plans on a worker thread.
+- `MinigolfHoles.cpp`: 1 Welle/wave, 2 Brücke/bridge over a moat, 3 Schnecke/snail (round arena, an inner shell open at
+  the top, the right-hand gutter closed: in round the left), 4 Tunnel (a hollow log off the middle), 5 Slalom, 6
+  Rampe/ramp up to a ledge, 7 Bande/bank shot (an L with a 45 degree corner), 8 Teich/pond (a penalty stroke, again from
+  where it was played), 9 Windmühle/windmill. Three rows of three, 7.5 m apart.
+- `MinigolfScene.cpp`: the garden is a hole of its own (`miniGardenSpec()`: a lawn in front of the first tee of the
+  course's landscape, so `Scenery` puts the clubhouse behind it; trees, benches, a bird house, a picnic). The lanes stand
+  on timber frames 0.14 m over the highest ground under them; meshes: felt (lighter on the rises), rails with caps,
+  red-and-white posts, the bridge's planks and rails over its moat, the pond with stones and a lily pad, the log, the
+  white windmill with a red cap (its sails a mesh of their own, turned by the clock), gravel paths, low hedges, flower
+  beds, the lanes' number posts.
+- `MinigolfPlay.cpp`: every player plays a lane out before the next (hot seat, one to four, the setup's golfers; two
+  alike wear different outfits), the game's `SwingMeter` with the putter's window (the timing error turns the putt up
+  to 1.8 degrees), aim with the aim keys (X fine, F straight at the cup, C the lane from above), the power mark and the
+  putt line (assists; on easy the whole way, else to the first rail), at most six strokes (then 7 on the card), the
+  card after each lane and at the end, records `mini:best` (fewest strokes), counters `mini:rounds`, `mini:aces`. The
+  companion watches from beside the lane. Sounds: `MINI_RAIL` (rails and posts, by the speed into them), `MINI_BRIDGE`,
+  `MINI_CUP`, `MINI_WINDMILL` (each sail sweeping past, softer from afar, and a ball off a sail), `SPLASH` in the pond.
+- Sim suite `minigolf`: every lane holed by a planned sequence within three strokes (the sails turning), 260 random
+  putts per lane never off the felt and all coming to rest, the sails closing the door 28 % of the time, a putt through
+  the door getting through at some moments and turned back at others.
+
+### The walk
+
+`Walk.cpp`: WASD/arrows or the left stick walk (seen from the camera), Q/E, the right stick or the right mouse button
+turn the camera, Shift/X (LB) runs, a drag walks with touch. The camera follows behind at walking height; trees' trunks
+and water stop the feet. Space/A (a tap): sit on a bench or a picnic blanket near by (the camera comes round to the
+front), play the ball lying near, or drop one and play it (the game's own shot screens, then back on foot); Tab/X the
+next hole; H/LT pets the companion (it heels beside the walking golfer: `Cosy::companion()` tells it a shot is set up
+just ahead of the feet); F12 the photo mode; the animals are noticed for the album as ever. Nothing is counted.
+
+### Target games
+
+`TargetGames.cpp`: per landscape a thing in a par 4's fairway about 130 m out (hay bales on Almwiese, the beach chair on
+Dünenkamm, a wine barrel on Rebenhang, a picnic blanket on Lindenhain, the jetty on the near bank of Silbersee's pond,
+pumpkins on Goldbuche, bee skeps on Kirschgarten, the shepherd's hut on Heidekamp), twice life size, with a yellow
+pennant and rings at 2.5, 5, 10, 15 m (10, 6, 3, 1 points); five balls, record `tgt:<course>`. Nearest to the pin is
+the training's drill on the course's par 3s (`ntp:<course>`).
+
+### Test runs
+
+    set EVERGREEN_EVENT=minigolf
+    bin\msvc\Evergreen.exe --demo --hole 9 --players 2 --size 1280x720 --mute --settings-dir work\settings ^
+        --screenshot work\shots\mini9.png --shot-at 2 --shot-every 1.5 --quit-after 20
+    bin\msvc\Evergreen.exe --demo --soak --players 2 --demo-speed 8 --mute --settings-dir work\settings --quit-after 1500
+    set EVERGREEN_EVENT=walk      (--demo walks to the first bench, sits, walks down the fairway, plays a ball)
+    set EVERGREEN_WALK_CAM=side   (the gait from the side, 2.4 m)
+    set EVERGREEN_EVENT=target    (--course N: that course's thing)
+
+`--hole N` starts minigolf at lane N and the walk on hole N. The soak run prints `SOAK OK` with every player's card.
 
 ## The ball on the ground
 
