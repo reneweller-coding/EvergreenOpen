@@ -29,7 +29,13 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
   Zielabweichung die geplante Linie (Auto-Zielen) weit links/rechts der Fahne. Mit Touch liegt der Randpfeil links
   zwischen den Schläger-Knöpfen; Alt-Einstellungen ohne die neuen Schlüssel behalten auf *schwer* Hilfslinie und
   Zielabweichung an. Der Fahnen-Knopf der Touch-Ebene und die neue Taste in der Steuerungsseite sind nie angetippt worden.
-- **Wasser vom Abschlag** kaum zu sehen, wenn Bäume davor stehen (die Minikarte zeigt es).
+- **Wasser vom Abschlag:** Bäume in der Sichtlinie vom Abschlag zum Wasser nahe der Spiellinie sind ausgedünnt, die
+  Zielkamera steht höher, wo sie das Wasser sonst nicht sähe, und ein heller Uferstreifen zeichnet die Ufer nahe der
+  Spiellinie (Heidekamp 3, Silbersee 1 und 5, Kirschgarten 2, Lindenhain 2 per Screenshot geprüft). Sehr ferne Teiche im
+  Morgennebel (Silbersee 1) bleiben blass; der Wassertropfen hilft dort weiter.
+- **Wasserbänder und Baumformen (neu):** Rebenhang-Fluss und Dünenkamm-Meer sind durchgehende Bänder mit einer Höhe;
+  Bäume treffen den Ball, wie sie gezeichnet sind (Physik-Prüfung je Form). Nur per Screenshot und Sim geprüft; die
+  untersten Nadelbaum-Etagen (unter 18 % der Höhe) sind gezeichnet, treffen den Ball aber nicht (wie bisher).
 - **Goldbuche:** Annäherungen sind heller und wärmer (mehr Himmels-/Bodenlicht, wärmeres Fairway); nach Standbildern beurteilt, nicht im Spiel.
 - **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.
 - **Eigenheiten der Figuren** (Gewohnheit, Jubel, Ärger) jetzt als Bildreihen (alle 0,1 s) gesehen, aber nur bei ca. 200 px Figurenhöhe:

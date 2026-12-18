@@ -318,7 +318,7 @@ void Game::loadHole()
     m_play.start( m_terrain, eventHoleSeed( m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u ), difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
     m_audio.setScene( c.m_look.m_theme, mood, clampf( Vector3Length( m_play.wind().mean() ) / 7.0f, 0.15f, 1.0f ),
-                      m_terrain.hole().m_ponds.empty() ? 0.0f : 0.35f, m_terrain.hole().m_streams.empty() ? 0.0f : 0.45f );
+                      m_terrain.hole().m_ponds.empty() && m_terrain.hole().m_bands.empty() ? 0.0f : 0.35f, m_terrain.hole().m_streams.empty() ? 0.0f : 0.45f );
     if ( m_launch.m_start == "approach" )
     {
         const float len = m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along;

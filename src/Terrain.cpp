@@ -867,8 +867,17 @@ void Terrain::buildBands()
             level = ground[ground.size() / 4] - 0.35f;
         }
         m_bandLevel.push_back( level );
-        for ( int j = 0; j < m_cnz; ++j )
-            for ( int i = 0; i < m_cnx; ++i )
+        // Only the cells the band, its banks and the trees on them can reach.
+        Vector2 bmin = line[0], bmax = line[0];
+        for ( int k = 0; k < n; ++k )
+        {
+            const float r = width[k] * 0.5f + band.m_sway + 60.0f;
+            bmin = Vector2Min( bmin, line[k] - Vector2{ r, r } ), bmax = Vector2Max( bmax, line[k] + Vector2{ r, r } );
+        }
+        const int i0 = std::max( 0, static_cast<int>( ( bmin.x - m_cmin.x ) / CoarseCell ) ), i1 = std::min( m_cnx - 1, static_cast<int>( ( bmax.x - m_cmin.x ) / CoarseCell ) + 1 );
+        const int j0 = std::max( 0, static_cast<int>( ( bmin.y - m_cmin.y ) / CoarseCell ) ), j1 = std::min( m_cnz - 1, static_cast<int>( ( bmax.y - m_cmin.y ) / CoarseCell ) + 1 );
+        for ( int j = j0; j <= j1; ++j )
+            for ( int i = i0; i <= i1; ++i )
             {
                 const Vector2  p = { m_cmin.x + i * CoarseCell, m_cmin.y + j * CoarseCell };
                 CoarseS       &c = m_coarse[static_cast<size_t>( j ) * m_cnx + i];

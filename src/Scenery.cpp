@@ -244,8 +244,7 @@ struct PaletteS
     Color     m_broadLo[3], m_broadHi[3];   ///< the three broadleaves' crowns (bottom, top)
     float     m_broadSquash[3];             ///< their crowns' height to width
     Color     m_accentLo, m_accentHi;       ///< the accent tree
-    float     m_accentShare = 0.07f;        ///< share of the broadleaves that are accent trees
-    float     m_birchShare = 0.14f;         ///< ... birches
+    float     m_accentShare = 0.07f;        ///< share of the broadleaves that are accent trees (the birches: birchShare(), Terrain.h)
     Color     m_birchLo, m_birchHi;         ///< the birch's crown
     Color     m_conLo, m_conHi;             ///< the conifers
     Color     m_farLo, m_farHi;             ///< the far broadleaves
@@ -459,7 +458,6 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_broadLo[2] = { 40, 80, 44, 255 }, p.m_broadHi[2] = { 96, 146, 66, 255 };
         p.m_accentLo = { 150, 60, 40, 255 }, p.m_accentHi = { 214, 120, 64, 255 };   // a rowan turning
         p.m_accentShare = 0.03f;
-        p.m_birchShare = 0.32f;
         p.m_conLo = { 24, 64, 48, 255 }, p.m_conHi = { 56, 106, 72, 255 };
         p.m_rough = { 62, 114, 54, 255 }, p.m_semi = { 78, 138, 58, 255 }, p.m_forest = { 64, 84, 52, 255 }, p.m_bank = { 74, 96, 58, 255 };
         p.m_meadow[0] = { 80, 136, 60, 255 }, p.m_meadow[1] = { 100, 148, 68, 255 }, p.m_meadow[2] = { 120, 150, 78, 255 },
@@ -478,7 +476,6 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_broadLo[2] = { 52, 70, 38, 255 }, p.m_broadHi[2] = { 110, 124, 66, 255 };
         p.m_accentLo = { 132, 120, 30, 255 }, p.m_accentHi = { 236, 204, 58, 255 };   // gorse in bloom
         p.m_accentShare = 0.22f;
-        p.m_birchShare = 0.0f;
         p.m_conLo = { 40, 70, 46, 255 }, p.m_conHi = { 92, 116, 68, 255 };
         p.m_bushLo = { 64, 80, 40, 255 }, p.m_bushHi = { 150, 146, 70, 255 };
         p.m_rough = { 140, 142, 92, 255 }, p.m_semi = { 112, 136, 66, 255 }, p.m_forest = { 124, 116, 76, 255 }, p.m_bank = { 120, 124, 74, 255 };
@@ -501,7 +498,6 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_broadLo[2] = { 118, 38, 30, 255 }, p.m_broadHi[2] = { 206, 82, 50, 255 };    // red
         p.m_accentLo = { 74, 104, 40, 255 }, p.m_accentHi = { 164, 168, 66, 255 };       // still green
         p.m_accentShare = 0.14f;
-        p.m_birchShare = 0.08f;
         p.m_birchLo = { 170, 136, 40, 255 }, p.m_birchHi = { 246, 218, 96, 255 };
         p.m_farLo = { 140, 76, 26, 255 }, p.m_farHi = { 226, 156, 58, 255 };
         p.m_bushLo = { 120, 66, 30, 255 }, p.m_bushHi = { 196, 136, 56, 255 };
@@ -519,7 +515,6 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_broadLo[0] = { 52, 104, 40, 255 }, p.m_broadHi[0] = { 130, 188, 72, 255 };
         p.m_accentLo = { 110, 150, 60, 255 }, p.m_accentHi = { 196, 214, 112, 255 };     // larch
         p.m_accentShare = 0.1f;
-        p.m_birchShare = 0.04f;
         p.m_conLo = { 22, 60, 40, 255 }, p.m_conHi = { 52, 98, 58, 255 };
         p.m_rough = { 84, 132, 54, 255 }, p.m_semi = { 96, 148, 60, 255 }, p.m_forest = { 74, 96, 54, 255 }, p.m_bank = { 84, 110, 60, 255 };
         p.m_meadow[0] = { 100, 162, 58, 255 }, p.m_meadow[1] = { 122, 172, 66, 255 }, p.m_meadow[2] = { 140, 170, 74, 255 },
@@ -541,7 +536,6 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         for ( int v = 0; v < 3; ++v ) p.m_broadSquash[v] = 0.78f + 0.06f * v;
         p.m_accentLo = { 220, 190, 200, 255 }, p.m_accentHi = { 255, 250, 252, 255 };
         p.m_accentShare = 0.0f;
-        p.m_birchShare = 0.04f;
         p.m_birchLo = { 110, 160, 60, 255 }, p.m_birchHi = { 190, 220, 110, 255 };
         p.m_farLo = { 240, 200, 214, 255 }, p.m_farHi = { 255, 244, 248, 255 };
         p.m_bushLo = { 50, 98, 40, 255 }, p.m_bushHi = { 120, 170, 66, 255 };
@@ -564,7 +558,6 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_broadLo[2] = { 50, 82, 40, 255 }, p.m_broadHi[2] = { 112, 144, 62, 255 };
         p.m_accentLo = { 70, 100, 44, 255 }, p.m_accentHi = { 168, 150, 72, 255 };       // a rowan, its berries colouring
         p.m_accentShare = 0.05f;
-        p.m_birchShare = 0.55f;
         p.m_birchLo = { 100, 140, 56, 255 }, p.m_birchHi = { 186, 206, 98, 255 };
         p.m_conLo = { 32, 66, 46, 255 }, p.m_conHi = { 76, 112, 70, 255 };
         p.m_scots = true;
@@ -598,7 +591,6 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_broadSquash[0] = 0.92f, p.m_broadSquash[2] = 0.8f;
         p.m_accentLo = { 100, 122, 80, 255 }, p.m_accentHi = { 182, 196, 138, 255 };    // willow, silvery
         p.m_accentShare = 0.05f;
-        p.m_birchShare = 0.03f;
         p.m_vineyard = true;
         p.m_rough = { 110, 134, 58, 255 }, p.m_semi = { 96, 146, 56, 255 }, p.m_forest = { 102, 98, 58, 255 }, p.m_bank = { 90, 110, 60, 255 };
         p.m_tuftLo = { 80, 100, 44, 255 }, p.m_tuftHi = { 172, 170, 92, 255 };
@@ -1001,6 +993,41 @@ void Scenery::buildGround( int quality )
         return lerpf( lerpf( at( i, j ), at( i + 1, j ), u ), lerpf( at( i, j + 1 ), at( i + 1, j + 1 ), u ), v );
     };
 
+    // The distance to open water (m, up to a few metres; chamfered over the terrain's grid): near the line of play a
+    // pale band of gravel and dried mud runs along the banks, so the water's outline reads from the tee even where the
+    // water itself lies low or behind a rise (the coast has its beach instead).
+    const int          snx = t.nx(), snz = t.nz();
+    std::vector<float> shoreDist( static_cast<size_t>( snx ) * snz, 99.0f );
+    if ( m_look.m_theme != ThemeE::LINKS )
+    {
+        for ( int j = 0; j < snz; ++j )
+            for ( int i = 0; i < snx; ++i )
+                if ( t.waterSample( i, j ) > t.heightSample( i, j ) ) shoreDist[static_cast<size_t>( j ) * snx + i] = 0.0f;
+        const float c1 = t.cell(), c2 = t.cell() * 1.4142f;
+        auto        relax = [&]( int i, int j, int di, int dj, float c )
+        {
+            const int ii = i + di, jj = j + dj;
+            if ( ii < 0 || jj < 0 || ii >= snx || jj >= snz ) return;
+            float &d = shoreDist[static_cast<size_t>( j ) * snx + i];
+            d = std::min( d, shoreDist[static_cast<size_t>( jj ) * snx + ii] + c );
+        };
+        for ( int j = 0; j < snz; ++j )
+            for ( int i = 0; i < snx; ++i ) relax( i, j, -1, 0, c1 ), relax( i, j, 0, -1, c1 ), relax( i, j, -1, -1, c2 ), relax( i, j, 1, -1, c2 );
+        for ( int j = snz - 1; j >= 0; --j )
+            for ( int i = snx - 1; i >= 0; --i ) relax( i, j, 1, 0, c1 ), relax( i, j, 0, 1, c1 ), relax( i, j, 1, 1, c2 ), relax( i, j, -1, 1, c2 );
+    }
+    const Color shoreCol = m_look.m_theme == ThemeE::HEATH ? Color{ 150, 128, 96, 255 } : Color{ 188, 178, 144, 255 };
+    auto        shoreBand = [&]( float x, float z )
+    {
+        const int i = std::clamp( static_cast<int>( std::lround( ( x - lo.x ) / t.cell() ) ), 0, snx - 1 );
+        const int j = std::clamp( static_cast<int>( std::lround( ( z - lo.y ) / t.cell() ) ), 0, snz - 1 );
+        const float d = shoreDist[static_cast<size_t>( j ) * snx + i];
+        if ( d <= 0.0f || d > 4.0f ) return 0.0f;
+        const float nearPlay = 1.0f - smooth01( ( t.fairwayEdgeAt( x, z ) - 15.0f ) / 35.0f );
+        const float ragged = 0.75f + 0.5f * fbm( x * 0.35f + 4.0f, z * 0.35f );
+        return ( 1.0f - smooth01( ( d - 0.6f * ragged ) / ( 2.4f * ragged ) ) ) * nearPlay;
+    };
+
     const std::vector<float> xs = axisSteps( lo.x, hi.x, g.m_centre.x - gr, g.m_centre.x + gr, coarse, 0.5f );
     const std::vector<float> zs = axisSteps( lo.y, hi.y, g.m_centre.y - gr, g.m_centre.y + gr, coarse, 0.5f );
     const int   block = 120;
@@ -1039,6 +1066,14 @@ void Scenery::buildGround( int quality )
                         const float beach = smooth01( wet / 7.0f );
                         r = lerpf( r, 222.0f * cnt, beach ), gg = lerpf( gg, 206.0f * cnt, beach ), b = lerpf( b, 162.0f * cnt, beach );
                         wild *= 1.0f - beach;
+                    }
+                    // The pale shore band near the line of play.
+                    if ( const float sb = shoreBand( x, z ); sb > 0.0f )
+                    {
+                        const float k = 0.8f * sb;
+                        r = lerpf( r, shoreCol.r * static_cast<float>( cnt ), k ), gg = lerpf( gg, shoreCol.g * static_cast<float>( cnt ), k );
+                        b = lerpf( b, shoreCol.b * static_cast<float>( cnt ), k );
+                        wild *= 1.0f - 0.85f * sb;
                     }
                     // Large, soft patches of a different green.
                     const float var = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 0.3f * ( wild / cnt );
@@ -3038,7 +3073,9 @@ Matrix Scenery::bargeAt( double time ) const
 void Scenery::drawWater( Renderer &r ) const
 {
     if ( !m_ready || r.inShadowPass() ) return;
-    r.setWaterHint( waterHint().m_near );   // water near the line of play while aiming: a brighter shore band (WaterHint.h)
+    // Water near the line of play while aiming: a brighter shore band (WaterHint.h), wider and brighter still when the
+    // camera would not see the water well.
+    r.setWaterHint( waterHint().m_near * ( waterHint().m_show ? 1.6f : 1.0f ) );
     r.draw( m_sea, LitModeE::WATER );
     r.draw( m_water, LitModeE::WATER );
 }

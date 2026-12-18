@@ -70,10 +70,22 @@ const CourseRegistrarS g_silbersee( &silbersee );
 
 Read with `courseCount()`, `course( i )`, `holeName()`, `courseName()`, `holeLength()`. A `HoleSpecS` holds tees,
 the fairway centre line (`FairwayPointS`: position, width, terrain height; width 0 = no fairway, e.g. over a pond),
-`GreenS` (outline with lobes, pin, tilt, bumps, stripe direction), bunkers, ponds, streams, tree groups, forest edges,
-hills, a path, decor spots, wind, par, out-of-bounds distance, bank slope, roughness and a seed. The `holes` sim suite
-checks every registered hole automatically (dry tee and pin, puttable pin area, reachable fairway, the computer's
-average within par + 2, never stuck); add a tee/green/water/tree layout and run `--sim --check --suite holes`.
+`GreenS` (outline with lobes, pin, tilt, bumps, stripe direction), bunkers, ponds, streams, water bands, tree groups,
+forest edges, hills, a path, decor spots, wind, par, out-of-bounds distance, bank slope, roughness and a seed (the
+registry stamps the course's `ThemeE` and woods' conifer share on each hole: the trees' forms come from them). The
+`holes` sim suite checks every registered hole automatically (dry tee and pin, puttable pin area, reachable fairway, the
+computer's average within par + 2, never stuck, a water band one level all along without gaps and with banks without
+cliffs); add a tee/green/water/tree layout and run `--sim --check --suite holes`.
+
+**Water bands** (`WaterBandS`): a river or the sea as one sheet of water. `m_path` is the centre line (`BandPointS`:
+position and full width), in the current's direction; `m_level` one level for the whole band (`WaterBandS::FromTerrain`:
+the low quarter of the ground along both shores, less 0.35 m); `m_depth` the bed below it; `m_bank` how far the banks
+blend into the terrain (plus 2.5 m per metre of height they make up: the ground near the shore is lowered or raised to
+just above the level, never under the green or a tee); `m_sway` how far the shoreline sways; `m_flow` the current (0..1,
+the water shader's drift and glitter run downstream, per vertex); `m_sea` surf on the shore instead. The `Terrain` puts
+them into its coarse fields (signed distance to the shore, level, current), so the ball reads a band like a pond
+(`surfaceAt` WATER, `waterLevelAt` its level). Rebenhang's river (`river()`) and Duenenkamm's sea (`sea()`) are bands;
+on the vineyard the willows stand on their banks and the barge glides up and down the hole's river.
 
 ### A character
 
@@ -291,7 +303,17 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   `SHADER_LOC_MATRIX_MODEL` location, which `Renderer::init()` points at the `instanceTransform` attribute).
 - The ground is indexed chunks of a tensor grid (0.5 m bands through the green, 1 m elsewhere on high quality).
 - Physics and rendering read the same `Terrain` grid (0.5 m); the water surface is a plane per level cut by the
-  terrain, faded by depth at the banks.
+  terrain, faded by depth at the banks; its vertices carry the current of a band or a brook in uv2 (zero: the
+  landscape's own, `GroundLookS::m_flow`).
+- **Trees as the ball meets them:** the `Terrain` gives every tree its form (`TreeFormE`: broadleaf, birch, conifer,
+  poplar, willow, Scots pine, coastal pine, juniper) from the hole's landscape and a hash of its place, the prototype's
+  scale (`TreeS::m_scale`) and the crown the ball meets, measured off the prototype as drawn (`m_crownLo`/`m_crownHi`,
+  the widest radius `m_crown`, a column's top `m_crownTop`, the leaning pines' and the willow's offset `m_crownOff`,
+  `m_trunkTop`; `crownReach()` gives the radius at a height: a ball, a flat-bottomed clump, a cone or a column). The
+  scenery draws exactly that (`Scenery::prototypeOf()`); the woods beyond out of bounds are thinned in the `Terrain` as
+  the landscape wants, so no invisible tree stops a ball. The physics suite flies a ball through and one beside the
+  drawn crown of each form (`Scenery::prototypeShape()` gives the prototype's vertices without a window;
+  `EVERGREEN_TREE_PROFILE=1` prints drawn against met radius by height).
 
 ## Landscapes (themes)
 
@@ -305,19 +327,20 @@ landscape lifts its sky and ground light for the shaded fairways but takes the l
 - **HEATH** (Heidekamp): heather over the rough and the semirough (the ground shader's cushions with a green-brown
   undertone, `GroundLookS::m_bloom` / `m_russet` through the year, plus 3D cushions), sandy paths and unraked natural sand
   scrapes for bunkers (`m_sandy`), birches and Scots pines (`PaletteS::m_scots`: orange-red upper trunks, flat crowns),
-  dark junipers as the bushes and scattered in the rough, peat-brown moor ponds with a peaty edge and cotton grass, the
+  dark junipers scattered in the rough (trees of the `Terrain`: the ball meets them), peat-brown moor ponds with a peaty edge and cotton grass, the
   woods beyond out of bounds thinned to pine and birch groups; backdrop `BackdropE::HEATH`: low swells, heather and
   grass patches, sandy blow-outs, two thatched farmsteads. Decor: bee skeps by the bench, a thatched shepherd's hut.
 - **VINEYARD** (Rebenhang): its own season is autumn, the vintage (`nativeSeason()`). Walnuts, limes, low fruit trees,
-  poplars (the conifers and every broadleaf of 19 m or more; the Terrain's crown stays the ball's), willows at the water;
+  poplars (the conifers and every broadleaf of 19 m or more), willows among the broadleaves and on the river's banks;
   the hole's "vines" spots are blocks of 4 rows x 16 m (`Scenery::buildSpots()`, instanced `VINE` segments of 3.2 m
   standing on the ground at their place, so the rows step down the slopes, a cheap strip from 56 m (high) / 38 m
   (medium)), "wall" spots 12 m of dry-stone wall (`WALL`, drawn PLAIN), "heather" spots extra heather. The vine and wall
   meshes hang below their origin so the instanced shader's wind leaves them still. Backdrop `BackdropE::VALLEY`: a broad
   river along one side, the far bank rising steep with vineyard parcels (the TERRAIN shader draws their rows from
   uv = row coordinate, vine amount; `VINE_FAR` strips near the hole and out of bounds), a wine village with slate roofs
-  and a slender spire, a castle ruin, a barge; the water's current (`m_flow`, `m_flowDir`) drifts ripples and glitter
-  downstream. Decor: a wine barrel (grape crates in autumn) by the tee, a stone vineyard hut.
+  and a slender spire, a castle ruin, a barge gliding up and down (`Scenery::bargeAt()`: on the hole's own river when
+  it has one, smaller there, else now and then on the broad river); the water's current (`m_flow`, `m_flowDir`, a
+  band's own in uv2) drifts ripples and glitter downstream. Decor: a wine barrel (grape crates in autumn) by the tee, a stone vineyard hut.
 
 To judge a landscape on any course, two environment variables override the course:
 
@@ -383,7 +406,13 @@ trees, and how tall the sheet stands in the picture (under about a degree it is 
 landing ring blue (`Game::drawPreview()`) and the HUD element `waterdrop` (order 9, `HudWater.cpp`) draws a water drop
 with "Wasser" / "Water" at its place. `WaterHintS::m_near` (water within 40-70 m of the shot's line) widens and
 brightens the ponds' shore band with a gentle glint (`Renderer::setWaterHint()`, uniform `waterHint`); the water is a
-little lighter at grazing angles anyway, and the banks near the line of play carry more and taller reeds.
+little lighter at grazing angles anyway, and the banks near the line of play carry more and taller reeds and a pale
+band of gravel and dried mud (`Scenery::buildGround()`, from a chamfered distance to the water). Hidden water makes the
+band wider and brighter still. From the tee: the `Terrain` thins the trees that stand in the sight lines from the
+aiming camera's usual place to water near the line of play (`thinSightLines()`: about two of three go, physics and
+drawing alike), and the aiming camera (`aimPlace()` in `CameraRig.cpp`) stands higher and further back by how much of
+the water out to the shot's landing zone that usual place would not see (`hiddenWaterAhead()`: behind a rise or
+trees, or under a degree and a half).
 
 ## Weather and the time of day
 
