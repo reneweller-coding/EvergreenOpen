@@ -43,6 +43,7 @@ enum class HeadwearE : int
     SKIPPER,    ///< album reward (Dünenkamm): a gull-white skipper's cap with a dark peak and a little gull
     WOOLHAT,    ///< album reward (Heidekamp): a soft sheep-wool beanie, a heather sprig pinned to its side
     STRAWHAT,   ///< album reward (Rebenhang): a straw hat, a band of vine leaves and a little bunch of grapes
+    EARMUFFS,   ///< fluffy ear muffs on a band over the crown (winter's own over buns and loose long hair)
     COUNT       ///< how many
 };
 
@@ -204,6 +205,9 @@ struct FigureS
     Color     m_bag = { 60, 90, 140, 255 };        ///< the golf bag
     Color     m_bag2 = { 240, 236, 226, 255 };     ///< ... its trim, pocket and strap
     Color     m_towel = { 250, 250, 246, 255 };    ///< the little towel on the bag, the tee peg
+    Color     m_mittens = { 0, 0, 0, 0 };          ///< knitted mittens on both hands (alpha 0: none; winter, seasonDressed())
+    bool      m_warm = false;                      ///< dressed for the cold: long sleeves under a polo or a vest, tights
+                                                   ///< under shorts and a skirt (winter, seasonDressed())
 };
 
 /**

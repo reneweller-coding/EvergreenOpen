@@ -36,7 +36,13 @@ Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchges
 - **Wasserbänder und Baumformen (neu):** Rebenhang-Fluss und Dünenkamm-Meer sind durchgehende Bänder mit einer Höhe;
   Bäume treffen den Ball, wie sie gezeichnet sind (Physik-Prüfung je Form). Nur per Screenshot und Sim geprüft; die
   untersten Nadelbaum-Etagen (unter 18 % der Höhe) sind gezeichnet, treffen den Ball aber nicht (wie bisher).
-- **Goldbuche:** Annäherungen sind heller und wärmer (mehr Himmels-/Bodenlicht, wärmeres Fairway); nach Standbildern beurteilt, nicht im Spiel.
+- **Goldbuche:** Annäherungen sind heller und wärmer (mehr Himmels-/Bodenlicht, wärmeres Fairway); in der Abendrunde
+  hebt die Dämmerung dort das Himmelslicht (bis +30 %) und nimmt dem Bodenlicht das Orange, die Goldene Stunde wärmt
+  dort nur halb so stark. Nach Standbildern der Löcher 1, 5, 9, 14, 18 beurteilt, nicht von Hand gespielt.
+- **Heidekraut (neu):** weiche Büschel aus Blütenrispen statt Polster, im Winter bereift; nur per Screenshot geprüft.
+- **Winterkleidung (neu):** Mütze oder Ohrenschützer, Schal, Fäustlinge, lange Ärmel und Strumpfhosen automatisch im
+  Winter, leichte Jacke statt Polo im Herbst; nur per Screenshot (Aufstellung aller Figuren, Spielkamera) geprüft. Die
+  Fäustlinge greifen den Schläger wie die Hand (nicht von nahem in der Bewegung angesehen).
 - **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.
 - **Eigenheiten der Figuren** (Gewohnheit, Jubel, Ärger) jetzt als Bildreihen (alle 0,1 s) gesehen, aber nur bei ca. 200 px Figurenhöhe:
   keine klaren Fehler gefunden, nichts geändert. Kleinigkeit: Selmas Siegerpose führt die Hand kurz vor dem Gesicht vorbei.

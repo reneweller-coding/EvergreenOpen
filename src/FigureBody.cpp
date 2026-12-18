@@ -505,10 +505,18 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
             return d < L1 ? lerpf( rs, re, smooth01( d / L1 ) ) : lerpf( re, rw, ( d - L1 ) / ( L - L1 ) );
         };
         auto w = [&]( float d ) { return d < L1 - 0.03f ? w1( up ) : d < L1 + 0.03f ? w2( up, lo, ( d - L1 + 0.03f ) / 0.06f ) : w2( lo, hand, ( d - L + 0.015f ) / 0.015f ); };
-        tube( sb, arm, sweater ? L - 0.07f : 0.0f, L, r, w, skin, PLAIN, sweater ? EndE::OPEN : EndE::CAP, EndE::CAP, 8 );
+        const bool under = f.m_warm && ( polo || vest );   // dressed for the cold: a long-sleeved layer under the short sleeves
+        tube( sb, arm, sweater || under ? L - 0.07f : 0.0f, L, r, w, skin, PLAIN, sweater || under ? EndE::OPEN : EndE::CAP, EndE::CAP, 8 );
         // The sleeve.
         const Color sc = vest ? top2 : top;
         const float kind = vest ? PLAIN : ( f.m_pattern == 1 || f.m_pattern >= 3 || jacket ? SLEEVE : PLAIN );
+        if ( under )
+        {
+            const float e = L - 0.012f;
+            const Color uc = scaleColor( top2, 0.94f );
+            tube( sb, arm, 0.0f, e, [&]( float d ) { return r( d ) + 0.008f + 0.003f * sstep( L1, e, d ); }, w, uc, PLAIN, EndE::CAP, EndE::HEM, 10 );
+            tube( sb, arm, e - 0.04f, e - 0.004f, [&]( float d ) { return r( d ) + 0.011f; }, w, scaleColor( uc, 0.86f ), PLAIN, EndE::OPEN, EndE::OPEN, 10 );
+        }
         if ( polo || vest )
         {
             const float e = 0.56f * L1;
@@ -533,14 +541,20 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         zd = Vector3Normalize( zd - fd * Vector3DotProduct( zd, fd ) );
         Vector3 nd = Vector3CrossProduct( fd, zd );
         if ( nd.y > 0.0f ) nd = nd * -1.0f;
-        const Color mc = s == 0 ? glove : skin;
-        ellipsoid( sb, hp + fd * ( 0.058f * hs ) + nd * ( 0.004f * hs ), zd, fd, nd, 0.047f * hs, 0.066f * hs, 0.033f * hs, w1( hand ), mc, PLAIN, 0.9f, 8,
-                   12 );
+        // In winter both hands in knitted mittens (a little fuller, a ribbed cuff, no glove's tab).
+        const bool  mitt = f.m_mittens.a > 0;
+        const Color mc = mitt ? f.m_mittens : s == 0 ? glove : skin;
+        const float mk = mitt ? 1.08f : 1.0f;
+        ellipsoid( sb, hp + fd * ( 0.058f * hs ) + nd * ( 0.004f * hs ), zd, fd, nd, 0.047f * hs * mk, 0.066f * hs * mk, 0.033f * hs * mk, w1( hand ), mc,
+                   mitt ? HAIR : PLAIN, 0.9f, 8, 12 );
         const Vector3 t1 = J( B.m_thumb[s] ), td = Vector3Normalize( J( B.m_thumb3[s] ) - t1 + fd * 0.01f );
         Vector3       tx, ty;
         across( td, tx, ty );
-        ellipsoid( sb, t1 + td * ( 0.020f * hs ), tx, td, ty, 0.019f * hs, 0.034f * hs, 0.019f * hs, w1( B.m_thumb[s] ), mc, PLAIN, 0.8f, 5, 8 );
-        if ( s == 0 )
+        ellipsoid( sb, t1 + td * ( 0.020f * hs ), tx, td, ty, 0.019f * hs * mk, 0.034f * hs * mk, 0.019f * hs * mk, w1( B.m_thumb[s] ), mc, PLAIN, 0.8f, 5, 8 );
+        if ( mitt )
+            tube( sb, arm, L - 0.035f, L + 0.012f, [&]( float ) { return 0.042f * bw; }, [&]( float ) { return w1( hand ); }, scaleColor( mc, 0.88f ), HAIR,
+                  EndE::HEM, EndE::CAP, 12, 0.8f );
+        else if ( s == 0 )
         {
             // The glove's cuff.
             tube( sb, arm, L - 0.03f, L + 0.012f, [&]( float ) { return 0.040f * bw; }, [&]( float ) { return w1( hand ); }, scaleColor( glove, 0.92f ), PLAIN,
@@ -570,7 +584,9 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
         if ( lw != LegwearE::TROUSERS )
         {
             const float s0 = lw == LegwearE::SHORTS ? 0.55f * L1 : lw == LegwearE::PLUSFOURS ? L1 : 0.0f;
-            tube( sb, leg, s0, L, r, w, skin, PLAIN, s0 > 0.0f ? EndE::OPEN : EndE::CAP, EndE::CAP, 8 );
+            // Dressed for the cold: thick tights in the socks' colour, a shade deeper, instead of bare legs.
+            tube( sb, leg, s0, L, [&]( float d ) { return r( d ) + ( f.m_warm ? 0.004f : 0.0f ); }, w, f.m_warm ? scaleColor( socks, 0.86f ) : skin, PLAIN,
+                  s0 > 0.0f ? EndE::OPEN : EndE::CAP, EndE::CAP, 8 );
         }
         switch ( lw )
         {

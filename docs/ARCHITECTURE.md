@@ -411,7 +411,9 @@ leaf fall and petals from `activeLook()`. `LightS::m_figureSky`/`m_figureGround`
 landscape lifts its sky and ground light for the shaded fairways but takes the lift back for the figures. `m_sunHeight` scales the mood's sun elevation (0.5 keeps it).
 
 - **HEATH** (Heidekamp): heather over the rough and the semirough (the ground shader's cushions with a green-brown
-  undertone, `GroundLookS::m_bloom` / `m_russet` through the year, plus 3D cushions), sandy paths and unraked natural sand
+  undertone, `GroundLookS::m_bloom` / `m_russet` through the year, plus 3D clumps near the camera:
+  `heatherClump()`, a low speckled dome with flower spikes all over it, lighter to the tips; copper in autumn, frosted
+  tips in winter), sandy paths and unraked natural sand
   scrapes for bunkers (`m_sandy`), birches and Scots pines (`PaletteS::m_scots`: orange-red upper trunks, flat crowns),
   dark junipers scattered in the rough (trees of the `Terrain`: the ball meets them), peat-brown moor ponds with a peaty edge and cotton grass, the
   woods beyond out of bounds thinned to pine and birch groups; backdrop `BackdropE::HEATH`: low swells, heather and
@@ -468,6 +470,15 @@ the effects and the critters) and to `weatherSetSeason()` before `weatherForHole
   HUD's weather line says "Gefrorener Boden: Fairways rollen weiter"). The sims never set a season.
 - Critters: in winter no butterflies, bees, dragonflies, fireflies, frogs, fish, and the hedgehog, marmot and mole
   sleep (`Critters.cpp`, after `planCritters()`).
+- Golfers: in play they wear the season's dress over their outfit (`seasonDressed()` in `Outfit.cpp`, set by
+  `Golfer::setSeasonDress()`; each dress is a figure of its own in the golfer's cache). Winter: a knitted set in the
+  character's own colours (the knitted hat's or the scarf's colour, else the first of hat, towel, bag, second colour
+  that stands apart from the top and the hair), a bobble hat or ear muffs (`HeadwearE::EARMUFFS`: over buns, a visor's
+  band, loose long hair; warm hats stay), a scarf, mittens on both hands (`FigureS::m_mittens`), long sleeves under a
+  polo or a vest and tights under shorts and skirts (`FigureS::m_warm`). Autumn: a light zipped jacket instead of a
+  polo. The menus (characters page, editor) show the outfit as chosen. `--page lineup` with `EVERGREEN_LINEUP_ALL=1`
+  lines up all eight and two custom golfers, `EVERGREEN_LINEUP_DIST=M` moves the camera back, `EVERGREEN_LINEUP_BACK=1`
+  turns them round (as the game's camera sees them).
 
 ### The evening round
 
