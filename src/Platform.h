@@ -27,6 +27,14 @@ bool onAndroid();
 std::string androidDataDir();
 
 /**
+ * @brief A debug switch: the environment variable EVERGREEN_<NAME> (upper case), on Android the system property
+ *        debug.ev.<name> (`adb shell setprop debug.ev.rp hw=0`; an app cannot be given an environment from outside).
+ * @param[in] name  lower case, short (a property name is 31 characters)
+ * @return its value, "" if not set
+ */
+std::string debugSwitch( const char *name );
+
+/**
  * @brief The screen's density.
  * @return pixels per inch: Android's configured density; elsewhere a phone-like guess (the window's short side
  *         standing for 68 mm), so a window on the desktop tests a phone's layout

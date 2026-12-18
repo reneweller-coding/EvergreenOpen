@@ -90,9 +90,8 @@ SamplerParameteriF g_glSamplerParameteri = nullptr;
 /** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8"). */
 void overrideProfile( RenderProfileS &p )
 {
-    const char *env = std::getenv( "EVERGREEN_RP" );
-    if ( !env || !*env ) return;
-    std::string s = env;
+    std::string s = debugSwitch( "rp" );   // EVERGREEN_RP, on Android the property debug.ev.rp
+    if ( s.empty() ) return;
     size_t      at = 0;
     while ( at < s.size() )
     {

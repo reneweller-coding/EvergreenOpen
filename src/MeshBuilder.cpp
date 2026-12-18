@@ -5,6 +5,8 @@
  */
 #include "MeshBuilder.h"
 
+#include "Platform.h"
+
 #include <cstring>
 #include <type_traits>
 #include <vector>
@@ -144,7 +146,10 @@ Mesh MeshBuilder::build() const
     // instead of once a triangle's corner (16-bit indices: only meshes that end up below 65536 vertices).
     std::vector<unsigned short> idx;
     std::vector<unsigned>       keep;   // the kept vertices' old numbers
-    if ( n <= 600000 && n % 3 == 0 )
+    // EVERGREEN_NOIDX=1 (Android: `adb shell setprop debug.ev.noidx 1`) draws plain triangle lists as 0.4 did: a test lever for the
+    // Android emulator's host crash (docs/PLATFORMS.md: with the merge off it lived 7 minutes, with it about one).
+    static const bool merge = debugSwitch( "noidx" ).empty();
+    if ( n <= 600000 && n % 3 == 0 && merge )
     {
         size_t cap = 1;
         while ( cap < n * 2 ) cap <<= 1;
