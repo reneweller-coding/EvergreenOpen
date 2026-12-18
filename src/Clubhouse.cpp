@@ -1001,7 +1001,10 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         }
         r.drawSoftDots( pts.data(), cols.data(), rad.data(), static_cast<int>( pts.size() ) );
     }
-    // The golfers: standing on the terrace facing the camera, waving now and then.
+    // The golfers: standing on the terrace facing the camera, waving now and then, dressed for the terrace's season
+    // (knitted in the snow).
+    const int dress = golfer.seasonDress();
+    golfer.setSeasonDress( m_season );
     for ( size_t i = 0; i < m_golfers.size() && i < 3; ++i )
     {
         const CharacterS &c = character( m_golfers[i] );
@@ -1022,6 +1025,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         m.m12 = g.x, m.m13 = g.y, m.m14 = g.z;
         golfer.draw( r, MatrixMultiply( m, m_world ), c );
     }
+    golfer.setSeasonDress( dress );
 }
 
 void Clubhouse::drawBoard( const Ui &ui, const Camera3D &cam ) const

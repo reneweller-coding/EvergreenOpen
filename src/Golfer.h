@@ -152,6 +152,9 @@ public:
      */
     void setSeasonDress( int season ) { m_dressSeason = season; }
 
+    /** @return the season the golfers are dressed for (-1: as chosen) */
+    int seasonDress() const { return m_dressSeason; }
+
     /// How high a teed ball sits over the ground (m; the game draws the ball that much higher on the tee).
     static constexpr float TeeLift = 0.016f;
 
