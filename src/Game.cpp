@@ -8,12 +8,14 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "BallLook.h"
 #include "Bench.h"
 #include "CharacterEditor.h"
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
 #include "Lang.h"
+#include "MiniEvents.h"
 #include "Platform.h"
 #include "MeshBuilder.h"
 #include "Records.h"
@@ -156,6 +158,7 @@ void Game::init()
     critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
     m_decor = makeDecorLayers();
     m_ballMesh = GenMeshSphere( BallRadius, 10, 14 );
+    ballLooksInit();   // the ball's colours and patterns (BallLook.h)
     {
         MeshBuilder mb;
         for ( int k = 0; k < 16; ++k )
@@ -207,6 +210,7 @@ void Game::shutdown()
     m_scenery.unload();
     if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
     UnloadMesh( m_ballMesh );
+    ballLooksRelease();
     UnloadMesh( m_discMesh );
     m_golfer.unload();
     m_audio.shutdown();
@@ -246,6 +250,7 @@ void Game::startRound()
         m_round.m_character[p] = std::clamp( m_settings.m_playerChar[p], 0, std::max( 0, characterCount() - 1 ) );
     m_round.m_practice = m_settings.m_practice || m_tutorialRun;
     m_round.begin( m_settings.m_assists.m_mulligans );
+    joysRoundStart( m_launch.background() ? m_launch.m_seed : static_cast<unsigned>( GetTime() * 1000.0 ) );   // the little surprises' dice (MiniEvents.h)
     for ( int p = 1; p < m_round.m_players; ++p )   // hot seat: a player's own outfit (two Miras wear different ones)
     {
         const int c = m_round.m_character[p], o = playerOutfit( m_round.m_character, m_settings.m_playerOutfit, p );
@@ -924,6 +929,7 @@ void Game::handleMenu( const MenuOutS &o )
 {
     if ( o.m_moved ) m_audio.play( SoundE::MENU_MOVE );
     if ( o.m_chosen ) m_audio.play( SoundE::MENU_SELECT );
+    if ( ballPickTake() ) m_audio.play( SoundE::BALL_PICK );   // a ball's look or trail chosen in the setup
     if ( o.m_changed & CH_GRAPHICS ) m_renderer.setQuality( m_settings.m_graphics ), applyFrameRate();
     if ( o.m_changed & CH_VOLUME )
     {
@@ -1106,6 +1112,24 @@ void Game::frame( float realDt, bool render )
         ctx.m_graphics = m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics;
         ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;   // the tee time too (an evening round)
         ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
+        {
+            // What the little joys need to know (MiniEvents.h): they never start during the swing or the flight.
+            JoyPlayS jp;
+            jp.m_inRound = m_screen == ScreenE::AIM || m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT || m_screen == ScreenE::RESULT ||
+                           m_screen == ScreenE::HOLE_DONE;
+            jp.m_aiming = m_screen == ScreenE::AIM && !m_show.photo();
+            jp.m_busy = m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT || ( m_screen == ScreenE::RESULT && m_show.replaying() );
+            jp.m_computer = computerTurn();
+            jp.m_putt = m_setup.m_type == ShotTypeE::PUTT;
+            jp.m_onTee = m_play.onTee() && m_play.lie() == SurfaceE::TEE;
+            jp.m_aimTime = m_screen == ScreenE::AIM ? m_screenTime : 0.0f;
+            jp.m_player = m_player;
+            jp.m_ball = m_play.ballPos();
+            jp.m_teeLift = m_pose.m_tee ? Golfer::TeeLift : 0.0f;
+            jp.m_golfer = m_golferAt;
+            jp.m_golferYaw = m_golferYaw;
+            joysSetPlay( jp );
+        }
         for ( auto &d : m_decor ) d->update( dt, ctx );
         updateCamera( dt );
         m_show.update( dt, m_screen == ScreenE::AIM || m_screen == ScreenE::SWING, m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE,
@@ -1149,7 +1173,7 @@ void Game::updateAim( float dt )
             say( L( "Geschenkt!", "Conceded!" ), TextFormat( L( "Du schenkst %s den Putt.", "You give %s the putt." ), golfer().m_name.c_str() ), Friendly );
             return;
         }
-        if ( m_screenTime > ( m_in.down( ActionE::SKIP ) ? 0.25f : 1.1f ) )
+        if ( m_screenTime > ( m_in.down( ActionE::SKIP ) ? 0.25f : 1.1f ) && !joysHoldSwing() )
         {
             m_meter.click();
             m_audio.play( SoundE::METER, 0.0f );
@@ -1224,7 +1248,9 @@ void Game::updateAim( float dt )
     }
     if ( m_in.pressed( ActionE::LOOK ) ) m_look = !m_look;
     placeGolfer();
-    if ( m_in.pressed( ActionE::SWING ) )
+    if ( m_in.pressed( ActionE::SWING ) && joysHoldSwing() )
+        joysHurry();   // the squirrel has the ball: it brings it back first (MiniEvents.h)
+    else if ( m_in.pressed( ActionE::SWING ) )
     {
         m_meter.click();
         m_audio.play( SoundE::METER, 0.0f );
@@ -1548,8 +1574,7 @@ void Game::drawOtherBalls( const Camera3D &cam )
         const Color   c = lookOf( p ).m_shirt;
         const Vector3 b = m_plays[p].ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
-        m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius, b.z ) ),
-                         { static_cast<unsigned char>( 120 + c.r / 2 ), static_cast<unsigned char>( 120 + c.g / 2 ), static_cast<unsigned char>( 120 + c.b / 2 ), 255 } );
+        ballDraw( m_renderer, ballLookOf( m_settings, p ), { b.x, b.y + ( s - 1.0f ) * BallRadius, b.z }, s, MatrixIdentity() );   // each player's own look
         m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, { c.r, c.g, c.b, 230 } );
     }
 }
@@ -1640,13 +1665,21 @@ void Game::drawScene()
         const Vector3 b = replay ? m_show.replayBall() : m_play.ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
         const float   teed = m_pose.m_tee && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) ? Golfer::TeeLift : 0.0f;   // on its tee peg
-        m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius + teed, b.z ) ),
-                         { 252, 252, 250, 255 } );
-        const float g = m_terrain.heightAt( b.x, b.z );
-        const float hgt = b.y - g;
-        const float r = BallRadius * s * ( 1.2f + hgt * 0.04f );
-        m_renderer.draw( m_discMesh, LitModeE::DECAL, MatrixMultiply( MatrixScale( r, 1, r ), MatrixTranslate( b.x, g + 0.012f, b.z ) ),
-                         { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );
+        const Matrix  spin = ballRoll( b );   // a pattern rolls with the ball
+        if ( replay || !joysBallHidden() )    // the squirrel may have it a moment (MiniEvents.h; the ball itself stays where it is)
+        {
+            const int     look = ballLookOf( m_settings, m_player );
+            const Vector3 at = { b.x, b.y + ( s - 1.0f ) * BallRadius + teed, b.z };
+            ballDraw( m_renderer, look, at, s, spin );
+            const float g = m_terrain.heightAt( b.x, b.z );
+            const float hgt = b.y - g;
+            Color       halo;
+            if ( hgt < 0.5f && ballHalo( look, m_terrain.surfaceAt( b.x, b.z ), activeSeason(), m_scenery.look().m_theme, halo ) )
+                m_renderer.drawSoftDot( at, BallRadius * s * 1.9f, { halo.r, halo.g, halo.b, 150 } );   // a soft ring where the ground is too like the ball
+            const float r = BallRadius * s * ( 1.2f + hgt * 0.04f );
+            m_renderer.draw( m_discMesh, LitModeE::DECAL, MatrixMultiply( MatrixScale( r, 1, r ), MatrixTranslate( b.x, g + 0.012f, b.z ) ),
+                             { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );
+        }
     }
     if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
@@ -1661,10 +1694,10 @@ void Game::drawScene()
         std::vector<Vector3> tr;
         for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
             if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
-        if ( goldenTrailOn() )   // the album's reward for every animal (CritterAlbum.h)
-            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.09f, { 255, 204, 72, 235 }, 0.007f, 0.0f );
-        else
-            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.05f, { 255, 255, 255, 170 }, 0.004f, 0.0f );
+        Color tc;
+        float tw = 0.0f, tg = 0.0f;
+        if ( ballTrailRibbon( ballTrailOf( m_settings, m_player ), tc, tw, tg ) )   // the player's trail (BallLook.h; the golden one is the album's reward)
+            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), tw, tc, tg, 0.0f );
     }
     m_show.draw3D( m_renderer, m_terrain );
     m_scenery.drawWater( m_renderer );
