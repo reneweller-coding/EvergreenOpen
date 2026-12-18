@@ -10,6 +10,7 @@
  */
 #include "Cosy.h"
 
+#include "BallLook.h"
 #include "Clubs.h"
 #include "Events.h"
 #include "Game.h"
@@ -468,7 +469,7 @@ void Cosy::walkDraw( Game &g )
                    Renderer     &r = g.m_renderer;
                    const Vector3 b = g.m_play.ballPos();
                    const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
-                   r.draw( g.m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius, b.z ) ), { 252, 252, 250, 255 } );
+                   ballDraw( r, ballLookOf( g.m_settings, 0 ), { b.x, b.y + ( s - 1.0f ) * BallRadius, b.z }, s, ballRoll( b ) );   // the player's own look
                    if ( !r.inShadowPass() )
                    {
                        const float gy = g.m_terrain.heightAt( b.x, b.z ), rr = BallRadius * s * 1.2f;

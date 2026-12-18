@@ -231,6 +231,8 @@ private:
     void miniCardDraw( Game &g, bool final );
     Vector3 miniWorld( Vector2 p, float lift = 0.0f ) const;
     void miniRecords( Game &g );
+    int  miniBallLook( const Game &g, int p ) const;
+    Color miniBallColour( const Game &g, int p ) const;
 
     // The walk (Walk.cpp).
     void walkStart( Game &g );

@@ -10,6 +10,7 @@
 #include "Cosy.h"
 
 #include "Achievements.h"
+#include "BallLook.h"
 #include "Clubs.h"
 #include "Game.h"
 #include "Lang.h"
@@ -86,6 +87,25 @@ void Cosy::loadGarden( Game &g )
     m_scene = miniSceneBuild( m_lanes, g.m_terrain );
     // The clubhouse terrace at the garden's far end, looking over the lanes (the golfers there watch and wave).
     g.m_clubhouse.placeAt( g.m_terrain, MiniTerraceAt, Pi, static_cast<int>( season ), mood == MoodE::EVENING );
+}
+
+int Cosy::miniBallLook( const Game &g, int p ) const
+{
+    // A player's chosen look when it tells the balls apart; the classic white (or a look two players share) gets the
+    // player's minigolf colour.
+    const int look = ballLookOf( g.m_settings, p );
+    if ( look == static_cast<int>( BallLookE::CLASSIC ) ) return -1;
+    for ( int q = 0; q < m_players; ++q )
+        if ( q != p && ballLookOf( g.m_settings, q ) == look ) return -1;
+    return look;
+}
+
+Color Cosy::miniBallColour( const Game &g, int p ) const
+{
+    const int look = miniBallLook( g, p );
+    if ( look < 0 ) return BallColor[std::clamp( p, 0, 3 )];
+    const std::vector<Color> c = ballLookColours( look );
+    return c.empty() ? BallColor[std::clamp( p, 0, 3 )] : c.front();
 }
 
 void Cosy::miniStart( Game &g )
@@ -701,7 +721,9 @@ void Cosy::miniDraw( Game &g )
                        const bool    in = m_ball.m_phase == MiniPhaseE::HOLED;
                        const Vector3 b = miniWorld( m_ball.m_pos, in ? -0.035f : BallRadius * BallScale );
                        const float   s = BallScale;
-                       r.draw( g.m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y, b.z ) ), BallColor[m_player] );
+                       const int     own = miniBallLook( g, m_player );
+                       if ( own >= 0 ) ballDraw( r, own, b, s, ballRoll( b ) );   // the player's own look
+                       else r.draw( g.m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y, b.z ) ), BallColor[m_player] );
                        if ( !r.inShadowPass() && !in )
                        {
                            const Vector3 gnd = miniWorld( m_ball.m_pos, 0.003f );
@@ -758,7 +780,8 @@ void Cosy::miniCardDraw( Game &g, bool final )
         if ( m_card[q].total() < m_card[winner].total() ) winner = q;
     for ( int q = 0; q < m_players; ++q )
     {
-        DrawCircleV( { p.x + S( 34 ), y + S( 13 ) }, S( 8 ), BallColor[q] );
+        DrawCircleV( { p.x + S( 34 ), y + S( 13 ) }, S( 8 ), miniBallColour( g, q ) );
+        DrawCircleLinesV( { p.x + S( 34 ), y + S( 13 ) }, S( 8 ), Fade( Ink, 0.45f ) );   // a white look (the snowball) on the paper
         ui.text( m_looks[q].m_name, p.x + S( 50 ), y, S( 24 ), Ink, AlignE::LEFT, false );
         for ( int i = 0; i < MiniHoleCount; ++i )
         {
@@ -804,14 +827,16 @@ void Cosy::miniHud( Game &g )
              p.x + S( 16 ), p.y + S( 74 ), S( 18 ), Soft, AlignE::LEFT, false );
     if ( m_players > 1 )
     {
-        DrawCircleV( { p.x + S( 24 ), p.y + S( 112 ) }, S( 7 ), BallColor[m_player] );
+        DrawCircleV( { p.x + S( 24 ), p.y + S( 112 ) }, S( 7 ), miniBallColour( g, m_player ) );
+        DrawCircleLinesV( { p.x + S( 24 ), p.y + S( 112 ) }, S( 7 ), Fade( Ink, 0.45f ) );
         ui.text( m_looks[m_player].m_name, p.x + S( 38 ), p.y + S( 100 ), S( 22 ), Ink, AlignE::LEFT, false );
         // the others' totals on the right
         const Rectangle q = { W - S( 220 ), S( 18 ), S( 200 ), S( 20 ) + S( 30 ) * m_players };
         ui.panel( q, Paper );
         for ( int k = 0; k < m_players; ++k )
         {
-            DrawCircleV( { q.x + S( 20 ), q.y + S( 24 ) + S( 30 ) * k }, S( 6 ), BallColor[k] );
+            DrawCircleV( { q.x + S( 20 ), q.y + S( 24 ) + S( 30 ) * k }, S( 6 ), miniBallColour( g, k ) );
+            DrawCircleLinesV( { q.x + S( 20 ), q.y + S( 24 ) + S( 30 ) * k }, S( 6 ), Fade( Ink, 0.45f ) );
             ui.text( m_looks[k].m_name, q.x + S( 34 ), q.y + S( 12 ) + S( 30 ) * k, S( 19 ), k == m_player ? Ink : Soft, AlignE::LEFT, false );
             ui.text( TextFormat( "%d", m_card[k].total() ), q.x + q.width - S( 16 ), q.y + S( 12 ) + S( 30 ) * k, S( 19 ), Ink, AlignE::RIGHT, false );
         }
