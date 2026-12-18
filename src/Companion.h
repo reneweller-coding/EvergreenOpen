@@ -91,15 +91,25 @@ void setCompanionOf( SettingsS &s, const std::string &characterId, int i );
  */
 int nextCompanion( const SettingsS &s, int cur, int dir );
 
+/** @brief What a companion calls for. */
+enum class CompanionCallE : int
+{
+    TIP = 0,   ///< the hint on "easy": club or aim clearly off
+    HAPPY,     ///< joy (a birdie, a par)
+    PET,       ///< petted (PET_HAPPY plays with it)
+    COMFORT,   ///< comforting after a bad hole, a splash
+    SNIFF      ///< sniffing the wind (only the hedgehog is heard)
+};
+
 /**
- * @brief The companion's voice for the hint on "easy" (one soft call). The sound pass may add proper ones; until then
- *        these fall back to the existing sounds. Wanted names (Audio.h, SoundE): BARK (dachshund), HUFF (badger),
- *        YIP (fox cub), SNUFFLE (hedgehog), QUACK (duck, exists), BLEAT (lamb).
- * @param[in] i         the companion
- * @param[out] strength how loud (0..1)
+ * @brief The companion's voice (the sounds of the 0.5 sound pass: DOG_BARK, DOG_YIP, DOG_WHINE, BADGER_HUFF, FOX_YIP,
+ *        HEDGEHOG_SNIFF, HEDGEHOG_HUFF, DUCK_QUACK, SHEEP_BLEAT).
+ * @param[in]  i         the companion
+ * @param[in]  call      what for
+ * @param[out] strength  how loud (0..1; 0: it stays quiet for this)
  * @return the sound
  */
-SoundE companionVoice( int i, float *strength = nullptr );
+SoundE companionVoice( int i, CompanionCallE call, float *strength = nullptr );
 
 /** @brief Where the round is, as far as the companion cares. */
 enum class CompanionPhaseE : int

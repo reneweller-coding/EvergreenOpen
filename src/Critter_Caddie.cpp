@@ -91,18 +91,24 @@ int nextCompanion( const SettingsS &s, int cur, int dir )
     return cur;
 }
 
-SoundE companionVoice( int i, float *strength )
+SoundE companionVoice( int i, CompanionCallE call, float *strength )
 {
-    // The fallbacks until the sound pass adds BARK, HUFF, YIP, SNUFFLE and BLEAT (see Companion.h).
-    float  k = 0.5f;
-    SoundE s = SoundE::SQUEAK;
+    float  k = 0.7f;
+    SoundE s = SoundE::DOG_BARK;
     switch ( static_cast<CompanionE>( std::clamp( i, 0, companionCount() - 1 ) ) )
     {
-    case CompanionE::DUCK: s = SoundE::QUACK, k = 0.6f; break;
-    case CompanionE::HEDGEHOG: k = 0.35f; break;
-    case CompanionE::BADGER: k = 0.4f; break;
+    case CompanionE::DACHSHUND:
+        s = call == CompanionCallE::TIP ? SoundE::DOG_BARK : call == CompanionCallE::HAPPY ? SoundE::DOG_YIP : SoundE::DOG_WHINE;
+        if ( call == CompanionCallE::SNIFF ) k = 0.0f;
+        break;
+    case CompanionE::BADGER: s = SoundE::BADGER_HUFF, k = call == CompanionCallE::SNIFF ? 0.0f : 0.7f; break;
+    case CompanionE::FOX_CUB: s = SoundE::FOX_YIP, k = call == CompanionCallE::SNIFF || call == CompanionCallE::COMFORT ? 0.0f : 0.7f; break;
+    case CompanionE::HEDGEHOG: s = call == CompanionCallE::SNIFF ? SoundE::HEDGEHOG_SNIFF : SoundE::HEDGEHOG_HUFF, k = 0.75f; break;
+    case CompanionE::DUCK: s = SoundE::DUCK_QUACK, k = call == CompanionCallE::SNIFF ? 0.0f : 0.65f; break;
+    case CompanionE::LAMB: s = SoundE::SHEEP_BLEAT, k = call == CompanionCallE::SNIFF ? 0.0f : 0.6f; break;
     default: break;
     }
+    if ( call == CompanionCallE::PET || call == CompanionCallE::COMFORT ) k *= 0.8f;
     if ( strength ) *strength = k;
     return s;
 }
@@ -398,7 +404,8 @@ bool inSwing( Vector3 pos, const CompanionFrameS &f, float margin = 0.0f )
     const Vector3 d = { pos.x - f.m_golfer.x, 0.0f, pos.z - f.m_golfer.z };
     const float   r = std::hypot( d.x, d.z );
     const Vector3 R = rightOf( fwdOf( f.m_aim ) );
-    return r < 0.75f + margin || ( r < 1.9f + margin && d.x * R.x + d.z * R.z > -0.3f - margin );
+    const float   reach = f.m_putt ? 1.2f : 1.9f;   // a putting stroke stays close
+    return r < 0.75f + margin || ( r < reach + margin && d.x * R.x + d.z * R.z > -0.3f - margin );
 }
 
 /** @brief The line of play: from behind the ball (the takeaway) along the aim; a putt's ends short of the hole. */
@@ -456,11 +463,15 @@ bool wayClear( const Terrain &t, const CompanionFrameS &f, Vector3 a, Vector3 b 
 {
     const float len = dist2( a, b );
     const int   n = std::max( 1, static_cast<int>( std::ceil( len / 0.25f ) ) );
+    bool        leaving = onLine( a, f, 0.2f ) || inSwing( a, f, 0.2f );   // already inside: the way out is allowed, not back in
     for ( int i = 1; i <= n; ++i )
     {
         const Vector3 p = Vector3Lerp( a, b, static_cast<float>( i ) / static_cast<float>( n ) );
-        if ( dist2( p, a ) < 0.3f ) continue;
-        if ( onLine( p, f, 0.2f ) || inSwing( p, f, 0.2f ) || !dryAt( t, p.x, p.z ) ) return false;
+        const bool    bad = onLine( p, f, 0.2f ) || inSwing( p, f, 0.2f );
+        if ( !dryAt( t, p.x, p.z ) ) return false;
+        if ( leaving && bad && dist2( p, a ) < 0.8f ) continue;   // out within a few steps, never along the line
+        leaving = false;
+        if ( bad && dist2( p, a ) >= 0.3f ) return false;
     }
     return true;
 }
@@ -727,7 +738,13 @@ void companionEvent( CritterS &c, const DecorEventS &e, WorldS &w, const Compani
         break;
     }
     case DecorEventE::SHOT_STRUCK:
-        if ( s.m_job == CJ_FLAG )
+        if ( s.m_job == CJ_FLAG && dist2( c.m_pos, s.m_spot ) > 0.8f )
+        {
+            // not at the flag (petted just before): it stays where it is while the putt rolls
+            s.m_job = CJ_HEEL;
+            s.m_spot = { c.m_pos.x, 0.0f, c.m_pos.z };
+        }
+        else if ( s.m_job == CJ_FLAG )
         {
             // the caddie lets go of the flag as the putt starts: the longer the putt, the later
             const float d = dist2( e.m_pos, f.m_pin );
@@ -1122,7 +1139,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
             s.m_barked = true;
             startAct( s, CA_BARK, s.m_act == CA_SNIFF );
             float        strength = 0.5f;
-            const SoundE v = companionVoice( k, &strength );
+            const SoundE v = companionVoice( k, CompanionCallE::TIP, &strength );
             if ( w.m_audio ) w.m_audio->play( v, strength );   // close to the player: not faded with the camera's distance
         }
     }
@@ -1194,6 +1211,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         if ( dist2( c.m_pos, g.m_pos ) > 0.3f && s.m_actT > 0.0f ) s.m_actT = std::min( s.m_actT, 0.25f );   // the act waits until it is there
     }
     if ( s.m_demo >= 0 && s.m_job != CJ_FLAG && s.m_act != CA_PET && s.m_act != CA_COMFORT ) g.m_face = s.m_demoYaw;
+    if ( f.m_phase == CompanionPhaseE::FLIGHT && !w.m_ballFlying && s.m_job != CJ_ASIDE && s.m_demo < 0 )
+        g.m_pos = { c.m_pos.x, 0.0f, c.m_pos.z }, g.m_sit = false;   // a ball rolls: it keeps still and watches
     if ( ( s.m_act == CA_HAPPY || s.m_act == CA_SHAKE || s.m_act == CA_BARK ) && clearHere ) g.m_stay = true;
     if ( s.m_act == CA_HAPPY || s.m_act == CA_SHAKE ) g.m_sit = false;
 
@@ -1308,7 +1327,12 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
             break;
         default: break;
         }
-        if ( at < dt * 1.5f ) w.sound( companionVoice( k ), c.m_pos, 0.4f );
+        if ( at < dt * 1.5f )
+        {
+            float        strength = 0.7f;
+            const SoundE v = companionVoice( k, CompanionCallE::HAPPY, &strength );
+            w.sound( v, c.m_pos, strength );
+        }
     }
     else if ( s.m_roll < 0.05f )
         c.m_lift = approach( c.m_lift, 0.0f, 20.0f, dt );
@@ -1350,6 +1374,22 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     {
         followThrough( c, dt, 11.0f );
         poseDuck( c, f, s.m_act, s.m_actT, duck ? s.m_roll : 0.0f, dt );
+    }
+
+    // ---- its calls: petted (with the stroke of fur), comforting, sniffing the wind (each once, when the act begins there)
+    {
+        auto crossed = [&]( float at ) { return s.m_actT >= at && s.m_actT - dt < at; };
+        int call = -1;
+        if ( s.m_act == CA_PET && crossed( 0.2f ) ) call = static_cast<int>( CompanionCallE::PET );
+        if ( s.m_act == CA_COMFORT && crossed( 0.5f ) ) call = static_cast<int>( CompanionCallE::COMFORT );
+        if ( s.m_act == CA_SNIFF && crossed( 0.3f ) ) call = static_cast<int>( CompanionCallE::SNIFF );
+        if ( call >= 0 && w.m_audio )
+        {
+            float        strength = 0.0f;
+            const SoundE v = companionVoice( k, static_cast<CompanionCallE>( call ), &strength );
+            if ( strength > 0.0f ) w.sound( v, c.m_pos, strength * 2.0f );   // near the player: little fading
+            if ( s.m_act == CA_PET ) w.m_audio->play( SoundE::PET_HAPPY, 0.8f );
+        }
     }
 
     // ---- hearts and drops

@@ -144,6 +144,31 @@ the edge arrow and the weather pill keep clear of the buttons (`clearOfTouch()`)
 `m_kind` tags such as "bench", "ducks", "heron", "squirrels", "birdhouse", "picnic", "bridge"). The foundation's
 `FurnitureLayer` builds benches, bird houses, a picnic blanket and a footbridge from them. Layers never touch the ball. `src/Critters.*` and `Critter_*.cpp` are the animal layer (rig of `NodeS` parts, per-kind state machines, `planCritters()` placement from the terrain, the album in `CritterAlbum.*`; sim suite `critters`).
 
+### The caddie companions
+
+`src/Companion.h` (no GPU): `CompanionE` (dachshund, badger, fox cub, hedgehog, duck, lamb; append only), names and
+lines, `companionUnlocked()` (the dachshund always; the others when their kind is in the animal album - `critter:badger`,
+`critter:fox`, `critter:hedgehog`, `critter:duck`, `critter:sheep` - or with "Alles freigeschaltet", then marked " · Album"),
+the choice per character in `SettingsS::m_companions` (settings keys `companion:<character id>`, the setup's row
+"Begleiter" under each player), `companionVoice()` (the 0.5 sounds). `Game::companionFrame()` (`GameCompanion.cpp`) fills
+`DecorContextS::m_companion` (`CompanionFrameS`: the phase, ball, golfer, pin, aim, putt, wind, rain, the pet action and,
+on easy, whether the club is more than 25 % off or the aim more than 20 degrees off both the pin and the auto aim's line).
+`Critter_Caddie.cpp` carries it out on the caddie critter (the hole's DACHSHUND plan; `CritterS::m_companion`,
+`CaddieStateS`): heel beside the ball on the far side from the golfer; on putts over 2.2 m it holds the flag (sits by the
+pin, a paw on the pole) and steps aside as the putt starts, at the latest when the ball is 3.2 m from the hole (while a
+ball rolls it otherwise keeps still); a ball at rest
+in the semi-rough or rough gets it sitting beside it; while aiming a sniff into the wind now and then; a shake when a
+shower stops; joy at a par or better, comfort after a bogey, a splash or out of bounds; petting (action `PET`: H, LT, or a
+tap on it with touch) brings it behind the golfer's back, wiggling, hearts puff up. While a shot is set up and swung it
+walks round the golfer and behind the ball (`routeVia()`), never across the line or through the swing. Gaits without
+sliding feet (the stride follows the speed, the legs' sweep follows the stride); the hedgehog rolls and the duck flies
+for the long way; far away at a new shot it trots in from beside the camera. Pure presentation, never the ball. Sim suite
+`companions` (every hole x every companion, a played hole with petting and rain: never in water/out of bounds, on the
+line, in the swing or a rolling ball's way, the flag let go in time; the unlock rules). Close-ups:
+`--critter-closeup caddie:<id> --start green` with env `EVERGREEN_CADDIE_ACT=walk|trot|sit|happy|pet|comfort|shake|sniff|flag|bark`;
+`EVERGREEN_CADDIE_LOG=1` logs its place and job twice a second. The wild badger (`CritterKindE::BADGER`) snuffles at the
+forest's edge on parkland, autumn and heath courses (every third hole by day, all at dusk).
+
 ### The album, achievements, toasts
 
 `src/Album.h`: a source of "discoverable things" registers a count and an entry function; the album page lists all

@@ -61,11 +61,11 @@ void companionsSuite( SimLog &log, unsigned seed )
             // the hole's shots: tee, fairway, rough, a long putt, a short one (holed)
             std::vector<ShotS> shots;
             Vector3            fair = tee;
-            for ( float k : { 0.55f, 0.45f, 0.65f, 0.35f } )
+            for ( float k : { 0.55f, 0.45f, 0.65f, 0.35f, 0.75f, 0.25f, 0.8f } )
             {
                 const Vector2 c = t.centreAt( len * k );
                 const Vector3 p = { c.x, t.heightAt( c.x, c.y ), c.y };
-                if ( dry( t, p ) && dist2( p, pin ) > 40.0f )
+                if ( dry( t, p ) && dist2( p, pin ) > 25.0f && dist2( p, tee ) > 25.0f )
                 {
                     fair = p;
                     break;
@@ -93,7 +93,7 @@ void companionsSuite( SimLog &log, unsigned seed )
                 }
             }
             const Vector3 near = pin + dirOf( pin, onGreen ) * 1.6f;
-            shots.push_back( { tee, fair } );
+            if ( fair.x != tee.x || fair.z != tee.z ) shots.push_back( { tee, fair } );   // a short par 3 over water: straight into the rough
             shots.push_back( { fair, rough } );
             shots.push_back( { rough, onGreen } );
             shots.push_back( { onGreen, near, true } );
