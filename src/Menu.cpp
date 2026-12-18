@@ -268,9 +268,9 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                 const int             mate = companionOf( st, cid );
                 const bool            viaAll = companionFromUnlockAll( st, mate );
                 const CompanionInfoS &ci = companionInfo( mate );
-                add( std::string( "      " ) + L( "Begleiter", "Companion" ), std::string( L( ci.m_nameDe, ci.m_nameEn ) ) + ( viaAll ? L( " Â· Album", " Â· album" ) : "" ),
+                add( std::string( "      " ) + L( "Begleiter", "Companion" ), std::string( L( ci.m_nameDe, ci.m_nameEn ) ) + ( viaAll ? L( " · Album", " · album" ) : "" ),
                      [&st, cid, mate]( int d ) { setCompanionOf( st, cid, nextCompanion( st, mate, d < 0 ? -1 : 1 ) ); }, true,
-                     viaAll ? L( "Album-Begleiter: entdecke dieses Tier auf den PlÃ¤tzen (mit â€žAlles freigeschaltetâ€œ schon jetzt dabei).",
+                     viaAll ? L( "Album-Begleiter: entdecke dieses Tier auf den Plätzen (mit „Alles freigeschaltet“ schon jetzt dabei).",
                                  "Album companion: find this animal on the courses (with everything unlocked it comes along now)." )
                             : L( ci.m_descDe, ci.m_descEn ) );
             }

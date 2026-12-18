@@ -106,7 +106,7 @@ const KindOpsS g_ops[static_cast<int>( CritterKindE::COUNT )] = {
                    1.8f, 2.0f, 0.22f, Cat ),
     EVERGREEN_OPS( "owl", "Eule", "Owl", "Sitzt am Abend im Baum und dreht den Kopf nach jedem Ball.",
                    "Sits in a tree in the evening and turns its head after every ball.", 1.8f, 1.6f, 0.2f, Owl ),
-    EVERGREEN_OPS( "badger", "Dachs", "Badger", "SchnÃ¼ffelt am Waldrand nach WÃ¼rmern und setzt sich neugierig auf, wenn ein Ball kommt.",
+    EVERGREEN_OPS( "badger", "Dachs", "Badger", "Schnüffelt am Waldrand nach Würmern und setzt sich neugierig auf, wenn ein Ball kommt.",
                    "Snuffles for worms at the forest's edge and sits up curiously when a ball comes.", 1.5f, 2.2f, 0.16f, Badger ),
 };
 
