@@ -198,7 +198,7 @@ the settings suite checks it). Mulligans are wired
 | `--closeup [--angle A]` | the camera close by the golfer (0 behind, 180 face-on, 270 a side view) |
 | `--pose P [--putt]` | the golfer held at swing phase P (0 address, 1 top, 2 impact, 3 finish) |
 | `--character N`, `--difficulty N`, `--lang de\|en`, `--graphics N` | this run only; `--character customK` plays custom golfer K (a free slot gets a random one) |
-| `--size WxH`, `--windowed`, `--fullscreen`, `--mute`, `--bench` | display, sound, frame times |
+| `--size WxH`, `--windowed`, `--fullscreen`, `--mute`, `--bench` | display, sound; `--bench` prints at the end the frame times (median, 95 %), the GPU time of each pass (shadow map, mirror, scene, post, HUD; mean and 95 %, desktop GL timestamp queries, `src/Bench.*`), the CPU's update/draw/swap and the start's moments (window, renderer, golfer, terrain, scenery, decor, title or first frame) |
 | `--screenshot F.png --shot-at S [--shot-every S]` | one picture at S seconds, or a series `F_000.png ...` |
 | `--quit-after S` | end after S seconds |
 | `--title`, `--scorecard` | stay on the title; jump to the scorecard after the first hole |
@@ -284,6 +284,27 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
 `work/` is git-ignored.
 
 ## Rendering notes
+
+- **Render profiles** (`RenderProfileS`, `pickRenderProfile()` in `Renderer.*`): what high and medium spend on this
+  machine. Desktop: the full look (shadow map 4096 on high, the mirror at half the frame's size every frame). Steam Deck
+  (`runningOnSteamDeck()`): shadow map 2048, the mirror at a quarter of the frame's size drawn every second frame (shown
+  again in between unless the view jumped; a frame that redrew the shadow map waits one more frame for it), the trees'
+  far versions at 0.75 of the distance, grass tufts 0.8 as far and 0.75 as dense. Android: `phone-low` / `phone-mid` /
+  `phone-high` by `deviceMemoryMb()` and the GPU's name (shadow map 1024-2048, detail textures 256-512, the 3D scene
+  drawn at 0.67-0.8 of the screen and scaled up, 30 or 60 fps). The environment variable `EVERGREEN_RP` overrides any
+  field for tests, e.g. `EVERGREEN_RP=shadow=4096,rdiv=2,revery=1,lod=1,tuft=1,dens=1` is the desktop profile on the
+  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, hw, tex, fps, scale).
+- The frame-rate setting (`fps_cap`: automatic, 30, 60; Options -> Display) caps with `SetTargetFPS`; automatic is the
+  profile's (phones) or vsync alone (desktop, Deck).
+- `MeshBuilder::build()` merges equal vertices and draws through 16-bit indices where the mesh stays below 65536 of
+  them (the blobs of the crowns and the animals: about 6.5 times fewer vertices to transform).
+- The shadow taps read the map through a comparing, filtering sampler object on slot 15 (`shadowCmp`, one fetch
+  instead of four; `hw=0` in `EVERGREEN_RP` goes back to the manual taps, the picture is the same).
+- The grass tufts, flowers and heather of the cells in view are gathered into one instanced draw each.
+- The start: `critterPrebuildStart()` sculpts every animal on two worker threads (`MeshBuilder::deferUploads()`: no GL
+  there, the layer uploads at its first spawn), `Golfer::prefetch()` reads the clip libraries on worker threads, the
+  title hole's `Terrain` is built on a worker while the renderer and the golfers load (`Game::init()`). GL work stays on
+  the main thread.
 
 - One shader source per program (`Shaders.h`); `shaderSource( GlslE, body )` adds the prelude for GLSL 330 or GLSL ES
   3.00. ES notes in the file (bone array size). The renderer currently always compiles the desktop dialect.

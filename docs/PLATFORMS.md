@@ -192,3 +192,27 @@ for a long press. Audio (raylib device, miniaudio through AAudio) opens on Andro
 ## Android bring-up on current master (2026-12-11)
 
 The APK (x86_64 + arm64-v8a, with music, sound and voices) is 35.4 MB. Started on the emulator: title, main menu, setup page, flyover of the first hole; no crash, no ANR. Fixed: the critter/decor shader was built in the desktop dialect (`Critters.cpp` now uses `defaultGlsl()`). Audio and voices are read through `LoadFileData`/`assetExists` (already so in `Audio.cpp`). Known: on wide menu pages (setup) the touch layer's Back circle overlaps the left edge of the panel; the weather pill under the minimap is touched by the Swing button's rim; the debug key is made once per machine, so an APK from another machine must be uninstalled first (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`).
+
+## Performance profiles, the frame rate, the APK's size (0.5)
+
+`pickRenderProfile()` (`Renderer.cpp`) chooses what high and medium spend on the machine (see docs/ARCHITECTURE.md,
+"Rendering notes"). On Android by `deviceMemoryMb()` (sysconf) and the GL_RENDERER name:
+
+| Profile | When | Shadow map | Mirror | Far versions / tufts | Detail textures | Scene scale | fps |
+|---|---|---|---|---|---|---|---|
+| `phone-low` | Adreno 4xx/5xx, Mali-G3x/G5x/T, PowerVR, software GPUs, or under 3.5 GB | 1024 | 1/4, every 2nd frame | 0.5 / 0.5, 40 % grass | 256 | 0.67 | 30 |
+| `phone-mid` | the rest | 2048 | 1/4, every 2nd frame | 0.6 / 0.6, 55 % grass | 512 | 0.8 | 30 |
+| `phone-high` | Adreno 7xx/8xx, Immortalis, Xclipse, Mali-G610/G615/G710/G715/G720/G77/G78 with 7 GB or more | 2048 | 1/4, every 2nd frame | 0.75 / 0.8, 75 % grass | 512 (as shipped) | 1.0 | 60 |
+| `deck` | `runningOnSteamDeck()` | 2048 | 1/4, every 2nd frame | 0.75 / 0.8, 75 % grass | as shipped | 1.0 | vsync |
+| `desktop` | everything else | 4096 | 1/2, every frame | 1 / 1 | as shipped | 1.0 | vsync |
+
+Options -> Display -> "Bildrate / Frame rate" (automatic, 30, 60; key `fps_cap`) overrides the cap. GPU-class lists are a
+first guess: no phone has run them yet (the emulator's SwiftShader counts as `phone-low`).
+
+The APK (arm64-v8a + x86_64) is 28.8 MB (was 35.4 MB): the Quaternius textures are gone and the clip libraries hold
+only the clips in use (`tools/strip_glb.py`).
+
+Steam Deck, 1280x800, `--bench` (hidden window, the GPU at up to 1.6 GHz), Lindenhain 2 on high while aiming: frame
+median / 95 % 11.1 / 15.2 ms -> 7.3 / 8.5 ms (the computer playing the hole: 9.4 / 14.4 -> 6.0 / 8.4 ms; medium was
+7.0 / 9.1 and is now 6.0 / 7.5); the GPU's mean per pass: shadow map 1.48 -> 0.57, mirror 2.26 -> 0.27, scene 7.52 ->
+5.69 ms. To the title: Deck 3.1 s -> 1.4 s, Windows 2.1 s -> 0.9 s.
