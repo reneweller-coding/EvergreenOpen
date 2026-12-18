@@ -95,6 +95,16 @@ public:
     void update( const SwingPoseS &pose, const CharacterS &golfer, float dt );
 
     /**
+     * @brief Poses another figure with this Golfer for a moment (the clubhouse terrace's figures, the hot seat's lineup):
+     *        as update() with no time passing, but this golfer's own clocks (address, top, finish, reaction, habit) and
+     *        its ponytail's swing stay as they were, so the player's next update() goes on without a jump. The skeleton
+     *        and the face are the other figure's until the next update().
+     * @param[in] pose    the other figure's pose
+     * @param[in] figure  the other character
+     */
+    void poseOther( const SwingPoseS &pose, const CharacterS &figure );
+
+    /**
      * @brief Draws the golfer and the club (cel shaded with outlines; plain depth in the shadow pass).
      * @param[in,out] r       the renderer
      * @param[in]     world   model to world

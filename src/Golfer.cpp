@@ -1212,6 +1212,20 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
     }
 }
 
+void Golfer::poseOther( const SwingPoseS &pose, const CharacterS &figure )
+{
+    const float  address = m_addressTime, top = m_topTime, finish = m_finishTime, react = m_reactTime, last = m_lastPhase;
+    const float  habit = m_habitClock, blink = m_blinkAt;
+    const bool   asked = m_habitAsked;
+    const unsigned seed = m_blinkSeed;
+    const SwayS  sway0 = m_sway[0], sway1 = m_sway[1];
+    const std::string owner = m_swayOwner;
+    update( pose, figure, 0.0f );
+    m_addressTime = address, m_topTime = top, m_finishTime = finish, m_reactTime = react, m_lastPhase = last;
+    m_habitClock = habit, m_blinkAt = blink, m_blinkSeed = seed, m_habitAsked = asked;
+    m_sway[0] = sway0, m_sway[1] = sway1, m_swayOwner = owner;
+}
+
 void Golfer::draw( Renderer &r, const Matrix &world, [[maybe_unused]] const CharacterS &golfer ) const
 {
     if ( !m_ready || !m_current || m_bones.empty() ) return;

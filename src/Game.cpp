@@ -1774,7 +1774,7 @@ void Game::drawScene()
             Matrix            m = MatrixIdentity();
             m.m0 = fx.x, m.m1 = fx.y, m.m2 = fx.z, m.m4 = 0, m.m5 = 1, m.m6 = 0, m.m8 = fz.x, m.m9 = fz.y, m.m10 = fz.z;
             m.m12 = p.x, m.m13 = m_terrain.heightAt( p.x, p.z ), m.m14 = p.z;
-            m_golfer.update( m_pose, c, 0.0f );
+            m_golfer.poseOther( m_pose, c );
             m_golfer.draw( m_renderer, m, c );
         }
     };

@@ -1012,7 +1012,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         const float wave = i < m_waveAt.size() ? m_waveAt[i] : -1.0f;
         pose.m_reaction = wave >= 0.0f ? ReactionE::WAVE : ReactionE::NOD;
         pose.m_reactClock = wave >= 0.0f ? wave : 3.0f;
-        golfer.update( pose, c, 0.0f );
+        golfer.poseOther( pose, c );
         const Vector3 g = p.m_golferAt[i];
         Vector3       f = Vector3Normalize( Vector3{ -1.3f - g.x, 0.0f, -2.6f - g.z } );
         f = turnY( f, 0.25f * ( static_cast<float>( i ) - 1.0f ) );
