@@ -216,3 +216,22 @@ Steam Deck, 1280x800, `--bench` (hidden window, the GPU at up to 1.6 GHz), Linde
 median / 95 % 11.1 / 15.2 ms -> 7.3 / 8.5 ms (the computer playing the hole: 9.4 / 14.4 -> 6.0 / 8.4 ms; medium was
 7.0 / 9.1 and is now 6.0 / 7.5); the GPU's mean per pass: shadow map 1.48 -> 0.57, mirror 2.26 -> 0.27, scene 7.52 ->
 5.69 ms. To the title: Deck 3.1 s -> 1.4 s, Windows 2.1 s -> 0.9 s.
+
+## Version 0.5.0 on the emulator (2026-12-18)
+
+The APK (arm64-v8a + x86_64, music, sound and voices) is 30.8 MiB (32.3 MB), under the 40 MB goal. On an AVD of its own
+(`EvergreenFinal5`, API 34 google_apis x86_64, `-gpu swiftshader_indirect`, port 5582) it installs, shows `versionName`
+0.5.0, starts on the clubhouse terrace (title and main menu, the play setup with the companion, ball and trail rows, the
+cosy page) and plays the minigolf garden (lane 1 with the touch layer); logcat shows no crash, no FATAL, no ANR of the
+game itself.
+
+Not good: **the emulator process itself dies (exit 139) a moment after a hole is built a second time** - entering the
+minigolf garden once (it worked on the next try), leaving it for the menu, and "Los geht's!" from the play setup into a
+round (twice). The guest log ends among the new hole's mesh uploads and the minimap's texture; no tombstone, no GL error
+on the desktop with `EVERGREEN_GL_CHECK=1` over a round, a tournament, a match and the garden. The 0.4.0 APK on the same
+AVD goes from the menu into a round without this. A tee shot on the emulator was therefore not taken. What on a phone's
+real driver happens at that moment is unknown; the SwiftShader host renderer is the first suspect, the 0.5 hole build
+(phone-low profile: scene scale 0.67, 256 px detail textures, the joys' and companions' models) the second.
+`-gpu guest` does not get past the splash (no GLES 3 there). On a slow software GPU a tap shorter than a frame is lost:
+hold taps for 1.5-2.5 s (`adb shell input swipe x y x y 2000`); the play setup's list does not scroll by dragging, the
+d-pad key (`input keyevent 19`) reaches "Los geht's!".

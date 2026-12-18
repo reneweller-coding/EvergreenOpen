@@ -1,6 +1,32 @@
 # Evergreen Open 0.5 – Plan
 
 Stand: Version 0.4.0 (acht Plätze, Figuren-Editor, Jahreszeiten, Abendrunde, Tiere, Musik und Stimmen).
+
+## Stand 0.5.0 (2026-12-18): was umgesetzt ist
+
+| Punkt | Stand |
+|---|---|
+| 1A Caddie-Tiere | **erledigt:** Dackel, Dachs, Fuchswelpe, Igel, Ente, Lamm je Figur; Fahne halten, Sitzen beim Ball im Rough, Wind schnuppern, Schütteln nach Regen, Freude/Trost, Streicheln (H / LT / Tippen), Tipp auf „leicht“. *Apportieren aus dem Rough* ist zu „setzt sich zum Ball“ geworden (der Ball wird nie berührt). |
+| 1B Clubhaus als Zuhause | **erledigt:** Terrasse als Hauptmenü in Jahreszeit und Tageszeit der letzten Runde, Trophäenregal, Pinnwand mit Zetteln und Fotos, Katze, Spatzen, Kaminrauch, winkende Figuren (im Winter warm angezogen). |
+| 1C Stickerheft | **erledigt:** Seiten je Platz und drei Moment-Seiten, Einklebe-Effekt mit Geräusch, Belohnungen (Outfit-Teile, Ballfarben und Spuren über `stickerPageComplete()`, Rahmen, Wimpel, Wetterfahne). |
+| 1D Bälle, Spuren, kleine Freuden | **erledigt:** neun Bälle, sieben Spuren, Einloch-Moment je Platz, Eichhörnchen/Ente/Maulwurf/Schmetterling (abschaltbar). |
+| 1E Gemütliche Modi | **erledigt:** Spaziergang, Minigolf mit 9 Bahnen (Welle, Brücke, Schnecke, Tunnel, Slalom, Rampe, Bande, Teich, Windmühle) für 1–4, Zielspiele je Platz und Nearest to the Pin. |
+| 1F Fotomodus mit Rahmen | **erledigt:** Filter, Rahmen (Polaroid, Postkarte, vergoldet, Sticker), Pose mit Begleiter, Bilder an der Pinnwand; seit der Durchsicht auch im Spaziergang und im Minigolf (mit Pause-Menü-Zeile für Touch). |
+| 2.1 Wasserbänder | **erledigt** (Rebenhang-Fluss mit Lastkahn, Dünenkamm-Meer). |
+| 2.2 Bäume wie gezeichnet | **erledigt.** |
+| 2.3 Heidekraut | **erledigt.** |
+| 2.4 Teiche vom Abschlag | **erledigt** (Uferstreifen, höhere Zielkamera, ausgedünnte Bäume). |
+| 2.5 Goldbuche | **erledigt** (nach Standbildern). |
+| 2.6 Figuren aus der Ferne, Winterkleidung | **erledigt.** |
+| 2.7 Erfolgsmeldungen beim Zielen | aus 0.4 (Meldungen weichen nach links aus); keine neue Überlappung gefunden, nicht weiter bearbeitet. |
+| 2.8 Touch | **offen:** Menüzeilen am Telefon weiter ~5 mm, Zurück-Kreis über breiten Seiten (siehe `OPEN_POINTS.md`). |
+| 2.9 Regen- und Tierklänge | **erledigt** (lokaler Generator, abgemischt; nie mit Ohren gehört). |
+| 2.10 Rebenhang-Musik | **erledigt** (dritter Take, 137 s). |
+| 3.1 Steam Deck „hoch“ | **erledigt:** 95 % 8,5 ms auf Lindenhain 2 (war 15,2 ms). |
+| 3.2 Startzeit | **erledigt:** Deck 1,4 s, Windows 0,9 s bis zum Titel. |
+| 3.3 Android | **teilweise:** Profile nach Gerät, 30/60-Schalter, APK 30,8 MiB; im Emulator stürzt der Emulator beim zweiten Lochaufbau ab (offen). |
+| 3.4 Paketgröße | **erledigt** (Quaternius-Texturen entfernt, Clip-Bibliotheken gekürzt). |
+| Durchsicht (Welle 3) | **erledigt** mit dieser Runde: Zusammenspiel der Zweige geprüft und behoben, alle Prüfungen und Dauerläufe, Bildreihen, Pakete 0.5.0. Deck-Messung und echtes Telefon nicht in dieser Runde. |
 Ziel von 0.5: mehr **Niedliches und Gemütliches** zwischen den Schlägen, dazu die bekannten Schwächen aus
 `OPEN_POINTS.md` beheben und das Steam Deck auf „hoch“ flüssig bekommen. Keine Fantasiewelten, kein Button-Mashing.
 
