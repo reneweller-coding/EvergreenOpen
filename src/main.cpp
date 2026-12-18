@@ -23,9 +23,11 @@
 #include "Ui.h"
 
 #include <raylib.h>
+#include <rlgl.h>
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 
 namespace
 {
@@ -134,11 +136,13 @@ int main( int argc, char **argv )
         Game game( settings, launch );
         game.init();
         double lastSave = GetTime();
+        const bool glCheck = std::getenv( "EVERGREEN_GL_CHECK" ) != nullptr;
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
             const float dt = std::min( GetFrameTime(), 0.05f );
             for ( int k = 1; k < launch.m_demoSpeed && !game.wantsQuit(); ++k ) game.frame( dt, false );   // test runs: fast-forward
             if ( !game.wantsQuit() ) game.frame( dt );
+            if ( glCheck ) rlCheckErrors();   // EVERGREEN_GL_CHECK=1: OpenGL errors logged as warnings, frame by frame
             // Android: the system may kill a paused app without a word, and raylib blocks inside EndDrawing while the app is in
             // the background, so the settings are written every few seconds (a few hundred bytes) instead of only at the end.
             if ( onAndroid() && GetTime() - lastSave > 4.0 )
