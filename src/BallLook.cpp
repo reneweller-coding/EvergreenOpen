@@ -14,6 +14,7 @@
 #include "MeshBuilder.h"
 #include "MiniEvents.h"
 #include "Rng.h"
+#include "Stickers.h"
 
 #include <rlgl.h>
 
@@ -192,9 +193,12 @@ const char *ballTrailName( int trail )
 
 bool ballPageDone( int page )
 {
-    // The sticker book (PLAN_0.5 1C) will answer this with stickerPageComplete( page ); until then the album's
-    // course page: every animal of the course found.
-    return page >= 0 && page < REWARD_COUNT && albumRewardEarned( page );
+    if ( page < 0 || page >= REWARD_COUNT ) return false;
+    // the sticker book's page that earns this reward, full (a course page: every animal of its landscape)
+    for ( int p = 0; p < stickerPageCount(); ++p )
+        if ( stickerPage( p ).m_reward == page ) return stickerPageComplete( p );
+    // a reward without a page of its own (the golden trail: every animal of the album)
+    return albumRewardEarned( page );
 }
 
 bool ballLookOpen( int look, const SettingsS &s )
@@ -216,14 +220,14 @@ const char *ballLockHint( bool trail, int which )
     const int page = trail ? ( which >= 0 && which < TrailCount ? TrailPage[which] : -1 ) : ( which >= 0 && which < LookCount ? LookPage[which] : -1 );
     switch ( page )
     {
-    case REWARD_EARHAT: return L( "Album: alle Tiere in Lindenhain finden.", "Album: find every animal at Lindenhain." );
-    case REWARD_SOUWESTER: return L( "Album: alle Tiere am Silbersee finden.", "Album: find every animal at Silbersee." );
-    case REWARD_SKIPPER: return L( "Album: alle Tiere am Dünenkamm finden.", "Album: find every animal at Dünenkamm." );
-    case REWARD_ACORNS: return L( "Album: alle Tiere in Goldbuche finden.", "Album: find every animal at Goldbuche." );
-    case REWARD_EDELWEISS: return L( "Album: alle Tiere auf der Almwiese finden – oder im Winter spielen.", "Album: find every animal at Almwiese – or play in winter." );
-    case REWARD_BLOSSOM: return L( "Album: alle Tiere im Kirschgarten finden.", "Album: find every animal at Kirschgarten." );
-    case REWARD_WOOLHAT: return L( "Album: alle Tiere am Heidekamp finden.", "Album: find every animal at Heidekamp." );
-    case REWARD_STRAWHAT: return L( "Album: alle Tiere am Rebenhang finden.", "Album: find every animal at Rebenhang." );
+    case REWARD_EARHAT: return L( "Stickerheft: die Seite Lindenhain füllen.", "Sticker book: fill the Lindenhain page." );
+    case REWARD_SOUWESTER: return L( "Stickerheft: die Seite Silbersee füllen.", "Sticker book: fill the Silbersee page." );
+    case REWARD_SKIPPER: return L( "Stickerheft: die Seite Dünenkamm füllen.", "Sticker book: fill the Dünenkamm page." );
+    case REWARD_ACORNS: return L( "Stickerheft: die Seite Goldbuche füllen.", "Sticker book: fill the Goldbuche page." );
+    case REWARD_EDELWEISS: return L( "Stickerheft: die Seite Almwiese füllen – oder im Winter spielen.", "Sticker book: fill the Almwiese page – or play in winter." );
+    case REWARD_BLOSSOM: return L( "Stickerheft: die Seite Kirschgarten füllen.", "Sticker book: fill the Kirschgarten page." );
+    case REWARD_WOOLHAT: return L( "Stickerheft: die Seite Heidekamp füllen.", "Sticker book: fill the Heidekamp page." );
+    case REWARD_STRAWHAT: return L( "Stickerheft: die Seite Rebenhang füllen.", "Sticker book: fill the Rebenhang page." );
     case REWARD_GOLDEN_TRAIL: return L( "Album: alle Tiere aller Plätze finden.", "Album: find every animal of every course." );
     default: return "";
     }

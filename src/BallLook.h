@@ -3,8 +3,8 @@
  * @brief The ball's looks (PLAN_0.5 1D): colours and patterns (the white classic, four pastels, a ladybird, a
  *        strawberry, a tennis ball, a snowball) and trails (none, the soft white one, blossoms, leaves, little stars,
  *        soap bubbles, the album's golden trail). Pure looks: chosen per player in the play setup, kept in the
- *        settings (ball0..3, trail0..3); a few free, the rest opened by the album's course pages (ballPageDone(), the
- *        sticker book's stickerPageComplete() later) or by "Alles freigeschaltet".
+ *        settings (ball0..3, trail0..3); a few free, the rest opened by the album's course pages (ballPageDone(): the
+ *        sticker book's stickerPageComplete()) or by "Alles freigeschaltet".
  *
  * Readability: every look is checked against the ground it lies on (ballReadable(), sim suite "joys"); where a look
  * and a ground are too close (a white ball in the snow, a lemon one in a bunker) a soft halo of the opposite
@@ -75,8 +75,8 @@ bool ballTrailOpen( int trail, const SettingsS &s );
 const char *ballLockHint( bool trail, int which );
 
 /**
- * @brief The album page that opens a look's or trail's reward: the course's animals all found (AlbumRewardE; with
- *        "Alles freigeschaltet" everything). The one place to swap for the sticker book's stickerPageComplete().
+ * @brief The sticker book's page that opens a look's or trail's reward is full (stickerPageComplete(): a course page,
+ *        every animal of its landscape; a reward without a page, the golden trail, asks albumRewardEarned()).
  * @param[in] page  AlbumRewardE
  * @return the page is done
  */
