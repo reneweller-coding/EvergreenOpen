@@ -6,6 +6,8 @@
 #include "Outfit.h"
 
 #include <cmath>
+#include <cstdlib>
+#include <vector>
 
 namespace evergreen
 {
@@ -134,7 +136,7 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
         // The turned-up cuff and the bobble (on its own bone: it sways with the swing).
         zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.30f; }, [&]( float ph ) { return edge( ph ) + 0.04f; }, sc + 0.075f, second );
         const Vector3 root = fromCrown( h, 0.0f, 0.0f, sc + 0.06f );
-        ellipsoid( sb, fromCrown( h, 0.0f, 0.0f, sc + 0.06f + 0.24f ), { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.30f * R, 0.27f * R, 0.30f * R,
+        ellipsoid( sb, fromCrown( h, 0.0f, 0.0f, sc + 0.06f + 0.28f ), { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.35f * R, 0.32f * R, 0.35f * R,
                    w1( sway >= 0 ? sway : bone ), second, HAIR, 1.0f, 6, 10 );
         if ( swayRoot ) *swayRoot = root;
         swayed = sway >= 0;
@@ -270,9 +272,104 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
                        0.05f * R, 0.05f * R, 0.05f * R, w1( bone ), { 96, 54, 112, 255 }, PLAIN, 0.4f, 3, 6 );
         break;
     }
+    case HeadwearE::EARMUFFS:
+    {
+        // A soft band over the crown from ear to ear (a little behind the top), a fluffy round muff on each ear with a
+        // ring in the second colour; the hair shows.
+        const float        sc = hs + 0.04f;
+        std::vector<RingS> rs;
+        const int          n = 14;
+        for ( int i = 0; i <= n; ++i )
+        {
+            const float   a = -1.62f + 3.24f * i / n;
+            const Vector3 out = { std::sin( a ), std::cos( a ), 0.0f };
+            RingS         r;
+            r.m_c = h.m_centre + Vector3{ out.x * h.m_radii.x * sc, out.y * h.m_radii.y * sc, -0.16f * h.m_radii.z };
+            r.m_x = { 0, 0, 1 }, r.m_y = out;
+            r.m_rx = 0.075f * R, r.m_ry = 0.04f * R;
+            r.m_w = w1( bone ), r.m_col = scaleColor( main, 0.92f ), r.m_kind = PLAIN, r.m_line = 0.8f;
+            rs.push_back( r );
+        }
+        loft( sb, rs, 8 );
+        for ( int s = 0; s < 2; ++s )
+        {
+            const float   sx = s == 0 ? 1.0f : -1.0f;
+            const Vector3 nrm = Vector3Normalize( { sx, -0.05f, -0.12f } );
+            const Vector3 c = h.m_centre + Vector3{ sx * h.m_radii.x * ( sc + 0.1f ), -0.12f * h.m_radii.y, -0.1f * h.m_radii.z };
+            const Vector3 ax = Vector3Normalize( Vector3CrossProduct( nrm, { 0, 1, 0 } ) ), ay = Vector3CrossProduct( ax, nrm );
+            ellipsoid( sb, c, ax, ay, nrm, 0.36f * R, 0.38f * R, 0.22f * R, w1( bone ), main, HAIR, 1.0f, 6, 12 );
+            ellipsoid( sb, c - nrm * ( 0.06f * R ), ax, ay, nrm, 0.40f * R, 0.42f * R, 0.12f * R, w1( bone ), second, PLAIN, 0.8f, 4, 12 );
+        }
+        break;
+    }
     default: break;
     }
     return swayed;
+}
+
+namespace
+{
+
+/** @return how far apart two colours are (the sum of the channels' differences) */
+int colourGap( Color a, Color b )
+{
+    return std::abs( a.r - b.r ) + std::abs( a.g - b.g ) + std::abs( a.b - b.b );
+}
+
+}   // namespace
+
+CharacterS seasonDressed( const CharacterS &c, int season )
+{
+    CharacterS d = c;
+    FigureS   &f = d.m_figure;
+    if ( season == 2 && f.m_top == TopE::POLO )
+    {
+        // Autumn: a light zipped jacket over the polo, in its colours.
+        f.m_top = TopE::JACKET, f.m_pattern = 0;
+        return d;
+    }
+    if ( season != 3 ) return d;
+    // Winter: a knitted set over the chosen outfit, in the character's own colours. Its colour: the knitted hat's,
+    // the scarf's, else the first of the hat, the towel, the bag, the second colour that stands apart from the top and
+    // the hair (so it reads from afar); its stripes in the top's colour.
+    const bool knitHat = f.m_headwear == HeadwearE::BOBBLE || f.m_headwear == HeadwearE::EARHAT || f.m_headwear == HeadwearE::WOOLHAT;
+    Color      knit = f.m_top2;
+    if ( knitHat ) knit = d.m_cap;
+    else if ( f.m_accessories & ACC_SCARF ) knit = f.m_accessory;
+    else
+    {
+        std::vector<Color> pick;
+        if ( f.m_headwear != HeadwearE::NONE ) pick.push_back( d.m_cap );
+        pick.push_back( f.m_towel ), pick.push_back( f.m_bag ), pick.push_back( f.m_top2 );
+        for ( Color k : pick )
+            if ( colourGap( k, d.m_shirt ) > 120 && colourGap( k, f.m_hairColor ) > 90 )
+            {
+                knit = k;
+                break;
+            }
+    }
+    Color stripe = colourGap( d.m_shirt, knit ) > 90 ? d.m_shirt : f.m_top2;
+    if ( colourGap( stripe, knit ) < 90 ) stripe = { 246, 240, 226, 255 };
+    // The head: the warm hats stay; ear muffs over buns, a visor's band or loose long hair; else a bobble hat.
+    const HeadwearE hw = f.m_headwear;
+    const bool      warm = knitHat || hw == HeadwearE::FLATCAP || hw == HeadwearE::BUCKET || hw == HeadwearE::SOUWESTER || hw == HeadwearE::EARMUFFS;
+    if ( !warm )
+    {
+        const bool muffs = f.m_hair == HairE::BUNS || hw == HeadwearE::VISOR || ( hw == HeadwearE::NONE && f.m_hair == HairE::LONG );
+        f.m_headwear = muffs ? HeadwearE::EARMUFFS : HeadwearE::BOBBLE;
+        d.m_cap = knit, f.m_headwear2 = stripe;
+        f.m_accessories &= ~ACC_SUNGLASSES;
+    }
+    // The neck: a scarf (a bow tie or a neckerchief go under it).
+    if ( !( f.m_accessories & ACC_SCARF ) )
+    {
+        f.m_accessories = ( f.m_accessories & ~( ACC_BOWTIE | ACC_BANDANA ) ) | ACC_SCARF;
+        f.m_accessory = knit, f.m_accessory2 = stripe;
+    }
+    // Mittens on both hands, long sleeves and tights under the summer things.
+    f.m_mittens = knit;
+    f.m_warm = true;
+    return d;
 }
 
 void addSunglasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color frame, HeadwearE kind )

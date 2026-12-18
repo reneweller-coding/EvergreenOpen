@@ -223,6 +223,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
             {
                 // Back on foot where the golfer stood, facing along the shot.
                 m_walkStep = WalkStepE::WALK;
+                g.m_cosyShot = false;
                 m_at = g.m_golferAt;
                 m_yaw = g.m_setup.m_aim;
                 m_camYaw = m_yaw;
@@ -354,6 +355,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
             }
             g.m_plays[0] = g.m_play;
             m_walkStep = WalkStepE::SHOT;
+            g.m_cosyShot = true;
             g.beginShot();
             g.m_camera.snap();
             return;

@@ -167,6 +167,14 @@ int targetHole( int course );
  */
 void targetPlace( DrillSessionS &s, const Terrain &t );
 
+/**
+ * @brief The target game's thing in the ball's way: a ball flying low into it or rolling against it stops at its foot.
+ * @param[in]  ball  the ball's centre
+ * @param[out] stop  where it comes to rest (on the ground, just clear of the thing)
+ * @return it hit the thing
+ */
+bool targetBlocks( Vector3 ball, Vector2 &stop );
+
 /** @return the target rings' radii (m), the points they give: inner first */
 const std::vector<std::pair<float, int>> &targetRings();
 

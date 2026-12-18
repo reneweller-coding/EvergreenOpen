@@ -17,6 +17,7 @@
 #include "CritterAlbum.h"
 #include "Lang.h"
 #include "Records.h"
+#include "Stickers.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -93,6 +94,32 @@ void Game::preparePage()
     }
     for ( int i : { 0, 1, 2, 3, 5, 8, 10 } ) st.m_achieved.insert( achievement( i ).m_id );
     st.m_tutorialSeen = true;
+    // The clubhouse's shelf and notice board: a tournament and a match won, a daily challenge, the last round.
+    for ( const char *a : { "tour_win", "match_win", "tour_event", "daily_done" } ) st.m_achieved.insert( a );
+    st.m_stats["wins:tournament"] = 2;
+    st.m_stats["last:course"] = 1;
+    st.m_stats["last:holes"] = 9;
+    st.m_stats["last:total"] = 38;
+    st.m_stats["last:par"] = 36;
+    st.m_stats["last:day"] = 20805;
+    // The sticker book: Lindenhain's animals all found (its reward), a few elsewhere, the moments of the achievements
+    // above; all stuck but three of Lindenhain's, which arrive when its page opens (EVERGREEN_STICKER_PAGE=n opens
+    // another page, EVERGREEN_STICKERS=full fills every page).
+    for ( int k : themeCritters( ThemeE::PARKLAND ) ) st.m_discovered.insert( "critter:" + critterAlbumEntry( k ).m_id );
+    for ( const char *id : { "gull", "fox", "bee", "swan", "marmot", "cat", "owl" } ) st.m_discovered.insert( std::string( "critter:" ) + id );
+    for ( const char *m : { "rainbow", "snow_round", "starry_evening", "practice" } ) st.m_discovered.insert( std::string( "moment:" ) + m );
+    if ( std::getenv( "EVERGREEN_STICKERS" ) )
+        for ( int p = 0; p < stickerPageCount(); ++p )
+            for ( const StickerS &sk : stickerPage( p ).m_stickers ) st.m_discovered.insert( sk.m_id );
+    stickersCheck();
+    for ( int p = 0; p < stickerPageCount(); ++p )
+        for ( const StickerS &sk : stickerPage( p ).m_stickers ) stickerMarkStuck( sk.m_id );
+    {
+        const StickerPageS &first = stickerPage( 0 );
+        for ( size_t i = 0; i < first.m_stickers.size() && i < 3; ++i ) st.m_stats.erase( "stuck:" + first.m_stickers[first.m_stickers.size() - 1 - i].m_id );
+    }
+    albumRewardsCheck();
+    while ( toastsPending() > 0 ) toastsUpdate( 10.0f );   // the sample's toasts are not news
 
     int        tab = 0;
     const PageE pg = pageFromName( name, &tab );
@@ -103,16 +130,21 @@ void Game::preparePage()
         loadHole();
         m_screen = ScreenE::TITLE;
     };
-    if ( name == "album" )
+    if ( name == "album" || name == "stickers" || name == "rewards" )
     {
-        // Some animals found: Lindenhain's all (its reward earned), a few elsewhere.
-        for ( int k : themeCritters( ThemeE::PARKLAND ) ) st.m_discovered.insert( "critter:" + critterAlbumEntry( k ).m_id );
-        for ( const char *id : { "gull", "fox", "bee", "swan", "marmot" } ) st.m_discovered.insert( std::string( "critter:" ) + id );
+        // The sticker book at a page (its new stickers arrive), or the rewards' page.
+        backdrop();
+        m_menuUi.open( PageE::MAIN );
+        m_menuUi.openStack( { PageE::MAIN, PageE::ALBUM } );
+        const char *pageEnv = std::getenv( "EVERGREEN_STICKER_PAGE" );
+        m_menuUi.openStickerBook( st, name == "rewards" ? stickerPageCount() : pageEnv ? std::atoi( pageEnv ) : 0 );
+        return;
     }
     if ( name == "editor" || name == "editorname" || name == "lineup" )
     {
         // The editor with a random golfer (EVERGREEN_EDITOR_SEED, EVERGREEN_EDITOR_ROW selects a row,
-        // EVERGREEN_EDITOR_ACT 0..3 a preview move); the lineup: three random golfers side by side.
+        // EVERGREEN_EDITOR_ACT 0..3 a preview move); the lineup: three random golfers side by side (EVERGREEN_LINEUP_ALL=1:
+        // the eight and two random ones).
         const char    *e = std::getenv( "EVERGREEN_EDITOR_SEED" );
         const unsigned seed = e ? static_cast<unsigned>( std::max( 1, std::atoi( e ) ) ) : 3u;
         backdrop();
@@ -121,6 +153,14 @@ void Game::preparePage()
             for ( int k = 0; k < 3; ++k ) st.m_custom[k] = customToText( randomCustom( seed + static_cast<unsigned>( k ) * 11u ) );
             customLoadAll( st );
             m_lineup = { builtinCharacterCount(), builtinCharacterCount() + 1, builtinCharacterCount() + 2 };
+            if ( const char *all = std::getenv( "EVERGREEN_LINEUP_ALL" ); all && std::atoi( all ) > 0 )
+            {
+                // Every built-in golfer and two custom ones (to judge them side by side from afar, with
+                // EVERGREEN_LINEUP_DIST).
+                m_lineup.clear();
+                for ( int c = 0; c < builtinCharacterCount(); ++c ) m_lineup.push_back( c );
+                m_lineup.push_back( builtinCharacterCount() ), m_lineup.push_back( builtinCharacterCount() + 1 );
+            }
             m_menuUi.close();
             return;
         }

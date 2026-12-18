@@ -339,7 +339,7 @@ HoleSpecS miniGardenSpec( const CourseSpecS &c )
     // The garden is a lawn in front of the first tee (the hole runs away from the clubhouse, towards -z): the clubhouse
     // stands behind the tee at the garden's far end, trees round it, benches by the paths.
     HoleSpecS h = startHole( "Clubgarten", "Clubhouse garden", 4, 4711u,
-                             { { 0.0f, 66.0f, 24.0f, 0.0f }, { 0.0f, 30.0f, 66.0f, 0.0f }, { 0.0f, -10.0f, 66.0f, 0.0f }, { 0.0f, -80.0f, 36.0f, 0.0f },
+                             { { 0.0f, 112.0f, 24.0f, 0.0f }, { 0.0f, 62.0f, 66.0f, 0.0f }, { 0.0f, 30.0f, 66.0f, 0.0f }, { 0.0f, -10.0f, 66.0f, 0.0f }, { 0.0f, -80.0f, 36.0f, 0.0f },
                                { 0.0f, -170.0f, 30.0f, 0.0f } },
                              22.0f );   // out of bounds close behind the tee: the clubhouse stands there, in view
     shapeGreen( h, 13.0f, 15.0f, 0.0f, 0.1f, 0.0f, { 0.0f, 0.0f }, { 0.0f, -0.01f } );

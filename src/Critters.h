@@ -405,6 +405,18 @@ void critterDiscover( CritterKindE k, SettingsS *s );
  */
 void critterSetCloseup( const std::string &kind, float angleDeg );
 
+/**
+ * @brief The photo mode (Showcase.h): the animals near the camera turn their heads to it; while the golfer poses,
+ *        the caddie dachshund sits down beside it. The layer's update then runs with dt 0 (nothing walks off).
+ * @param[in] on         the photo mode is on
+ * @param[in] camera     the photo camera
+ * @param[in] dt         real seconds (the heads turn at their pace)
+ * @param[in] posing     the pose button is on
+ * @param[in] golfer     the golfer's feet
+ * @param[in] golferYaw  the way the golfer faces (rad)
+ */
+void critterPhotoLook( bool on, Vector3 camera, float dt, bool posing, Vector3 golfer, float golferYaw );
+
 /** @return the close-up's kind ("" in normal play; "decor:hut" ... asks the furniture layer for a look at a thing) and angle */
 const std::string &critterCloseupKind( float *angleDeg = nullptr );
 

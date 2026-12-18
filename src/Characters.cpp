@@ -189,13 +189,13 @@ CharacterS tilda()
     c.m_putting = 0.62f;
     c.m_shirt = { 238, 128, 142, 255 };
     c.m_trousers = { 108, 86, 140, 255 };
-    c.m_cap = { 252, 252, 248, 255 };
+    c.m_cap = { 238, 128, 142, 255 };
     c.m_shoes = { 150, 92, 120, 255 };
     c.m_skin = { 228, 178, 140, 255 };
     FigureS &f = c.m_figure;
     f.m_head = 1.0f, f.m_build = 0.92f, f.m_legs = 0.46f, f.m_torso = 0.64f, f.m_arms = 0.74f, f.m_hands = 0.92f, f.m_feet = 0.85f;
     f.m_hair = HairE::PONYTAIL, f.m_hairColor = { 112, 64, 38, 255 };
-    f.m_headwear = HeadwearE::CAP, f.m_headwear2 = { 238, 128, 142, 255 };
+    f.m_headwear = HeadwearE::CAP, f.m_headwear2 = { 252, 252, 248, 255 };   // pink with a white peak: hers from afar
     f.m_top2 = { 252, 252, 248, 255 }, f.m_legwear = LegwearE::SKIRT;
     f.m_freckles = true, f.m_iris = { 84, 120, 70, 255 };
     f.m_eyes = 1.05f;
@@ -230,7 +230,7 @@ CharacterS hinnerk()
     c.m_accuracy = 0.72f;
     c.m_spin = 0.5f;
     c.m_putting = 0.6f;
-    c.m_shirt = { 64, 112, 84, 255 };
+    c.m_shirt = { 138, 58, 66, 255 };   // a wine-red argyle vest (the greens are Selma's and Mats's)
     c.m_trousers = { 150, 128, 96, 255 };
     c.m_cap = { 136, 116, 90, 255 };
     c.m_shoes = { 110, 62, 40, 255 };
@@ -277,7 +277,7 @@ CharacterS mats()
     c.m_accuracy = 0.5f;
     c.m_spin = 0.7f;
     c.m_putting = 0.56f;
-    c.m_shirt = { 96, 178, 112, 255 };
+    c.m_shirt = { 246, 194, 58, 255 };   // sunny yellow stripes, a red cap worn backwards: the boy from afar
     c.m_trousers = { 70, 96, 150, 255 };
     c.m_cap = { 222, 70, 64, 255 };
     c.m_shoes = { 236, 236, 232, 255 };
@@ -285,7 +285,7 @@ CharacterS mats()
     FigureS &f = c.m_figure;
     f.m_head = 0.96f, f.m_build = 0.86f, f.m_legs = 0.36f, f.m_torso = 0.54f, f.m_arms = 0.62f, f.m_hands = 0.9f, f.m_feet = 0.85f;
     f.m_hair = HairE::PARTED, f.m_hairColor = { 232, 190, 100, 255 };
-    f.m_headwear = HeadwearE::CAP, f.m_headwear2 = { 250, 250, 250, 255 };
+    f.m_headwear = HeadwearE::CAPBACK, f.m_headwear2 = { 250, 250, 250, 255 };
     f.m_pattern = 1, f.m_top2 = { 250, 248, 236, 255 }, f.m_legwear = LegwearE::SHORTS;
     f.m_freckles = true, f.m_iris = { 70, 120, 170, 255 };
     f.m_eyes = 1.12f;
@@ -339,7 +339,7 @@ CharacterS frieda()
     fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_lids = 0.2f, fc.m_browThick = 0.7f, fc.m_browArch = 0.7f, fc.m_browY = 0.03f;
     fc.m_brow = { 168, 166, 172, 255 };
     fc.m_mouth = MouthE::BUD, fc.m_smile = 0.6f, fc.m_nose = 0.95f, fc.m_ears = 1.0f, fc.m_blush = 1.5f, fc.m_wrinkles = 0.85f;
-    f.m_bag = { 124, 156, 122, 255 }, f.m_bag2 = { 246, 238, 222, 255 }, f.m_towel = { 176, 150, 210, 255 };
+    f.m_bag = { 164, 132, 204, 255 }, f.m_bag2 = { 246, 238, 222, 255 }, f.m_towel = { 124, 156, 122, 255 };
     c.m_style = { 0.78f, 0.85f, 0.9f, HabitE::GLASSES, CelebrateE::STEP_DANCE, OhWellE::HEAD_SHAKE };
     OutfitS rain = variant( c, "Regenspaziergang", "Rainy stroll" );
     rain.m_top = TopE::JACKET, rain.m_pattern = 0, rain.m_shirt = { 178, 142, 208, 255 }, rain.m_top2 = { 250, 246, 240, 255 };
@@ -375,7 +375,7 @@ CharacterS juna()
     FigureS &f = c.m_figure;
     f.m_head = 0.98f, f.m_build = 0.9f, f.m_legs = 0.50f, f.m_torso = 0.66f, f.m_arms = 0.76f;
     f.m_hair = HairE::LONG, f.m_hairColor = { 44, 32, 30, 255 };
-    f.m_headwear = HeadwearE::VISOR, f.m_headwear2 = { 40, 52, 80, 255 };
+    f.m_headwear = HeadwearE::VISOR, f.m_headwear2 = { 250, 206, 72, 255 };   // a navy band, a sunny peak (her shoes')
     f.m_top2 = { 40, 52, 80, 255 }, f.m_legwear = LegwearE::SHORTS, f.m_socks = { 250, 250, 250, 255 };
     f.m_iris = { 70, 44, 30, 255 };
     f.m_eyes = 1.06f;
@@ -411,7 +411,7 @@ CharacterS bruno()
     c.m_accuracy = 0.4f;
     c.m_spin = 0.42f;
     c.m_putting = 0.5f;
-    c.m_shirt = { 52, 70, 112, 255 };
+    c.m_shirt = { 222, 168, 64, 255 };   // a mustard vest (dark navy melted into his dark hair and skin from afar)
     c.m_trousers = { 84, 84, 92, 255 };
     c.m_cap = { 230, 230, 230, 255 };
     c.m_shoes = { 40, 36, 36, 255 };
@@ -428,7 +428,7 @@ CharacterS bruno()
     fc.m_eye = EyeE::OVAL, fc.m_browThick = 1.35f, fc.m_browArch = 0.6f, fc.m_browTilt = -0.15f, fc.m_browLen = 1.1f, fc.m_browY = 0.05f;
     fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.2f, fc.m_smile = 0.7f, fc.m_dimples = true, fc.m_nose = 1.35f, fc.m_noseLong = 0.95f, fc.m_ears = 1.05f;
     fc.m_blush = 0.75f, fc.m_wrinkles = 0.3f;
-    f.m_bag = { 214, 162, 62, 255 }, f.m_bag2 = { 52, 70, 112, 255 }, f.m_towel = { 252, 252, 248, 255 };
+    f.m_bag = { 240, 232, 214, 255 }, f.m_bag2 = { 52, 70, 112, 255 }, f.m_towel = { 176, 64, 52, 255 };   // flour white, a navy trim
     c.m_style = { 0.95f, 0.92f, 0.86f, HabitE::PAT_TUMMY, CelebrateE::LAUGH, OhWellE::NECK_RUB };
     OutfitS rain = variant( c, "Regenzeug", "Rain gear" );
     rain.m_top = TopE::JACKET, rain.m_pattern = 0, rain.m_shirt = { 54, 102, 82, 255 }, rain.m_top2 = { 232, 202, 82, 255 };
@@ -464,7 +464,7 @@ CharacterS selma()
     FigureS &f = c.m_figure;
     f.m_head = 1.0f, f.m_build = 0.98f, f.m_legs = 0.50f, f.m_torso = 0.70f, f.m_arms = 0.78f;
     f.m_hair = HairE::LONG, f.m_hairColor = { 160, 70, 42, 255 };
-    f.m_headwear = HeadwearE::NONE;
+    f.m_headwear = HeadwearE::BUCKET, f.m_headwear2 = { 92, 120, 74, 255 };   // a ranger's tan hat with a green band
     f.m_top = TopE::SWEATER, f.m_pattern = 1, f.m_top2 = { 236, 240, 226, 255 };
     f.m_iris = { 70, 120, 90, 255 };
     f.m_eyes = 1.0f;
@@ -473,7 +473,7 @@ CharacterS selma()
     FaceS &fc = f.m_face;
     fc.m_eye = EyeE::OVAL, fc.m_eyeGap = 0.012f, fc.m_lids = 0.1f, fc.m_browThick = 1.0f, fc.m_browArch = 0.45f, fc.m_browTilt = -0.1f, fc.m_browY = 0.04f;
     fc.m_mouth = MouthE::CAT, fc.m_smile = 0.45f, fc.m_nose = 0.95f, fc.m_ears = 0.95f, fc.m_blush = 1.05f;
-    f.m_bag = { 72, 112, 82, 255 }, f.m_bag2 = { 206, 176, 120, 255 }, f.m_towel = { 236, 240, 226, 255 };
+    f.m_bag = { 184, 98, 58, 255 }, f.m_bag2 = { 236, 224, 196, 255 }, f.m_towel = { 236, 240, 226, 255 };   // rust (Ole's is green)
     c.m_style = { 1.0f, 1.0f, 1.0f, HabitE::WIND_FINGER, CelebrateE::CHAMPION, OhWellE::HANDS_HIPS };
     OutfitS ranger = variant( c, "Försterin", "Ranger" );
     ranger.m_top = TopE::POLO, ranger.m_pattern = 0, ranger.m_shirt = { 122, 132, 82, 255 }, ranger.m_top2 = { 92, 98, 62, 255 };

@@ -111,6 +111,7 @@ void Cosy::frame( Game &g, float dt, bool render )
 void Cosy::leave( Game &g )
 {
     const bool demo = m_demo;
+    g.m_cosyShot = false;
     shutdown( g );
     m_mode = CosyModeE::NONE;
     if ( g.m_launch.m_soak ) return;   // the soak run ends on its own

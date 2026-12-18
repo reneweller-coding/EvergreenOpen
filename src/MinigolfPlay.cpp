@@ -84,9 +84,8 @@ void Cosy::loadGarden( Game &g )
     for ( int i = 0; i < MiniHoleCount; ++i ) m_lanes.push_back( miniHole( i ) );
     if ( m_scene ) miniSceneFree( m_scene );
     m_scene = miniSceneBuild( m_lanes, g.m_terrain );
-    Vector3 club{};
-    const bool has = g.m_scenery.clubhouseAt( club );
-    TraceLog( LOG_INFO, "MINIGOLF: the garden laid out; the clubhouse %s at %.0f %.0f %.0f", has ? "stands" : "is missing", club.x, club.y, club.z );
+    // The clubhouse terrace at the garden's far end, looking over the lanes (the golfers there watch and wave).
+    g.m_clubhouse.placeAt( g.m_terrain, MiniTerraceAt, Pi, static_cast<int>( season ), mood == MoodE::EVENING );
 }
 
 void Cosy::miniStart( Game &g )
@@ -568,6 +567,7 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
     if ( g.m_react != 0.0f && ( m_mini == MiniStepE::RESULT || m_mini == MiniStepE::LANE_DONE ) ) g.m_pose.m_react = approach( g.m_pose.m_react, g.m_react, 5.0f, dt );
     else g.m_pose.m_react = approach( g.m_pose.m_react, 0.0f, 6.0f, dt );
     g.m_golfer.update( g.m_pose, look, dt );
+    g.m_clubhouse.update( dt, g.m_settings, &g.m_audio );
     {
         const Rectangle b = h.bounds();
         const Vector3   side = h.toWorld( { b.x - 0.1f, 0.0f, clampf( m_ball.m_pos.y, b.y + 1.0f, b.y + b.height - 1.0f ) } );
@@ -635,10 +635,9 @@ void Cosy::miniFrame( Game &g, float dt, bool render )
     case MiniStepE::CARD:
     {
         // Over the garden towards the clubhouse.
-        Vector3 club = { 0.0f, 0.0f, 90.0f };
-        g.m_scenery.clubhouseAt( club );
-        m_camPos = { club.x * 0.2f + 4.0f, g.m_terrain.heightAt( 0.0f, 10.0f ) + 7.0f, 8.0f };
-        m_camTarget = { club.x, club.y - 12.0f, club.z };   // the clubhouse in the picture's upper part, over the card
+        const Vector3 club = { MiniTerraceAt.x, g.m_terrain.heightAt( MiniTerraceAt.x, MiniTerraceAt.z ) + 14.0f, MiniTerraceAt.z };
+        m_camPos = { club.x * 0.2f + 5.0f, g.m_terrain.heightAt( 0.0f, 30.0f ) + 6.0f, 30.0f };
+        m_camTarget = { club.x, club.y - 22.0f, club.z };   // the clubhouse in the picture's upper part, over the card
         rate = 0.8f;
         break;
     }
@@ -690,6 +689,11 @@ void Cosy::miniDraw( Game &g )
                {
                    Renderer &r = g.m_renderer;
                    if ( m_scene ) miniSceneDraw( *m_scene, r, m_lanes, m_clock );
+                   if ( g.m_clubhouse.placed() )
+                   {
+                       g.m_clubhouse.draw( r, g.m_golfer );                // poses its figures with the same Golfer:
+                       if ( golferOn ) g.m_golfer.update( g.m_pose, look, 0.0f );   // the player's pose back for the next pass
+                   }
                    // The ball in the player's colour, its soft shadow on the felt.
                    if ( m_ball.m_phase != MiniPhaseE::HOLED || m_mini == MiniStepE::ROLL || ( m_mini == MiniStepE::RESULT && m_strokes > 0 ) )
                    {

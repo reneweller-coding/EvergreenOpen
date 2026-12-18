@@ -9,6 +9,7 @@
 #include "Cosy.h"
 
 #include "Achievements.h"
+#include "Clubhouse.h"
 #include "Course.h"
 #include "GameHud.h"
 #include "Lang.h"
@@ -486,7 +487,7 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
             if ( row.m_who < 0 )
             {
                 res.m_points = pts;
-                if ( recording && row.m_pos == 1 ) achievementUnlock( "tour_win" );
+                if ( recording && row.m_pos == 1 ) achievementUnlock( "tour_win" ), clubhouseCountWin( s, false );   // a cup on the shelf
             }
         }
         break;
@@ -510,7 +511,7 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
         res.m_points = matchPoints( won, factor );
         places.push_back( { "you", res.m_points } );
         places.push_back( { rival( g_s.m_rival ).m_id, matchPoints( -won, factor ) } );
-        if ( recording && won > 0 ) achievementUnlock( "match_win" );
+        if ( recording && won > 0 ) achievementUnlock( "match_win" ), clubhouseCountWin( s, true );
         break;
     }
     case EventKindE::TRAINING:

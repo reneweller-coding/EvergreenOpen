@@ -52,6 +52,7 @@ enum class PageE : int
     EDITOR,        ///< "Eigene Figur": a custom golfer's choices, the live preview beside them (MenuEditor.cpp)
     EDITOR_NAME,   ///< the custom golfer's name: an on-screen letter picker, typing works too
     COSY,          ///< "Gemütlich spielen": minigolf, the walk, the target games (MenuCosy.cpp)
+    CLUBHOUSE,     ///< the clubhouse's notice board up close: the notes, the polaroids, the trophy shelf (MenuStickers.cpp)
     COUNT          ///< how many
 };
 
@@ -63,6 +64,7 @@ enum class MenuEventE : int
     START_TUTORIAL,   ///< a short practice round with the how-to cards
     RESUME,           ///< the pause menu ends
     TAKE_BACK,        ///< a mulligan
+    PHOTO_MODE,       ///< the photo mode (the pause menu's row)
     RESTART_HOLE,     ///< practice: the hole again
     QUIT_TO_MENU,     ///< leave the round
     QUIT_GAME,        ///< leave the program
@@ -87,6 +89,21 @@ struct MenuOutS
     unsigned   m_changed = 0;                ///< ChangedE bits
     bool       m_moved = false;              ///< a selection moved (a soft sound)
     bool       m_chosen = false;             ///< something was chosen (a click sound)
+    int        m_sounds[3] = { -1, -1, -1 }; ///< more sounds to play (SoundE as int, -1 none): the sticker book's
+
+    /**
+     * @brief Asks for a sound.
+     * @param[in] sound  SoundE as int
+     */
+    void sound( int sound )
+    {
+        for ( int &s : m_sounds )
+            if ( s < 0 )
+            {
+                s = sound;
+                return;
+            }
+    }
 };
 
 /** @brief What the menu needs to know of the game. */
@@ -97,6 +114,8 @@ struct MenuEnvS
     const InputS    *m_in = nullptr;         ///< this frame's input
     const RoundS    *m_round = nullptr;      ///< the round (the scorecard page)
     const Texture2D *m_minimap = nullptr;    ///< the first hole of the chosen course from above
+    const Texture2D *m_photos = nullptr;     ///< the clubhouse's polaroids (the newest first), for its page
+    int              m_photoCount = 0;       ///< ... how many
     bool             m_inRound = false;      ///< the menu is a pause menu
     bool             m_touch = false;        ///< played by touch (the hints say tap)
     bool             m_canTakeBack = false;  ///< a mulligan is possible now
@@ -105,8 +124,8 @@ struct MenuEnvS
 };
 
 /**
- * @param[in] name  "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "achievements",
- *                  "records", "options", "assists", "display", "sound", "controls", "pause", "card", "tutorial",
+ * @param[in] name  "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "stickers",
+ *                  "rewards", "achievements", "records", "clubhouse", "options", "assists", "display", "sound", "controls", "pause", "card", "tutorial",
  *                  "career", "tourney", "match", "standings", "prizes", "prizesmatch", "trainingdone" (the result pages
  *                  get sample results)
  * @param[out] tab  the album tab (0 collection, 1 achievements, 2 records) for the album pages
@@ -140,9 +159,19 @@ public:
     PageE page() const { return m_stack.empty() ? PageE::TITLE : m_stack.back(); }
 
     /**
-     * @param[in] tab  0 collection, 1 achievements, 2 records
+     * @param[in] tab  0 the sticker book, 1 achievements, 2 records
      */
     void setAlbumTab( int tab ) { m_tab = tab; }
+
+    /**
+     * @brief Opens the sticker book at a page (screenshots; -1: the first with new stickers, else the course's).
+     * @param[in] st    the settings
+     * @param[in] page  a page (stickerPageCount(): the rewards)
+     */
+    void openStickerBook( const SettingsS &st, int page = -1 );
+
+    /** @return the main menu or the title is showing (the clubhouse's notice board is in view) */
+    bool homeShowing() const { return !m_stack.empty() && ( page() == PageE::MAIN || page() == PageE::TITLE ); }
 
     /** @return the page is a list whose rows take taps and clicks (the touch layer then hides its d-pad) */
     bool rowsTappable() const;
@@ -253,6 +282,19 @@ private:
     std::string        m_nameEdit;                  ///< the name page's text
     int                m_nameKey = 0;               ///< the name page's selected key
     bool               m_nameUpper = true;          ///< the next letter is a capital
+    // The sticker book (MenuStickers.cpp).
+    int                m_book = 0;                  ///< the page shown (stickerPageCount(): the rewards)
+    int                m_bookSel = 0;               ///< the sticker selected on it
+    float              m_flip = 99.0f;              ///< seconds since the page was turned
+    int                m_flipDir = 1;               ///< the way it was turned
+    int                m_flipFrom = 0;              ///< the page it was turned from
+    std::vector<int>   m_arrivals;                  ///< the page's stickers still to arrive (slots)
+    int                m_arriving = -1;             ///< the slot arriving now (-1 none)
+    float              m_arriveT = 0.0f;            ///< seconds into its arrival
+    bool               m_peeled = false, m_stuck = false;   ///< its sounds were asked for
+    float              m_fullAge = 99.0f;           ///< seconds since the page became full
+    float              m_bookTime = 0.0f;           ///< seconds in the book (the stickers' little life)
+    bool               m_touchUi = false;           ///< played by touch: the book's page leaves room for the Back button
 
     /** @brief The controls page waits for a key: reads it, binds it. @return true while capturing */
     bool captureUpdate( const MenuEnvS &env, MenuOutS &out );
@@ -279,6 +321,14 @@ private:
     void              rewardRows( std::vector<RowS> &rows, SettingsS &st );
     bool              drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const;
     void              drawTutorial( const MenuEnvS &env ) const;
+    // The sticker book and the clubhouse's page (MenuStickers.cpp).
+    void              bookUpdate( const MenuEnvS &env, MenuOutS &out );
+    void              bookTurn( int dir, MenuOutS &out );
+    void              bookArrivals();
+    void              drawBook( const MenuEnvS &env );
+    Rectangle         bookPageRect() const;
+    Vector2           bookSlot( int slot, int count, float *radius ) const;
+    void              drawClubhousePage( const MenuEnvS &env ) const;
     void              drawStub( const MenuEnvS &env, const char *title, const char *line ) const;
     // The cosy page (MenuCosy.cpp).
     std::vector<RowS> cosyRows( const MenuEnvS &env, MenuOutS &out );

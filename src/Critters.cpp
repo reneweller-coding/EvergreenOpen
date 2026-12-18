@@ -1145,6 +1145,24 @@ void takePrebuilt( ModelS *models, ModelS *variants, ModelS *mates, ModelS &fx )
 
 }   // namespace
 
+namespace
+{
+
+/** @brief The photo mode's wish (critterPhotoLook()). */
+struct PhotoLookS
+{
+    bool    m_on = false, m_posing = false;
+    Vector3 m_camera{}, m_golfer{};
+    float   m_dt = 0.0f, m_golferYaw = 0.0f;
+} g_photoLook;
+
+}   // namespace
+
+void critterPhotoLook( bool on, Vector3 camera, float dt, bool posing, Vector3 golfer, float golferYaw )
+{
+    g_photoLook = { on, posing, camera, golfer, dt, golferYaw };
+}
+
 void critterPrebuildStart()
 {
     if ( g_prebuild.m_done.valid() ) return;
@@ -1245,6 +1263,21 @@ public:
         m_w.m_since += dt;
         for ( CritterS &c : m_c )
         {
+            if ( g_photoLook.m_on && c.m_visible )
+            {
+                // The photo mode: heads to the camera; the dachshund sits by the posing golfer (critterPhotoLook()).
+                if ( ( c.m_companion >= 0 || c.m_kind == CritterKindE::DACHSHUND ) && g_photoLook.m_posing )
+                {
+                    const Vector3 side = { std::cos( g_photoLook.m_golferYaw ), 0.0f, -std::sin( g_photoLook.m_golferYaw ) };
+                    c.m_pos = g_photoLook.m_golfer + side * 0.75f;
+                    c.m_pos.y = m_w.ground( c.m_pos.x, c.m_pos.z );
+                    c.m_yaw = yawOf( g_photoLook.m_camera.x - c.m_pos.x, g_photoLook.m_camera.z - c.m_pos.z );
+                    c.m_sit = 1.0f;
+                    c.m_gait = 0.0f;
+                }
+                if ( dist2( c.m_pos, g_photoLook.m_camera ) < 22.0f )
+                    watchPoint( c, headAt( c, 0.25f ), g_photoLook.m_camera, std::max( g_photoLook.m_dt, 1.0f / 60.0f ), 1.3f, 0.0f );
+            }
             if ( c.m_companion >= 0 ) updateCaddie( c, dt, ctx );
             else kindOps( c.m_kind ).m_update( c, std::min( dt, 0.05f ), m_w );
             c.m_age += dt;

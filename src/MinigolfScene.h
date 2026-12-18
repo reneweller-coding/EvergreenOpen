@@ -19,6 +19,9 @@ namespace evergreen
 
 struct MiniSceneS;
 
+/** @brief Where the clubhouse terrace stands at the garden's far end (looking back over the lanes, towards -z). */
+constexpr Vector3 MiniTerraceAt = { 0.0f, 0.0f, 69.5f };
+
 /**
  * @param[in] c  the course whose landscape the garden takes
  * @return the garden as a hole (no registry: only minigolf builds it)

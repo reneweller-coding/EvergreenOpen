@@ -180,6 +180,78 @@ void blades( MeshBuilder &mb, int count, float width, float lean, Color lo, Colo
 }
 
 /**
+ * @brief A heather clump (about 1 m wide and 0.5 m tall at scale 1): a low soft dome of fine foliage (no underside: it
+ *        sits on the ground) with thin sprigs standing out of it all round, the upper half of each a spike of flower
+ *        dots. The colours lighten to the tips and the normals lean up, so it never reads as a dark stone; the sprigs
+ *        make its outline feathery. The spikes face up most (winter's snow shader frosts them white), the stems and
+ *        the dome's flanks less.
+ * @param[in,out] mb      the builder
+ * @param[in]     lo      the stems' foot and the dome's rim
+ * @param[in]     hi      the foliage's light top
+ * @param[in]     bloom   the flower spikes (spring's new shoots, autumn's russet, winter's frost)
+ * @param[in]     sprigs  how many sprigs
+ * @param[in]     rng     jitter
+ */
+void heatherClump( MeshBuilder &mb, Color lo, Color hi, Color bloom, int sprigs, Rng &rng )
+{
+    // The dome: an upper half ellipsoid, three rings from the crown to the ground.
+    const int   rings = 3, segs = 8;
+    const float rx = 0.27f, ry = 0.24f;
+    std::vector<Vector3> p( ( rings + 1 ) * ( segs + 1 ) );
+    for ( int i = 0; i <= rings; ++i )
+        for ( int j = 0; j <= segs; ++j )
+        {
+            const float th = 0.5f * Pi * i / rings, ph = 2.0f * Pi * ( j % segs ) / segs + ( i % 2 ) * 0.3f;
+            const float k = i == 0 ? 1.0f : 1.0f + 0.12f * std::sin( ph * 3.0f + i * 1.7f );
+            p[i * ( segs + 1 ) + j] = { std::sin( th ) * std::cos( ph ) * rx * k, std::cos( th ) * ry * ( i == rings ? 0.0f : k ) - 0.01f,
+                                        std::sin( th ) * std::sin( ph ) * rx * k };
+        }
+    auto speck = []( Vector3 q )
+    {
+        const float v = std::sin( q.x * 437.0f + q.z * 781.0f + q.y * 291.0f ) * 43758.5453f;
+        return v - std::floor( v );
+    };
+    auto domeVtx = [&]( Vector3 q )
+    {
+        const float t = clampf( q.y / ry, 0.0f, 1.0f );
+        const Vector3 n = Vector3Normalize( { q.x * 1.4f, 0.55f + 0.5f * t, q.z * 1.4f } );
+        Color c = mixColor( mixColor( lo, hi, 0.4f + 0.5f * t ), bloom, 0.45f * t * speck( q ) );   // flowers in the foliage
+        c.a = static_cast<unsigned char>( 190 + 65 * t );
+        mb.vertex( q, n, c );
+    };
+    for ( int i = 0; i < rings; ++i )
+        for ( int j = 0; j < segs; ++j )
+        {
+            const Vector3 a = p[i * ( segs + 1 ) + j], b = p[i * ( segs + 1 ) + j + 1];
+            const Vector3 d = p[( i + 1 ) * ( segs + 1 ) + j], e = p[( i + 1 ) * ( segs + 1 ) + j + 1];
+            if ( i > 0 ) domeVtx( a ), domeVtx( b ), domeVtx( e );
+            domeVtx( a ), domeVtx( e ), domeVtx( d );
+        }
+    // The sprigs: thin spikes out of the dome all over (the low ones lean out, the high ones stand up), each a narrow
+    // diamond from a stem at its foot to the flowers along its upper half; both sides drawn.
+    for ( int k = 0; k < sprigs; ++k )
+    {
+        const float   a = 2.0f * Pi * ( k * 0.618034f ) + rng.range( -0.2f, 0.2f );
+        const float   e = std::asin( rng.range( 0.08f, 1.0f ) );   // the elevation on the dome, denser low down
+        const Vector3 on = { std::cos( e ) * std::cos( a ), std::sin( e ), std::cos( e ) * std::sin( a ) };
+        const Vector3 base = { on.x * rx * 0.9f, on.y * ry * 0.9f, on.z * rx * 0.9f };
+        const Vector3 dir = Vector3Normalize( Vector3{ on.x, on.y * 0.5f, on.z } * 0.7f + Vector3{ 0.0f, 1.0f, 0.0f } );
+        const float   len = rng.range( 0.17f, 0.3f ) * ( 0.8f + 0.4f * on.y );
+        const Vector3 mid = base + dir * ( len * 0.55f ), tip = base + dir * len;
+        const float   turn = a + 0.5f * Pi + rng.range( -0.8f, 0.8f );
+        const Vector3 side = Vector3{ std::cos( turn ), 0.0f, std::sin( turn ) } * rng.range( 0.022f, 0.032f );
+        const Vector3 out = { on.x, 0.0f, on.z };
+        const Vector3 nb = Vector3Normalize( out * 0.8f + Vector3{ 0.0f, 0.6f, 0.0f } ), nt = Vector3Normalize( out * 0.3f + Vector3{ 0.0f, 1.0f, 0.0f } );
+        Color foot = mixColor( lo, hi, 0.3f + 0.4f * on.y ), fl = mixColor( bloom, hi, rng.range( 0.0f, 0.3f ) ), flTip = mixColor( bloom, { 255, 255, 255, 255 }, 0.2f );
+        foot.a = static_cast<unsigned char>( 200 + 40 * on.y ), fl.a = 255, flTip.a = 255;
+        mb.vertex( base, nb, foot ), mb.vertex( mid + side, nt, fl ), mb.vertex( tip, nt, flTip );
+        mb.vertex( base, nb, foot ), mb.vertex( tip, nt, flTip ), mb.vertex( mid - side, nt, fl );
+        mb.vertex( base, nb, foot ), mb.vertex( tip, nt, flTip ), mb.vertex( mid + side, nt, fl );
+        mb.vertex( base, nb, foot ), mb.vertex( mid - side, nt, fl ), mb.vertex( tip, nt, flTip );
+    }
+}
+
+/**
  * @brief A bare winter broadleaf (1 m tall; scaled per tree): a trunk, limbs forking out to the crown's shape, tufts of
  *        fine twigs at their ends. Snow lies along the limbs and on the tufts' tops.
  * @param[in,out] mb      the builder
@@ -568,7 +640,7 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         p.m_tuftHeight = 1.15f;
         p.m_flowerPlants = 0.0f;                                                 // the flower clumps are cotton grass at the water
         p.m_heatherShare = 0.4f;
-        p.m_heathLo = { 64, 62, 40, 255 }, p.m_heathHi = { 132, 84, 124, 255 }, p.m_heathBloom = { 170, 96, 160, 255 };
+        p.m_heathLo = { 86, 82, 54, 255 }, p.m_heathHi = { 146, 98, 136, 255 }, p.m_heathBloom = { 198, 122, 186, 255 };
         p.m_meadow[0] = { 134, 96, 120, 255 }, p.m_meadow[1] = { 116, 118, 70, 255 }, p.m_meadow[2] = { 152, 112, 132, 255 },
         p.m_meadow[3] = { 196, 176, 128, 255 };
         p.m_wood = { 42, 70, 48, 255 };
@@ -641,18 +713,18 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
         {
         case SeasonE::SPRING:
             p.m_ground.m_bloom = 0.0f;
-            p.m_heathLo = { 58, 68, 42, 255 }, p.m_heathHi = { 104, 112, 66, 255 }, p.m_heathBloom = { 120, 120, 72, 255 };
+            p.m_heathLo = { 78, 90, 52, 255 }, p.m_heathHi = { 122, 138, 78, 255 }, p.m_heathBloom = { 152, 166, 98, 255 };
             p.m_rough = { 92, 96, 66, 255 };
             break;
         case SeasonE::AUTUMN:
             p.m_ground.m_bloom = 0.2f, p.m_ground.m_russet = 1.0f;
-            p.m_heathLo = { 76, 56, 40, 255 }, p.m_heathHi = { 148, 82, 58, 255 }, p.m_heathBloom = { 168, 96, 70, 255 };
+            p.m_heathLo = { 112, 86, 60, 255 }, p.m_heathHi = { 166, 108, 80, 255 }, p.m_heathBloom = { 198, 118, 74, 255 };
             p.m_rough = { 112, 82, 64, 255 }, p.m_semi = { 118, 120, 64, 255 };
             p.m_birchLo = { 170, 136, 40, 255 }, p.m_birchHi = { 246, 218, 96, 255 };
             break;
         case SeasonE::WINTER:
             p.m_ground.m_bloom = 0.0f, p.m_ground.m_russet = 0.6f;
-            p.m_heathLo = { 70, 62, 52, 255 }, p.m_heathHi = { 128, 106, 100, 255 }, p.m_heathBloom = { 156, 140, 144, 255 };
+            p.m_heathLo = { 98, 80, 84, 255 }, p.m_heathHi = { 146, 116, 126, 255 }, p.m_heathBloom = { 214, 204, 220, 255 };   // frosted (the snow whitens the tips)
             p.m_ground.m_heather = 1.0f;
             break;
         default: break;
@@ -2410,22 +2482,12 @@ void Scenery::buildTrees()
         keepProto( REED, mb );
     }
     {
-        // Heather: a low cushion of small dark blobs, purple on top (1 m wide at scale 1). The heath has its own, in
-        // the season's colours and cheaper (there are many).
+        // Heather: a soft clump of fine sprigs with flower spikes (heatherClump()). The heath's in the season's
+        // colours; elsewhere a few purple patches in the rough (frosted in winter).
         MeshBuilder mb;
-        const Vector3 c = { 0, 0.2f, 0 };
-        for ( int k = 0; k < ( pal.m_heatherShare > 0.0f ? 5 : 0 ); ++k )
-        {
-            const float a = 2.0f * Pi * k / 5 + rng.range( -0.3f, 0.3f ), r = k == 0 ? 0.0f : rng.range( 0.2f, 0.3f );
-            blob( mb, c + Vector3{ std::cos( a ) * r, rng.range( -0.05f, 0.05f ), std::sin( a ) * r }, rng.range( 0.2f, 0.26f ), 0.85f, c, 0.45f, pal.m_heathLo,
-                  k % 2 == 0 ? pal.m_heathBloom : pal.m_heathHi, rng, 3, 6 );
-        }
-        for ( int k = 0; k < ( pal.m_heatherShare > 0.0f ? 0 : 7 ); ++k )
-        {
-            const float a = 2.0f * Pi * k / 7 + rng.range( -0.3f, 0.3f ), r = k == 0 ? 0.0f : rng.range( 0.18f, 0.3f );
-            blob( mb, c + Vector3{ std::cos( a ) * r, rng.range( -0.06f, 0.04f ), std::sin( a ) * r }, rng.range( 0.16f, 0.22f ), 0.7f, c, 0.45f,
-                  { 92, 88, 62, 255 }, pal.m_bare ? Color{ 150, 132, 136, 255 } : k % 3 == 0 ? Color{ 176, 116, 168, 255 } : Color{ 140, 100, 120, 255 }, rng, 4, 7 );
-        }
+        if ( pal.m_heatherShare > 0.0f ) heatherClump( mb, pal.m_heathLo, pal.m_heathHi, pal.m_heathBloom, 36, rng );
+        else if ( pal.m_bare ) heatherClump( mb, { 98, 80, 84, 255 }, { 146, 116, 126, 255 }, { 214, 204, 220, 255 }, 26, rng );
+        else heatherClump( mb, pal.m_heathLo, pal.m_heathHi, pal.m_heathBloom, 26, rng );
         keepProto( HEATHER, mb );
     }
     {

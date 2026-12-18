@@ -13,6 +13,7 @@
 #include "Lang.h"
 #include "Voice.h"
 #include "Showcase.h"
+#include "Stickers.h"
 
 #include <algorithm>
 
@@ -123,7 +124,13 @@ const AlbumRewardS &albumReward( int r )
         { "Weinblatt-Strohhut", "Grape-leaf straw hat", "Ein Strohhut mit einem Band aus Weinlaub und einer kleinen Traube, von den Rebenhängen.",
           "A straw hat with a band of vine leaves and a little bunch of grapes, from the Rebenhang." },
         { "Goldene Ballspur", "Golden ball trail", "Dein Ball zieht eine goldene Spur durch die Luft. Für alle, die jedes Tier gefunden haben.",
-          "Your ball draws a golden trail through the air. For everyone who found every animal." } };
+          "Your ball draws a golden trail through the air. For everyone who found every animal." },
+        { "Goldrahmen", "Gilded frame", "Ein goldener Bilderrahmen für den Fotomodus – und ein kleines gerahmtes Bild im Pokalregal.",
+          "A gilded picture frame for the photo mode – and a little framed picture on the trophy shelf." },
+        { "Wimpelkette", "Bunting", "Bunte Wimpel flattern an der Veranda des Clubhauses.", "Colourful bunting flutters along the clubhouse's veranda." },
+        { "Wetterhahn", "Weathervane", "Ein kupferner Wetterhahn dreht sich auf dem Dach des Clubhauses.", "A copper cockerel turns with the wind on the clubhouse's roof." },
+        { "Stickerrahmen", "Sticker frame", "Ein Fotorahmen voller Sticker – für alle, die das ganze Heft gefüllt haben.",
+          "A photo frame full of stickers – for everyone who filled the whole book." } };
     return list[std::clamp( r, 0, static_cast<int>( REWARD_COUNT ) - 1 )];
 }
 
@@ -157,6 +164,10 @@ int themeCrittersFound( ThemeE theme )
 bool albumRewardEarned( int r )
 {
     if ( r == REWARD_GOLDEN_TRAIL ) return albumAllFound( "critters" );
+    if ( r == REWARD_STICKER_FRAME ) return stickerPageCount() > 0 && stickerPagesComplete() == stickerPageCount();
+    if ( r > REWARD_GOLDEN_TRAIL && r < REWARD_COUNT )
+        for ( int p = 0; p < stickerPageCount(); ++p )
+            if ( stickerPage( p ).m_reward == r ) return stickerPageComplete( p );
     if ( r < 0 || r >= REWARD_GOLDEN_TRAIL ) return false;
     const ThemeE theme = static_cast<ThemeE>( r );
     return themeCrittersFound( theme ) == static_cast<int>( themeCritters( theme ).size() );
@@ -174,8 +185,9 @@ void albumRewardsCheck()
     if ( !s ) return;
     for ( int r = 0; r < REWARD_COUNT; ++r )
     {
-        // The stats keep their numbers from before the heath and the vineyard: the golden trail stays "reward:6".
-        const int key = r == REWARD_GOLDEN_TRAIL ? 6 : r >= 6 ? r + 1 : r;
+        // The stats keep their numbers from before the heath and the vineyard: the golden trail stays "reward:6"; the
+        // sticker book's rewards are their own values (9 ..).
+        const int key = r == REWARD_GOLDEN_TRAIL ? 6 : r > REWARD_GOLDEN_TRAIL ? r : r >= 6 ? r + 1 : r;
         float    &told = s->m_stats["reward:" + std::to_string( key )];
         if ( told > 0.0f || !albumRewardEarned( r ) ) continue;
         told = 1.0f;

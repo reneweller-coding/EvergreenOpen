@@ -65,6 +65,11 @@ enum AlbumRewardE : int
     REWARD_WOOLHAT,        ///< Heidekamp: the sheep-wool beanie with a heather sprig
     REWARD_STRAWHAT,       ///< Rebenhang: the straw hat with a grape-leaf band
     REWARD_GOLDEN_TRAIL,   ///< every animal: the golden ball trail
+    // The sticker book's (Stickers.h): its moment pages and the whole book (stats "reward:<n>" with n = the value).
+    REWARD_GOLD_FRAME,     ///< the page "Schöne Schläge" full: the gilded photo frame (and a little framed picture on the shelf)
+    REWARD_BUNTING,        ///< the page "Besondere Runden" full: the bunting along the clubhouse's veranda
+    REWARD_WEATHERVANE,    ///< the page "Schöne Tage" full: the cockerel weathervane on the clubhouse's roof
+    REWARD_STICKER_FRAME,  ///< every page full: the sticker photo frame
     REWARD_COUNT           ///< how many
 };
 
@@ -98,7 +103,8 @@ int themeCrittersFound( ThemeE theme );
 
 /**
  * @param[in] r  AlbumRewardE
- * @return its animals are all in the album (the golden trail: every animal)
+ * @return its animals are all in the album (the golden trail: every animal; the sticker book's rewards: their page
+ *         full, every page for the sticker frame)
  */
 bool albumRewardEarned( int r );
 

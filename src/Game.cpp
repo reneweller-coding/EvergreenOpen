@@ -8,16 +8,21 @@
 
 #include "Achievements.h"
 #include "Album.h"
+#include "BallLook.h"
 #include "Bench.h"
 #include "CharacterEditor.h"
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
 #include "Lang.h"
+#include "MiniEvents.h"
 #include "Platform.h"
+#include "PhotoFrames.h"
 #include "MeshBuilder.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "Season.h"
+#include "Stickers.h"
 #include "Steam.h"
 #include "Voice.h"
 #include "WaterHint.h"
@@ -102,6 +107,7 @@ void Game::init()
         m_settings.m_assists = assistsFor( m_settings.m_difficulty );
     }
     achievementsBind( &m_settings );   // before the outfits: an album reward's outfit asks the album
+    stickersCheck();                   // the sticker book's moments an older save already earned (Stickers.h)
     customLoadAll( m_settings );       // the custom golfers after the built-in ones (CharacterEditor.h)
     if ( m_launch.m_character >= 0 ) m_settings.m_playerChar[0] = m_launch.m_character;
     if ( m_launch.m_characterId.rfind( "custom", 0 ) == 0 )
@@ -124,6 +130,12 @@ void Game::init()
     if ( !m_launch.m_demo && !m_launch.m_sim && m_launch.m_page.empty() && !m_launch.background() && steamInit() ) steamCatchUp( m_settings );   // Steam.h: only real runs
     setColorBlind( m_settings.m_colorBlind );
     const bool title = m_launch.m_page.empty() && !m_launch.m_demo && !m_launch.m_play;
+    if ( !m_launch.m_demo && !m_launch.m_play )
+    {
+        // The clubhouse's meshes on a worker (no GL there) while the renderer and the golfers load; its photos too.
+        m_clubhouse.startBuild();
+        m_clubhouse.refreshPhotos();
+    }
     if ( title )
     {
         // The title shows the first hole behind the menu: its ground is worked out on a worker thread meanwhile (pure
@@ -156,6 +168,7 @@ void Game::init()
     critterSetCloseup( m_launch.m_critterCloseup, m_launch.m_closeAngle );
     m_decor = makeDecorLayers();
     m_ballMesh = GenMeshSphere( BallRadius, 10, 14 );
+    ballLooksInit();   // the ball's colours and patterns (BallLook.h)
     {
         MeshBuilder mb;
         for ( int k = 0; k < 16; ++k )
@@ -210,7 +223,9 @@ void Game::shutdown()
     m_decor.clear();
     m_scenery.unload();
     if ( m_minimap.id > 0 ) UnloadTexture( m_minimap );
+    m_clubhouse.unload();
     UnloadMesh( m_ballMesh );
+    ballLooksRelease();
     UnloadMesh( m_discMesh );
     m_golfer.unload();
     m_audio.shutdown();
@@ -221,6 +236,7 @@ void Game::shutdown()
 
 void Game::say( const std::string &text, const std::string &sub, Color c )
 {
+    if ( m_cosyShot ) return;   // the walk counts nothing
     m_banner = text;
     m_subBanner = sub;
     m_bannerColor = c;
@@ -250,6 +266,7 @@ void Game::startRound()
         m_round.m_character[p] = std::clamp( m_settings.m_playerChar[p], 0, std::max( 0, characterCount() - 1 ) );
     m_round.m_practice = m_settings.m_practice || m_tutorialRun;
     m_round.begin( m_settings.m_assists.m_mulligans );
+    joysRoundStart( m_launch.background() ? m_launch.m_seed : static_cast<unsigned>( GetTime() * 1000.0 ) );   // the little surprises' dice (MiniEvents.h)
     for ( int p = 1; p < m_round.m_players; ++p )   // hot seat: a player's own outfit (two Miras wear different ones)
     {
         const int c = m_round.m_character[p], o = playerOutfit( m_round.m_character, m_settings.m_playerOutfit, p );
@@ -274,6 +291,13 @@ MoodE Game::moodFor( const CourseSpecS &c ) const
     const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
     if ( moodEnv ) return static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) );
     if ( m_settings.m_teeMood >= 0 ) return static_cast<MoodE>( std::clamp( m_settings.m_teeMood, 0, 3 ) );
+    if ( m_screen == ScreenE::TITLE )
+    {
+        // The clubhouse looks out at the light of the last round played (Clubhouse.h).
+        int last = -1;
+        clubhouseRecall( m_settings, nullptr, &last );
+        if ( last >= 0 ) return static_cast<MoodE>( last );
+    }
     return c.m_mood;
 }
 
@@ -317,7 +341,9 @@ void Game::loadHole()
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     // The season (Season.h): the wish (--season, the setup's row) or the course's own look.
     const ThemeE  theme = resolveLook( c.m_look ).m_theme;
-    const SeasonE season = resolveSeason( m_launch.m_season >= 0 ? m_launch.m_season : m_settings.m_season, theme );
+    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : m_settings.m_season;
+    if ( seasonWish < 0 && m_screen == ScreenE::TITLE ) clubhouseRecall( m_settings, &seasonWish, nullptr );   // the last round's season
+    const SeasonE season = resolveSeason( seasonWish, theme );
     if ( season != activeSeason() ) m_loadedHole = -1;   // another season: build the hole again
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
@@ -340,8 +366,16 @@ void Game::loadHole()
     }
     // The round's weather and the hour of this hole (Weather.h): before the light and the wind are made.
     weatherSetSeason( season, nativeSeason( theme ) );
-    m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : m_settings.m_weather, m_scenery.look().m_theme, mood, idx,
+    // The clubhouse at the end of an evening round's day: the twilight, the lit windows (the last holes' light).
+    const int clock = m_screen == ScreenE::TITLE && mood == MoodE::EVENING ? 15 : idx;
+    m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : m_settings.m_weather, m_scenery.look().m_theme, mood, clock,
                                         m_launch.background() ? m_launch.m_seed : 0u );
+    if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
+    else
+    {
+        m_clubhouse.hide();
+        if ( recording() ) clubhouseRemember( m_settings, static_cast<int>( season ), static_cast<int>( mood ) );
+    }
     m_light = lightFor( mood, m_scenery.look() );
     m_play.start( m_terrain, eventHoleSeed( m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u ), difficultyFor( m_settings.m_difficulty ).m_wind );
     m_scenery.setWind( m_play.wind().mean() );
@@ -685,8 +719,8 @@ void Game::shotEnded( OutcomeE o )
                              : L( "Eingelocht – gut gemacht.", "In the hole – well done." ),
              s < par ? Gold : s == par ? Friendly : Calm );
         rumble( 0.5f, 0.3f );
-        m_audio.playScore( s, par );
-        if ( !m_play.gimmie() ) m_show.score( s, par, s <= par ? L( "Wunderschön!", "Beautiful!" ) : L( "Eingelocht – gut gemacht.", "In the hole – well done." ) );
+        if ( !m_cosyShot ) m_audio.playScore( s, par );
+        if ( !m_play.gimmie() && !m_cosyShot ) m_show.score( s, par, s <= par ? L( "Wunderschön!", "Beautiful!" ) : L( "Eingelocht – gut gemacht.", "In the hole – well done." ) );
         m_react = 1.0f;
         m_pose.m_reaction = s < par ? ReactionE::HOP : s == par ? ReactionE::FIST : ReactionE::NOD;
         m_resultTimer = 2.6f;
@@ -746,7 +780,7 @@ void Game::shotEnded( OutcomeE o )
         VoiceShotS v;
         v.m_outcome = o, v.m_lie = lie, v.m_toPin = d, v.m_putt = m_setup.m_type == ShotTypeE::PUTT, v.m_strokes = m_play.strokes(), v.m_par = par;
         v.m_gimme = m_play.gimmie(), v.m_chipIn = m_play.chipIn(), v.m_holedPutt = m_play.holedPutt(), v.m_golfer = golfer().m_id;
-        voiceShotEnded( v );
+        if ( !m_cosyShot ) voiceShotEnded( v );
     }
     m_resultTimer += m_show.shotEnded( o, m_play );
     if ( m_demo && m_launch.m_scorecard && m_play.finished() ) m_resultTimer = 0.5f;
@@ -884,6 +918,11 @@ MenuEnvS Game::menuEnv()
     e.m_in = &m_in;
     e.m_round = &m_round;
     e.m_minimap = &m_minimap;
+    static std::vector<Texture2D> photos;   // the clubhouse's polaroids for its page
+    photos.clear();
+    for ( int i = 0; i < m_clubhouse.photoCount(); ++i ) photos.push_back( m_clubhouse.photo( i ) );
+    e.m_photos = photos.data();
+    e.m_photoCount = static_cast<int>( photos.size() );
     e.m_inRound = m_screen != ScreenE::TITLE;
     e.m_touch = m_touch.enabled();
     e.m_canTakeBack = canTakeBack();
@@ -907,10 +946,16 @@ void Game::applyFrameRate()
     SetTargetFPS( m_launch.m_bench || m_launch.background() || m_launch.m_demoSpeed > 1 ? 0 : cap );
 }
 
+bool Game::clubhouseShown() const
+{
+    return m_screen == ScreenE::TITLE && m_clubhouse.placed() && m_menuUi.previewGolfer() == nullptr && m_lineup.empty();
+}
+
 void Game::refreshBackdrop()
 {
     m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
     m_loadedHole = -1;
+    m_screen = ScreenE::TITLE;
     loadHole();
     m_screen = ScreenE::TITLE;
 }
@@ -922,8 +967,10 @@ void Game::returnToMenu()
     m_player = 0;
     m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
     m_loadedHole = -1;
+    m_screen = ScreenE::TITLE;   // the clubhouse's view (loadHole())
     loadHole();
-    m_screen = ScreenE::TITLE;
+    m_screen = ScreenE::TITLE;   // loadHole() set up a shot
+    m_clubhouse.refreshPhotos();   // a photo taken in the round goes up on the notice board
     m_menuUi.openStack( eventAfterPages() );   // after an event: its hub and the prize-giving
     m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
 }
@@ -932,6 +979,9 @@ void Game::handleMenu( const MenuOutS &o )
 {
     if ( o.m_moved ) m_audio.play( SoundE::MENU_MOVE );
     if ( o.m_chosen ) m_audio.play( SoundE::MENU_SELECT );
+    for ( int sfx : o.m_sounds )   // the sticker book's peel, stick and page turns
+        if ( sfx >= 0 && sfx < static_cast<int>( SoundE::COUNT ) ) m_audio.play( static_cast<SoundE>( sfx ) );
+    if ( ballPickTake() ) m_audio.play( SoundE::BALL_PICK );   // a ball's look or trail chosen in the setup
     if ( o.m_changed & CH_GRAPHICS ) m_renderer.setQuality( m_settings.m_graphics ), applyFrameRate();
     if ( o.m_changed & CH_VOLUME )
     {
@@ -962,6 +1012,11 @@ void Game::handleMenu( const MenuOutS &o )
         m_menuUi.close();
         m_screen = m_paused;
         doTakeBack();
+        break;
+    case MenuEventE::PHOTO_MODE:   // the pause menu's row (touch has no F12)
+        m_menuUi.close();
+        m_screen = m_paused;
+        m_show.askPhoto();
         break;
     case MenuEventE::RESTART_HOLE:
         m_menuUi.close();
@@ -1019,11 +1074,54 @@ void Game::frame( float realDt, bool render )
     // The photo mode (F12 / Select while aiming or after a shot): the round stands still, the camera roams.
     if ( m_holeLoaded && ( m_show.photo() || ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE ) && m_show.photoKey() ) ) )
     {
-        const Camera3D c = m_camera.camera();
+        Camera3D c = m_camera.camera();
+        if ( !m_show.photo() && std::getenv( "EVERGREEN_PHOTO_FRONT" ) )
+        {
+            // Screenshots of the pose: the photo camera opens in front of the golfer, a little to the side.
+            const Vector3 back = Vector3Normalize( { c.position.x - m_golferAt.x, 0.0f, c.position.z - m_golferAt.z } );
+            const Vector3 d = { back.x * 0.6f - back.z * 0.8f, 0.0f, back.z * 0.6f + back.x * 0.8f };
+            c.position = m_golferAt + d * 4.4f + Vector3{ 0.0f, 1.35f, 0.0f };
+            c.target = m_golferAt + Vector3{ 0.0f, 0.75f, 0.0f };
+        }
         if ( m_show.photoUpdate( dt, c.position, c.target, m_terrain ) )
         {
             updateCamera( dt );
             m_show.update( 0.0f, false, false, m_camera.camera() );
+            if ( m_show.takeShutter() ) m_audio.play( SoundE::PHOTO_SHUTTER );
+            m_show.setPhotoSubject( m_golferAt + Vector3{ 0.0f, 0.8f, 0.0f } );
+            // The pose (PhotoFrames.h): the golfer turns to the camera and cheers with its own celebration; the animals
+            // look at the camera, the dachshund sits by (critterPhotoLook()); nothing else moves.
+            const float   pose = m_show.photoPose();
+            const Vector3 cp = m_camera.camera().position;
+            if ( pose >= 0.0f )
+            {
+                SwingPoseS p = m_pose;
+                p.m_phase = 0.0f;
+                p.m_react = 1.0f;
+                p.m_reaction = ReactionE::HOP;
+                p.m_reactClock = std::fmod( pose, 3.2f );
+                m_golfer.update( p, golfer(), dt );
+            }
+            else if ( m_posed ) m_golfer.update( m_pose, golfer(), 0.0f );
+            m_posed = pose >= 0.0f;
+            critterPhotoLook( true, cp, dt, pose >= 0.0f, m_golferAt, pose >= 0.0f ? std::atan2( cp.x - m_golferAt.x, cp.z - m_golferAt.z ) : m_golferYaw );
+            {
+                DecorContextS ctx;
+                ctx.m_terrain = &m_terrain;
+                ctx.m_ball = &m_play.ball();
+                ctx.m_golfer = m_golferAt;
+                ctx.m_camera = cp;
+                ctx.m_cameraTarget = m_camera.camera().target;
+                ctx.m_time = m_time;
+                ctx.m_settings = &m_settings;
+                ctx.m_audio = &m_audio;
+                ctx.m_graphics = m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics;
+                ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;
+                ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
+                companionFrame( ctx );   // the companion knows where it is (it sits by the posing golfer)
+                for ( auto &d : m_decor ) d->update( 0.0f, ctx );
+            }
+            critterPhotoLook( false, cp, 0.0f, false, m_golferAt, m_golferYaw );
             draw();
             m_show.afterFrame();
             if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
@@ -1033,7 +1131,10 @@ void Game::frame( float realDt, bool render )
 
     switch ( m_screen )
     {
-    case ScreenE::TITLE: handleMenu( m_menuUi.update( menuEnv() ) ); break;
+    case ScreenE::TITLE:
+        handleMenu( m_menuUi.update( menuEnv() ) );
+        if ( m_screen == ScreenE::TITLE ) m_clubhouse.update( dt, m_settings, &m_audio );
+        break;
     case ScreenE::INTRO:
         if ( m_screenTime > CameraRig::flyoverTime( m_terrain ) || m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) )
         {
@@ -1109,6 +1210,9 @@ void Game::frame( float realDt, bool render )
             m_pose.m_reaction = act == Menu::PreviewActE::CELEBRATE ? ReactionE::HOP : act == Menu::PreviewActE::OH_WELL ? ReactionE::SHRUG : ReactionE::NONE;
             m_pose.m_habitNow = act == Menu::PreviewActE::HABIT;
         }
+        // In play the golfers wear the season's dress over their outfits; on the menus (the characters page, the
+        // editor) the outfit as chosen.
+        m_golfer.setSeasonDress( m_screen == ScreenE::TITLE && m_lineup.empty() ? -1 : static_cast<int>( activeSeason() ) );
         m_golfer.update( m_pose, golfer(), dt );
         DecorContextS ctx;
         ctx.m_terrain = &m_terrain;
@@ -1123,7 +1227,25 @@ void Game::frame( float realDt, bool render )
         ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;   // the tee time too (an evening round)
         ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
         companionFrame( ctx );   // the caddie companion (GameCompanion.cpp)
-        for ( auto &d : m_decor ) d->update( dt, ctx );
+        {
+            // What the little joys need to know (MiniEvents.h): they never start during the swing or the flight.
+            JoyPlayS jp;
+            jp.m_inRound = m_screen == ScreenE::AIM || m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT || m_screen == ScreenE::RESULT ||
+                           m_screen == ScreenE::HOLE_DONE;
+            jp.m_aiming = m_screen == ScreenE::AIM && !m_show.photo();
+            jp.m_busy = m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT || ( m_screen == ScreenE::RESULT && m_show.replaying() );
+            jp.m_computer = computerTurn();
+            jp.m_putt = m_setup.m_type == ShotTypeE::PUTT;
+            jp.m_onTee = m_play.onTee() && m_play.lie() == SurfaceE::TEE;
+            jp.m_aimTime = m_screen == ScreenE::AIM ? m_screenTime : 0.0f;
+            jp.m_player = m_player;
+            jp.m_ball = m_play.ballPos();
+            jp.m_teeLift = m_pose.m_tee ? Golfer::TeeLift : 0.0f;
+            jp.m_golfer = m_golferAt;
+            jp.m_golferYaw = m_golferYaw;
+            joysSetPlay( jp );
+        }
+        if ( !clubhouseShown() ) for ( auto &d : m_decor ) d->update( dt, ctx );   // the terrace: the hole's animals keep still (and unseen)
         updateCamera( dt );
         m_show.update( dt, m_screen == ScreenE::AIM || m_screen == ScreenE::SWING, m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE,
                        m_camera.camera() );
@@ -1166,7 +1288,7 @@ void Game::updateAim( float dt )
             say( L( "Geschenkt!", "Conceded!" ), TextFormat( L( "Du schenkst %s den Putt.", "You give %s the putt." ), golfer().m_name.c_str() ), Friendly );
             return;
         }
-        if ( m_screenTime > ( m_in.down( ActionE::SKIP ) ? 0.25f : 1.1f ) )
+        if ( m_screenTime > ( m_in.down( ActionE::SKIP ) ? 0.25f : 1.1f ) && !joysHoldSwing() )
         {
             m_meter.click();
             m_audio.play( SoundE::METER, 0.0f );
@@ -1241,7 +1363,9 @@ void Game::updateAim( float dt )
     }
     if ( m_in.pressed( ActionE::LOOK ) ) m_look = !m_look;
     placeGolfer();
-    if ( m_in.pressed( ActionE::SWING ) )
+    if ( m_in.pressed( ActionE::SWING ) && joysHoldSwing() )
+        joysHurry();   // the squirrel has the ball: it brings it back first (MiniEvents.h)
+    else if ( m_in.pressed( ActionE::SWING ) )
     {
         m_meter.click();
         m_audio.play( SoundE::METER, 0.0f );
@@ -1304,7 +1428,17 @@ void Game::updateFlight( float dt )
         }
     }
     std::vector<BallEventS> events;
-    const OutcomeE o = m_play.update( dt * speed, &events );
+    OutcomeE o = m_play.update( dt * speed, &events );
+    {
+        // A target game's thing stops the ball at its foot (Training.h; nothing else on the course is touched).
+        Vector2 stop;
+        if ( o == OutcomeE::NONE && targetBlocks( m_play.ballPos(), stop ) )
+        {
+            m_audio.play( SoundE::TRUNK, 0.6f );
+            m_play.placeBall( stop );
+            o = OutcomeE::REST;
+        }
+    }
     for ( const BallEventS &e : events )
     {
         switch ( e.m_kind )
@@ -1409,6 +1543,13 @@ void Game::updateCamera( float dt )
         m_show.photoCamera( in );
         mode = CamModeE::FREE;
     }
+    if ( clubhouseShown() )
+    {
+        // The title and the menus: standing on the clubhouse's terrace (Clubhouse.h).
+        m_clubhouse.camera( &in.m_freePos, &in.m_freeTarget, &in.m_freeFov );
+        in.m_freeRate = 0.0f;
+        mode = CamModeE::FREE;
+    }
     m_camera.update( mode, in, m_terrain, dt );
 }
 
@@ -1418,6 +1559,12 @@ void Game::draw()
     ClearBackground( BLACK );
     benchMark( BenchMarkE::START );
     if ( m_holeLoaded ) drawScene();
+    if ( m_holeLoaded && clubhouseShown() && m_menuUi.homeShowing() ) m_clubhouse.drawBoard( m_ui, m_camera.camera() );   // the notes and polaroids
+    if ( m_holeLoaded && m_show.photo() )   // the photo mode's filter and frame: in the picture (PhotoFrames.h)
+    {
+        const CourseSpecS &pc = course( m_round.m_course );
+        drawPhotoLook( m_ui, m_show.photoFilter(), m_show.photoFrame(), pc.m_id, courseName( pc ), m_time );
+    }
 
     // The HUD and the menus lay themselves out inside the safe area (Ui::viewW/viewH) and are drawn shifted into it.
     const SafeAreaS safe = safeArea();
@@ -1430,7 +1577,7 @@ void Game::draw()
     h.m_ui = &m_ui;
     h.m_settings = &m_settings;
     h.m_golfer = &golfer();
-    h.m_hole = &m_terrain.hole();
+    h.m_hole = m_cosyShot ? nullptr : &m_terrain.hole();   // the walk: no hole panel, no stroke count
     h.m_terrain = &m_terrain;
     h.m_setup = &m_setup;
     h.m_meter = &m_meter;
@@ -1526,7 +1673,7 @@ void Game::draw()
                    22 * Ui::scale(), { 255, 255, 255, 160 }, AlignE::RIGHT );
     rlDrawRenderBatchActive();
     rlPopMatrix();
-    m_touch.draw( m_ui );
+    if ( !m_show.photo() ) m_touch.draw( m_ui );   // never in a photo
     if ( m_settings.m_showFps ) DrawFPS( 10, 10 );
     benchMark( BenchMarkE::HUD );
     EndDrawing();
@@ -1566,8 +1713,7 @@ void Game::drawOtherBalls( const Camera3D &cam )
         const Color   c = lookOf( p ).m_shirt;
         const Vector3 b = m_plays[p].ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
-        m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius, b.z ) ),
-                         { static_cast<unsigned char>( 120 + c.r / 2 ), static_cast<unsigned char>( 120 + c.g / 2 ), static_cast<unsigned char>( 120 + c.b / 2 ), 255 } );
+        ballDraw( m_renderer, ballLookOf( m_settings, p ), { b.x, b.y + ( s - 1.0f ) * BallRadius, b.z }, s, MatrixIdentity() );   // each player's own look
         m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, { c.r, c.g, c.b, 230 } );
     }
 }
@@ -1576,11 +1722,14 @@ void Game::drawScene()
 {
     const bool      lineup = m_screen == ScreenE::TITLE && !m_lineup.empty();
     const bool      charPage = ( m_screen == ScreenE::TITLE && m_menuUi.previewGolfer() != nullptr ) || lineup;
+    const bool      club = clubhouseShown();
     Camera3D        cam = charPage ? characterCamera() : m_camera.camera();
     if ( lineup )
     {
         const Vector3 at = m_terrain.tee();
-        cam.position = { at.x + std::sin( 0.55f ) * 6.2f, at.y + 1.5f, at.z + std::cos( 0.55f ) * 6.2f };
+        const char   *far = std::getenv( "EVERGREEN_LINEUP_DIST" );   // judging the figures from afar
+        const float   d = far ? std::max( 2.0f, static_cast<float>( std::atof( far ) ) ) : 6.2f;
+        cam.position = { at.x + std::sin( 0.55f ) * d, at.y + 1.5f + 0.06f * ( d - 6.2f ), at.z + std::cos( 0.55f ) * d };
         cam.target = { at.x, at.y + 0.85f, at.z };
     }
     const Vector3   wind = m_play.wind().shown( m_play.windTime() );
@@ -1594,7 +1743,9 @@ void Game::drawScene()
         // The editor turns the golfer all the way round (slowly), the characters page sways it.
         m_golferYaw = m_menuUi.previewAside() ? 0.55f + m_time * 0.45f : 0.55f + 0.35f * std::sin( m_time * 0.6f );
     }
-    const Vector3   f = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) };
+    float yaw = m_golferYaw;
+    if ( m_show.photoPose() >= 0.0f ) yaw = std::atan2( cam.position.x - m_golferAt.x, cam.position.z - m_golferAt.z );   // posing for the photo
+    const Vector3   f = { std::sin( yaw ), 0.0f, std::cos( yaw ) };
     Matrix          gm = MatrixIdentity();
     {
         // Model x towards the target: x = z cross y for the facing z.
@@ -1618,7 +1769,7 @@ void Game::drawScene()
         {
             const CharacterS &c = character( m_lineup[i] );
             const Vector3     p = m_terrain.tee() + side * ( ( i - ( n - 1 ) * 0.5f ) * 1.35f );
-            const float       yaw = 0.55f - 0.3f * ( i - ( n - 1 ) * 0.5f );
+            const float       yaw = 0.55f - 0.3f * ( i - ( n - 1 ) * 0.5f ) + ( std::getenv( "EVERGREEN_LINEUP_BACK" ) ? Pi : 0.0f );   // as the game's camera sees them
             const Vector3     fz = { std::sin( yaw ), 0.0f, std::cos( yaw ) }, fx = { fz.z, 0.0f, -fz.x };
             Matrix            m = MatrixIdentity();
             m.m0 = fx.x, m.m1 = fx.y, m.m2 = fx.z, m.m4 = 0, m.m5 = 1, m.m6 = 0, m.m8 = fz.x, m.m9 = fz.y, m.m10 = fz.z;
@@ -1635,7 +1786,9 @@ void Game::drawScene()
                            {
                                m_scenery.draw( m_renderer, cam );
                                drawGolfers();
-                               for ( auto &d : m_decor ) d->draw( m_renderer );
+                               if ( club ) m_clubhouse.draw( m_renderer, m_golfer );
+                               else
+                                   for ( auto &d : m_decor ) d->draw( m_renderer );
                            } );
     benchMark( BenchMarkE::SHADOW );
     if ( !charPage ) m_scenery.reflect( m_renderer, cam, m_light, m_time, sway );
@@ -1649,7 +1802,10 @@ void Game::drawScene()
     }
     m_renderer.begin( cam, m_light, m_time, sway );
     m_scenery.draw( m_renderer, cam );
-    for ( auto &d : m_decor ) d->draw( m_renderer );
+    // On the clubhouse's terrace the hole's own furniture and animals stay away (they would stand in its knoll).
+    if ( club ) m_clubhouse.draw( m_renderer, m_golfer );
+    else
+        for ( auto &d : m_decor ) d->draw( m_renderer );
     drawGolfers();
     // The ball, drawn larger with distance so it can be followed, and its soft shadow.
     const bool replay = m_show.replaying() && m_screen == ScreenE::RESULT;
@@ -1658,13 +1814,23 @@ void Game::drawScene()
         const Vector3 b = replay ? m_show.replayBall() : m_play.ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
         const float   teed = m_pose.m_tee && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) ? Golfer::TeeLift : 0.0f;   // on its tee peg
-        m_renderer.draw( m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y + ( s - 1.0f ) * BallRadius + teed, b.z ) ),
-                         { 252, 252, 250, 255 } );
-        const float g = m_terrain.heightAt( b.x, b.z );
-        const float hgt = b.y - g;
-        const float r = BallRadius * s * ( 1.2f + hgt * 0.04f );
-        m_renderer.draw( m_discMesh, LitModeE::DECAL, MatrixMultiply( MatrixScale( r, 1, r ), MatrixTranslate( b.x, g + 0.012f, b.z ) ),
-                         { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );
+        const Matrix  spin = ballRoll( b );   // a pattern rolls with the ball
+        if ( replay || !joysBallHidden() )    // the squirrel may have it a moment (MiniEvents.h; the ball itself stays where it is)
+        {
+            const int     look = ballLookOf( m_settings, m_player );
+            const Vector3 at = { b.x, b.y + ( s - 1.0f ) * BallRadius + teed, b.z };
+            ballDraw( m_renderer, look, at, s, spin );
+            const float g = m_terrain.heightAt( b.x, b.z );
+            const float hgt = b.y - g;
+            Color       halo = { 34, 38, 52, 255 };
+            static const bool haloAlways = std::getenv( "EVERGREEN_BALL_HALO" ) != nullptr;   // to look at it: the dark halo everywhere
+            if ( haloAlways ) halo = { 34, 38, 52, 255 };
+            if ( hgt < 0.5f && ( haloAlways || ballHalo( look, m_terrain.surfaceAt( b.x, b.z ), activeSeason(), m_scenery.look().m_theme, halo ) ) )
+                ballDrawRim( m_renderer, at, s, halo );   // a ring round the ball where the ground is too like it
+            const float r = BallRadius * s * ( 1.2f + hgt * 0.04f );
+            m_renderer.draw( m_discMesh, LitModeE::DECAL, MatrixMultiply( MatrixScale( r, 1, r ), MatrixTranslate( b.x, g + 0.012f, b.z ) ),
+                             { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );
+        }
     }
     if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
@@ -1679,10 +1845,10 @@ void Game::drawScene()
         std::vector<Vector3> tr;
         for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
             if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
-        if ( goldenTrailOn() )   // the album's reward for every animal (CritterAlbum.h)
-            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.09f, { 255, 204, 72, 235 }, 0.007f, 0.0f );
-        else
-            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), 0.05f, { 255, 255, 255, 170 }, 0.004f, 0.0f );
+        Color tc;
+        float tw = 0.0f, tg = 0.0f;
+        if ( ballTrailRibbon( ballTrailOf( m_settings, m_player ), tc, tw, tg ) )   // the player's trail (BallLook.h; the golden one is the album's reward)
+            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), tw, tc, tg, 0.0f );
     }
     m_show.draw3D( m_renderer, m_terrain );
     m_scenery.drawWater( m_renderer );

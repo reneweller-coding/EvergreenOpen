@@ -383,6 +383,29 @@ void targetPlace( DrillSessionS &s, const Terrain &t )
     s.m_hasTarget = true;
 }
 
+bool targetBlocks( Vector3 ball, Vector2 &stop )
+{
+    if ( !drillHasTarget() || !g_place.m_valid ) return false;
+    // A plain cylinder round the thing as drawn (twice life size); the flat blanket and the jetty over the water none.
+    float r = 0.0f, h = 0.0f;
+    switch ( g_place.m_thing )
+    {
+    case ThingE::HAYBALE: r = 2.1f, h = 4.2f; break;
+    case ThingE::STRANDKORB: r = 1.5f, h = 3.4f; break;
+    case ThingE::BARREL: r = 1.25f, h = 3.0f; break;
+    case ThingE::PUMPKIN: r = 1.5f, h = 2.2f; break;
+    case ThingE::SKEP: r = 1.8f, h = 1.9f; break;
+    case ThingE::HUT: r = 2.3f, h = 3.6f; break;
+    default: return false;
+    }
+    const Vector2 d = { ball.x - g_place.m_pos.x, ball.z - g_place.m_pos.z };
+    const float   len = Vector2Length( d );
+    if ( len >= r || ball.y > g_place.m_pos.y + h ) return false;
+    const Vector2 dir = len > 0.01f ? d / len : Vector2{ 0.0f, -1.0f };
+    stop = Vector2{ g_place.m_pos.x, g_place.m_pos.z } + dir * ( r + 0.08f );
+    return true;
+}
+
 const std::vector<std::pair<float, int>> &targetRings()
 {
     static const std::vector<std::pair<float, int>> rings = { { 2.5f, 10 }, { 5.0f, 6 }, { 10.0f, 3 }, { 15.0f, 1 } };
