@@ -133,4 +133,14 @@ void quadTail( CritterS &c, const QuadP &p, float up, float wag, float rate );
 /** @return a ground point near the critter's home in a random direction */
 bool pickNear( CritterS &c, const WorldS &w, float minD, float maxD, Vector3 &out );
 
+// The kinds' proportions and extra shapes, shared with the companions (Critter_Caddie.cpp).
+const QuadP &dachshundQuad();                     ///< Critter_Ground.cpp
+const QuadP &hedgehogQuad();                      ///< Critter_Ground.cpp
+void         hedgehogCoat( Sculpt &s, const QuadP &p );   ///< the hedgehog's spines (a body extra)
+const QuadP &foxQuad();                           ///< Critter_Wild.cpp
+void         foxFace( Sculpt &s, const QuadP &p );        ///< the fox's white cheeks (a head extra)
+const QuadP &lambQuad();                          ///< Critter_Wild.cpp
+void         sheepFleece( Sculpt &s, const QuadP &p );    ///< the fleece (a body extra)
+void         sheepFace( Sculpt &s, const QuadP &p );      ///< the topknot and the face (a head extra)
+
 }   // namespace evergreen

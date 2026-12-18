@@ -117,6 +117,8 @@ struct SettingsS
     std::set<std::string>        m_achieved;    ///< ids of the achievements unlocked (Achievements.h)
     std::set<std::string>        m_discovered;  ///< ids of the album entries found (Album.h)
     std::map<std::string, int>   m_outfits;     ///< the outfit each character wears, by its id ("outfit:<id>")
+    std::map<std::string, int>   m_companions;  ///< the companion each character walks with, by its id ("companion:<id>",
+                                                ///< CompanionE; Companion.h)
     std::string m_custom[4];                    ///< the custom golfers made in the editor (keys custom0..custom3, the
                                                 ///< compact form of CharacterEditor.h; empty: the slot is free)
     bool        m_goldenTrail = false;          ///< the golden ball trail (album reward; golden_trail): switched on when earned, or in the album

@@ -261,6 +261,8 @@ private:
     void say( const std::string &text, const std::string &sub, Color c );
     /** @brief Saves the screenshot when it is time. */
     void takeScreenshot();
+    /** @brief Tells the caddie companion what goes on (GameCompanion.cpp). */
+    void companionFrame( DecorContextS &ctx );
 };
 
 }   // namespace evergreen

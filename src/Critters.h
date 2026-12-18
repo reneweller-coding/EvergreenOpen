@@ -52,6 +52,7 @@ enum class CritterKindE : int
     BEE,
     CAT,
     OWL,
+    BADGER,   ///< at the forest edge (and a companion, Critter_Caddie.cpp)
     COUNT
 };
 
@@ -139,6 +140,44 @@ inline void blob( MeshBuilder &mb, Vector3 centre, Vector3 radii, Color c, int s
 
 class WorldS;
 
+/** @brief A little heart puffing up or a drop shaken off (the companion's effects). */
+struct CaddieFxS
+{
+    Vector3 m_pos{};          ///< where
+    Vector3 m_vel{};          ///< moving
+    float   m_age = -1.0f;    ///< seconds (negative: unused)
+    float   m_life = 1.0f;    ///< seconds it lasts
+    float   m_size = 0.05f;   ///< metres
+    int     m_kind = 0;       ///< 0 heart, 1 drop
+};
+
+/** @brief The caddie companion's own state (Critter_Caddie.cpp). */
+struct CaddieStateS
+{
+    int             m_job = 0;        ///< what it does for the player (CaddieJobE)
+    float           m_jobT = 0.0f;    ///< seconds in the job
+    int             m_act = 0;        ///< what it shows (CaddieActE: pet, comfort, happy, shake, bark, sniff)
+    float           m_actT = 0.0f;    ///< seconds in the act
+    CompanionPhaseE m_phase = CompanionPhaseE::NONE;   ///< the round's phase last frame
+    int             m_shot = 0;       ///< shots set up (one hint each at most)
+    bool            m_barked = false; ///< the hint was given for this shot
+    float           m_hintT = 0.0f;   ///< seconds the hint's reason held
+    float           m_sniffT = 4.0f;  ///< seconds to the next sniff into the wind
+    float           m_rain = 0.0f;    ///< the rain it got (slowly forgotten): a shake when it stops
+    float           m_aside = -1.0f;  ///< a putt: seconds until it steps aside from the flag (negative: none)
+    Vector3         m_spot{};         ///< where the job wants it
+    Vector3         m_ballRest{};     ///< where the ball came to rest
+    float           m_roll = 0.0f;    ///< the hedgehog's roll / the duck's flight 0..1
+    float           m_rollAngle = 0.0f;   ///< the rolled hedgehog's turn (rad)
+    float           m_heartT = 0.0f;  ///< seconds to the next heart / drop
+    int             m_demo = -1;      ///< --critter-closeup caddie:<id>: the act shown over and over (CaddieDemoE)
+    float           m_wiggle = 0.0f;  ///< the hip wiggle's phase
+    float           m_stride = 0.0f;  ///< the stride of this frame (model units; the legs' sweep matches it)
+    float           m_demoYaw = 0.0f; ///< the close-up's facing at its start
+    float           m_demoT = 0.0f;   ///< the close-up's pause between two acts
+    CaddieFxS       m_fx[16];         ///< hearts and drops
+};
+
 /** @brief One animal. */
 struct CritterS
 {
@@ -185,6 +224,8 @@ struct CritterS
     float   m_breath = 0.0f;        ///< breathing phase
     Rng     m_rng;                  ///< its dice
     bool    m_seen = false;         ///< noted in the album
+    int     m_companion = -1;       ///< the caddie: which companion it is (CompanionE; -1: an ordinary critter)
+    CaddieStateS m_caddie;          ///< the caddie's own state
 };
 
 /** @brief What a critter sees of the world: the terrain, the ball, the moods of the moment and a few helpers. */
@@ -442,5 +483,81 @@ private:
  * @return the critter
  */
 CritterS makeCritter( const CritterPlanS &p, const WorldS &w );
+
+// ---- The caddie companions (Critter_Caddie.cpp, Companion.h) ----
+
+/**
+ * @brief Builds a companion's meshes and rig (needs the GPU).
+ * @param[out] m          the model
+ * @param[in]  companion  CompanionE
+ */
+void buildCompanion( ModelS &m, int companion );
+
+/** @return a companion's size (the model's scale) */
+float companionScale( int companion );
+
+/**
+ * @brief Makes the caddie critter a companion (another one when the player changes), placed at heel.
+ * @param[in,out] c          the caddie critter
+ * @param[in]     companion  CompanionE
+ * @param[in]     w          the world
+ * @param[in]     f          the frame (the ball, the aim)
+ */
+void companionStart( CritterS &c, int companion, const WorldS &w, const CompanionFrameS &f );
+
+/**
+ * @brief The companion's frame: its jobs (heel, the flag on putts, sitting by a ball in the rough), its acts (petting,
+ *        comfort, joy, shaking off the rain, a sniff into the wind, the hint's call) and its pose.
+ * @param[in,out] c   the caddie critter
+ * @param[in]     dt  seconds
+ * @param[in,out] w   the world
+ * @param[in]     f   what the game says
+ */
+void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f );
+
+/**
+ * @brief The companion hears of an event (a shot, the ball resting, a splash, holed).
+ * @param[in,out] c  the caddie critter
+ * @param[in]     e  the event
+ * @param[in,out] w  the world
+ * @param[in]     f  what the game said last
+ */
+void companionEvent( CritterS &c, const DecorEventS &e, WorldS &w, const CompanionFrameS &f );
+
+/**
+ * @brief --critter-closeup caddie:<id>: the companion shows one act over and over (env EVERGREEN_CADDIE_ACT = walk, trot,
+ *        sit, happy, pet, comfort, shake, sniff, flag, bark; walk by default).
+ * @param[in,out] c    the caddie critter
+ * @param[in]     act  the act's name
+ * @return the frame the companion gets meanwhile (filled once; the layer updates its golfer and pin)
+ */
+CompanionFrameS companionDemo( CritterS &c, const std::string &act );
+
+/**
+ * @brief Builds the companion's effects: node 0 a heart, node 1 a drop.
+ * @param[out] m  the model
+ */
+void buildCaddieFx( ModelS &m );
+
+/**
+ * @brief Where the companion is (for a tap on it; set by the critter layer each frame).
+ * @param[out] pos     its middle
+ * @param[out] radius  about how big it is (m)
+ * @return there is a companion on the hole
+ */
+bool companionPlace( Vector3 &pos, float &radius );
+
+/** @brief The critter layer tells where its companion is (see companionPlace()). */
+void companionSetPlace( bool on, Vector3 pos, float radius );
+
+/**
+ * @brief The rules a companion's place must keep while a shot is played (the sim suite "companions" and the game).
+ * @param[in] t       the hole
+ * @param[in] pos     where it stands
+ * @param[in] f       the frame (ball, aim, golfer, pin, putt)
+ * @param[in] what    out: what is wrong ("water", "line", "swing"), may be null
+ * @return it stands where it may
+ */
+bool companionPlaceOk( const Terrain &t, Vector3 pos, const CompanionFrameS &f, const char **what = nullptr );
 
 }   // namespace evergreen

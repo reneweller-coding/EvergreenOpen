@@ -9,6 +9,7 @@
 #include "Album.h"
 #include "CharacterEditor.h"
 #include "Characters.h"
+#include "Companion.h"
 #include "Career.h"
 #include "Course.h"
 #include "Events.h"
@@ -272,6 +273,18 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                                     "Album reward: find every animal of a course (wearable now with everything unlocked)." )
                                                : L( "Zwei Spieler mit derselben Figur tragen verschiedene Outfits.", "Two players with the same character wear different outfits." ) );
                 r[k].m_chip = dressed( character( c ), o ).m_shirt;
+            }
+            {
+                // the caddie companion, kept per character (Companion.h)
+                const std::string     cid = character( c ).m_id;
+                const int             mate = companionOf( st, cid );
+                const bool            viaAll = companionFromUnlockAll( st, mate );
+                const CompanionInfoS &ci = companionInfo( mate );
+                add( std::string( "      " ) + L( "Begleiter", "Companion" ), std::string( L( ci.m_nameDe, ci.m_nameEn ) ) + ( viaAll ? L( " Â· Album", " Â· album" ) : "" ),
+                     [&st, cid, mate]( int d ) { setCompanionOf( st, cid, nextCompanion( st, mate, d < 0 ? -1 : 1 ) ); }, true,
+                     viaAll ? L( "Album-Begleiter: entdecke dieses Tier auf den PlÃ¤tzen (mit â€žAlles freigeschaltetâ€œ schon jetzt dabei).",
+                                 "Album companion: find this animal on the courses (with everything unlocked it comes along now)." )
+                            : L( ci.m_descDe, ci.m_descEn ) );
             }
         }
         add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],

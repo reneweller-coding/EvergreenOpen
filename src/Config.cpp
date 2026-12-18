@@ -309,6 +309,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key.compare( 0, 4, "ach:" ) == 0 ) s.m_achieved.insert( key.substr( 4 ) );
         if ( key.compare( 0, 5, "disc:" ) == 0 ) s.m_discovered.insert( key.substr( 5 ) );
         if ( key.compare( 0, 7, "outfit:" ) == 0 ) s.m_outfits[key.substr( 7 )] = std::max( 0, n );
+        if ( key.compare( 0, 10, "companion:" ) == 0 ) s.m_companions[key.substr( 10 )] = std::clamp( n, 0, 63 );
         if ( key.size() == 7 && key.compare( 0, 6, "custom" ) == 0 && key[6] >= '0' && key[6] <= '3' ) s.m_custom[key[6] - '0'] = value;
         if ( key == "golden_trail" ) s.m_goldenTrail = v != 0.0f;
         AssistsS &as = s.m_assists;
@@ -388,6 +389,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     for ( const std::string &id : s.m_achieved ) out << "ach:" << id << "=1\n";
     for ( const std::string &id : s.m_discovered ) out << "disc:" << id << "=1\n";
     for ( const auto &[id, o] : s.m_outfits ) out << "outfit:" << id << "=" << o << "\n";
+    for ( const auto &[id, c] : s.m_companions ) out << "companion:" << id << "=" << c << "\n";
     for ( int i = 0; i < 4; ++i )
         if ( !s.m_custom[i].empty() ) out << "custom" << i << "=" << s.m_custom[i] << "\n";
     out << "golden_trail=" << ( s.m_goldenTrail ? 1 : 0 ) << "\n";

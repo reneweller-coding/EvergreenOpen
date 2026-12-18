@@ -1074,6 +1074,7 @@ void Game::frame( float realDt, bool render )
         ctx.m_graphics = m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics;
         ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;   // the tee time too (an evening round)
         ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
+        companionFrame( ctx );   // the caddie companion (GameCompanion.cpp)
         for ( auto &d : m_decor ) d->update( dt, ctx );
         updateCamera( dt );
         m_show.update( dt, m_screen == ScreenE::AIM || m_screen == ScreenE::SWING, m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE,

@@ -15,6 +15,7 @@
 
 #include "Audio.h"
 #include "Ball.h"
+#include "Companion.h"
 #include "Config.h"
 #include "Renderer.h"
 #include "Terrain.h"
@@ -60,6 +61,7 @@ struct DecorContextS
     int            m_graphics = 2;        ///< 0 low, 1 medium, 2 high (fewer critters on low)
     bool           m_evening = false;     ///< the course's mood is evening (fireflies)
     ThemeE         m_theme = ThemeE::PARKLAND;   ///< the course's landscape (which animals and decor)
+    CompanionFrameS m_companion;          ///< what the caddie companion should know (Companion.h)
 };
 
 /** @brief A layer of decoration or critters. */
