@@ -137,6 +137,16 @@ zeigt mit einem türkisen Ring und Fähnchen, wohin du zielen musst, damit das G
 dünne Linie vom Ball dorthin; die Zielabweichung misst dann gegen den Zielpunkt („Ziel: auf den Zielpunkt“), und **F**
 zielt genau darauf.
 
+## Barrierefreiheit und Spielstand
+
+Unter *Optionen → Barrierefreiheit*: Farbenblind-Modus (Rot-Grün oder Blau-Gelb, mit zusätzlichen Formen und Zeichen),
+Schriftgröße (Normal, Groß, Sehr groß) und die Seite des Schwungknopfs am Touchscreen. Linkshänder wählt jeder Spieler
+selbst in der Spielauswahl („Händigkeit“).
+
+Unter *Optionen → Spielstand sichern*: alles in eine Datei `evergreen-save-<Datum>.evsave` (Ordner
+`Dokumente/EvergreenOpen`, am Telefon der Ordner, den das Spiel anzeigt) und von dort wiederherstellen. Grafik, Fenster
+und Tastenbelegung bleiben beim Gerät; vor dem Wiederherstellen wird der bisherige Stand gesichert.
+
 ## Steuerung
 
 | Was | Tastatur/Maus | Gamepad | Touch |

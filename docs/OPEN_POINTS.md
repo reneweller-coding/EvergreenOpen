@@ -32,6 +32,27 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 - **Bälle im Minigolf:** der gewählte Ball eines Spielers, wenn er die Bälle unterscheidet (sonst Rot/Blau/Gelb/Grün);
   per Bildreihe geprüft.
 
+## Barrierefreiheit und Spielstand-Sicherung (0.6, 2026-12-23): nur automatisch geprüft
+
+- **Farbenblind-Modus:** Trennbarkeit der Farbpaare nur rechnerisch (Sim `save`, Machado-Simulation) und per
+  Screenshot; niemand mit Farbfehlsichtigkeit hat ihn gesehen. Flugspur, Wasser-Ringe und Minigolf-Farben sind nicht
+  einzeln per Screenshot angeschaut.
+- **Schriftgröße:** vergrößert die ganze Oberfläche. Am Touchscreen bleibt „Sehr groß“ im HUD und auf Seiten mit
+  Seitenfeld bei der Stufe „Groß“ (Siegerehrung/Übungsergebnis noch etwas darunter), weil sonst Text abgeschnitten
+  wird. Längere Listen werden gewischt bzw. gerollt. Nicht neu, aber weiter so: Meldung und „… hat die Ehre“ liegen
+  übereinander, die Tastenzeile unten liegt unter den HUD-Feldern.
+- **Linkshänder:** Figur, Stand, Schläger, Tasche und Begleiter gespiegelt, aus der Nähe in Einzelbildern geprüft, nicht
+  als Bewegung. Gegner im Lochspiel/Turnier bleiben Rechtshänder; im Spaziergang zählt Spieler 1. Gespiegelte Gesichter
+  und Abzeichen sind eben gespiegelt.
+- **Gespiegelte Touch-Knöpfe:** nur per Screenshot (1280x800, 1280x720, 2400x1080), nie mit dem Daumen.
+- **Sicherung:** Datei, Prüfungen und Wiederherstellen per Sim `save` (nur im Testordner). Nie von Hand über das Menü
+  ausgelöst, also auch das Neu-Einlesen im laufenden Spiel (`Game::applyRestored`) nicht. Der echte Dokumente-Ordner
+  (Windows, Linux/Deck) wurde nie beschrieben. Fotos und Geister über 32 MB je Datei bzw. 384 MB zusammen bleiben weg;
+  Geister-Dateinamen mit anderen Zeichen als Buchstaben, Ziffern und `._- ()+,=@` ebenfalls.
+- **Android:** gesichert wird in den App-Ordner auf dem gemeinsamen Speicher (wird beim Deinstallieren gelöscht),
+  zusätzlich wenn erlaubt nach `Documents/EvergreenOpen`; nach einer Neuinstallation darf die App diese Kopie
+  womöglich nicht mehr lesen. Auf keinem Gerät ausprobiert.
+
 ## Nie von Hand getestet
 
 - **Spielen mit der Hand überhaupt:** alle Runden, Turniere, Lochspiele, Übungen, Minigolf und der Spaziergang liefen nur
