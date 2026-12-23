@@ -473,6 +473,7 @@ void Cosy::walkDraw( Game &g )
     gm.m0 = f.z, gm.m1 = 0.0f, gm.m2 = -f.x;
     gm.m8 = f.x, gm.m9 = 0.0f, gm.m10 = f.z;
     gm.m12 = m_at.x, gm.m13 = m_at.y, gm.m14 = m_at.z;
+    if ( g.m_settings.m_leftHanded[0] ) gm = MatrixMultiply( MatrixScale( -1.0f, 1.0f, 1.0f ), gm );   // a left-hander's club in the other hand
     drawWorld( g, cam, &g.golfer(), gm, 0.0f,
                [&]()
                {

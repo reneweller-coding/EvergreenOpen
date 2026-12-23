@@ -131,6 +131,7 @@ struct CompanionFrameS
     CompanionPhaseE m_phase = CompanionPhaseE::NONE;   ///< where the round is
     Vector3         m_ball{};            ///< the ball
     Vector3         m_golfer{};          ///< the golfer's feet
+    float           m_side = 1.0f;       ///< 1 a right-handed golfer, -1 a left-handed one (the sides swap: heel, petting)
     Vector3         m_pin{};             ///< the pin
     float           m_aim = 0.0f;        ///< the shot's aim (yaw from +z towards +x)
     bool            m_putt = false;      ///< the shot set up is a putt

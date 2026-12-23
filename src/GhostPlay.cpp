@@ -33,6 +33,8 @@ struct GhostStateS
     const SettingsS *m_settings = nullptr;   ///< the option (nullptr: no round)
     bool             m_record = false;       ///< the round is recorded
     bool             m_show = false;         ///< the ghost may fly in it
+    std::string      m_key;                  ///< the ghost's name (ghostKey(), "daily")
+    int              m_day = 0;              ///< the daily round's date (0: another round)
     size_t           m_holes = 0;            ///< the round's holes
     int              m_players = 1;          ///< its players
     bool             m_computer[4] = {};     ///< played by the computer (never recorded)
@@ -50,6 +52,14 @@ GhostStateS g_g;   ///< the ghost
 const GhostHoleS *ghostHole()
 {
     return g_g.m_ghost.hole( g_g.m_hole );
+}
+
+/** @brief Reads the round's ghost from its file. */
+void readGhost()
+{
+    g_g.m_ghost = GhostRunS{};
+    ghostLoad( g_g.m_key, g_g.m_ghost );
+    if ( g_g.m_day > 0 && g_g.m_ghost.m_date != g_g.m_day ) g_g.m_ghost = GhostRunS{};   // another day's hole
 }
 
 /** @return this player's shots are recorded (a human one, in a round that counts) */
@@ -164,8 +174,14 @@ void ghostRoundStart( const RoundS &round, const SettingsS &s, bool counts, bool
         g_g.m_computer[p] = round.m_computer[p];
         g_g.m_rec[p].start( key, date, s.m_difficulty );
     }
-    ghostLoad( key, g_g.m_ghost );
-    if ( daily && g_g.m_ghost.m_date != date ) g_g.m_ghost = GhostRunS{};   // another day's hole
+    g_g.m_key = key;
+    g_g.m_day = daily ? date : 0;
+    readGhost();
+}
+
+void ghostRestored()
+{
+    if ( g_g.m_settings ) readGhost();
 }
 
 void ghostRoundEnd()

@@ -38,6 +38,9 @@ void ghostRoundStart( const RoundS &round, const SettingsS &s, bool counts, bool
 /** @brief No round any more (the menu). */
 void ghostRoundEnd();
 
+/** @brief A backup was restored (Game::applyRestored()): a round under way takes the ghost from its file again. */
+void ghostRestored();
+
 /**
  * @brief A hole begins.
  * @param[in] hole  the course's hole (0-based)

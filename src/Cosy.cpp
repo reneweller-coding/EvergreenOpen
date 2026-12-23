@@ -5,6 +5,7 @@
  *        the soak run's watchdog.
  * @author Rene Weller
  */
+#include "PhotoTasks.h"
 #include "Cosy.h"
 
 #include "Achievements.h"
@@ -166,6 +167,7 @@ void Cosy::beginHud( Game &g )
     const SafeAreaS safe = safeArea();
     Ui::setInset( { safe.m_left, safe.m_top, safe.m_right, safe.m_bottom } );
     Ui::setTouch( g.m_touch.enabled() );
+    Ui::setTextScale( std::min( Ui::textSizeFactor( g.m_settings.m_textSize ), g.m_touch.enabled() ? 1.12f : 1.25f ) );
     rlDrawRenderBatchActive();
     rlPushMatrix();
     rlTranslatef( safe.m_left, safe.m_top, 0.0f );
@@ -302,7 +304,8 @@ bool Cosy::photo( Game &g, float dt, const CharacterS &who )
     g.m_show.photoCamera( in );
     g.m_camera.update( CamModeE::FREE, in, g.m_terrain, dt );
     g.m_show.update( 0.0f, false, false, g.m_camera.camera() );
-    if ( g.m_show.takeShutter() ) g.m_audio.play( SoundE::PHOTO_SHUTTER );
+    const bool shutter = g.m_show.takeShutter();
+    if ( shutter ) g.m_audio.play( SoundE::PHOTO_SHUTTER );
     g.m_show.setPhotoSubject( g.m_golferAt + Vector3{ 0.0f, 0.8f, 0.0f } );
     // The pose, as in a round (Game::frame()): the golfer turns to the camera and cheers, the companion sits by, the
     // animals look into the camera.
@@ -323,6 +326,7 @@ bool Cosy::photo( Game &g, float dt, const CharacterS &who )
     critterPhotoLook( true, cp, dt, pose >= 0.0f, g.m_golferAt, photoYaw( g, g.m_golferYaw ) );
     companion( g, m_compBall, m_compAim, false, 0.0f, who );
     critterPhotoLook( false, cp, 0.0f, false, g.m_golferAt, g.m_golferYaw );
+    photoTasksFrame( g.m_terrain, g.m_camera.camera(), g.m_golferAt, pose >= 0.0f, shutter );
     return true;
 }
 

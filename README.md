@@ -146,6 +146,28 @@ zeigt mit einem türkisen Ring und Fähnchen, wohin du zielen musst, damit das G
 dünne Linie vom Ball dorthin; die Zielabweichung misst dann gegen den Zielpunkt („Ziel: auf den Zielpunkt“), und **F**
 zielt genau darauf.
 
+## Neu: Nacht, Fotoaufgaben, Mix
+
+**Nacht:** Tageszeit *Nacht* unter *Spielen* (die dunkle Stufe der Abendrunde): Mond und Sterne, kühles Licht, Laternen
+mit Lichtschein am Weg und hinter dem Grün, leuchtende Fahne, eine Leuchtspur hinter dem Ball. Dazu der **Glühball**
+(Zeile *Ball*, frei). Glühwürmchen gibt es abends im Sommer und Herbst.
+
+**Fotoaufgaben:** der Fotomodus zeigt oben eine Aufgabe (Dachs, Eichhörnchen, Ente, Begleiter, Jubelpose, Schnee,
+Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene Aufgabe erfüllt, bringt ihren Sticker
+(Stickerheft-Seite *Fotoaufgaben*). **4** (rechter Stick drücken, auf die Karte tippen) zeigt die nächste Aufgabe.
+
+**Ton:** die Pegel der Gruppen sind angeglichen (gemessen, nicht gehört), siehe `docs/AUDIO.md`.
+
+## Barrierefreiheit und Spielstand
+
+Unter *Optionen → Barrierefreiheit*: Farbenblind-Modus (Rot-Grün oder Blau-Gelb, mit zusätzlichen Formen und Zeichen),
+Schriftgröße (Normal, Groß, Sehr groß) und die Seite des Schwungknopfs am Touchscreen. Linkshänder wählt jeder Spieler
+selbst in der Spielauswahl („Händigkeit“).
+
+Unter *Optionen → Spielstand sichern*: alles in eine Datei `evergreen-save-<Datum>.evsave` (Ordner
+`Dokumente/EvergreenOpen`, am Telefon der Ordner, den das Spiel anzeigt) und von dort wiederherstellen. Grafik, Fenster
+und Tastenbelegung bleiben beim Gerät; vor dem Wiederherstellen wird der bisherige Stand gesichert.
+
 ## Steuerung
 
 | Was | Tastatur/Maus | Gamepad | Touch |

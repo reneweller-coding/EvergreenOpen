@@ -212,6 +212,9 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
     const SettingsS   &st = *env.m_settings;
     const CourseSpecS &c = course( st.m_course );
     ui.panel( r, Paper );
+    // The page is laid out for 560 units of height: with large text on a low panel only as large as still fits.
+    const float textScale = Ui::textScale();
+    Ui::setTextScale( textScale * std::min( 1.0f, std::max( r.height / S( 560 ), 1.0f / textScale ) ) );
     const float half = r.width * 0.5f;
     float       x = r.x + S( 30 ), y = r.y + S( 20 );
     DrawTriangle( { x, y + S( 20 ) }, { x + S( 12 ), y + S( 8 ) }, { x + S( 12 ), y + S( 32 ) }, Leaf );
@@ -297,6 +300,7 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
         if ( l.m_bar >= 0.0f ) bar( x, y + S( 30 ), rw, S( 7 ), l.m_bar, Leaf );
         y += l.m_bar >= 0.0f ? S( 54 ) : S( 40 );
     }
+    Ui::setTextScale( textScale );
 }
 
 void Menu::drawTutorial( const MenuEnvS &env ) const
@@ -523,6 +527,9 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::COSY: drawCosyPage( env, rs ); break;
     case PageE::DAILY: drawDailyPage( env, rs ); break;
     case PageE::STATS: drawStatsPage( env, rs ); break;
+    case PageE::OPT_ACCESS:
+    case PageE::OPT_SAVE:
+    case PageE::OPT_RESTORE: drawAccessPage( env, rs ); break;
     case PageE::TUTORIAL: drawTutorial( env ); return;
     case PageE::EDITOR: drawEditorPage( env, rs ); return;
     case PageE::EDITOR_NAME: drawNamePage( env ); return;

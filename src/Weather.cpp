@@ -22,6 +22,7 @@ namespace
 ConditionsS g_conditions;   ///< how the ground and the wind play now
 WeatherNowS g_now;          ///< the weather this moment
 MoodE       g_mood = MoodE::AFTERNOON;
+bool        g_night = false;      ///< the night is wished for (weatherSetNight())
 float       g_holeClock = 0.0f;   ///< seconds since the hole began (the mist lifts)
 float       g_clockSpeed = 1.0f;  ///< EVERGREEN_WEATHER_SPEED (tests: a shower in a few seconds)
 
@@ -213,7 +214,36 @@ void twilight( LightS &l, float dusk )
     if ( sky < floor ) l.m_skyAmbient = l.m_skyAmbient * ( floor / std::max( sky, 0.05f ) );
 }
 
+/**
+ * @brief The night: moonlight from high up, a deep blue sky, cool tones. A floor under the sky light keeps the ball,
+ *        the lines, the flag, the green's slopes and the water's edges readable.
+ * @param[in,out] l  the light
+ */
+void moonlight( LightS &l )
+{
+    const Vector3 d = Vector3Normalize( l.m_sunDir );
+    const float   h = std::max( std::hypot( d.x, d.z ), 1e-3f ), elev = 34.0f * DegToRad;
+    l.m_sunDir = { d.x / h * std::cos( elev ), std::sin( elev ), d.z / h * std::cos( elev ) };
+    l.m_sunColor = { 0.42f, 0.55f, 0.82f };
+    l.m_zenith = { 0.025f, 0.045f, 0.13f };
+    l.m_horizon = { 0.17f, 0.23f, 0.40f };
+    l.m_fogColor = { 0.13f, 0.18f, 0.31f };
+    l.m_skyAmbient = { 0.34f, 0.43f, 0.68f };
+    l.m_groundAmbient = { 0.20f, 0.23f, 0.33f };
+    l.m_grade = { 0.95f, 0.99f, 1.07f };
+    l.m_clouds = std::min( l.m_clouds, 0.22f );
+    l.m_cloudShadow = 0.0f;
+    l.m_bloom = std::max( l.m_bloom, 1.4f );
+    l.m_figureSky = l.m_figureSky * 0.85f;
+    l.m_night = 1.0f;
+}
+
 }   // namespace
+
+void weatherSetNight( bool night )
+{
+    g_night = night;
+}
 
 int weatherCount()
 {
@@ -307,6 +337,12 @@ int weatherForHole( int current, int wish, ThemeE theme, MoodE mood, int hole, u
     g_now.m_progress = clampf( static_cast<float>( hole ) / 17.0f, 0.0f, 1.0f );
     // The evening round: the sun sets over the holes, the twilight comes on the last ones (lit windows, stars).
     g_now.m_dusk = mood == MoodE::EVENING ? 0.12f + 0.88f * smooth01( ( g_now.m_progress - 0.4f ) / 0.6f ) : 0.0f;
+    g_now.m_night = g_night && mood == MoodE::EVENING;
+    if ( g_now.m_night )
+    {
+        g_now.m_dusk = 1.0f;
+        if ( g_now.m_weather == WeatherE::GOLDEN_HOUR ) g_now.m_weather = WeatherE::CLEAR;   // no golden hour in the dark
+    }
     g_now.m_active = true;
     g_mood = mood;
     g_holeClock = 0.0f;
@@ -522,6 +558,7 @@ LightS weatherLight( const LightS &base )
         l.m_figureSky = l.m_figureSky * ( 1.0f / ks );
         l.m_figureGround = l.m_figureGround * ( 1.0f / kg );
     }
+    if ( n.m_night ) moonlight( l );
     l.m_rain = n.m_rain;
     l.m_wet = n.m_wet;
     l.m_rainbow = n.m_rainbow;

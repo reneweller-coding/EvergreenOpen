@@ -294,6 +294,22 @@ animals within 22 m turn their heads to the camera), a column of buttons for the
 taking -1/0/+1), shared by the keyboard/gamepad/mouse handling and the drawing. Add an option: one `add( ... )` line in
 `Menu::rows()`. The competition and training pages live in `MenuEvents.cpp` (see the last section).
 
+### Accessibility
+
+`src/Palette.*` holds every colour with a meaning (`PaletteE`), one column per `VisionE`; the NORMAL column is the
+original look, so draw code takes `paletteColor()` or `paletteOr( what, ownShade )` and adds a shape or pattern when
+`colourAid()`. The text size is `Ui::setTextScale()` (a factor on the whole layout, set each frame in `Game::draw`;
+`Menu::touchTextCap()` limits it on crowded touch pages). Left-handed is per player slot (`m_leftHanded`,
+`Game::leftHanded()`): the golfer stands on the other side and the model matrix is mirrored (`Golfer::draw` flips the
+face culling then). The pages are in `MenuAccess.cpp`.
+
+### The save backup
+
+`src/SaveBackup.*`: one `.evsave` file with a checksum. **A new file or folder of the game's goes into the table
+`saveRules()`**, or it is not backed up; a new settings key that belongs to the device goes into `saveDeviceKey()`.
+Restoring checks the whole file, saves the present state to `backup/`, then replaces; `Game::applyRestored()`
+(`GameSave.cpp`) reads again what was kept from the settings (add there anything new that caches them). Suite: `save`.
+
 ### A sim suite
 
 ```cpp
@@ -589,6 +605,19 @@ few stay dark), with soft halos (`Scenery::m_glows`). Two lanterns stand by ever
 clubhouse stands in a clearing behind the first tee and the last green (`Scenery::findClubhouse()`). The
 `FireflyLayer` (`Effects.cpp`) puts fireflies over the rough and the banks as the dusk comes; the critters' own
 fireflies and owls now follow the tee time too.
+
+**The night** (`Night.*`, tee time "Nacht", `SettingsS::m_teeMood` 4, env `EVERGREEN_NIGHT=1` with
+`EVERGREEN_MOOD=3`): `weatherSetNight()` before `weatherForHole()`, `moonlight()` in `Weather.cpp`, `LightS::m_night`; the
+shaders get it as `weatherFx.w` = dusk + night (the sky's moon, the water's moonlit rim). `LanternLayer` (a decor layer
+of every dusk) stands lanterns on `nightLanternSpots()` (behind the green, along the path, else beside the fairway; no
+collision; 18, 8 on Android and low) with additive light pools, no shader lights. `nightBallGlow()`, `nightBallTrail()`,
+`nightPinGlow()`; the glow ball is `BallLookE::GLOW`.
+
+**Photo tasks** (`PhotoTasks.*` window-free, `PhotoCard.cpp`): twelve tasks met by the scene (subjects in view, big
+enough, not behind a hill or a tree; season; dusk), checked on the shutter in the round, the walk and the minigolf; the
+critter layer lists its animals (`photoCritters()`) while the photo mode updates it. Stickers `moment:photo_*` on
+`page:photos`. Sim suite `photo`. **The mix's levels** are in `Mix.*`, measured with `tools/loudness.py`
+(`docs/AUDIO.md`).
 
 ### Water you can see
 

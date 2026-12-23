@@ -144,6 +144,12 @@ const char *weatherShownName( int w );
 /** @return the same for a season that is not shown yet (the daily round's page) */
 const char *weatherShownName( int w, SeasonE season );
 
+/**
+ * @brief The night (the tee time "Nacht", Night.h): call before weatherForHole(); only an evening round turns into it.
+ * @param[in] night  play at night
+ */
+void weatherSetNight( bool night );
+
 /** @brief Calm weather again (the title, the menus' pages). */
 void weatherReset();
 
@@ -177,6 +183,7 @@ struct WeatherNowS
     Vector3  m_wind{};                      ///< the hole's mean wind (m/s)
     float    m_clock = 0.0f;                ///< the weather's clock (s)
     bool     m_active = false;              ///< a round's weather is set (else calm)
+    bool     m_night = false;               ///< the tee time "Nacht": moon and stars over the whole round (Night.h)
 };
 
 /** @return the weather now */

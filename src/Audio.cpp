@@ -15,6 +15,7 @@
  *
  * @author Rene Weller
  */
+#include "Mix.h"
 #include "Audio.h"
 
 #include "Ambience.h"
@@ -60,8 +61,7 @@ constexpr float  DuckLevel = 0.62f;  ///< the music under a spoken line (-4 dB)
 constexpr float  SoftCutHz = 2600.0f;   ///< ROUND_SOFT: the music's highs rolled off above this (a darker, calmer bed)
 // The generated pieces are levelled to about -20.5 LUFS (tools/make_music.py), the synthesized ones measure about the
 // same (--audio-test prints both): one gain for both keeps ROUND / ROUND_SOFT where they were.
-constexpr float  StreamGain = 1.0f;
-constexpr float  VoiceGain = 1.0f;   ///< the lines are levelled to -17 LUFS, the golfers -18 (tools/make_voices.py)
+// The lines are levelled to -17 LUFS, the golfers -18 (tools/make_voices.py). The weights of the groups: Mix.h.
 
 const char *CueNames[] = { "title", "parkland", "lakes", "links", "autumn", "alpine", "orchard", "heath", "vineyard", "results", "fanfare" };
 const char *ThemeFiles[] = { "parkland", "lakes", "links", "autumn", "alpine", "orchard", "heath", "vineyard" };   ///< ThemeE's order
@@ -341,7 +341,7 @@ Stereo buildSound( SoundE s, float strength, uint32_t seed )
             l = toRate( l, rate ), r = toRate( r, rate );
             Stereo out;
             out.resize( std::min( l.size(), r.size() ) );
-            for ( size_t i = 0; i < out.size(); ++i ) out.m_l[i] = l[i] * StreamGain, out.m_r[i] = r[i] * StreamGain;
+            for ( size_t i = 0; i < out.size(); ++i ) out.m_l[i] = l[i], out.m_r[i] = r[i];
             return out;
         }
     }
@@ -508,7 +508,7 @@ void callback( void *buffer, unsigned int frames )
         }
     }
     const float master = g_shared.m_volume.load(), musicVol = g_shared.m_musicVol.load(), sfxVol = g_shared.m_sfxVol.load(),
-                ambVol = g_shared.m_ambVol.load(), voiceVol = g_shared.m_voiceVol.load() * VoiceGain;
+                ambVol = g_shared.m_ambVol.load(), voiceVol = g_shared.m_voiceVol.load() * MixVoice;
     s.m_amb.setRoll( g_shared.m_roll.load(), g_shared.m_rollHard.load() );
     // The music: the wanted piece fades in over the one before.
     const int want = g_shared.m_wantPiece.load();
@@ -558,16 +558,16 @@ void callback( void *buffer, unsigned int frames )
             ++v.m_pos;
         }
         // Ambience: the synthesized layers and events, the bed under them.
-        l += s.m_ambBuf[2 * i] * ambVol;
-        r += s.m_ambBuf[2 * i + 1] * ambVol;
+        l += s.m_ambBuf[2 * i] * ambVol * MixAmbience;
+        r += s.m_ambBuf[2 * i + 1] * ambVol * MixAmbience;
         for ( int w = 2; w < 4; ++w )
         {
             MusicPlayS &m = *players[w];
             if ( !m.m_ogg ) continue;
             m.m_gain += std::clamp( ( w == 2 ? 1.0f : 0.0f ) - m.m_gain, -bedFade, bedFade );
             const float *p = s.m_musBuf.data() + static_cast<size_t>( w ) * frames * 2 + 2 * i;
-            l += p[0] * m.m_gain * ambVol;
-            r += p[1] * m.m_gain * ambVol;
+            l += p[0] * m.m_gain * ambVol * MixBed;
+            r += p[1] * m.m_gain * ambVol * MixBed;
         }
         // Music, ducked under a spoken line, darker as the soft bed.
         s.m_duck += std::clamp( duckTo - s.m_duck, -duckStep, duckStep );
@@ -583,7 +583,7 @@ void callback( void *buffer, unsigned int frames )
             if ( m.m_ogg )
             {
                 const float *p = s.m_musBuf.data() + static_cast<size_t>( w ) * frames * 2 + 2 * i;
-                a = p[0] * StreamGain, b = p[1] * StreamGain;
+                a = p[0], b = p[1];
             }
             else
             {
@@ -597,8 +597,8 @@ void callback( void *buffer, unsigned int frames )
             ml += ( a + ( m.m_lpL - a ) * s.m_soft ) * m.m_gain;
             mr += ( b + ( m.m_lpR - b ) * s.m_soft ) * m.m_gain;
         }
-        l += ml * s.m_duck;
-        r += mr * s.m_duck;
+        l += ml * s.m_duck * MixMusic;
+        r += mr * s.m_duck * MixMusic;
         // The voice, in the middle.
         if ( s.m_voice )
         {
@@ -701,6 +701,7 @@ void sfxLoop()
         {
             ShotS v;
             v.m_data = data;
+            v.m_gain = soundGain( req.m_sound );
             std::lock_guard<std::mutex> lock( g_shared.m_lock );
             g_shared.m_new.push_back( std::move( v ) );
         }
@@ -924,6 +925,7 @@ void Audio::play( SoundE s, float strength )
     }
     ShotS v;
     v.m_data = std::make_shared<const Stereo>( makeSound( s, strength, counter++ ) );
+    v.m_gain = soundGain( s );
     std::lock_guard<std::mutex> lock( g_shared.m_lock );
     g_shared.m_new.push_back( std::move( v ) );
 }

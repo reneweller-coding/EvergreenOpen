@@ -689,7 +689,7 @@ void main()
     {
         // Lit as the evening comes: windows warm (a few stay dark; alpha 255 marks a lantern, always lit).
         float keep = fragColor.a > 0.999 ? 1.0 : step( 0.3, hash( floor( fragPos.xz * 0.35 ) + floor( fragPos.y * 0.5 ) * 7.0 ) );
-        col = mix( col, fragColor.rgb * ( 1.4 + 1.8 * weatherFx.w ), smoothstep( 0.05, 0.45, weatherFx.w ) * keep );
+        col = mix( col, fragColor.rgb * ( 1.4 + 1.8 * min( weatherFx.w, 1.0 ) ), smoothstep( 0.05, 0.45, weatherFx.w ) * keep );
     }
 
     if ( mode == 4 )
@@ -825,6 +825,10 @@ void main()
             iceCol = iceCol * ( amb + sunColor * 0.6 * sh ) + sunColor * pow( max( dot( reflect( -v, vec3( 0.0, 1.0, 0.0 ) ), sunDir ), 0.0 ), 40.0 ) * 0.3 * sh;
             col = mix( col, iceCol, ice );
         }
+        // At night the water keeps a moonlit sheen and a clear pale edge: where it begins must read in the dark.
+        float moonlit = clamp( weatherFx.w - 1.0, 0.0, 1.0 );
+        float nightRim = ( 1.0 - smoothstep( 0.0, ( 0.4 + length( fragPos - camPos ) * 0.01 ), depth ) ) * smoothstep( 0.0, 0.03, depth );
+        col += vec3( 0.16, 0.25, 0.42 ) * moonlit * ( 0.22 + nightRim );
         float alpha = clamp( smoothstep( 0.0, 0.35, depth ) * 0.88 + fres * 0.3 + foam * 0.3, 0.0, 1.0 );
         if ( sea ) alpha = clamp( smoothstep( 0.0, 0.6, depth ) + foam, 0.0, 1.0 );
         alpha = max( alpha, ice * 0.97 );
@@ -898,8 +902,13 @@ void main()
     float s = max( dot( d, sunDir ), 0.0 );
     // A warm glow low in the sun's direction, the sun and its halo.
     float az = max( dot( normalize( d.xz + vec2( 1e-4 ) ), normalize( sunDir.xz + vec2( 1e-4 ) ) ), 0.0 );
-    col += vec3( 1.0, 0.78, 0.55 ) * pow( az, 3.0 ) * ( 1.0 - smoothstep( 0.0, 0.35, h ) ) * 0.12;
-    col += vec3( 1.0, 0.85, 0.6 ) * ( pow( s, 1200.0 ) * 8.0 + pow( s, 60.0 ) * 0.35 + pow( s, 5.0 ) * 0.18 );
+    col += vec3( 1.0, 0.78, 0.55 ) * pow( az, 3.0 ) * ( 1.0 - smoothstep( 0.0, 0.35, h ) ) * 0.12 * ( 1.0 - clamp( weatherFx.w - 1.0, 0.0, 1.0 ) );
+    float night = clamp( weatherFx.w - 1.0, 0.0, 1.0 );
+    col += vec3( 1.0, 0.85, 0.6 ) * ( pow( s, 1200.0 ) * 8.0 + pow( s, 60.0 ) * 0.35 + pow( s, 5.0 ) * 0.18 ) * ( 1.0 - night );
+    // At night the moon stands in the sun's place: a pale disc with soft seas and a cool halo.
+    float moon = smoothstep( 0.99962, 0.99974, s ) * night;
+    col = mix( col, vec3( 0.93, 0.95, 1.0 ) * ( 1.25 - 0.3 * smoothstep( 0.45, 0.75, noise( d.xy * 240.0 ) ) ), moon );
+    col += vec3( 0.55, 0.66, 0.95 ) * ( pow( s, 700.0 ) * 0.22 + pow( s, 30.0 ) * 0.07 ) * night;
     if ( d.y > 0.0 )
     {
         // Painted cumulus: soft heaps, lit from the sun's side, grey-violet underneath; thin veils higher up.
@@ -909,9 +918,10 @@ void main()
         float lit = clamp( ( base - fbm( uv + normalize( sunDir.xz + vec2( 1e-4 ) ) * 0.12 ) ) * 4.0 + 0.55, 0.0, 1.0 );
         vec3 shade = mix( horizon * vec3( 0.78, 0.78, 0.86 ), zenith * 0.4 + vec3( 0.5, 0.5, 0.55 ), 0.35 );
         vec3 bright = mix( vec3( 1.0, 0.98, 0.95 ), vec3( 1.0, 0.9, 0.74 ), pow( s, 3.0 ) * 0.8 + ( 1.0 - sunDir.y ) * 0.25 );
-        bright = mix( bright, horizon * vec3( 0.85, 0.8, 0.95 ), 0.55 * weatherFx.w );   // the evening's clouds take the dusk's colours
+        bright = mix( bright, horizon * vec3( 0.85, 0.8, 0.95 ), 0.55 * min( weatherFx.w, 1.0 ) );
+        bright = mix( bright, horizon * 1.25, night );   // the evening's clouds take the dusk's colours
         vec3 cloud = mix( shade, bright, lit );
-        cloud += vec3( 1.0, 0.85, 0.65 ) * pow( s, 8.0 ) * ( 1.0 - c ) * 0.6;
+        cloud += vec3( 1.0, 0.85, 0.65 ) * pow( s, 8.0 ) * ( 1.0 - c ) * 0.6 * ( 1.0 - night );
         col = mix( col, cloud, c * 0.92 * smoothstep( 0.02, 0.2, d.y ) );
         float veil = smoothstep( 0.55, 0.8, fbm( vec2( uv.x * 0.35, uv.y * 1.4 ) * 1.3 + 9.0 + drift * 0.5 ) );
         col = mix( col, bright, veil * 0.25 * ( 1.0 - c ) * smoothstep( 0.05, 0.4, d.y ) );
@@ -927,11 +937,11 @@ void main()
             vec2 at = ( vec2( hash( cell + 3.1 ), hash( cell + 7.7 ) ) - 0.5 ) * 0.6;
             float star = step( 0.972, hs ) * ( 1.0 - smoothstep( 0.06, 0.22, length( fract( sp ) - 0.5 - at ) ) );
             star *= 0.65 + 0.35 * sin( drift.x * 900.0 + hs * 60.0 );
-            col += vec3( 1.0, 0.96, 0.88 ) * star * st * ( 0.6 + 0.8 * hash( cell + 1.3 ) );
+            col += vec3( 1.0, 0.96, 0.88 ) * star * st * ( 0.6 + 0.8 * hash( cell + 1.3 ) ) * ( 1.0 + 0.5 * night );
         }
     }
     // The setting sun: a warmer, wider glow along the horizon on its side as the evening goes on.
-    col += vec3( 1.0, 0.55, 0.35 ) * pow( az, 2.0 ) * ( 1.0 - smoothstep( 0.0, 0.25, h ) ) * 0.22 * weatherFx.w;
+    col += vec3( 1.0, 0.55, 0.35 ) * pow( az, 2.0 ) * ( 1.0 - smoothstep( 0.0, 0.25, h ) ) * 0.22 * min( weatherFx.w, 1.0 ) * ( 1.0 - night );
     if ( weatherFx.z > 0.001 )
     {
         // The rainbow opposite the sun (its centre held a little under the horizon so the bow always stands tall),

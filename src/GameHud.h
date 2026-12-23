@@ -54,6 +54,8 @@ struct HudContextS
     bool              m_demo = false;          ///< the computer plays
     bool              m_gamepad = false;       ///< a gamepad is in use
     bool              m_touch = false;         ///< the touch layer is on (Touch.h): no key hints
+    bool              m_leftHanded = false;    ///< the golfer whose turn it is swings left-handed
+    bool              m_mirror = false;        ///< the touch controls are mirrored (swing button left): the HUD makes room
     const std::vector<TouchControlS> *m_touchControls = nullptr;   ///< the touch buttons on the screen now (the HUD keeps clear)
     bool              m_puttAimOn = false;     ///< a putt's aim point is shown (assist)
     float             m_puttAim = 0.0f;        ///< its line (rad)

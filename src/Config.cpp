@@ -245,6 +245,11 @@ std::string dataDir()
     return std::string( u.begin(), u.end() );
 }
 
+bool settingsDirOverridden()
+{
+    return !g_settingsDir.empty() || !envOr( "EVERGREEN_SETTINGS_DIR" ).empty();
+}
+
 bool loadSettings( SettingsS &s )
 {
     std::ifstream in( settingsFolder() / "settings.ini" );
@@ -288,7 +293,10 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
         if ( key == "fps_cap" ) s.m_fpsCap = n == 30 || n == 60 ? n : 0;
         if ( key == "flyover" ) s.m_flyover = v != 0.0f;
-        if ( key == "color_blind" ) s.m_colorBlind = v != 0.0f;
+        if ( key == "color_blind" ) s.m_colorBlind = std::clamp( n, 0, 2 );
+        if ( key == "text_size" ) s.m_textSize = std::clamp( n, 0, 2 );
+        if ( key == "touch_mirror" ) s.m_touchMirror = v != 0.0f;
+        if ( key.size() == 5 && key.compare( 0, 4, "left" ) == 0 && key[4] >= '0' && key[4] <= '3' ) s.m_leftHanded[key[4] - '0'] = v != 0.0f;
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
         if ( key.compare( 0, 4, "key_" ) == 0 || key.compare( 0, 4, "pad_" ) == 0 )
         {
@@ -300,7 +308,7 @@ void readSettings( std::istream &in, SettingsS &s )
             }
         }
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
-        if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 3 );
+        if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 4 );
         if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
         if ( key == "season" ) s.m_season = std::clamp( n, -1, 3 );
         if ( key == "practice" ) s.m_practice = v != 0.0f;
@@ -353,10 +361,17 @@ bool saveSettings( const SettingsS &s )
     const std::filesystem::path dir = settingsFolder();
     std::error_code             ec;
     std::filesystem::create_directories( dir, ec );
-    std::ofstream out( dir / "settings.ini" );
-    if ( !out ) return false;
-    writeSettings( out, s );
-    return static_cast<bool>( out );
+    // Beside it first, then renamed over it: a crash or a full disk in between leaves the old file whole.
+    const std::filesystem::path tmp = dir / "settings.ini.tmp";
+    {
+        std::ofstream out( tmp );
+        if ( !out ) return false;
+        writeSettings( out, s );
+        out.close();
+        if ( out.fail() ) return false;
+    }
+    std::filesystem::rename( tmp, dir / "settings.ini", ec );
+    return !ec;
 }
 
 void writeSettings( std::ostream &out, const SettingsS &s )
@@ -381,7 +396,10 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
     out << "fps_cap=" << s.m_fpsCap << "\n";
     out << "flyover=" << ( s.m_flyover ? 1 : 0 ) << "\n";
-    out << "color_blind=" << ( s.m_colorBlind ? 1 : 0 ) << "\n";
+    out << "color_blind=" << s.m_colorBlind << "\n";
+    out << "text_size=" << s.m_textSize << "\n";
+    out << "touch_mirror=" << ( s.m_touchMirror ? 1 : 0 ) << "\n";
+    for ( int i = 0; i < 4; ++i ) out << "left" << i << "=" << ( s.m_leftHanded[i] ? 1 : 0 ) << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
     for ( int i = 0; i < static_cast<int>( ActionE::COUNT ); ++i )
         out << "key_" << i << "=" << s.m_bind.m_key[i] << "\n" << "pad_" << i << "=" << s.m_bind.m_pad[i] << "\n";
