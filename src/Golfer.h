@@ -142,6 +142,9 @@ public:
     /** @return the club head's position in model space this frame */
     Vector3 clubHead() const { return m_head; }
 
+    /** @return the middle of the head in model space this frame (the faces' contact sheet, who looks at whom) */
+    Vector3 headPoint() const;
+
     /** @return loaded */
     bool ready() const { return m_ready; }
 

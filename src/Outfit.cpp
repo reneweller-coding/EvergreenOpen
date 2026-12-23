@@ -446,7 +446,7 @@ void addSunglasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color fra
 void addGlasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone )
 {
     const Color frame = { 74, 52, 42, 255 };
-    const float R = h.m_radii.y, rr = 0.20f * R, tr = 0.028f * R;
+    const float R = h.m_radii.y, rr = 0.205f * R, tr = 0.033f * R;
     Vector3     inner[2], outer[2];
     for ( int s = 0; s < 2; ++s )
     {
@@ -467,7 +467,7 @@ void addGlasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone )
             RingS         r;
             r.m_c = p;
             r.m_x = Vector3Normalize( side * std::cos( a ) + up * std::sin( a ) ), r.m_y = n;
-            r.m_rx = r.m_ry = tr, r.m_w = w1( bone ), r.m_col = frame, r.m_line = 0.4f;
+            r.m_rx = r.m_ry = tr, r.m_w = w1( bone ), r.m_col = frame, r.m_line = 0.5f;
             rs.push_back( r );
         }
         loft( sb, rs, 5 );

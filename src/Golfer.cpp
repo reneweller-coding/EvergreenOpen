@@ -475,7 +475,7 @@ using ExprS = Golfer::ExprS;
 ExprS focusFace()
 {
     ExprS e;
-    e.m_open = 0.78f, e.m_browUp = -0.25f, e.m_worry = -0.45f, e.m_smile = 0.12f, e.m_blush = 0.25f, e.m_lookY = -0.6f;
+    e.m_open = 0.76f, e.m_browUp = -0.35f, e.m_worry = -0.75f, e.m_smile = 0.1f, e.m_mouthSide = 0.35f, e.m_blush = 0.25f, e.m_lookY = -0.6f;
     return e;
 }
 
@@ -483,7 +483,7 @@ ExprS focusFace()
 ExprS hopefulFace()
 {
     ExprS e;
-    e.m_open = 1.1f, e.m_browUp = 0.6f, e.m_worry = 0.25f, e.m_smile = 0.0f, e.m_mouthOpen = 0.35f, e.m_round = 1.0f, e.m_blush = 0.3f;
+    e.m_open = 1.2f, e.m_browUp = 0.95f, e.m_worry = 0.25f, e.m_smile = 0.0f, e.m_mouthOpen = 0.45f, e.m_round = 1.0f, e.m_blush = 0.35f;
     e.m_lookX = 0.35f, e.m_lookY = 0.5f;
     return e;
 }
@@ -507,14 +507,14 @@ ExprS reactionFace( ReactionE r, float t, const StyleS &style )
         break;
     case ReactionE::SHRUG:
         // Sad, but sweet about it.
-        e.m_open = 0.95f, e.m_browUp = 0.45f, e.m_worry = 0.85f, e.m_smile = 0.3f, e.m_mouthSide = 0.35f, e.m_blush = 0.35f;
+        e.m_open = 0.95f, e.m_browUp = 0.45f, e.m_worry = 0.95f, e.m_smile = -0.2f, e.m_mouthSide = 0.35f, e.m_blush = 0.35f;
         e.m_lookX = -0.3f, e.m_lookY = 0.15f;
         break;
     case ReactionE::FOREHEAD:
     {
         // Oops: squeezed shut, then a worried look.
         const float k = smooth01( ( t - 1.3f ) / 0.4f );
-        e.m_shape = 2.0f * ( 1.0f - k ), e.m_worry = 0.9f, e.m_browUp = 0.3f, e.m_smile = -0.45f, e.m_mouthOpen = 0.22f * ( 1.0f - k );
+        e.m_shape = 2.0f * ( 1.0f - k ), e.m_worry = 1.0f, e.m_browUp = 0.3f, e.m_smile = -0.75f, e.m_mouthOpen = 0.35f * ( 1.0f - k );
         e.m_blush = 0.45f, e.m_lookY = -0.4f * k;
         break;
     }
@@ -522,7 +522,7 @@ ExprS reactionFace( ReactionE r, float t, const StyleS &style )
         e.m_shape = 1.0f, e.m_smile = 1.0f, e.m_mouthOpen = 0.5f, e.m_blush = 0.6f, e.m_browUp = 0.4f;
         break;
     case ReactionE::SCRATCH:
-        e.m_browAsym = 0.7f, e.m_worry = 0.35f, e.m_smile = -0.1f, e.m_mouthSide = 0.6f, e.m_lookX = 0.5f, e.m_lookY = 0.6f, e.m_blush = 0.3f;
+        e.m_browAsym = 0.95f, e.m_worry = 0.1f, e.m_smile = 0.45f, e.m_mouthSide = 0.9f, e.m_lookX = 0.5f, e.m_lookY = 0.6f, e.m_blush = 0.3f;
         break;
     default: break;
     }
@@ -1228,6 +1228,12 @@ void Golfer::poseOther( const SwingPoseS &pose, const CharacterS &figure )
     m_sway[0] = sway0, m_sway[1] = sway1, m_swayOwner = owner;
 }
 
+Vector3 Golfer::headPoint() const
+{
+    if ( !m_current || m_bones.empty() ) return { 0.0f, 1.4f, 0.0f };
+    return Vector3Transform( m_current->m_body.m_head.m_centre, m_bones[m_body[m_which].head()] );
+}
+
 void Golfer::draw( Renderer &r, const Matrix &world, [[maybe_unused]] const CharacterS &golfer ) const
 {
     if ( !m_ready || !m_current || m_bones.empty() ) return;
@@ -1280,6 +1286,7 @@ void Golfer::draw( Renderer &r, const Matrix &world, [[maybe_unused]] const Char
     const Vector4 face2 = { fc.m_browThick, fc.m_browArch, fc.m_browTilt, fc.m_browLen };
     const Vector4 face3 = { fc.m_mouthW, static_cast<float>( fc.m_mouth ), fc.m_dimples ? 1.0f : 0.0f, fc.m_blush };
     const Vector4 face4 = { fc.m_wrinkles, fc.m_eyeGap, fc.m_lashes ? 1.0f : 0.0f, fc.m_browY };
+    const Vector2 face5 = { fig.m_beard > 0.0f ? 0.045f + 0.035f * fig.m_beard : 0.0f, fc.m_nose };   // a beard: the mouth in its opening
     const Vector3 brow = fc.m_brow.a > 0 ? rgb( fc.m_brow ) : Vector3{ cols[2].x * 0.62f + 0.04f, cols[2].y * 0.62f + 0.03f, cols[2].z * 0.62f + 0.02f };
     for ( const Shader *sh : { &m_skinShader, &m_rigidShader } )
     {
@@ -1295,6 +1302,7 @@ void Golfer::draw( Renderer &r, const Matrix &world, [[maybe_unused]] const Char
         SetShaderValue( *sh, GetShaderLocation( *sh, "face2" ), &face2, SHADER_UNIFORM_VEC4 );
         SetShaderValue( *sh, GetShaderLocation( *sh, "face3" ), &face3, SHADER_UNIFORM_VEC4 );
         SetShaderValue( *sh, GetShaderLocation( *sh, "face4" ), &face4, SHADER_UNIFORM_VEC4 );
+        SetShaderValue( *sh, GetShaderLocation( *sh, "face5" ), &face5, SHADER_UNIFORM_VEC2 );
         SetShaderValue( *sh, GetShaderLocation( *sh, "cBrow" ), &brow, SHADER_UNIFORM_VEC3 );
     }
     const int locPartS = GetShaderLocation( m_skinShader, "part" ), locOutS = GetShaderLocation( m_skinShader, "outline" );

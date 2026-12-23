@@ -18,6 +18,7 @@
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
+#include "FaceSheet.h"
 #include "GhostPlay.h"
 #include "Lang.h"
 #include "MiniEvents.h"
@@ -1263,6 +1264,7 @@ void Game::frame( float realDt, bool render )
         // In play the golfers wear the season's dress over their outfits; on the menus (the characters page, the
         // editor) the outfit as chosen.
         m_golfer.setSeasonDress( m_screen == ScreenE::TITLE && m_lineup.empty() ? -1 : static_cast<int>( activeSeason() ) );
+        if ( faceSheetOn() ) faceSheetPose( m_time, m_round.m_character[0], m_pose );   // to look at the faces (FaceSheet.h)
         m_golfer.update( m_pose, golfer(), dt );
         DecorContextS ctx;
         ctx.m_terrain = &m_terrain;
@@ -1602,6 +1604,7 @@ void Game::updateCamera( float dt )
         in.m_freeRate = 0.0f;
         mode = CamModeE::FREE;
     }
+    if ( faceSheetOn() ) faceSheetCamera( m_time, m_golferAt, m_golferYaw, m_golfer.headPoint(), in ), mode = CamModeE::FREE;
     m_camera.update( mode, in, m_terrain, dt );
 }
 
