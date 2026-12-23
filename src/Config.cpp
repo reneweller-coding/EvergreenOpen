@@ -312,6 +312,9 @@ void readSettings( std::istream &in, SettingsS &s )
             }
         }
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
+        if ( key == "team_mode" ) s.m_teamMode = std::clamp( n, 0, 2 );
+        if ( key == "team_split" ) s.m_teamSplit = v != 0.0f;
+        if ( key == "team_partner" ) s.m_teamPartner = std::max( 0, n );
         if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 4 );
         if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
         if ( key == "season" ) s.m_season = std::clamp( n, -1, 3 );
@@ -410,6 +413,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
         out << "key_" << i << "=" << s.m_bind.m_key[i] << "\n" << "pad_" << i << "=" << s.m_bind.m_pad[i] << "\n";
     out << "players=" << s.m_players << "\n";
     for ( int i = 0; i < 4; ++i ) out << "player_char" << i << "=" << s.m_playerChar[i] << "\n";
+    out << "team_mode=" << s.m_teamMode << "\n";
+    out << "team_split=" << ( s.m_teamSplit ? 1 : 0 ) << "\n";
+    out << "team_partner=" << s.m_teamPartner << "\n";
     out << "tee_mood=" << s.m_teeMood << "\n";
     out << "weather=" << s.m_weather << "\n";
     out << "season=" << s.m_season << "\n";

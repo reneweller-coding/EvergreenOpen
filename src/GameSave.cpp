@@ -25,6 +25,7 @@ void Game::applyRestored()
     stickersCheck();
     customLoadAll( m_settings );
     for ( int &c : m_settings.m_playerChar ) c = std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
+    m_settings.m_teamPartner = std::clamp( m_settings.m_teamPartner, 0, std::max( 0, characterCount() - 1 ) );
     m_settings.m_character = m_settings.m_playerChar[0];
     for ( int c = 0; c < characterCount(); ++c )
     {
