@@ -76,8 +76,8 @@ void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool ev
         const float h = static_cast<float>( ( static_cast<unsigned>( i ) * 2654435761u ) >> 12 & 1023u ) / 1023.0f;
         const float tw = 0.5f + 0.5f * std::sin( time * ( 0.7f + 1.1f * h ) + 40.0f * h );
         pts.push_back( Vector3Transform( m_glow[i], world ) );
-        cols.push_back( { 255, 214, 132, static_cast<unsigned char>( ( 0.3f + 0.7f * tw * tw ) * ( evening ? 150.0f : 70.0f ) ) } );
-        rads.push_back( ( evening ? 0.17f : 0.09f ) * ( 0.85f + 0.25f * tw ) );
+        cols.push_back( { 255, 214, 132, static_cast<unsigned char>( ( 0.3f + 0.7f * tw * tw ) * ( evening ? 135.0f : 70.0f ) ) } );
+        rads.push_back( ( evening ? 0.12f : 0.085f ) * ( 0.85f + 0.25f * tw ) );
     }
     if ( !pts.empty() ) r.drawSoftDots( pts.data(), cols.data(), rads.data(), static_cast<int>( pts.size() ) );
 }

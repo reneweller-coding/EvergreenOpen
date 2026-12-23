@@ -9,6 +9,7 @@
 #include "Career.h"
 #include "Config.h"
 #include "Course.h"
+#include "Night.h"
 #include "Season.h"
 #include "Sim.h"
 #include "Terrain.h"
@@ -75,7 +76,7 @@ void rulesSuite( SimLog &log )
 /** @brief The decoration on every hole. */
 void placesSuite( SimLog &log )
 {
-    int holes = 0, inPlay = 0, inLine = 0, nearPin = 0, afloat = 0, snowmen = 0, lines = 0, lit = 0, bridges = 0, more = 0, unstable = 0, badTrees = 0;
+    int holes = 0, inPlay = 0, inLine = 0, nearPin = 0, afloat = 0, snowmen = 0, lines = 0, lit = 0, bridges = 0, more = 0, unstable = 0, badTrees = 0, inLantern = 0;
     for ( int ci = 0; ci < courseCount(); ++ci )
         for ( const HoleSpecS &h : course( ci ).m_holes )
         {
@@ -85,6 +86,7 @@ void placesSuite( SimLog &log )
             const Vector2   tee = { t.tee().x, t.tee().z }, pin = { t.pin().x, t.pin().z };
             const XmasPlanS full = xmasPlan( t, 2 ), again = xmasPlan( t, 2 ), low = xmasPlan( t, 0 );
             bool            man = false, pole = false;
+            const std::vector<Vector3> lanterns = nightLanternSpots( t );
             for ( const XmasPlaceS &p : full.m_things )
             {
                 const Vector2  at = { p.m_at.x, p.m_at.z };
@@ -92,6 +94,7 @@ void placesSuite( SimLog &log )
                 const bool     rough = s == SurfaceE::ROUGH || s == SurfaceE::SEMIROUGH || s == SurfaceE::FOREST;
                 if ( ( !rough || t.fairwayEdgeAt( at.x, at.y ) < 0.8f ) && inPlay++ < 5 ) log.info( "  %s: thing %d on surface %d", h.m_nameEn.c_str(), static_cast<int>( p.m_what ), static_cast<int>( s ) );
                 if ( offLine( at, tee, pin ) < 3.0f && inLine++ < 5 ) log.info( "  %s: thing %d %.1f m from the line to the flag", h.m_nameEn.c_str(), static_cast<int>( p.m_what ), offLine( at, tee, pin ) );
+                for ( const Vector3 &l : lanterns ) inLantern += Vector2Distance( at, { l.x, l.z } ) < 0.75f ? 1 : 0;
                 nearPin += Vector2Distance( at, pin ) < 25.0f ? 1 : 0;
                 afloat += std::fabs( p.m_at.y - t.heightAt( at.x, at.y ) ) > 0.02f ? 1 : 0;
                 man = man || p.m_what == XmasThingE::SNOWMAN;
@@ -112,6 +115,7 @@ void placesSuite( SimLog &log )
     log.check( inPlay == 0, "nothing stands on a tee, fairway, green, in sand, water or out of bounds (%d)", inPlay );
     log.check( inLine == 0 && nearPin == 0, "nothing stands in the line to the flag (%d) or near the pin (%d)", inLine, nearPin );
     log.check( afloat == 0 && badTrees == 0, "everything stands on the ground, the lit trees are the hole's own" );
+    log.check( inLantern == 0, "nothing stands in a lantern of the evening and the night (%d)", inLantern );
     log.check( snowmen == holes, "a snowman greets at every tee (%d of %d)", snowmen, holes );
     log.check( lit * 10 >= holes * 8, "nearly every hole has trees with lights (%d of %d)", lit, holes );
     log.check( more == 0 && unstable == 0, "low graphics never get more, and a hole is decorated the same every time" );

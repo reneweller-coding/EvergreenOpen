@@ -300,14 +300,14 @@ void xmasTreeOrnaments( MeshBuilder &balls, MeshBuilder &bulbs, std::vector<Vect
     glow.push_back( top );
 }
 
-void xmasTrunkLights( MeshBuilder &thin, MeshBuilder &bulbs, std::vector<Vector3> *glow, Vector3 foot, float r, float y0, float y1 )
+void xmasTrunkLights( MeshBuilder &thin, MeshBuilder &bulbs, std::vector<Vector3> *glow, Vector3 foot, float r0, float r1, float y0, float y1 )
 {
     const float turns = std::max( 2.0f, ( y1 - y0 ) / 0.3f );
     const int   steps = static_cast<int>( turns * 10.0f );
     Vector3     last{};
     for ( int i = 0; i <= steps; ++i )
     {
-        const float   t = static_cast<float>( i ) / steps, a = t * turns * 2.0f * Pi, rad = r * lerpf( 1.12f, 0.98f, t ) + 0.02f;
+        const float   t = static_cast<float>( i ) / steps, a = t * turns * 2.0f * Pi, rad = lerpf( r0, r1, t ) + 0.012f;
         const Vector3 p = foot + Vector3{ std::cos( a ) * rad, lerpf( y0, y1, t ), std::sin( a ) * rad };
         if ( i > 0 ) thin.tube( last, p, 0.01f, 4, Wire );
         if ( i % 3 == 1 ) bulbAt( bulbs, i % 6 == 1 ? glow : nullptr, p + Vector3{ std::cos( a ), 0.0f, std::sin( a ) } * 0.025f, 0.034f, i );

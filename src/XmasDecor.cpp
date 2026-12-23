@@ -9,6 +9,7 @@
 #include "XmasDecor.h"
 
 #include "Critters.h"
+#include "Night.h"
 #include "Weather.h"
 #include "Xmas.h"
 #include "XmasProps.h"
@@ -83,11 +84,15 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
     const Vector2  fwd = Vector2Normalize( { ahead.x - tee.x, ahead.y - tee.z } );
     const unsigned seed = t.hole().m_seed * 2654435761u >> 7;
     level = std::clamp( level, 0, 2 );
-    // Nothing within 3.3 m of the straight line to the flag (a dogleg's leaves the fairway early).
+    // Nothing within 3.3 m of the straight line to the flag (a dogleg's leaves the fairway early), nor where a lantern
+    // stands on an evening or a night round (Night.h).
+    const std::vector<Vector3> lanterns = nightLanternSpots( t );
     auto clear = [&]( float x, float z, float r )
     {
         const Vector2 d = { pin.x - tee.x, pin.z - tee.z }, v = { x - tee.x, z - tee.z };
         const float   k = clampf( Vector2DotProduct( v, d ) / std::max( Vector2DotProduct( d, d ), 1.0f ), 0.0f, 1.0f );
+        for ( const Vector3 &l : lanterns )
+            if ( std::hypot( l.x - x, l.z - z ) < r + 0.7f ) return false;
         return Vector2Distance( v, d * k ) > 3.3f && fits( t, x, z, r );
     };
     if ( t.hole().m_garden )
@@ -113,9 +118,9 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
         bool    ok = false;
         for ( int tries = 0; tries < 2 && !ok; ++tries )
         {
-            // the signpost stands on the left, 6 m ahead: beyond it there
+            // the signpost stands on the left, 6 m ahead and 1.5 m out: further out there, or it hides him
             for ( float along : { left ? 10.5f : 7.5f, left ? 13.0f : 10.0f, 16.0f, 4.5f } )
-                if ( !ok && decorNearTee( t, along, 2.2f, left, at ) && clear( at.x, at.z, 0.7f ) ) ok = true;
+                if ( !ok && decorNearTee( t, along, left ? 4.4f : 2.2f, left, at ) && clear( at.x, at.z, 0.7f ) ) ok = true;
             if ( !ok ) left = !left;
         }
         if ( ok )
@@ -173,7 +178,7 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
             nearestTrees( t, from, green ? 40.0f : 60.0f, nTrunk[level],
                           [&]( const TreeS &tr, float d )
                           {
-                              const bool stem = tr.m_form != TreeFormE::JUNIPER && tr.m_form != TreeFormE::WILLOW && tr.m_crownLo > 1.6f && tr.m_trunkTop > 1.6f;
+                              const bool stem = ( tr.m_form == TreeFormE::BROAD || tr.m_form == TreeFormE::BIRCH || tr.m_form == TreeFormE::PINE ) && tr.m_crownLo > 1.6f && tr.m_trunkTop > 1.6f;
                               return stem ? price( tr, d, green ) : -1.0f;
                           },
                           p.m_trunks );
@@ -213,6 +218,7 @@ public:
         (void)dt;
         m_time = ctx.m_time;
         if ( m_built || !m_terrain ) return;
+        m_theme = ctx.m_theme;
         m_built = true;
         if ( xmasCourse() ) build( *m_terrain, std::strncmp( renderProfile().m_name, "phone", 5 ) == 0 ? std::min( ctx.m_graphics, 1 ) : ctx.m_graphics );
     }
@@ -249,10 +255,10 @@ public:
             const float d = Vector3Distance( g.m_at, eye );
             if ( d > 130.0f || d < 1.2f ) continue;
             const float tw = 0.5f + 0.5f * std::sin( m_time * g.m_pace + g.m_phase );
-            const float a = ( 0.3f + 0.7f * tw * tw ) * lerpf( 78.0f, 168.0f, dusk ) * clampf( ( 130.0f - d ) / 40.0f, 0.0f, 1.0f );
+            const float a = ( 0.3f + 0.7f * tw * tw ) * lerpf( 78.0f, 150.0f, dusk ) * clampf( ( 130.0f - d ) / 40.0f, 0.0f, 1.0f );
             m_pts.push_back( g.m_at );
             m_cols.push_back( { 255, 214, 132, static_cast<unsigned char>( a ) } );
-            m_rads.push_back( g.m_size * lerpf( 1.0f, 2.3f, dusk ) * ( 0.85f + 0.25f * tw ) * ( 1.0f + d * 0.006f ) );
+            m_rads.push_back( g.m_size * lerpf( 1.0f, g.m_size > 0.2f ? 2.1f : 1.35f, dusk ) * ( 0.85f + 0.25f * tw ) * ( 1.0f + d * 0.006f ) );
         }
         if ( !m_pts.empty() ) r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ) );
     }
@@ -322,6 +328,16 @@ private:
         m_glow.push_back( { p, size, 0.7f + 1.1f * h, 40.0f * h } );
     }
 
+    /** @return the radius of the trunk as Scenery draws it, y metres up (thicker than the one the ball meets) */
+    float barkRadius( const TreeS &tr, float y ) const
+    {
+        const float k = y / std::max( tr.m_height, 1.0f );
+        const bool  orchard = m_theme == ThemeE::ORCHARD || ( m_theme == ThemeE::VINEYARD && tr.m_variant % 3 == 2 );
+        if ( tr.m_form == TreeFormE::PINE ) return 0.027f * tr.m_scale.x;
+        if ( tr.m_form == TreeFormE::BIRCH ) return ( 0.031f - 0.0273f * k ) * tr.m_scale.x;
+        return ( orchard ? lerpf( 0.045f, 0.03f, clampf( k / 0.36f, 0.0f, 1.0f ) ) : lerpf( 0.04f, 0.022f, clampf( k / 0.55f, 0.0f, 1.0f ) ) ) * tr.m_scale.x;
+    }
+
     static float hashOf( int i ) { return static_cast<float>( ( static_cast<unsigned>( i ) * 2654435761u ) >> 12 & 1023u ) / 1023.0f; }
 
     void build( const Terrain &t, int level )
@@ -366,7 +382,8 @@ private:
         for ( int i : m_plan.m_trunks )
         {
             const TreeS &tr = t.trees()[static_cast<size_t>( i )];
-            xmasTrunkLights( thin, bulbs, &glow, tr.m_pos, std::max( tr.m_trunk, 0.1f ), 0.35f, std::min( { 2.6f, tr.m_crownLo, tr.m_trunkTop } ) );
+            const float  y0 = 0.4f, y1 = std::min( { 2.7f, tr.m_crownLo, tr.m_trunkTop } );
+            xmasTrunkLights( thin, bulbs, &glow, tr.m_pos, barkRadius( tr, y0 ), barkRadius( tr, y1 ), y0, y1 );
         }
         for ( size_t i = 0; i < glow.size(); i += level > 1 ? 1 : level > 0 ? 2 : 4 ) glowAt( glow[i], 0.13f );
         m_soft = soft.empty() ? Mesh{} : soft.build();
@@ -402,6 +419,7 @@ private:
 
     const Terrain               *m_terrain = nullptr;
     XmasPlanS                    m_plan;
+    ThemeE                       m_theme = ThemeE::PARKLAND;   ///< the landscape (its trees' trunks)
     Mesh                         m_soft{}, m_thin{}, m_bulbs{};
     Mesh                         m_balls[2]{}, m_lights[2]{};   ///< the firs' ornaments, by prototype
     std::vector<FirS>            m_firs[2];

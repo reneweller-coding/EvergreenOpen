@@ -81,7 +81,7 @@ void xmasWreath( MeshBuilder &soft, Vector3 at, float yaw, float radius );
  */
 void xmasTreeOrnaments( MeshBuilder &balls, MeshBuilder &bulbs, std::vector<Vector3> &glow, int tiers );
 
-/** @brief Lights wound round a trunk (radius r) from y0 to y1 above its foot. */
-void xmasTrunkLights( MeshBuilder &thin, MeshBuilder &bulbs, std::vector<Vector3> *glow, Vector3 foot, float r, float y0, float y1 );
+/** @brief Lights wound round a trunk from y0 to y1 above its foot (r0, r1: the trunk's radius there). */
+void xmasTrunkLights( MeshBuilder &thin, MeshBuilder &bulbs, std::vector<Vector3> *glow, Vector3 foot, float r0, float r1, float y0, float y1 );
 
 }   // namespace evergreen
