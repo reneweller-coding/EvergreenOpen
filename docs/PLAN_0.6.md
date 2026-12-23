@@ -1,5 +1,24 @@
 # Evergreen Open 0.6 – Plan
 
+## Stand 0.6.0 (2026-12-23): was umgesetzt ist
+
+| Punkt | Stand |
+|---|---|
+| A Weihnachtszeit | **erledigt:** automatisch 20. Dezember bis 6. Januar, Zeile *Weihnachtszeit* (Automatisch/An/Aus), `--xmas 0\|1`. |
+| A Plätze und Clubhaus | **erledigt:** Schneemänner, Geschenke, Wimpel, Lichterketten an Brücken und Bäumen, geschmückte Tannen (Sterne sitzen jetzt auf den Spitzen); Terrasse mit Kranz, Lichterkette und Schneemann. |
+| A Mützen, Bälle, Sticker | **erledigt:** Zipfelmützen für Figuren und Begleiter, Zuckerstange und Christbaumkugel, Spuren Weihnachtssterne und Schneeflocken, Stickerseite *Weihnachten*, Schneefall und Glöckchen beim Einlochen (nie gehört). |
+| B Tagesrunde | **erledigt:** ein Loch je Tag aus dem Datum, Seite mit Bestwert und Serie. |
+| B Geist | **anders gelöst:** gespeichert wird die Ballbahn, nicht die Eingabe (spielt überall gleich ab); nur ein Geist-Ball, keine Geist-Figur. |
+| B Statistik, Medaillen | **erledigt:** je Platz und gesamt; Bronze/Silber/Gold am Pokalregal. |
+| C Farbenblind-Modus | **erledigt:** Rot-Grün und Blau-Gelb, dazu Formen und Zeichen. |
+| C Schriftgröße | **erledigt:** Normal/Groß/Sehr groß; am Touchscreen im HUD höchstens „Groß“. |
+| C Linkshänder, Touch-Seite | **erledigt:** Figur und Schwung gespiegelt je Spieler, Schwungknopf links. |
+| C Spielstand-Sicherung | **erledigt** und in dieser Runde im laufenden Programm über das Menü durchgespielt (`--script`). |
+| D Abend und Nacht | **erledigt:** Tageszeit *Nacht*, Laternen, Glühball, Leuchtspur, Glühwürmchen. |
+| D Fotoaufgaben | **erledigt:** zwölf Aufgaben mit Stickerseite. |
+| D Tonabgleich | **erledigt**, nur gemessen (`docs/AUDIO.md`). |
+| Integrationsrunde | **erledigt:** Zusammenspiel, bekannte Anzeigefehler, Prüfungen, Dauerläufe, Pakete 0.6.0. Offen bleibt, was in `OPEN_POINTS.md` steht (Hand, Ohr, Telefon, Deck). |
+
 Stand: Version 0.5.1 (2026-12-18). Auf Wunsch des Nutzers (2026-12-23): Weihnachtsstimmung, Tagesrunde mit Geist,
 Statistik und Medaillen, Barrierefreiheit, Fotoaufgaben, Abend und Nacht, Tonabgleich und Spielstand-Sicherung.
 Nicht gewünscht: eine Notizfunktion fürs Selbstspielen.
