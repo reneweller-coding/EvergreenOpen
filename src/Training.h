@@ -2,8 +2,8 @@
  * @file Training.h
  * @brief Training and challenges: the driving range (targets at distances, the shots' dispersion), the putting green
  *        (random putts, a streak counter), approach practice (nearest to the pin from 60-150 m), longest drive,
- *        nearest to the pin on a course's par 3s, and the daily challenge (a date-seeded hole, wind and pin; the first
- *        attempt of the day counts, retries are free). Scores and records live in SettingsS::m_best ("train:*").
+ *        nearest to the pin on a course's par 3s, and the daily round (Daily.h: the date's hole, any number of tries,
+ *        the best counts). Scores and records live in SettingsS::m_best ("train:*").
  *        The rules and the scoring need no window; the HUD panel and the target rings are registered here too.
  * @author Rene Weller
  */
@@ -11,6 +11,7 @@
 
 #include "Config.h"
 #include "Course.h"
+#include "Daily.h"
 #include "Round.h"
 
 #include <string>
@@ -27,7 +28,7 @@ enum class DrillE : int
     APPROACH,       ///< approach shots from 60-150 m, nearest to the pin
     LONGEST,        ///< longest drive (a course's longest hole, the driver)
     NEAREST,        ///< nearest to the pin on each par 3 of a course
-    DAILY,          ///< the daily challenge: one hole, as few strokes as possible
+    DAILY,          ///< the daily round (Daily.h): the date's hole, as few strokes as possible
     TARGET,         ///< a cosy target game: five balls at the course's object ("Triff den Heuballen", TargetGames.cpp)
     COUNT           ///< how many
 };
@@ -68,10 +69,7 @@ struct DrillSessionS
     int              m_streak = 0;        ///< putts holed in a row
     int              m_bestStreak = 0;    ///< the session's best streak
     int              m_score = 0;         ///< points
-    bool             m_counted = true;    ///< the daily challenge's first attempt today (it counts)
-    int              m_dailyDate = 0;     ///< the daily challenge's date (yyyymmdd)
-    Vector2          m_pin{};             ///< the daily challenge's pin
-    bool             m_hasPin = false;    ///< ... is set
+    DailyS           m_daily;             ///< the daily round's hole (m_date 0: another drill)
     Vector3          m_from{};            ///< where the current ball lies before its shot
     float            m_aimYaw = 0.0f;     ///< the line of the drill (tee to target)
     Vector3          m_target{};          ///< the target game's object (on the ground)
@@ -84,25 +82,12 @@ struct DrillSessionS
 /**
  * @brief Sets up a session.
  * @param[in] drill   the drill
- * @param[in] course  the course (range, approach, longest, nearest; the daily challenge picks its own)
+ * @param[in] course  the course (range, approach, longest, nearest; the daily round has its own)
  * @param[in] seed    the positions' seed
- * @param[in] date    today (yyyymmdd; the daily challenge)
+ * @param[in] date    today (yyyymmdd; the daily round)
  * @return the session (its holes chosen)
  */
 DrillSessionS drillSetup( DrillE drill, int course, unsigned seed, int date );
-
-/**
- * @brief The daily challenge of a date: course, hole, wind seed and pin all come from the date alone.
- * @param[in]  date     yyyymmdd
- * @param[out] course   the course
- * @param[out] hole     the hole (index into the course)
- * @param[out] wind     the wind's seed
- * @param[out] pin      the pin (on the green, a puttable spot)
- */
-void dailyChallenge( int date, int &course, int &hole, unsigned &wind, Vector2 &pin );
-
-/** @return today as yyyymmdd (local time) */
-int todayDate();
 
 /**
  * @brief Puts the ball where the next one of the session is struck from (the hole's terrain is built).

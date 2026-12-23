@@ -60,8 +60,9 @@ struct ClubTrophiesS
     int  m_matches = 0;         ///< matches won (silver cups, at most two shown)
     bool m_champion = false;    ///< a season of the tour won (the big cup)
     bool m_tourEvent = false;   ///< an event of the tour finished (a little plaque)
-    bool m_daily = false;       ///< a daily challenge played (a rosette)
+    bool m_daily = false;       ///< a daily round played (a rosette)
     std::vector<int> m_rewards; ///< the album rewards earned (AlbumRewardE), in order
+    std::vector<int> m_medals;  ///< the medals won, one per course at most (1 bronze .. 3 gold), in the courses' order
 };
 
 /**
@@ -88,7 +89,7 @@ struct ClubNoteS
 
 /**
  * @param[in] s  the settings
- * @return the notes (records, the daily challenge, the last round), in the language in use
+ * @return the notes (records, the daily round, the last round), in the language in use
  */
 std::vector<ClubNoteS> clubhouseNotes( const SettingsS &s );
 

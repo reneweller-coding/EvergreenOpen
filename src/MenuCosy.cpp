@@ -1,6 +1,6 @@
 /**
  * @file MenuCosy.cpp
- * @brief The page "Gemütlich spielen" / "Cosy play": minigolf in the clubhouse garden (with the hot seat's players),
+ * @brief The page "Gemütlich spielen" / "Cosy play": the way to the daily round (MenuDaily.cpp), minigolf in the clubhouse garden (with the hot seat's players),
  *        the walk on a course, the target games (the course's "Triff …" and nearest to the pin on its par 3s) with
  *        their records.
  * @author Rene Weller
@@ -77,6 +77,13 @@ std::vector<Menu::RowS> Menu::cosyRows( const MenuEnvS &env, MenuOutS &out )
     int c = std::clamp( menuChoice( st, "cosy:course", st.m_course ), 0, std::max( 0, courseCount() - 1 ) );
     if ( !courseUnlocked( st, c ) ) c = 0;
 
+    const int today = dailyBest( st, todayDate() );
+    add( L( "Tagesrunde", "Daily round" ), today > 0 ? TextFormat( L( "heute: %d Schläge", "today: %d strokes" ), today ) : L( "heute noch offen", "still open today" ),
+         [this]( int d )
+         {
+             if ( d == 0 ) push( PageE::DAILY );
+         },
+         false, drillLine( DrillE::DAILY ) );
     head( L( "Minigolf im Clubgarten", "Minigolf in the clubhouse garden" ) );
     add( L( "Spieler", "Players" ), TextFormat( "%d", std::clamp( st.m_players, 1, 4 ) ), [&st]( int d ) { st.m_players = d == 0 ? std::clamp( st.m_players, 1, 4 ) % 4 + 1 : std::clamp( st.m_players + d, 1, 4 ); }, true,
          L( "Abwechselnd an einem Gerät; die Figuren wie unter „Spielen“ gewählt.", "Taking turns on one device; the golfers as chosen under \"Play\"." ) );

@@ -141,6 +141,9 @@ void weatherSetSeason( SeasonE season, SeasonE native );
  */
 const char *weatherShownName( int w );
 
+/** @return the same for a season that is not shown yet (the daily round's page) */
+const char *weatherShownName( int w, SeasonE season );
+
 /** @brief Calm weather again (the title, the menus' pages). */
 void weatherReset();
 

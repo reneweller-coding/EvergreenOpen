@@ -847,7 +847,7 @@ void badges( const HudContextS &h )
     {
         const float a = smooth01( age / 0.3f );
         const float tw = ui.width( text, S( 24 ) );
-        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = h.m_show->replaying() ? S( 56 ) : S( 140 );
+        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = h.m_show->replaying() ? S( 56 ) : S( ( h.m_playerCount > 1 && h.m_golfer ? 172 : 140 ) + h.m_underHole );
         ui.panel( { x, y, tw + S( 58 ), S( 40 ) }, fade( { 30, 36, 34, 210 }, a ) );
         const float blink = 0.6f + 0.4f * std::sin( static_cast<float>( GetTime() ) * 5.0f );
         DrawCircleV( { x + S( 22 ), y + S( 20 ) }, S( 7 ), fade( dot, a * blink ) );
@@ -1213,7 +1213,7 @@ void drawHud( const HudContextS &h0 )
         const BeaconS bc = beaconPlace( h );
         const float   tw = S( 440 ), th = S( 50 );   // as wide as a long discovery ("Discovered: Common frog")
         auto          free = [&]( Rectangle r ) { return clearOfTouch( h, r, S( 8 ) ) && ( bc.m_alpha <= 0.0f || !CheckCollisionRecs( r, bc.m_area ) ); };
-        const float   below = S( 18 + ( h.m_playerCount > 1 && h.m_golfer ? 144 : 112 ) + 12 );
+        const float   below = S( 18 + ( h.m_playerCount > 1 && h.m_golfer ? 144 : 112 ) + 12 + h.m_underHole );
         const float   W = Ui::viewW();
         if ( free( { S( 20 ), below, tw, th } ) ) h.m_toastX = S( 20 ), h.m_toastY = below;
         else if ( !free( { W * 0.5f - tw * 0.5f, h.m_toastY, tw, th } ) && bc.m_alpha > 0.0f )
@@ -1222,7 +1222,7 @@ void drawHud( const HudContextS &h0 )
     for ( const ElementS &e : elements() ) e.m_fn( h );
 }
 
-Texture2D makeMinimap( const Terrain &t )
+Image minimapImage( const Terrain &t )
 {
     const int step = 4;   // every 2 m
     const int w = t.nx() / step, h = t.nz() / step;
@@ -1245,7 +1245,13 @@ Texture2D makeMinimap( const Terrain &t )
         ImageDrawCircle( &img, w - 1 - i, h - 1 - j, std::max( 1, static_cast<int>( tr.m_crown / ( t.cell() * step ) * 0.7f ) ),
                          { 44, 78, 40, 255 } );
     }
-    Texture2D tex = LoadTextureFromImage( img );
+    return img;
+}
+
+Texture2D makeMinimap( const Terrain &t )
+{
+    const Image img = minimapImage( t );
+    Texture2D   tex = LoadTextureFromImage( img );
     SetTextureFilter( tex, TEXTURE_FILTER_BILINEAR );
     UnloadImage( img );
     return tex;

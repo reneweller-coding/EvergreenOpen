@@ -3,7 +3,7 @@
  * @brief The career suite: the rules of the competitive modes. The leaderboard's order and shared places, the field's
  *        choice and its simulation (deterministic, the same on the worker thread), match play's scoring ("2 up",
  *        dormie, "3 & 2", concessions), the tour's points and unlocks and the "everything unlocked" option, the
- *        drills' scoring and the daily challenge's seed.
+ *        drills' scoring.
  * @author Rene Weller
  */
 #include "Achievements.h"
@@ -219,34 +219,10 @@ void career( SimLog &log )
     achievementsBind( nullptr );
 }
 
-/** @brief The drills and the daily challenge. */
+/** @brief The drills (the daily round: Sim_Daily.cpp). */
 void drills( SimLog &log )
 {
-    // The daily challenge: the date alone decides.
-    int      c1, h1, c2, h2;
-    unsigned w1, w2;
-    Vector2  p1, p2;
-    dailyChallenge( 20261211, c1, h1, w1, p1 );
-    dailyChallenge( 20261211, c2, h2, w2, p2 );
-    log.check( c1 == c2 && h1 == h2 && w1 == w2 && p1.x == p2.x && p1.y == p2.y, "the same date gives the same hole, wind and pin" );
-    std::set<long long> seen;
-    for ( int d = 1; d <= 10; ++d )
-    {
-        int      c, h;
-        unsigned w;
-        Vector2  p;
-        dailyChallenge( 20261200 + d, c, h, w, p );
-        seen.insert( c * 100000LL + h * 1000LL + ( w % 1000 ) );
-        HoleSpecS spec = course( c ).m_holes[h];
-        spec.m_green.m_pin = p;
-        Terrain t;
-        t.build( spec );
-        log.check( t.surfaceAt( p.x, p.y ) == SurfaceE::PUTTING_GREEN, "day %d: the pin is on the green", d );
-    }
-    log.check( seen.size() >= 9, "different days give different challenges (%d of 10)", static_cast<int>( seen.size() ) );
     const int today = todayDate();
-    log.check( today > 20200101 && today < 21000101, "today is a date (%d)", today );
-
     // The range: a ball on the 150 m target scores ten.
     DrillSessionS s = drillSetup( DrillE::RANGE, 0, 3, today );
     Terrain       t;

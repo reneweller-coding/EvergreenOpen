@@ -329,14 +329,19 @@ void weatherSetSeason( SeasonE season, SeasonE native )
 
 const char *weatherShownName( int w )
 {
-    if ( g_now.m_season == SeasonE::WINTER )
+    return weatherShownName( w, g_now.m_season );
+}
+
+const char *weatherShownName( int w, SeasonE season )
+{
+    if ( season == SeasonE::WINTER )
     {
         if ( w == static_cast<int>( WeatherE::SUMMER_RAIN ) ) return L( "Schneeschauer", "Snow showers" );
         if ( w == static_cast<int>( WeatherE::DRIZZLE ) ) return L( "Leichter Schneefall", "Light snowfall" );
         if ( w == static_cast<int>( WeatherE::MORNING_MIST ) ) return L( "Raureif und Nebel", "Hoarfrost and mist" );
     }
     // "Summer rain" only in summer: a spring or an autumn shower is just a shower.
-    if ( g_now.m_season != SeasonE::SUMMER && w == static_cast<int>( WeatherE::SUMMER_RAIN ) ) return L( "Regenschauer", "Showers" );
+    if ( season != SeasonE::SUMMER && w == static_cast<int>( WeatherE::SUMMER_RAIN ) ) return L( "Regenschauer", "Showers" );
     return weatherName( w );
 }
 

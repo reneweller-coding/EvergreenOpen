@@ -60,7 +60,7 @@ void steamRound( const std::string &courseId, const std::string &length, int pla
 void steamDrive( int metres );
 
 /**
- * @brief The daily challenge: leaderboard "daily_<yyyymmdd>" (one per day, lowest is best).
+ * @brief The daily round: leaderboard "daily_<yyyymmdd>" (one per day, lowest is best).
  * @param[in] date     the day, yyyymmdd
  * @param[in] strokes  the strokes
  */

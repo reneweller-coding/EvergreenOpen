@@ -4,6 +4,7 @@
  * @author Rene Weller
  */
 #include "Game.h"
+
 #include "Critters.h"
 
 #include "Achievements.h"
@@ -14,6 +15,7 @@
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
+#include "GhostPlay.h"
 #include "Lang.h"
 #include "MiniEvents.h"
 #include "Platform.h"
@@ -22,6 +24,7 @@
 #include "Records.h"
 #include "Scorecard.h"
 #include "Season.h"
+#include "Stats.h"
 #include "Stickers.h"
 #include "Steam.h"
 #include "Voice.h"
@@ -274,6 +277,7 @@ void Game::startRound()
         if ( m_round.m_hasLook[p] ) m_round.m_look[p] = dressed( character( c ), o );
     }
     if ( eventSetupRound( m_round, m_settings ) ) m_loadedHole = -1;   // a tournament, a match, a drill
+    ghostRoundStart( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() && !m_tutorialRun, m_demo );
     for ( int &n : m_powerLeft ) n = 3;
     m_powerShots = 3;
     m_player = 0;
@@ -290,6 +294,7 @@ MoodE Game::moodFor( const CourseSpecS &c ) const
 {
     const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
     if ( moodEnv ) return static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) );
+    if ( const int day = eventMood(); day >= 0 ) return static_cast<MoodE>( std::clamp( day, 0, 3 ) );   // the daily round's
     if ( m_settings.m_teeMood >= 0 ) return static_cast<MoodE>( std::clamp( m_settings.m_teeMood, 0, 3 ) );
     if ( m_screen == ScreenE::TITLE )
     {
@@ -341,7 +346,7 @@ void Game::loadHole()
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     // The season (Season.h): the wish (--season, the setup's row) or the course's own look.
     const ThemeE  theme = resolveLook( c.m_look ).m_theme;
-    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : m_settings.m_season;
+    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : eventSeason( m_settings.m_season );
     if ( seasonWish < 0 && m_screen == ScreenE::TITLE ) clubhouseRecall( m_settings, &seasonWish, nullptr );   // the last round's season
     const SeasonE season = resolveSeason( seasonWish, theme );
     if ( season != activeSeason() ) m_loadedHole = -1;   // another season: build the hole again
@@ -368,7 +373,7 @@ void Game::loadHole()
     weatherSetSeason( season, nativeSeason( theme ) );
     // The clubhouse at the end of an evening round's day: the twilight, the lit windows (the last holes' light).
     const int clock = m_screen == ScreenE::TITLE && mood == MoodE::EVENING ? 15 : idx;
-    m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : m_settings.m_weather, m_scenery.look().m_theme, mood, clock,
+    m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : eventWeather( m_settings.m_weather ), m_scenery.look().m_theme, mood, clock,
                                         m_launch.background() ? m_launch.m_seed : 0u );
     if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
     else
@@ -377,7 +382,7 @@ void Game::loadHole()
         if ( recording() ) clubhouseRemember( m_settings, static_cast<int>( season ), static_cast<int>( mood ) );
     }
     m_light = lightFor( mood, m_scenery.look() );
-    m_play.start( m_terrain, eventHoleSeed( m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u ), difficultyFor( m_settings.m_difficulty ).m_wind );
+    m_play.start( m_terrain, eventHoleSeed( m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u ), eventWindScale( difficultyFor( m_settings.m_difficulty ).m_wind ) );
     m_scenery.setWind( m_play.wind().mean() );
     m_audio.setScene( c.m_look.m_theme, mood, clampf( Vector3Length( m_play.wind().mean() ) / 7.0f, 0.15f, 1.0f ),
                       m_terrain.hole().m_ponds.empty() && m_terrain.hole().m_bands.empty() ? 0.0f : 0.35f, m_terrain.hole().m_streams.empty() ? 0.0f : 0.45f );
@@ -402,6 +407,7 @@ void Game::loadHole()
     }
     eventHoleStart( m_play, holeSeed(), difficultyFor( m_settings.m_difficulty ).m_wind );   // a drill's first ball
     beginHolePlayers();
+    ghostHoleStart( idx, c.m_holes[idx].m_par );
     m_slopePoints.clear();   // another green
     m_holeLoaded = true;
     {
@@ -668,6 +674,7 @@ void Game::strike()
     static const float help[3] = { 1.0f, 0.75f, 0.35f };
     m_play.setCupHelp( computerTurn() ? 0.0f : help[std::clamp( m_settings.m_difficulty, 0, 2 )] );
     m_play.hit( l );
+    ghostStrike( m_player, m_play.shotOrigin() );
     if ( r.m_perfect && recording() && !m_round.m_computer[m_player] ) m_settings.count( "perfects" );
     if ( r.m_perfect ) rumble( 0.35f, 0.14f );
     const ClubS &c = club( m_setup.m_club );
@@ -797,6 +804,7 @@ void Game::finishHole()
     {
         const HoleScoreS score = holeScoreOf( m_plays[p] );
         m_round.m_card[p].push_back( score );
+        ghostHoleDone( p, score.m_strokes );
         if ( recording() && !m_round.m_computer[p] ) flags |= recordHole( m_settings, c, holeIdx, score );
     }
     m_round.updateHonour();
@@ -833,6 +841,7 @@ void Game::advanceAfterHole()
             const int w = std::max( 0, roundWinner( m_round ) );
             voiceRoundEnd( m_round.total( w ) - m_round.parSoFar( w ), static_cast<int>( m_round.m_holes.size() ) );
         }
+        ghostRoundDone();   // the best round's ball is kept
         eventRoundOver( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() );
         if ( eventSkipScorecard() )
         {
@@ -841,9 +850,15 @@ void Game::advanceAfterHole()
         }
         if ( recording() )
             for ( int p = 0; p < m_round.m_players; ++p )
-                if ( !m_round.m_computer[p] && recordRound( m_settings, m_round, p ) & REC_ROUND )
+            {
+                const unsigned flags = m_round.m_computer[p] ? 0u : recordRound( m_settings, m_round, p );
+                if ( flags & REC_ROUND )
                     toastShow( L( "Neue Bestrunde", "New best round" ), L( "Schöner als je zuvor auf diesem Platz.", "Lovelier than ever on this course." ),
                                { 140, 214, 120, 255 } );
+                if ( flags & REC_MEDAL )
+                    toastShow( TextFormat( L( "%smedaille!", "%s medal!" ), medalName( medalOf( m_settings, m_round.m_course ) ) ),
+                               L( "Sie hängt am Pokalregal im Clubhaus.", "It hangs by the clubhouse's trophy shelf." ), { 246, 186, 72, 255 } );
+            }
     }
     else
         loadHole();
@@ -890,6 +905,7 @@ void Game::doTakeBack()
     if ( !canTakeBack() ) return;
     --m_round.m_mulligans[m_player];
     m_play.takeBack();
+    ghostTakeBack( m_player );
     m_plays[m_player] = m_play;
     m_note.clear();
     m_audio.play( SoundE::MENU_SELECT );
@@ -965,6 +981,7 @@ void Game::returnToMenu()
     m_demo = false;
     m_tutorialRun = false;
     m_player = 0;
+    ghostRoundEnd();
     m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
     m_loadedHole = -1;
     m_screen = ScreenE::TITLE;   // the clubhouse's view (loadHole())
@@ -1252,6 +1269,7 @@ void Game::frame( float realDt, bool render )
             joysSetPlay( jp );
         }
         if ( !clubhouseShown() ) for ( auto &d : m_decor ) d->update( dt, ctx );   // the terrace: the hole's animals keep still (and unseen)
+        if ( m_screen != ScreenE::FLIGHT && m_screen != ScreenE::PAUSE && !m_show.replaying() ) ghostUpdate( dt );
         updateCamera( dt );
         m_show.update( dt, m_screen == ScreenE::AIM || m_screen == ScreenE::SWING, m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE,
                        m_camera.camera() );
@@ -1493,6 +1511,7 @@ void Game::updateFlight( float dt )
     if ( !m_landingCam && b.m_phase == BallPhaseE::FLIGHT && b.m_vel.y < 0.0f &&
          Vector3Distance( m_play.shotOrigin(), m_landing ) > 70.0f && Vector3Distance( b.m_pos, m_landing ) < 60.0f )
         m_landingCam = true;
+    ghostFlight( m_player, dt * speed, m_play.ballPos(), events, o );
     m_show.flight( m_play, events );
     if ( o != OutcomeE::NONE ) shotEnded( o );
 }
@@ -1655,6 +1674,7 @@ void Game::draw()
     h.m_result = m_screen == ScreenE::RESULT;
     h.m_canReplay = m_screen == ScreenE::RESULT && m_show.canReplay() && !m_demo;
     h.m_photo = m_show.photo();
+    h.m_underHole = ghostShown() || eventDaily() ? 48.0f : 0.0f;
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
     if ( play && !m_launch.m_closeup ) drawHud( h );
     if ( m_screen == ScreenE::HOLE_DONE && ( !m_demo || eventKind() != EventKindE::NONE ) && !m_round.over() &&
@@ -1840,6 +1860,7 @@ void Game::drawScene()
         }
     }
     if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
+    if ( showGolfer && !charPage && !replay && !m_show.photo() ) ghostDraw( m_renderer, cam, m_terrain, m_play.ballPos(), m_setup.m_type == ShotTypeE::PUTT, m_time );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( m_screen == ScreenE::AIM && m_settings.m_assists.m_guideLine && !m_show.photo() && !m_launch.m_closeup && !computerTurn() ) drawGuideLine();
     if ( m_screen == ScreenE::AIM && m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT && !m_show.photo() && !m_launch.m_closeup && !computerTurn() )

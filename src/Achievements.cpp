@@ -59,7 +59,7 @@ const AchievementS g_list[] = {
     { "practice", "Übung macht Spaß", "Practice Is Fun", "Eine Trainingseinheit beenden.", "Finish a practice session." },
     { "putting_streak", "Heißer Putter", "Hot Putter", "Auf dem Putting-Grün fünf Putts nacheinander lochen.",
       "Hole five putts in a row on the putting green." },
-    { "daily_done", "Tagwerk", "Day's Work", "Eine Tagesaufgabe spielen.", "Play a daily challenge." } };
+    { "daily_done", "Tagwerk", "Day's Work", "Eine Tagesrunde spielen.", "Play a daily round." } };
 
 /** @brief A toast. */
 struct ToastS

@@ -16,6 +16,7 @@
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "StickerArt.h"
+#include "Stats.h"
 #include "Stickers.h"
 
 #include <raylib.h>
@@ -565,9 +566,12 @@ void Menu::drawClubhousePage( const MenuEnvS &env ) const
         if ( tr.m_tournaments > 0 ) item( TextFormat( L( "Turniersiege: %d", "Tournament wins: %d" ), tr.m_tournaments ) );
         if ( tr.m_matches > 0 ) item( TextFormat( L( "Lochspielsiege: %d", "Matches won: %d" ), tr.m_matches ) );
         if ( tr.m_tourEvent ) item( L( "Tour-Plakette", "Tour plaque" ) );
-        if ( tr.m_daily ) item( L( "Rosette der Tagesaufgabe", "Daily challenge rosette" ) );
+        for ( int m = 3; m >= 1; --m )
+            if ( const int n = static_cast<int>( std::count( tr.m_medals.begin(), tr.m_medals.end(), m ) ); n > 0 )
+                item( TextFormat( L( "Medaillen, %s: %d", "Medals, %s: %d" ), medalName( static_cast<MedalE>( m ) ), n ) );
+        if ( tr.m_daily ) item( L( "Rosette der Tagesrunde", "Daily round rosette" ) );
         for ( int r : tr.m_rewards ) item( L( albumReward( r ).m_nameDe, albumReward( r ).m_nameEn ) );
-        if ( !tr.m_champion && tr.m_tournaments == 0 && tr.m_matches == 0 && !tr.m_tourEvent && !tr.m_daily && tr.m_rewards.empty() )
+        if ( !tr.m_champion && tr.m_tournaments == 0 && tr.m_matches == 0 && !tr.m_tourEvent && !tr.m_daily && tr.m_rewards.empty() && tr.m_medals.empty() )
             item( L( "Noch leer – das wird schon!", "Empty yet – it will fill up!" ) );
     }
     ui.text( env.m_touch ? L( "Tippen: zurück", "Tap: back" ) : L( "Esc / B: zurück", "Esc / B: back" ), W * 0.5f, H - S( 40 ), S( 18 ), { 255, 255, 255, 210 }, AlignE::CENTER );

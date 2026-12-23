@@ -78,9 +78,8 @@ void eventRequestMatch( int course, int holes, bool back9, int rival, unsigned s
  * @param[in] drill   the drill
  * @param[in] course  the course
  * @param[in] seed    the balls' positions
- * @param[in] counted the daily challenge counts (the first attempt of the day)
  */
-void eventRequestDrill( DrillE drill, int course, unsigned seed, bool counted = true );
+void eventRequestDrill( DrillE drill, int course, unsigned seed );
 
 /**
  * @brief Asks for the career's next event (from the settings).
@@ -138,7 +137,7 @@ bool eventSetupRound( RoundS &round, const SettingsS &s );
 Autopilot *eventPilot( const RoundS &round, int player );
 
 /**
- * @brief loadHole(): the hole as the event wants it (the daily challenge's pin).
+ * @brief loadHole(): the hole as the event wants it (the daily round's pin and wind).
  * @param[in] hole  the course's hole
  * @return the hole to build
  */
@@ -146,9 +145,34 @@ HoleSpecS eventHoleSpec( const HoleSpecS &hole );
 
 /**
  * @param[in] seed  the hole's wind seed
- * @return the event's (the daily challenge's own)
+ * @return the event's (the daily round's own)
  */
 unsigned eventHoleSeed( unsigned seed );
+
+/** @return the daily round being played (Daily.h), or nullptr */
+const DailyS *eventDaily();
+
+/**
+ * @brief loadHole(): the daily round is played in the day's wind on every device, whatever the difficulty there.
+ * @param[in] factor  the difficulty's wind factor
+ * @return the factor to play with
+ */
+float eventWindScale( float factor );
+
+/**
+ * @param[in] wish  the player's season (-1: the course's own)
+ * @return the event's (the daily round's), else the wish
+ */
+int eventSeason( int wish );
+
+/**
+ * @param[in] wish  the player's weather (-1: as the course likes)
+ * @return the event's (the daily round's), else the wish
+ */
+int eventWeather( int wish );
+
+/** @return the event's tee time (MoodE as a number; the daily round's), or -1 */
+int eventMood();
 
 /**
  * @brief loadHole(): a drill puts the first ball where it belongs.
