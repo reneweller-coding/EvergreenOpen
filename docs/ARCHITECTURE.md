@@ -586,6 +586,19 @@ clubhouse stands in a clearing behind the first tee and the last green (`Scenery
 `FireflyLayer` (`Effects.cpp`) puts fireflies over the rough and the banks as the dusk comes; the critters' own
 fireflies and owls now follow the tee time too.
 
+**The night** (`Night.*`, tee time "Nacht", `SettingsS::m_teeMood` 4, env `EVERGREEN_NIGHT=1` with
+`EVERGREEN_MOOD=3`): `weatherSetNight()` before `weatherForHole()`, `moonlight()` in `Weather.cpp`, `LightS::m_night`; the
+shaders get it as `weatherFx.w` = dusk + night (the sky's moon, the water's moonlit rim). `LanternLayer` (a decor layer
+of every dusk) stands lanterns on `nightLanternSpots()` (behind the green, along the path, else beside the fairway; no
+collision; 18, 8 on Android and low) with additive light pools, no shader lights. `nightBallGlow()`, `nightBallTrail()`,
+`nightPinGlow()`; the glow ball is `BallLookE::GLOW`.
+
+**Photo tasks** (`PhotoTasks.*` window-free, `PhotoCard.cpp`): twelve tasks met by the scene (subjects in view, big
+enough, not behind a hill or a tree; season; dusk), checked on the shutter in the round, the walk and the minigolf; the
+critter layer lists its animals (`photoCritters()`) while the photo mode updates it. Stickers `moment:photo_*` on
+`page:photos`. Sim suite `photo`. **The mix's levels** are in `Mix.*`, measured with `tools/loudness.py`
+(`docs/AUDIO.md`).
+
 ### Water you can see
 
 `src/WaterHint.*`: `Game::drawScene()` calls `waterHintUpdate()` every frame while a shot with a preview is set up. It

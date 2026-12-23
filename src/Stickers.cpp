@@ -9,6 +9,7 @@
 #include "Album.h"
 #include "Course.h"
 #include "CritterAlbum.h"
+#include "Critters.h"
 #include "Lang.h"
 
 #include <algorithm>
@@ -23,10 +24,11 @@ namespace
 struct MomentS
 {
     const char  *m_id;            ///< without "moment:"
-    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out
+    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 photo tasks
     StickerIconE m_icon;          ///< its art
     const char  *m_achievement;   ///< the achievement that finds it ("" none: stickerMoment())
     const char  *m_nameDe, *m_nameEn, *m_howDe, *m_howEn;
+    int          m_kind = -1;     ///< CRITTER art: the animal
 };
 
 const MomentS Moments[] = {
@@ -54,6 +56,18 @@ const MomentS Moments[] = {
     { "second_chance", 2, StickerIconE::SECOND_CHANCE, "second_chance", "Zweite Chance", "Second chance", "Einen Schlag zurückgenommen.", "Took a shot back." },
     { "course_tour", 2, StickerIconE::COURSE_TOUR, "course_tour", "Platzkenner", "Course connoisseur", "Auf jedem Platz eine Runde gespielt.", "Played a round on every course." },
     { "champion", 2, StickerIconE::CHAMPION, "tour_champion", "Champion", "Champion", "Eine Saison der Evergreen Tour gewonnen.", "Won a season of the Evergreen Tour." },
+    { "photo_badger", 3, StickerIconE::CRITTER, "", "Dachsfoto", "Badger photo", "Den Dachs fotografiert.", "Photographed the badger.", static_cast<int>( CritterKindE::BADGER ) },
+    { "photo_squirrel", 3, StickerIconE::CRITTER, "", "Nussknacker", "Nutcracker", "Ein Eichhörnchen fotografiert.", "Photographed a squirrel.", static_cast<int>( CritterKindE::SQUIRREL ) },
+    { "photo_duck", 3, StickerIconE::CRITTER, "", "Entenfoto", "Duck photo", "Eine Ente fotografiert.", "Photographed a duck.", static_cast<int>( CritterKindE::DUCK ) },
+    { "photo_companion", 3, StickerIconE::CRITTER, "", "Bester Freund", "Best friend", "Den Begleiter fotografiert.", "Photographed your companion.", static_cast<int>( CritterKindE::DACHSHUND ) },
+    { "photo_pose", 3, StickerIconE::PHOTO_POSE, "", "Jubelfoto", "Cheer", "Ein Foto mit Jubelpose.", "A photo with a cheer." },
+    { "photo_snow", 3, StickerIconE::SNOW, "", "Wintergruß", "Winter greetings", "Ein Foto im Schnee.", "A photo in the snow." },
+    { "photo_autumn", 3, StickerIconE::PHOTO_LEAF, "", "Buntes Laub", "Autumn colours", "Ein Foto im Herbst.", "A photo in autumn." },
+    { "photo_evening", 3, StickerIconE::PHOTO_SUNSET, "", "Abendrot", "Evening glow", "Ein Foto am Abend.", "A photo in the evening." },
+    { "photo_lantern", 3, StickerIconE::PHOTO_LANTERN, "", "Lichtblick", "A little light", "Eine Laterne im Dunkeln.", "A lantern in the dark." },
+    { "photo_bridge", 3, StickerIconE::PHOTO_BRIDGE, "", "Brückenblick", "Bridge view", "Ein Foto mit Brücke.", "A photo with a bridge." },
+    { "photo_bench", 3, StickerIconE::PHOTO_BENCH, "", "Ruheplatz", "Resting place", "Ein Foto mit Bank.", "A photo with a bench." },
+    { "photo_flag", 3, StickerIconE::PHOTO_FLAG, "", "Fahnenfoto", "Flag photo", "Die Fahne ganz nah.", "The flag up close." },
 };
 constexpr int MomentCount = static_cast<int>( sizeof( Moments ) / sizeof( Moments[0] ) );
 
@@ -63,9 +77,10 @@ const struct
     const char *m_id, *m_nameDe, *m_nameEn;
     int         m_reward;
     Color       m_paper;
-} MomentPages[3] = { { "page:shots", "Schöne Schläge", "Lovely shots", REWARD_GOLD_FRAME, { 248, 240, 222, 255 } },
+} MomentPages[4] = { { "page:shots", "Schöne Schläge", "Lovely shots", REWARD_GOLD_FRAME, { 248, 240, 222, 255 } },
                      { "page:rounds", "Besondere Runden", "Special rounds", REWARD_BUNTING, { 238, 244, 236, 255 } },
-                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } } };
+                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } },
+                     { "page:photos", "Fotoaufgaben", "Photo tasks", -1, { 236, 240, 248, 255 } } };
 
 /** @return a landscape's page tint */
 Color paperOf( ThemeE t )
@@ -117,7 +132,7 @@ const std::vector<StickerPageS> &pages()
         }
         book.push_back( p );
     }
-    for ( int mp = 0; mp < 3; ++mp )
+    for ( int mp = 0; mp < 4; ++mp )
     {
         StickerPageS p;
         p.m_id = MomentPages[mp].m_id;
@@ -134,6 +149,7 @@ const std::vector<StickerPageS> &pages()
             s.m_nameDe = m.m_nameDe, s.m_nameEn = m.m_nameEn;
             s.m_howDe = m.m_howDe, s.m_howEn = m.m_howEn;
             s.m_icon = m.m_icon;
+            s.m_kind = m.m_kind;
             p.m_stickers.push_back( s );
         }
         book.push_back( p );

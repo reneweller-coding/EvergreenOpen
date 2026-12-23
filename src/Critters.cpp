@@ -5,6 +5,7 @@
  *        events' reactions, the close-up camera and the drawing (with soft contact shadows).
  * @author Rene Weller
  */
+#include "PhotoTasks.h"
 #include "Critters.h"
 
 #include "CritterShaders.h"
@@ -1265,6 +1266,7 @@ public:
         m_w.m_cheer = std::max( 0.0f, m_w.m_cheer - dt );
         m_w.m_sad = std::max( 0.0f, m_w.m_sad - dt );
         m_w.m_since += dt;
+        if ( g_photoLook.m_on ) photoCritters().clear();
         for ( CritterS &c : m_c )
         {
             if ( g_photoLook.m_on && c.m_visible )
@@ -1287,6 +1289,14 @@ public:
             c.m_age += dt;
             c.m_t += dt;
             if ( !c.m_seen && c.m_visible && ctx.m_settings ) noticeCritter( c, ctx );
+            if ( g_photoLook.m_on && c.m_visible )
+            {
+                // The photo tasks (PhotoTasks.h).
+                if ( c.m_companion >= 0 ) photoCritters().push_back( { PhotoThingE::COMPANION, c.m_pos, 0.55f } );
+                else if ( c.m_kind == CritterKindE::BADGER ) photoCritters().push_back( { PhotoThingE::BADGER, c.m_pos, 0.6f } );
+                else if ( c.m_kind == CritterKindE::SQUIRREL ) photoCritters().push_back( { PhotoThingE::SQUIRREL, c.m_pos, 0.45f } );
+                else if ( c.m_kind == CritterKindE::DUCK ) photoCritters().push_back( { PhotoThingE::DUCK, c.m_pos, 0.45f } );
+            }
         }
     }
 

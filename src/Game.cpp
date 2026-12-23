@@ -4,6 +4,7 @@
  * @author Rene Weller
  */
 #include "Night.h"
+#include "PhotoTasks.h"
 #include "Game.h"
 #include "Critters.h"
 
@@ -1095,7 +1096,8 @@ void Game::frame( float realDt, bool render )
         {
             updateCamera( dt );
             m_show.update( 0.0f, false, false, m_camera.camera() );
-            if ( m_show.takeShutter() ) m_audio.play( SoundE::PHOTO_SHUTTER );
+            const bool shutter = m_show.takeShutter();
+            if ( shutter ) m_audio.play( SoundE::PHOTO_SHUTTER );
             m_show.setPhotoSubject( m_golferAt + Vector3{ 0.0f, 0.8f, 0.0f } );
             // The pose (PhotoFrames.h): the golfer turns to the camera and cheers with its own celebration; the animals
             // look at the camera, the dachshund sits by (critterPhotoLook()); nothing else moves.
@@ -1130,6 +1132,7 @@ void Game::frame( float realDt, bool render )
                 for ( auto &d : m_decor ) d->update( 0.0f, ctx );
             }
             critterPhotoLook( false, cp, 0.0f, false, m_golferAt, m_golferYaw );
+            photoTasksFrame( m_terrain, m_camera.camera(), m_golferAt, pose >= 0.0f, shutter );
             draw();
             m_show.afterFrame();
             if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
