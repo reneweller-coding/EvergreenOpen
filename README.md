@@ -2,8 +2,8 @@
 
 Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, acht Plätze in warmen Landschaften, runde
 Spielzeugfiguren mit eigenen Outfits, Begleiter-Tiere, Tiere am Wegesrand, Wetter und Jahreszeiten, Turniere, Training,
-Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.5.0. Der Plan steht
-in `docs/PLAN.md` und `docs/PLAN_0.5.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
+Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.6.0. Der Plan steht
+in `docs/PLAN.md`, `docs/PLAN_0.5.md` und `docs/PLAN_0.6.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
 `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
 ## Spielen
@@ -11,7 +11,7 @@ in `docs/PLAN.md` und `docs/PLAN_0.5.md`, der Aufbau des Codes in `docs/ARCHITEC
 | Modus | Was |
 |---|---|
 | Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde |
-| Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle sechs Plätze mit Punkten und Siegerehrung) |
+| Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle acht Plätze mit Punkten und Siegerehrung) |
 | Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesrunde |
 | Gemütlich spielen | die **Tagesrunde** (jeden Tag ein anderes Loch), **Minigolf im Clubgarten** (9 Bahnen, 1–4 Spieler), **Spaziergang** über einen Platz ohne Zählen, **Zielspiele** je Platz (Heuballen, Strandkorb, Weinfass …) und Nearest to the Pin |
 | Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur; dazu bis zu vier **eigene Figuren** (*+ Eigene Figur gestalten*) |
@@ -146,7 +146,7 @@ zeigt mit einem türkisen Ring und Fähnchen, wohin du zielen musst, damit das G
 dünne Linie vom Ball dorthin; die Zielabweichung misst dann gegen den Zielpunkt („Ziel: auf den Zielpunkt“), und **F**
 zielt genau darauf.
 
-## Neu: Nacht, Fotoaufgaben, Mix
+## Neu in 0.6: Nacht, Fotoaufgaben, Mix
 
 **Nacht:** Tageszeit *Nacht* unter *Spielen* (die dunkle Stufe der Abendrunde): Mond und Sterne, kühles Licht, Laternen
 mit Lichtschein am Weg und hinter dem Grün, leuchtende Fahne, eine Leuchtspur hinter dem Ball. Dazu der **Glühball**
@@ -158,7 +158,7 @@ Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene A
 
 **Ton:** die Pegel der Gruppen sind angeglichen (gemessen, nicht gehört), siehe `docs/AUDIO.md`.
 
-## Neu: Weihnachtszeit
+## Neu in 0.6: Weihnachtszeit
 
 Vom **20. Dezember bis 6. Januar** (Datum des Geräts) ist im Spiel Weihnachten; die Zeile *Spielen → Weihnachtszeit*
 stellt auf *Automatisch*, *An* oder *Aus*. Steht die Jahreszeit auf *Wie der Platz*, liegt dann überall Schnee: Schneemann
@@ -170,7 +170,7 @@ Dazu der Ball **Zuckerstange** und die Spur **Weihnachtssterne** (bleiben nach d
 für die volle Stickerheft-Seite *Weihnachten* der Ball **Christbaumkugel**, die Spur **Schneeflocken** und eine
 Schneekugel fürs Regal. Die Seite zählt nicht für den Sticker-Rahmen: niemand muss auf Dezember warten.
 
-## Barrierefreiheit und Spielstand
+## Neu in 0.6: Barrierefreiheit und Spielstand-Sicherung
 
 Unter *Optionen → Barrierefreiheit*: Farbenblind-Modus (Rot-Grün oder Blau-Gelb, mit zusätzlichen Formen und Zeichen),
 Schriftgröße (Normal, Groß, Sehr groß) und die Seite des Schwungknopfs am Touchscreen. Linkshänder wählt jeder Spieler
@@ -200,8 +200,8 @@ und Tastenbelegung bleiben beim Gerät; vor dem Wiederherstellen wird der bisher
 | Vollbild | F11, Alt+Enter | – | – |
 
 Menüs gehen mit Tastatur, Gamepad, Maus und Fingertipp. Im Fotomodus: Pfeile/rechter Stick drehen, W A S D/linker
-Stick fahren, R/F hoch/runter, Mausrad oder −/= zoomt, T/Y schaltet die Tiefenschärfe, 1 Filter, 2 Rahmen, 3/P Pose
-(Gamepad: Steuerkreuz links/rechts, hoch/runter, X), Leertaste/A speichert das Foto, Esc/F12 beendet.
+Stick fahren, R/F hoch/runter, Mausrad oder −/= zoomt, T/Y schaltet die Tiefenschärfe, 1 Filter, 2 Rahmen, 3/P Pose,
+4 nächste Fotoaufgabe (Gamepad: Steuerkreuz links/rechts, hoch/runter, X, rechten Stick drücken), Leertaste/A speichert das Foto, Esc/F12 beendet.
 
 ## Bauen
 
@@ -224,7 +224,7 @@ Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
 
     .\tools\build_android.ps1                # bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
 
-Die Version (`<version>`, jetzt 0.5.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
+Die Version (`<version>`, jetzt 0.6.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
 `EVERGREEN_VERSION` im Code (klein auf dem Titelbild). Der Android-Manifest-Eintrag `versionName` ist davon getrennt und von Hand zu pflegen.
 
 Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`, README) und
@@ -247,6 +247,7 @@ im Git.
 | `--meter P [--meter-set]` | der Balken bei Kraft P (0..1) angehalten; mit `--meter-set` ist die Kraft gesetzt |
 | `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`); `editor`, `editorname`, `lineup` (drei Zufallsfiguren nebeneinander; `EVERGREEN_EDITOR_SEED`, `EVERGREEN_EDITOR_ROW`, `EVERGREEN_EDITOR_ACT`) |
 | `--character N\|customK` | Spieler 1 spielt Figur N oder die eigene Figur K (0..3; ein freier Platz bekommt für diesen Start eine Zufallsfigur) |
+| `--script DATEI\|"BEFEHLE"` | Testlauf mit echten Tasten und Mausklicks im versteckten Fenster: Menüs bedienen, Schläge ausführen, Bilder und Spielstand ablegen (Befehle in `src/InputScript.h`; nur mit eigenem `--settings-dir`) |
 | `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`) |
 | `--critter-closeup caddie:<id>` | ein Begleiter aus der Nähe (`EVERGREEN_CADDIE_ACT=walk\|pet\|flag\|…`); `joys:squirrel\|duck\|mole\|butterfly\|holeout` die kleinen Freuden |
 
