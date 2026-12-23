@@ -9,6 +9,7 @@
 #include "Steam.h"
 #include "Album.h"
 #include "Season.h"
+#include "Stats.h"
 #include "Stickers.h"
 #include "Weather.h"
 
@@ -94,6 +95,7 @@ unsigned recordHole( SettingsS &s, const CourseSpecS &c, int hole, const HoleSco
     }
     s.count( "gir_holes" );
     if ( h.m_gir ) s.count( "gir" );
+    statsHole( s, c, par, h );   // the same per course (Stats.h)
     if ( h.m_pickedUp )
     {
         s.count( "pickups" );
@@ -148,6 +150,7 @@ unsigned recordRound( SettingsS &s, const RoundS &r, int player )
     const CourseSpecS &c = course( r.m_course );
     const int         total = r.total( player ), par = r.parSoFar( player );
     const std::string key = roundKey( c.m_id, roundLength( r ) );
+    if ( medalRound( s, r, player ) != MedalE::NONE ) flags |= REC_MEDAL;   // before the best round is this one
     auto              it = s.m_best.find( key );
     if ( it == s.m_best.end() || total < it->second )
     {
