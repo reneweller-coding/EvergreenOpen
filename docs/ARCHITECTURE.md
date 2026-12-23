@@ -29,10 +29,11 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
 | `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
 | `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`), "critters" (`CritterAlbum.cpp`) and "moments" (`Stickers.cpp`) | no |
-| `BallLook` | the ball's looks (nine colours and patterns) and trails (seven), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
+| `BallLook` | the ball's looks (twelve colours and patterns) and trails (nine), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
 | `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
-| `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, three of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
+| `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, five of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
 | `Clubhouse`, `ClubhouseNotes.cpp` | the title's and the main menu's terrace (meshes on a worker, a site on the hole, its life, the board's polaroids); what it remembers, the trophy shelf, the board's notes (window-free) | yes |
+| `Xmas`, `XmasDecor`, `XmasProps`, `ClubhouseXmas` | Christmas time: whether it is (date, setting, switch), the courses' decoration (plan without GPU + decor layer), the things' shapes, the terrace (see "Christmas time") | logic and plan no, art yes |
 | `PhotoFrames` | the photo mode's filters, frames and buttons | yes |
 | `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
 | `Menu`, `MenuPages`, `MenuUtil.h` | the menu pages (title, main, setup, characters, sticker book/achievements/records, the clubhouse's notice board, options, pause, how-to) | yes |
@@ -143,7 +144,8 @@ Silbersee a fish jumps from the nearest open water with splash rings (`PLOP`), D
 crying, Goldbuche a gust brings leaves down over the green from the nearest broadleaf (`LEAVES`), Almwiese a marmot pops
 out of a mound and whistles, Kirschgarten petals burst from the cup (a soft `PERFECT` chime), Heidekamp a sheep bleats
 twice and bees rise (`SHEEP_BLEAT`), Rebenhang the village bell rings three times (`VILLAGE_BELL`). In winter the fish,
-the marmot and the bees sleep (sparrows stand in), leaves and petals turn to snow.
+the marmot and the bees sleep (sparrows stand in), leaves and petals turn to snow. At Christmas time snow falls on the green to small bells (`SLEIGH_BELLS`) before the
+course's own moment (Kirschgarten and Rebenhang: instead of it).
 
 **Mini-events** (setting `surprises`, setup row "Kleine Überraschungen", on by default): each once a round at most, by
 the round's dice (`joysRoundStart()`), for the player's own turns, never started during the swing or the flight
@@ -354,6 +356,7 @@ the settings suite checks it). Mulligans are wired
 | `--cam follow\|landing\|side\|green` | every long shot watched by that camera |
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 | `--season N` | the season (0 spring, 1 summer, 2 autumn, 3 winter; see "Seasons"); this run only, the setup's row is `SettingsS::m_season` |
+| `--xmas 0\|1` | Christmas time off/on for this run (see "Christmas time") |
 | `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
 | `--soak`, `--demo-speed N` | test runs: the computer plays one round or event (`EVERGREEN_EVENT=...`) to its end, exit code 0; a screen held for 60 simulated seconds fails with a dump (exit 2), `--quit-after` first: exit 3. `--demo-speed N` runs N fixed steps per drawn frame without vsync |
 
@@ -449,6 +452,7 @@ knocks softer (a sleepy companion, a gentle tap); the UI and paper sounds keep t
 | `FROG_JUMP` | a hole-out moment: the frog's croak and plop | synthesized |
 | `VILLAGE_BELL` | a hole-out moment on Rebenhang: the village bell's ding (built in the background, ~45 ms) | synthesized |
 | `SQUIRREL_CHITTER` | the squirrel steals the ball from the tee, and again when it brings it back | generated (2) |
+| `SLEIGH_BELLS` | Christmas time: small harness bells after holing out | recipe |
 
 The other hole-out moments use what is there: sparrows flutter up with `CHIRP`, falling leaves with `LEAVES`.
 
@@ -614,6 +618,28 @@ enough, not behind a hill or a tree; season; dusk), checked on the shutter in th
 critter layer lists its animals (`photoCritters()`) while the photo mode updates it. Stickers `moment:photo_*` on
 `page:photos`. Sim suite `photo`. **The mix's levels** are in `Mix.*`, measured with `tools/loudness.py`
 (`docs/AUDIO.md`).
+
+### Christmas time
+
+`Xmas.*` decides once per loaded hole (`xmasBegin()`): the switch `--xmas 0|1` beats everything; sims, demos and hidden
+runs know only the switch; else the setting (`SettingsS::m_xmas`, key `xmas`: automatic, on, off), automatic being the
+system date from 20 December to 6 January. `xmasActive()`: the terrace, the pointed caps, the hole-out moment.
+`xmasCourse()`: the same and winter is shown -- only then the courses are decorated. `xmasSeasonWish()` turns "as the
+course" into winter; a season the player picked stays.
+
+- **Courses** (`XmasDecor.*`, a decor layer): `xmasPlan( terrain, level )` works out from the terrain alone what stands
+  where (a snowman by every tee with presents or a sled, a line of pennants and lights on the other side, the footbridges'
+  rails, the nearest firs in view of the tee and by the green, else lights round trunks). Nothing within 0.8 m of the
+  fairway, 3.3 m of the straight line to the flag, or on a lantern's place (`nightLanternSpots()`); no collision. Suite
+  `xmas` checks it on all holes. The meshes are made on a worker (`unloadHole()` waits for it, it reads the terrain):
+  three merged ones (toon, plain, bulbs unlit), the firs' ornaments instanced with the trees' own transforms (they
+  sway along), the glow one batch of soft dots, wider with `m_dusk`. Level = graphics, on phones at most 1.
+- **Terrace** (`ClubhouseXmas.*`): one call in `Clubhouse::draw()`; its pennants take the bunting's place.
+- **The clubhouse of the courses:** bulbs in `Scenery::buildLanterns()`' lamp mesh (no draw call more).
+- **Caps:** `HeadwearE::POINTED` through `xmasDressed()` (golfers), `buildCompanionCap()` on the head node (companions).
+- **Balls, trails, stickers:** candy cane and Christmas stars open at Christmas and stay (`stat:xmas:gift`); bauble and
+  snowflakes with the page `page:xmas` (`StickerPageS::m_extra`: it does not count for the whole book).
+- **Close-ups:** `--critter-closeup xmas:snowman|gift|sled|line|bridge|fir|trunk` (`--angle 180`: from the front).
 
 ### Water you can see
 

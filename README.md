@@ -149,6 +149,18 @@ Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene A
 
 **Ton:** die Pegel der Gruppen sind angeglichen (gemessen, nicht gehört), siehe `docs/AUDIO.md`.
 
+## Neu: Weihnachtszeit
+
+Vom **20. Dezember bis 6. Januar** (Datum des Geräts) ist im Spiel Weihnachten; die Zeile *Spielen → Weihnachtszeit*
+stellt auf *Automatisch*, *An* oder *Aus*. Steht die Jahreszeit auf *Wie der Platz*, liegt dann überall Schnee: Schneemann
+und Geschenke am Abschlag, rot-grüne Wimpel, Lichterketten an Brücken, Bäumen und Clubhaus, geschmückte Tannen. Wer eine
+andere Jahreszeit wählt, behält sie; dann sind nur die Clubhaus-Terrasse und die Zipfelmützen von Figuren und
+Begleitern weihnachtlich. Nach dem Einlochen fällt ein wenig Schnee, und Glöckchen klingeln.
+
+Dazu der Ball **Zuckerstange** und die Spur **Weihnachtssterne** (bleiben nach dem ersten Weihnachtsloch für immer) und
+für die volle Stickerheft-Seite *Weihnachten* der Ball **Christbaumkugel**, die Spur **Schneeflocken** und eine
+Schneekugel fürs Regal. Die Seite zählt nicht für den Sticker-Rahmen: niemand muss auf Dezember warten.
+
 ## Barrierefreiheit und Spielstand
 
 Unter *Optionen → Barrierefreiheit*: Farbenblind-Modus (Rot-Grün oder Blau-Gelb, mit zusätzlichen Formen und Zeichen),
@@ -189,7 +201,7 @@ Windows (Visual Studio 2026):
     cmake --preset msvc
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
-                                             #   voices roll companions joys stickers minigolf
+                                             #   voices roll companions joys stickers minigolf photo save xmas
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.
@@ -218,6 +230,7 @@ im Git.
 | `--demo` | der Computer spielt Runden in Folge (mit `--players N` mehrere) |
 | `--play`, `--course N`, `--hole N`, `--holes 3\|9\|9b\|18`, `--no-intro`, `--weather N`, `--season N` (0 Frühling … 3 Winter) | direkt in eine Runde |
 | `--settings-dir PFAD` | anderer Einstellungsordner (auch `EVERGREEN_SETTINGS_DIR`) |
+| `--xmas 0\|1` | Weihnachtszeit aus/an für diesen Lauf (Demos, Prüfungen und versteckte Läufe kennen nur diesen Schalter, nie das Datum) |
 | `--sim --check [--suite NAME]` | die Prüfungen ohne Fenster |
 | `--shader-check [--glsl es\|desktop]` | alle Shader übersetzen und binden |
 | `--touch` | die Touch-Steuerung am PC (Maus = Finger) |

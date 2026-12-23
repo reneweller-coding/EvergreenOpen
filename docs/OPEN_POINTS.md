@@ -35,8 +35,8 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 ## Neu aus Abschnitt D (Nacht, Fotoaufgaben, Ton) – nur automatisch geprüft
 
 - **Nacht:** Lesbarkeit nach Screenshots (Lindenhain, Silbersee, Dünenkamm, Goldbuche, Heidekamp: Abschlag/Grün)
-  beurteilt, nicht gespielt. Winter bei Nacht, Schlagflug mit Leuchtspur, Minigolf/Spaziergang bei Nacht und das
-  Clubhaus bei Nacht nicht angesehen. Frostnacht/Sommerregen nachts ebenfalls ungeprüft.
+  beurteilt, nicht gespielt. Winter bei Nacht, ein Schlagflug mit Leuchtspur und die Terrasse bei Nacht inzwischen per
+  Screenshot angesehen (mit Weihnachts-Deko: Lindenhain, Goldbuche, Almwiese); Minigolf/Spaziergang bei Nacht nicht. Frostnacht/Sommerregen nachts ebenfalls ungeprüft.
 - **Leistung:** `--bench` mit Deck-Profil auf dem PC (RTX 5090): Nacht gegen Nachmittag Median +0,5 ms (GPU +0,15 ms).
   Auf dem Deck selbst nicht gemessen.
 - **Glühwürmchen** der Deko-Ebene nur Sommer/Herbst; die Sticker-Glühwürmchen der Tier-Ebene folgen weiter der alten Regel
@@ -69,6 +69,24 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 - **Android:** gesichert wird in den App-Ordner auf dem gemeinsamen Speicher (wird beim Deinstallieren gelöscht),
   zusätzlich wenn erlaubt nach `Documents/EvergreenOpen`; nach einer Neuinstallation darf die App diese Kopie
   womöglich nicht mehr lesen. Auf keinem Gerät ausprobiert.
+
+## Weihnachten (0.6, 2026-12-23): nur automatisch geprüft
+
+- **Deko auf den Plätzen:** Standorte per Sim `xmas` auf allen 144 Löchern (nichts im Spielbereich, in der Linie zur
+  Fahne oder in einer Laterne); angesehen nur etwa zwölf Löcher auf sieben Plätzen (Silbersee nicht), bei Tag, Abend und Nacht. 143 Löcher
+  haben Wimpel, 140 Bäume mit Lichtern (sonst steht kein passender Baum nah genug). Auf der linken Seite steht der
+  Schneemann manchmal zum Teil hinter dem Wegweiser oder dem HUD.
+- **Keine Kollision:** Bälle rollen durch Schneemann, Geschenke und Wimpelpfosten (alle außerhalb des Fairways).
+- **Glöckchen beim Einlochen:** Rezept im Code, von niemandem gehört. Der Schneefall nur in Einzelbildern gesehen.
+- **Datum:** die Automatik ist nur als Funktion geprüft, nie über einen echten Datumswechsel. Wechselt der Tag im
+  laufenden Spiel, gilt es ab dem nächsten geladenen Loch.
+- **Zeile „Weihnachtszeit“:** nur per Screenshot (DE/EN, 1280x720, Touch, Schriftgröße „Sehr groß“), nie bedient. Nach dem
+  Umschalten im Menü erscheint die Terrassen-Deko einen Moment später (sie wird im Hintergrund gebaut).
+- **Leistung:** `--bench`, Deck-Profil auf dem PC (RTX 5090, daneben lief anderes): kein Unterschied über der Streuung
+  (Median ±0,3 ms). Auf Deck und Telefon nicht gemessen.
+- **Name:** die Spur aus dem Plan („Sterne“) heißt „Weihnachtssterne“, weil es „Sternchen“ schon gibt.
+- **Dabei aufgefallen, nicht geändert:** das Fenster der Terrasse und das Glas ihrer Laterne leuchten am Abend und bei
+  Nacht nicht warm, sondern blass (auch ohne Weihnachten).
 
 ## Nie von Hand getestet
 
