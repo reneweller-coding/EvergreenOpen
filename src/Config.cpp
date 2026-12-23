@@ -300,7 +300,7 @@ void readSettings( std::istream &in, SettingsS &s )
             }
         }
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
-        if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 3 );
+        if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 4 );
         if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
         if ( key == "season" ) s.m_season = std::clamp( n, -1, 3 );
         if ( key == "xmas" ) s.m_xmas = std::clamp( n, 0, 2 );

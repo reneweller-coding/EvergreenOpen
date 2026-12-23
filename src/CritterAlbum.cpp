@@ -166,7 +166,13 @@ int themeCrittersFound( ThemeE theme )
 bool albumRewardEarned( int r )
 {
     if ( r == REWARD_GOLDEN_TRAIL ) return albumAllFound( "critters" );
-    if ( r == REWARD_STICKER_FRAME ) return stickerBookPages( false ) > 0 && stickerBookPages( true ) == stickerBookPages( false );
+    if ( r == REWARD_STICKER_FRAME )
+    {
+        // Once earned it stays, though the book may grow new pages; the seasonal ones are never needed for it.
+        const SettingsS *s = achievementsSettings();
+        if ( s && s->m_stats.count( "reward:12" ) && s->m_stats.at( "reward:12" ) > 0.5f ) return true;
+        return stickerBookPages( false ) > 0 && stickerBookPages( true ) == stickerBookPages( false );
+    }
     if ( r > REWARD_GOLDEN_TRAIL && r < REWARD_COUNT )
         for ( int p = 0; p < stickerPageCount(); ++p )
             if ( stickerPage( p ).m_reward == r ) return stickerPageComplete( p );

@@ -165,7 +165,7 @@ unsigned recordRound( SettingsS &s, const RoundS &r, int player )
     if ( r.m_players > 1 ) achievementUnlock( "together" );
     if ( r.m_players >= 4 ) achievementUnlock( "foursome" );
     if ( s.m_difficulty >= 2 ) achievementUnlock( "tough_nut" );
-    if ( c.m_mood == MoodE::EVENING || s.m_teeMood == 3 ) achievementUnlock( "evening_round" );
+    if ( c.m_mood == MoodE::EVENING || s.m_teeMood >= 3 ) achievementUnlock( "evening_round" );
     int penalties = 0;
     for ( const HoleScoreS &h : r.m_card[player] ) penalties += h.m_penalties;
     // A "dry" round: no ball in the water (out of bounds counts here too; a kind rule of thumb).
@@ -173,7 +173,7 @@ unsigned recordRound( SettingsS &s, const RoundS &r, int player )
     // The sticker book's moments: a round in the snow, an evening round played until the stars came out.
     if ( activeSeason() == SeasonE::WINTER ) stickerMoment( "snow_round" );
     xmasRoundMoments();
-    if ( ( c.m_mood == MoodE::EVENING || s.m_teeMood == 3 ) && weatherNow().m_dusk > 0.5f ) stickerMoment( "starry_evening" );
+    if ( ( c.m_mood == MoodE::EVENING || s.m_teeMood >= 3 ) && weatherNow().m_dusk > 0.5f ) stickerMoment( "starry_evening" );
     if ( player == 0 )
     {
         // The last round, for the clubhouse's cork board (stats "last:*"; the day as days since 1970).

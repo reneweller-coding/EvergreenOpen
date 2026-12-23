@@ -417,6 +417,16 @@ void critterFace( const PenS &p, CritterKindE k, float t )
         for ( int i = 0; i < 4; ++i ) p.arc( -0.15f + 0.1f * i, 0.36f, 0.05f, 0.3f, Pi - 0.3f, 0.025f, { 236, 214, 180, 255 }, 5 );
         break;
     }
+    case CritterKindE::BADGER:
+        p.circ( -0.34f, -0.32f, 0.13f, { 50, 48, 52, 255 } );
+        p.circ( 0.34f, -0.32f, 0.13f, { 50, 48, 52, 255 } );
+        p.ell( 0.0f, 0.04f, 0.5f, 0.46f, { 244, 242, 236, 255 } );
+        p.ell( -0.22f, -0.04f, 0.13f, 0.4f, { 50, 48, 52, 255 }, 0.35f );
+        p.ell( 0.22f, -0.04f, 0.13f, 0.4f, { 50, 48, 52, 255 }, -0.35f );
+        p.circ( -0.2f, -0.06f, 0.045f, { 255, 255, 255, 255 } );
+        p.circ( 0.2f, -0.06f, 0.045f, { 255, 255, 255, 255 } );
+        p.ell( 0.0f, 0.28f, 0.11f, 0.08f, { 40, 36, 40, 255 } );
+        break;
     default: p.ell( 0.0f, 0.0f, 0.5f, 0.5f, { 200, 180, 160, 255 } ); break;
     }
 }
@@ -638,6 +648,45 @@ void momentIcon( const Ui &ui, const PenS &p, StickerIconE icon, float t )
         p.circ( 0.2f, 0.08f, 0.12f, { 110, 180, 96, 255 } );
         p.line( 0.34f, -0.06f, 0.34f, -0.34f, 0.03f, Ink );
         p.tri( 0.34f, -0.34f, 0.5f, -0.28f, 0.34f, -0.22f, { 220, 80, 90, 255 } );
+        break;
+    case StickerIconE::PHOTO_POSE:
+        p.circ( 0.0f, -0.28f, 0.17f, { 246, 206, 170, 255 } );
+        p.box( -0.13f, -0.1f, 0.26f, 0.34f, { 226, 90, 90, 255 } );
+        p.line( -0.11f, -0.04f, -0.42f, -0.42f, 0.09f, { 226, 90, 90, 255 } );
+        p.line( 0.11f, -0.04f, 0.42f, -0.42f, 0.09f, { 226, 90, 90, 255 } );
+        p.line( -0.07f, 0.22f, -0.2f, 0.56f, 0.1f, { 80, 110, 170, 255 } );
+        p.line( 0.07f, 0.22f, 0.2f, 0.56f, 0.1f, { 80, 110, 170, 255 } );
+        break;
+    case StickerIconE::PHOTO_LEAF:
+        p.ell( 0.0f, -0.04f, 0.28f, 0.48f, { 222, 128, 50, 255 }, 0.5f );
+        p.line( -0.3f, 0.5f, 0.2f, -0.34f, 0.05f, { 140, 80, 40, 255 } );
+        break;
+    case StickerIconE::PHOTO_SUNSET:
+        p.circ( 0.0f, 0.02f, 0.32f, { 248, 150, 80, 255 } );
+        p.ell( -0.2f, 0.34f, 0.46f, 0.22f, { 120, 176, 110, 255 } );
+        p.ell( 0.24f, 0.38f, 0.42f, 0.2f, { 90, 150, 96, 255 } );
+        break;
+    case StickerIconE::PHOTO_LANTERN:
+        p.circ( 0.0f, -0.14f, 0.42f, { 255, 214, 130, 120 } );
+        p.box( -0.04f, 0.1f, 0.08f, 0.5f, { 120, 90, 64, 255 } );
+        p.box( -0.16f, -0.3f, 0.32f, 0.4f, { 255, 196, 90, 255 } );
+        p.tri( -0.26f, -0.3f, 0.26f, -0.3f, 0.0f, -0.54f, { 60, 56, 60, 255 } );
+        break;
+    case StickerIconE::PHOTO_BRIDGE:
+        p.ell( 0.0f, 0.34f, 0.6f, 0.16f, { 110, 170, 230, 255 } );
+        p.arc( 0.0f, 0.4f, 0.46f, Pi * 1.08f, Pi * 1.92f, 0.12f, { 156, 106, 70, 255 } );
+        for ( int i = -1; i <= 1; ++i ) p.line( 0.22f * i, -0.3f + 0.06f * std::abs( i ), 0.22f * i, -0.04f + 0.08f * std::abs( i ), 0.05f, { 120, 82, 54, 255 } );
+        p.line( -0.36f, -0.14f, 0.36f, -0.14f, 0.05f, { 120, 82, 54, 255 } );
+        break;
+    case StickerIconE::PHOTO_BENCH:
+        p.box( -0.46f, -0.24f, 0.92f, 0.12f, { 176, 122, 78, 255 } );
+        p.box( -0.46f, -0.08f, 0.92f, 0.12f, { 176, 122, 78, 255 } );
+        p.box( -0.5f, 0.14f, 1.0f, 0.12f, { 150, 100, 64, 255 } );
+        p.box( -0.4f, 0.26f, 0.09f, 0.22f, { 80, 70, 66, 255 } );
+        p.box( 0.31f, 0.26f, 0.09f, 0.22f, { 80, 70, 66, 255 } );
+        break;
+    case StickerIconE::PHOTO_FLAG:
+        cupFlag( p, 0.0f, 0.34f, { 230, 80, 80, 255 } );
         break;
     case StickerIconE::XMAS_GIFT:
         p.box( -0.36f, -0.06f, 0.72f, 0.52f, { 64, 142, 92, 255 } );

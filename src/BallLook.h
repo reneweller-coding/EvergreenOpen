@@ -38,6 +38,7 @@ enum class BallLookE : int
     STRAWBERRY,    ///< red with golden seeds and a green leaf cap (Kirschgarten's page)
     TENNIS,        ///< felt yellow-green with the white seam (Dünenkamm's page)
     SNOWBALL,      ///< a lumpy snowball (Almwiese's page, or any winter round)
+    GLOW,          ///< the glow ball: pale green, shines in the dark (free)
     CANDY_CANE,    ///< red and white swirls, peppermint (Christmas time's present, Xmas.h: kept for good)
     BAUBLE,        ///< a red Christmas bauble with a golden band and cap (the page "Weihnachten")
     COUNT          ///< how many

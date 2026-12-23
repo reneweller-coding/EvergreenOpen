@@ -61,6 +61,13 @@ enum class StickerIconE : int
     SECOND_CHANCE,    ///< a curved arrow
     COURSE_TOUR,      ///< a map with a path
     CHAMPION,         ///< a crown
+    PHOTO_POSE,       ///< a little figure with its arms up
+    PHOTO_LEAF,       ///< an autumn leaf
+    PHOTO_SUNSET,     ///< the sun on the hills
+    PHOTO_LANTERN,    ///< a lantern
+    PHOTO_BRIDGE,     ///< a footbridge
+    PHOTO_BENCH,      ///< a bench
+    PHOTO_FLAG,       ///< the flag
     XMAS_GIFT,        ///< a present with a ball-shaped tag
     XMAS_SNOWMAN,     ///< a snowman with a putter
     XMAS_LIGHTS,      ///< a string of fairy lights in the dusk
@@ -85,7 +92,7 @@ struct StickerS
 /** @brief One page of the book. */
 struct StickerPageS
 {
-    std::string           m_id;       ///< "page:<course id>", "page:shots", "page:rounds", "page:days"
+    std::string           m_id;       ///< "page:<course id>", "page:shots", "page:rounds", "page:days", "page:photos"
     std::string           m_nameDe;   ///< the page's title (German)
     std::string           m_nameEn;   ///< ... (English)
     StickerPageKindE      m_kind = StickerPageKindE::COURSE;   ///< what it collects

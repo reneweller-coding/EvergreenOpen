@@ -34,7 +34,7 @@ constexpr int TrailCount = static_cast<int>( BallTrailE::COUNT );
 constexpr int XmasPresent = -2;   ///< opened by Christmas time itself, and kept (xmasGift(), Xmas.h)
 
 /** @brief The album page that opens a look (-1: free). */
-const int LookPage[LookCount] = { -1, -1, -1, -1, -1, REWARD_EARHAT, REWARD_BLOSSOM, REWARD_SKIPPER, REWARD_EDELWEISS, XmasPresent, REWARD_SNOW_GLOBE };
+const int LookPage[LookCount] = { -1, -1, -1, -1, -1, REWARD_EARHAT, REWARD_BLOSSOM, REWARD_SKIPPER, REWARD_EDELWEISS, -1, XmasPresent, REWARD_SNOW_GLOBE };
 
 /** @brief ... and a trail. */
 const int TrailPage[TrailCount] = { -1, -1, REWARD_STRAWHAT, REWARD_ACORNS, REWARD_WOOLHAT, REWARD_SOUWESTER, REWARD_GOLDEN_TRAIL,
@@ -200,6 +200,7 @@ const char *ballLookName( int look )
     case BallLookE::STRAWBERRY: return L( "Erdbeere", "Strawberry" );
     case BallLookE::TENNIS: return L( "Tennisball", "Tennis ball" );
     case BallLookE::SNOWBALL: return L( "Schneeball", "Snowball" );
+    case BallLookE::GLOW: return L( "Glühball", "Glow ball" );
     case BallLookE::CANDY_CANE: return L( "Zuckerstange", "Candy cane" );
     case BallLookE::BAUBLE: return L( "Christbaumkugel", "Christmas bauble" );
     default: return L( "Klassisch weiß", "Classic white" );
@@ -327,6 +328,7 @@ std::vector<Color> ballLookColours( int look )
     case BallLookE::STRAWBERRY: return { { 230, 50, 62, 255 }, { 92, 178, 66, 255 }, { 255, 222, 96, 255 } };
     case BallLookE::TENNIS: return { { 212, 234, 58, 255 }, { 250, 250, 240, 255 } };
     case BallLookE::SNOWBALL: return { { 244, 248, 255, 255 }, { 206, 220, 242, 255 } };
+    case BallLookE::GLOW: return { { 186, 255, 170, 255 }, { 120, 230, 150, 255 } };
     case BallLookE::CANDY_CANE: return { { 214, 34, 46, 255 }, { 254, 252, 246, 255 } };
     case BallLookE::BAUBLE: return { { 190, 24, 40, 255 }, { 244, 198, 84, 255 } };
     default: return { patternAt( look, { 0.0f, 1.0f, 0.0f } ) };
@@ -418,7 +420,7 @@ void ballDraw( Renderer &r, int look, Vector3 at, float scale, const Matrix &spi
 {
     if ( !g_built ) ballLooksInit();
     const Matrix m = MatrixMultiply( MatrixMultiply( MatrixScale( scale, scale, scale ), spin ), MatrixTranslate( at.x, at.y, at.z ) );
-    r.draw( g_meshes[std::clamp( look, 0, LookCount - 1 )], LitModeE::PLAIN, m, WHITE );
+    r.draw( g_meshes[std::clamp( look, 0, LookCount - 1 )], look == static_cast<int>( BallLookE::GLOW ) ? LitModeE::UNLIT : LitModeE::PLAIN, m, WHITE );
 }
 
 void ballDrawRim( Renderer &r, Vector3 at, float scale, Color rim )

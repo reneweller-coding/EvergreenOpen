@@ -6,6 +6,7 @@
  *        and slow-motion badges, the hints, the photo mode's help.
  * @author Rene Weller
  */
+#include "PhotoTasks.h"
 #include "GameHud.h"
 #include "PhotoFrames.h"
 
@@ -902,6 +903,7 @@ void photoHelp( const HudContextS &h )
                                       : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · 1 Filter · 2 Rahmen · 3 Pose · Leertaste Foto · F12 zurück",
                                            "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · 1 filter · 2 frame · 3 pose · Space photo · F12 back" );
     drawPhotoButtons( ui, h.m_show->photoFilter(), h.m_show->photoFrame(), h.m_show->photoPose() >= 0.0f );   // PhotoFrames.h (mouse, touch)
+    photoCardDraw( ui );   // the photo task (PhotoTasks.h)
     const float size = std::min( S( 18 ), S( 18 ) * ( W - S( 60 ) ) / std::max( 1.0f, ui.width( t, S( 18 ) ) ) );
     const float tw = ui.width( t, size );
     ui.panel( { W * 0.5f - tw * 0.5f - S( 16 ), H - S( 50 ), tw + S( 32 ), S( 34 ) }, { 30, 36, 34, 170 } );

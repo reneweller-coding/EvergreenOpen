@@ -535,7 +535,8 @@ public:
         m_time = ctx.m_time;
         if ( !m_terrain ) return;
         const float dusk = weatherNow().m_dusk;
-        const int   want = activeSeason() == SeasonE::WINTER || ctx.m_graphics == 0 ? 0
+        const bool  warm = activeSeason() == SeasonE::SUMMER || activeSeason() == SeasonE::AUTUMN;
+        const int   want = !warm || ctx.m_graphics == 0 ? 0
                          : static_cast<int>( ( ctx.m_graphics >= 2 ? 70.0f : 40.0f ) * smooth01( ( dusk - 0.3f ) / 0.5f ) );
         const Vector3 f = Vector3Normalize( Vector3{ ctx.m_cameraTarget.x - ctx.m_camera.x, 0.0f, ctx.m_cameraTarget.z - ctx.m_camera.z } );
         // Those far behind the view go, new ones come where the grass is long or by the water.

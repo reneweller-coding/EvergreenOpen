@@ -4,6 +4,7 @@
  *        generated music and the spoken lines listed with their numbers; the voice queue's rules run offline.
  * @author Rene Weller
  */
+#include "Mix.h"
 #include "AudioTest.h"
 
 #include "Ambience.h"
@@ -216,6 +217,52 @@ int listVoices( int &count )
     return failed;
 }
 
+/** @brief Writes an OGG of the assets as it decodes (16 bit at its own rate): for tools/loudness.py. */
+void dumpRaw( const std::filesystem::path &dir, const std::string &name, const std::string &ogg )
+{
+    std::vector<float> l, r;
+    int                rate = 0, channels = 0;
+    if ( !loadOgg( ogg, l, r, rate, channels ) ) return;
+    const uint32_t       ch = channels > 1 ? 2u : 1u, bytes = static_cast<uint32_t>( l.size() ) * ch * 2u;
+    std::vector<int16_t> pcm;
+    pcm.reserve( l.size() * ch );
+    for ( size_t i = 0; i < l.size(); ++i )
+        for ( uint32_t c = 0; c < ch; ++c ) pcm.push_back( static_cast<int16_t>( std::clamp( c ? r[i] : l[i], -1.0f, 1.0f ) * 32767.0f ) );
+    FILE *f = std::fopen( ( dir / ( name + ".wav" ) ).string().c_str(), "wb" );
+    if ( !f ) return;
+    auto u32 = [&]( uint32_t v ) { std::fwrite( &v, 4, 1, f ); };
+    auto u16 = [&]( uint16_t v ) { std::fwrite( &v, 2, 1, f ); };
+    std::fwrite( "RIFF", 1, 4, f ), u32( 36u + bytes ), std::fwrite( "WAVEfmt ", 1, 8, f ), u32( 16u ), u16( 1 ), u16( static_cast<uint16_t>( ch ) );
+    u32( static_cast<uint32_t>( rate ) ), u32( static_cast<uint32_t>( rate ) * ch * 2u ), u16( static_cast<uint16_t>( ch * 2u ) ), u16( 16 );
+    std::fwrite( "data", 1, 4, f ), u32( bytes ), std::fwrite( pcm.data(), 2, pcm.size(), f );
+    std::fclose( f );
+}
+
+/** @brief Every generated piece, bed and spoken line decoded (group "raw"). */
+int dumpAssets( const std::filesystem::path &dir )
+{
+    for ( int c = 0; c < musicCueCount(); ++c ) dumpRaw( dir, std::string( "rawmusic_" ) + musicCueName( c ), std::string( "music/" ) + musicCueName( c ) + ".ogg" );
+    for ( int t = 0; t < 8; ++t ) dumpRaw( dir, std::string( "rawbed_" ) + ThemeNames[t], std::string( "sound/amb_" ) + ThemeNames[t] + ".ogg" );
+    const std::string path = assetsDir() + "/voice/voices.txt";
+    VoiceCatalogue    cat;
+    if ( char *text = FileExists( path.c_str() ) ? LoadFileText( path.c_str() ) : nullptr )
+    {
+        cat.parse( text );
+        UnloadFileText( text );
+    }
+    int n = 0;
+    for ( const auto &e : cat.all() )
+    {
+        const std::string lang = e.first.substr( 0, 2 );
+        const size_t      sp = e.first.find( ' ', 3 );
+        const std::string who = e.first.substr( 3, sp - 3 ), category = e.first.substr( sp + 1 );
+        for ( int v = 1; v <= e.second; ++v, ++n )
+            dumpRaw( dir, "rawvoice_" + lang + "_" + who + "_" + category + "_" + std::to_string( v ),
+                     voiceFile( VoiceLineS{ who, category, v, lang == "en" ? 1 : 0, VoicePrioE::COMMENT } ) );
+    }
+    return n;
+}
+
 }   // namespace
 
 int runAudioTest( const std::string &what, const std::string &outDir )
@@ -386,6 +433,12 @@ int runAudioTest( const std::string &what, const std::string &outDir )
         if ( !wanted( what, name, "music" ) ) continue;
         failed += emit( dir, name, renderPiece( piece, 1u ) ) ? 0 : 1;
         ++count;
+    }
+    if ( what == "raw" ) count += dumpAssets( dir );
+    if ( FILE *f = std::fopen( ( dir / "mixgain.txt" ).string().c_str(), "w" ) )   // for tools/loudness.py
+    {
+        std::fputs( mixReport().c_str(), f );
+        std::fclose( f );
     }
     // The generated music and the voices: numbers (and the seams as short WAVs).
     if ( what == "all" || what.rfind( "gen", 0 ) == 0 ) failed += listGeneratedMusic( dir, count );
