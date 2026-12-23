@@ -143,6 +143,6 @@ enable_testing()
 # player's own settings are never touched.
 set( EVERGREEN_TEST_SETTINGS ${CMAKE_BINARY_DIR}/test-settings )
 foreach( suite physics holes settings critters rules touch career balance voices roll companions joys stickers minigolf photo save daily stats xmas )
-    add_test( NAME ${suite} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS} )
-    set_tests_properties( ${suite} PROPERTIES ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}" )
+    add_test( NAME ${suite} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS}/${suite} )
+    set_tests_properties( ${suite} PROPERTIES ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}/${suite}" )
 endforeach()
