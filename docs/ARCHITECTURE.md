@@ -195,7 +195,10 @@ const HudRegistrarS g_streak( "streak", 70, &drawStreak );
 round, minimap, banner, flags). Built-in orders: hole 10, wind 20, shot 30, impact point 40, meter 50, minimap 60,
 banner 80, hints 90. While aiming the toasts go left under the hole panel
 (`m_toastX`, `m_toastY`), else clear of the pin beacon (`beaconPlace()`); with touch (`m_touchControls`) the wind gauge,
-the edge arrow and the weather pill keep clear of the buttons (`clearOfTouch()`).
+the edge arrow, the weather pill and the water hint keep clear of the buttons (`clearOfTouch()`); the water hint also of
+the panels. A message (`say()`: "Mats hat die Ehre") goes under a standing note; the key line sits right of the shot panel
+and takes two lines when it is long. Paused on a phone the hole panel moves right of the Back circle (`HudContextS::m_left`).
+`tools/check_glyphs.py` finds characters in the texts that the font is not loaded with (they would show as "?").
 
 ### Decoration and critters
 
@@ -350,6 +353,7 @@ the settings suite checks it). Mulligans are wired
 | `--size WxH`, `--windowed`, `--fullscreen`, `--mute`, `--bench` | display, sound; `--bench` prints at the end the frame times (median, 95 %), the GPU time of each pass (shadow map, mirror, scene, post, HUD; mean and 95 %, desktop GL timestamp queries, `src/Bench.*`), the CPU's update/draw/swap and the start's moments (window, renderer, golfer, terrain, scenery, decor, title or first frame) |
 | `--screenshot F.png --shot-at S [--shot-every S]` | one picture at S seconds, or a series `F_000.png ...` |
 | `--quit-after S` | end after S seconds |
+| `--script FILE\|"COMMANDS" [--out DIR]` | a test player in a hidden window that uses the real input: keys and mouse go in as raylib automation events, so the menus, the meter and the restore path run exactly as for a person (`src/InputScript.*`, the commands are listed in its header: `choose TEXT`, `page NAME`, `expect TEXT`, `swing`, `play N`, `tap X Y`, `set KEY=VALUE`, `shot NAME`, `dump NAME` ...). Rounds played this way count (records, medals, ghosts, stickers) and the settings are saved at the end, so it refuses to start without a settings folder of its own. Exit code 4 when a command failed. With `--demo-speed N` it fast-forwards |
 | `--title`, `--scorecard` | stay on the title; jump to the scorecard after the first hole |
 | `--page NAME` | one menu page / card / HUD state with sample data (see `GamePage.cpp`), for screenshots; `tools/shots_pages.ps1` takes them all. `stickers` opens the sticker book (three of Lindenhain's stickers arrive; env `EVERGREEN_STICKER_PAGE=n` another page, `EVERGREEN_STICKERS=full` every sticker found), `rewards` its rewards' page, `clubhouse` the notice board |
 | `--players N` | hot-seat players 1-4 (with `--demo` the computer plays them all) |
@@ -366,8 +370,9 @@ the settings suite checks it). Mulligans are wired
 | `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
 | `--soak`, `--demo-speed N` | test runs: the computer plays one round or event (`EVERGREEN_EVENT=...`) to its end, exit code 0; a screen held for 60 simulated seconds fails with a dump (exit 2), `--quit-after` first: exit 3. `--demo-speed N` runs N fixed steps per drawn frame without vsync |
 
-Runs with `--screenshot` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
-same command gives the same picture) and never save settings.
+Runs with `--screenshot`, `--script` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the
+same command gives the same picture) and never save settings (only `--script` does, in its own folder). A real run saves
+the settings when it ends and every 30 s in between (Android every 4 s), so a crash or a pulled plug costs little.
 
 ## Sound
 
@@ -587,7 +592,9 @@ the effects and the critters) and to `weatherSetSeason()` before `weatherForHole
   sleep (`Critters.cpp`, after `planCritters()`). The hedgehog *companion* walks on, in a knitted cap and a scarf, slower and
   sleepy (`buildCompanion( m, k, winter )`, `CompanionFrameS::m_winter`: the critter layer sets it from `activeSeason()`).
 - The minigolf's garden (`HoleSpecS::m_garden`): the mown lawn lies under snow too (`GroundLookS::m_lawnSnow` -> uniform
-  `lawnSnow`; the rough's snow was always there).
+  `lawnSnow`; the rough's snow was always there). The same goes for the course seen from the clubhouse
+  (`Scenery::setLawnSnow()`, set for the title screen only; a round clears its fairways). The garden's beds and hedges
+  follow the season (`miniSceneBuild()`: fir sprigs, berries and snow in winter).
 - Golfers: in play they wear the season's dress over their outfit (`seasonDressed()` in `Outfit.cpp`, set by
   `Golfer::setSeasonDress()`; each dress is a figure of its own in the golfer's cache). Winter: a knitted set in the
   character's own colours (the knitted hat's or the scarf's colour, else the first of hat, towel, bag, second colour
