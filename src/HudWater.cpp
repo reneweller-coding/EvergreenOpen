@@ -57,6 +57,25 @@ void drop( Vector2 c, float r, Color fill )
     DrawCircleV( { c.x - r * 0.35f, c.y - r * 0.2f }, r * 0.28f, { 255, 255, 255, static_cast<unsigned char>( fill.a * 0.7f ) } );
 }
 
+/**
+ * @param[in] h  the snapshot
+ * @param[in] r  a rectangle (HUD pixels)
+ * @return nothing else is there: no touch button, not the hole, the wind and the shot panel, the spin ball, the meter, the minimap
+ */
+bool freePlace( const HudContextS &h, Rectangle r )
+{
+    const float W = Ui::viewW(), H = Ui::viewH();
+    if ( r.x < px( 8 ) || r.x + r.width > W - px( 8 ) || r.y < px( 8 ) || r.y + r.height > H - px( 8 ) ) return false;
+    if ( !clearOfTouch( h, r, px( 6 ) ) ) return false;
+    const float     side = h.m_mirror ? W - px( 420 ) : 0.0f;   // the shot panel and the spin ball
+    const Rectangle taken[] = { { 0, 0, px( 330 ), px( 170 + h.m_underHole ) }, { W * 0.5f - px( 200 ), 0, px( 400 ), px( 166 ) },
+                                { side, H - px( 196 ), px( 420 ), px( 196 ) },  { px( 300 ), H - px( 206 ), W - px( 600 ), px( 206 ) },
+                                { W - px( 260 ), 0, px( 260 ), px( 332 ) } };
+    for ( const Rectangle &t : taken )
+        if ( CheckCollisionRecs( r, t ) ) return false;
+    return true;
+}
+
 /** @brief The pictogram over the hidden water. */
 void waterDrop( const HudContextS &h )
 {
@@ -71,14 +90,28 @@ void waterDrop( const HudContextS &h )
     const Vector2 s = GetWorldToScreen( w.m_water + Vector3{ 0.0f, 0.4f, 0.0f }, cam );
     const float   W = Ui::viewW(), H = Ui::viewH();
     Vector2       p = { clampf( s.x - in.m_left, px( 60 ), W - px( 60 ) ), clampf( s.y - in.m_top, px( 140 ), H - px( 170 ) ) };
+    const std::string t = L( "Wasser", "Water" );
+    const float       size = px( 17 );
+    const float       tw = h.m_ui->width( t, size ) + px( 18 ), th = px( 26 );
+    // Never under a button or a panel: the nearest free place round it (upwards first; none near: it stays).
+    auto place = [&]( Vector2 q ) { return Rectangle{ q.x - tw * 0.5f - px( 4 ), q.y - px( 30 ), tw + px( 8 ), px( 72 ) }; };
+    bool found = freePlace( h, place( p ) );
+    for ( int ring = 1; ring <= 36 && !found; ++ring )
+        for ( int k = 0; k <= 8 && !found; ++k )
+            for ( float sgn : { 1.0f, -1.0f } )
+            {
+                const float   a = sgn * k * PI / 8.0f;
+                const Vector2 q = { p.x + std::sin( a ) * px( 10 ) * ring, p.y - std::cos( a ) * px( 10 ) * ring };
+                if ( !freePlace( h, place( q ) ) ) continue;
+                p = q;
+                found = true;
+                break;
+            }
     // A soft pool of light under it, the drop, the word in a small pill.
     const float r = px( 10 );
     DrawCircleGradient( static_cast<int>( p.x ), static_cast<int>( p.y ), px( 26 ), { 150, 210, 255, 90 }, { 150, 210, 255, 0 } );
     drop( { p.x, p.y - px( 4 ) }, r, withAlpha( paletteColor( PaletteE::WATER_MARK ), 240 ) );
-    const std::string t = L( "Wasser", "Water" );
-    const float       size = px( 17 );
-    const float       tw = h.m_ui->width( t, size ) + px( 18 ), th = px( 26 );
-    const Rectangle   pill = { p.x - tw * 0.5f, p.y + px( 12 ), tw, th };
+    const Rectangle pill = { p.x - tw * 0.5f, p.y + px( 12 ), tw, th };
     h.m_ui->panel( pill, faded( { 238, 247, 255, 230 }, 1.0f ) );
     h.m_ui->text( t, p.x, pill.y + ( th - size ) * 0.5f - px( 1 ), size, { 40, 104, 168, 255 }, AlignE::CENTER, false );
 }

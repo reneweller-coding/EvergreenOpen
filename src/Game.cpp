@@ -1700,6 +1700,7 @@ void Game::draw()
     h.m_result = m_screen == ScreenE::RESULT;
     h.m_canReplay = m_screen == ScreenE::RESULT && m_show.canReplay() && !m_demo;
     h.m_photo = m_show.photo();
+    h.m_paused = m_screen == ScreenE::PAUSE;
     h.m_underHole = ghostShown() || eventDaily() ? 48.0f : 0.0f;
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
     if ( play && !m_launch.m_closeup ) drawHud( h );

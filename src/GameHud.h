@@ -84,6 +84,7 @@ struct HudContextS
     float             m_toastY = 0.0f;         ///< where toasts in the round go (pixels from the top; drawHud sets it)
     float             m_toastX = -1.0f;        ///< their left edge (pixels; < 0: centred; drawHud sets it while aiming)
     bool              m_photo = false;         ///< the photo mode is on (no HUD)
+    bool              m_paused = false;        ///< the pause menu lies over the round
     float             m_underHole = 0.0f;      ///< a line shows under the hole panel (the ghost, the daily round): its height (design pixels), toasts go below
     Vector2           m_pinScreen{};           ///< where the pin's foot shows (HUD pixels; valid when m_pinInView)
     bool              m_pinInView = false;     ///< the pin is in front of the camera and inside the picture
@@ -111,6 +112,14 @@ struct HudRegistrarS
  * @param[in] h  the snapshot
  */
 void drawHud( const HudContextS &h );
+
+/**
+ * @param[in] h       the snapshot
+ * @param[in] r       a rectangle (HUD pixels)
+ * @param[in] margin  the gap to keep (pixels)
+ * @return the rectangle keeps the margin from every touch button on the screen (without touch buttons: true)
+ */
+bool clearOfTouch( const HudContextS &h, Rectangle r, float margin );
 
 /**
  * @brief Makes the minimap's picture of a hole.

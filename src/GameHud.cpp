@@ -84,16 +84,6 @@ float pop( float t )
     return 1.0f + std::pow( 2.0f, -9.0f * t ) * std::sin( ( t * 9.0f - 0.75f ) * 2.0944f ) * 0.9f - std::pow( 1.0f - t, 6.0f ) * 0.0f;
 }
 
-/** @return a rectangle keeps a margin from every touch button on the screen (none: true) */
-bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
-{
-    if ( !h.m_touchControls ) return true;
-    const InsetS in = Ui::inset();   // the buttons are in screen pixels, the HUD inside the safe area
-    for ( const TouchControlS &c : *h.m_touchControls )
-        if ( CheckCollisionCircleRec( { c.m_centre.x - in.m_left, c.m_centre.y - in.m_top }, c.m_radius + margin, r ) ) return false;
-    return true;
-}
-
 /** @brief A soft rounded rectangle with a slightly darker rim. */
 void pill( Rectangle r, Color fill, Color rim )
 {
@@ -173,14 +163,26 @@ void introPlate( const HudContextS &h )
                  fade( { 255, 255, 255, 220 }, a ), AlignE::RIGHT );
 }
 
+/** @return a standing note shows now */
+bool noteShown( const HudContextS &h )
+{
+    return !h.m_note.empty() && ( h.m_aiming || h.m_swinging );
+}
+
+/** @return the standing note's top edge (design pixels): under the wind, and under the aim read-out while that shows */
+float noteTop( const HudContextS &h )
+{
+    return aimOffsetShown( h ) ? 164.0f : 126.0f;
+}
+
 /** @brief A standing note: why the ball lies where it lies (penalties), and what a take-back would cost. */
 void noteBar( const HudContextS &h )
 {
-    if ( h.m_note.empty() || ( !h.m_aiming && !h.m_swinging ) ) return;
+    if ( !noteShown( h ) ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW();
     const float w = std::min( W - S( 60 ), ui.width( h.m_note, S( 24 ) ) + S( 60 ) );
-    const float y = S( aimOffsetShown( h ) ? 164 : 126 );
+    const float y = S( noteTop( h ) );
     ui.panel( { W * 0.5f - w * 0.5f, y, w, S( 46 ) }, { 255, 244, 214, 235 } );
     ui.text( h.m_note, W * 0.5f, y + S( 9 ), S( 24 ), Ink, AlignE::CENTER, false );
 }
@@ -798,7 +800,8 @@ void banner( const HudContextS &h )
         const float a = in * out;
         const float size = S( 52 ) * ( 1.0f + 0.12f * ( 1.0f - in ) );
         const float tw = std::max( ui.width( text, size ), sub.empty() ? 0.0f : ui.width( sub, S( 26 ) ) );
-        const float y = std::max( H * 0.24f, S( 190 ) );   // under the aim read-out also with large text
+        // Under the aim read-out also with large text, and under a standing note ("Water: 1 penalty stroke").
+        const float y = std::max( { H * 0.24f, S( 190 ), noteShown( h ) ? S( noteTop( h ) + 46.0f + 16.0f ) : 0.0f } );
         DrawRectangleGradientH( static_cast<int>( W * 0.5f - tw * 0.5f - S( 140 ) ), static_cast<int>( y - S( 8 ) ), static_cast<int>( tw * 0.5f + S( 140 ) ),
                                 static_cast<int>( S( sub.empty() ? 76 : 108 ) ), { 0, 0, 0, 0 }, fade( { 20, 30, 24, 110 }, a ) );
         DrawRectangleGradientH( static_cast<int>( W * 0.5f ), static_cast<int>( y - S( 8 ) ), static_cast<int>( tw * 0.5f + S( 140 ) ),
@@ -946,7 +949,33 @@ void hints( const HudContextS &h )
     if ( h.m_aiming && h.m_canTakeBack )
         t += std::string( "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
                                                      : TextFormat( L( "M Schlag zurück (%d)", "M take back (%d)" ), h.m_mulligansLeft ) );
-    h.m_ui->text( t, W * 0.5f, H - S( 26 ), S( 17 ), { 255, 255, 255, 220 }, AlignE::CENTER );
+    // While a shot is set up the line belongs right of the shot panel (which reaches down to the edge) and under the meter:
+    // smaller when it is too long, at last in two lines.
+    const Color col = { 255, 255, 255, 220 };
+    if ( h.m_canReplay )
+    {
+        h.m_ui->text( t, W * 0.5f, H - S( 26 ), S( 17 ), col, AlignE::CENTER );
+        return;
+    }
+    const float x0 = S( 332 ), room = W - S( 14 ) - x0, full = h.m_ui->width( t, S( 17 ) );
+    if ( full * 14.0f / 17.0f <= room )
+    {
+        const float size = std::min( S( 17 ), S( 17 ) * room / std::max( full, 1.0f ) ), w = h.m_ui->width( t, size );
+        const float cx = std::max( x0 + w * 0.5f, std::min( W * 0.5f, W - S( 14 ) - w * 0.5f ) );   // the middle where there is room
+        h.m_ui->text( t, cx, H - S( 26 ) + ( S( 17 ) - size ) * 0.5f, size, col, AlignE::CENTER );
+        return;
+    }
+    // Two lines: cut at the separator nearest to the middle.
+    const std::string sep = " · ";
+    size_t            cut = std::string::npos;
+    for ( size_t i = t.find( sep ); i != std::string::npos; i = t.find( sep, i + 1 ) )
+        if ( cut == std::string::npos || std::abs( static_cast<int>( i ) - static_cast<int>( t.size() / 2 ) ) < std::abs( static_cast<int>( cut ) - static_cast<int>( t.size() / 2 ) ) )
+            cut = i;
+    const std::string a = t.substr( 0, cut ), b = cut == std::string::npos ? "" : t.substr( cut + sep.size() );
+    const float       wide = std::max( h.m_ui->width( a, S( 15 ) ), h.m_ui->width( b, S( 15 ) ) );
+    const float       size = std::min( S( 15 ), S( 15 ) * room / std::max( wide, 1.0f ) );
+    h.m_ui->text( a, x0 + room * 0.5f, H - S( 37 ), size, col, AlignE::CENTER );
+    h.m_ui->text( b, x0 + room * 0.5f, H - S( 19 ), size, col, AlignE::CENTER );
 }
 
 /** @brief The photo mode: only a small help line (none on the picture itself), a flash when one is taken. */
@@ -955,10 +984,10 @@ void photoHelp( const HudContextS &h )
     if ( !h.m_show || h.m_show->capturing() ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
-    const std::string t = h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · Kreuz Filter/Rahmen · X Pose · A Foto · B zurück",
-                                           "Photo mode · sticks move/look · triggers zoom · Y depth of field · d-pad filter/frame · X pose · A photo · B back" )
-                                      : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · 1 Filter · 2 Rahmen · 3 Pose · Leertaste Foto · F12 zurück",
-                                           "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · 1 filter · 2 frame · 3 pose · Space photo · F12 back" );
+    const std::string t = h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · Kreuz Filter/Rahmen · X Pose · R3 nächste Aufgabe · A Foto · B zurück",
+                                           "Photo mode · sticks move/look · triggers zoom · Y depth of field · d-pad filter/frame · X pose · R3 next task · A photo · B back" )
+                                      : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · 1 Filter · 2 Rahmen · 3 Pose · 4 nächste Aufgabe · Leertaste Foto · F12 zurück",
+                                           "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · 1 filter · 2 frame · 3 pose · 4 next task · Space photo · F12 back" );
     drawPhotoButtons( ui, h.m_show->photoFilter(), h.m_show->photoFrame(), h.m_show->photoPose() >= 0.0f );   // PhotoFrames.h (mouse, touch)
     photoCardDraw( ui );   // the photo task (PhotoTasks.h)
     const float size = std::min( S( 18 ), S( 18 ) * ( W - S( 60 ) ) / std::max( 1.0f, ui.width( t, S( 18 ) ) ) );
@@ -1251,6 +1280,15 @@ HudRegistrarS::HudRegistrarS( const char *id, int order, HudDrawFn fn )
     std::vector<ElementS> &e = elements();
     e.push_back( { id, order, fn } );
     std::stable_sort( e.begin(), e.end(), []( const ElementS &a, const ElementS &b ) { return a.m_order < b.m_order; } );
+}
+
+bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
+{
+    if ( !h.m_touchControls ) return true;
+    const InsetS in = Ui::inset();   // the buttons are in screen pixels, the HUD inside the safe area
+    for ( const TouchControlS &c : *h.m_touchControls )
+        if ( CheckCollisionCircleRec( { c.m_centre.x - in.m_left, c.m_centre.y - in.m_top }, c.m_radius + margin, r ) ) return false;
+    return true;
 }
 
 void drawHud( const HudContextS &h0 )
