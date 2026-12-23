@@ -11,6 +11,7 @@
 
 #include "Clubs.h"
 #include "Lang.h"
+#include "Palette.h"
 #include "Showcase.h"
 #include "Touch.h"
 #include "Weather.h"
@@ -134,7 +135,7 @@ void holePanel( const HudContextS &h )
     if ( many )
     {
         // Whose turn it is: a dot in the golfer's colour and the name.
-        DrawCircleV( { S( 46 ), S( 136 ) }, S( 9 ), h.m_golfer->m_shirt );
+        DrawCircleV( { S( 46 ), S( 136 ) }, S( 9 ), playerMarkColor( h.m_player, h.m_golfer->m_shirt ) );
         DrawCircleLinesV( { S( 46 ), S( 136 ) }, S( 9 ), Ink );
         ui.text( TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), S( 64 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
     }
@@ -332,7 +333,7 @@ void shotPanel( const HudContextS &h )
     if ( !h.m_setup || ( !h.m_aiming && !h.m_swinging ) ) return;
     const Ui   &ui = *h.m_ui;
     const float H = Ui::viewH();
-    const float x = S( 20 ), y = H - S( 186 );
+    const float x = h.m_mirror ? Ui::viewW() - S( 320 ) : S( 20 ), y = H - S( 186 );
     ui.panel( { x, y, S( 300 ), S( 166 ) }, Paper );
     const ClubKindE kind = club( h.m_setup->m_club ).m_kind;
     clubIcon( { x + S( 36 ), y + S( 30 ) }, S( 44 ), kind, { 90, 82, 74, 255 } );
@@ -358,7 +359,7 @@ void shotPanel( const HudContextS &h )
     {
         const std::string t = putt ? TextFormat( "%s m", number( std::fabs( dz ), 2 ).c_str() ) : TextFormat( "%.0f m", std::fabs( dz ) );
         const float       tw = ui.width( t, S( 20 ) );
-        const Color       col = dz > 0.0f ? Color{ 200, 120, 60, 255 } : Color{ 70, 130, 190, 255 };
+        const Color       col = paletteColor( dz > 0.0f ? PaletteE::HEIGHT_UP : PaletteE::HEIGHT_DOWN );
         arrow( { x + S( 270 ) - tw - S( 10 ), y + S( 92 ) }, S( 16 ), dz > 0.0f, col );
         ui.text( t, x + S( 284 ), y + S( 82 ), S( 20 ), col, AlignE::RIGHT, false );
     }
@@ -375,14 +376,19 @@ void shotPanel( const HudContextS &h )
     {
         // What the colours on the green say.
         float lx = x + S( 16 );
-        auto  entry = [&]( Color c, const char *txt )
+        auto  entry = [&]( Color c, const char *txt, bool plus )
         {
             DrawRectangleRounded( { lx, y + S( 114 ), S( 14 ), S( 14 ) }, 0.3f, 4, c );
+            if ( colourAid() )   // the map's marks: + higher, - lower
+            {
+                DrawRectangleRec( { lx + S( 2.5f ), y + S( 119.8f ), S( 9 ), S( 2.4f ) }, WHITE );
+                if ( plus ) DrawRectangleRec( { lx + S( 5.8f ), y + S( 116.5f ), S( 2.4f ), S( 9 ) }, WHITE );
+            }
             ui.text( txt, lx + S( 20 ), y + S( 111 ), S( 18 ), Soft, AlignE::LEFT, false );
             lx += S( 34 ) + ui.width( txt, S( 18 ) );
         };
-        entry( { 240, 130, 50, 255 }, L( "höher", "higher" ) );
-        entry( { 60, 120, 240, 255 }, L( "tiefer als das Loch", "lower than the hole" ) );
+        entry( paletteColor( PaletteE::LEGEND_HIGH ), L( "höher", "higher" ), true );
+        entry( paletteColor( PaletteE::LEGEND_LOW ), L( "tiefer als das Loch", "lower than the hole" ), false );
     }
     if ( h.m_golfer ) ui.text( h.m_golfer->m_name, x + S( 16 ), y + S( 136 ), S( 20 ), Soft, AlignE::LEFT, false );
 }
@@ -392,7 +398,7 @@ void impactBall( const HudContextS &h )
 {
     if ( !h.m_setup || !h.m_aiming || h.m_setup->m_type == ShotTypeE::PUTT ) return;
     const float   H = Ui::viewH();
-    const Vector2 c = { S( 370 ), H - S( 104 ) };
+    const Vector2 c = { h.m_mirror ? Ui::viewW() - S( 370 ) : S( 370 ), H - S( 104 ) };
     DrawCircleV( c, S( 40 ), { 60, 50, 40, 60 } );
     DrawCircleV( c, S( 36 ), { 250, 250, 246, 255 } );
     DrawCircleLinesV( c, S( 36 ), { 180, 170, 160, 255 } );
@@ -402,8 +408,20 @@ void impactBall( const HudContextS &h )
     DrawCircleV( p, S( 7 ), Berry );
     const Vector2 i = h.m_setup->m_impact;
     const char   *label = i.y > 0.35f ? L( "Topspin", "Topspin" ) : i.y < -0.35f ? L( "Rückspin", "Backspin" ) : "";
-    const char   *side = i.x < -0.35f ? "Draw" : i.x > 0.35f ? "Fade" : "";
+    // For a left-hander the same curve has the other name.
+    const bool    leftCurve = h.m_leftHanded ? i.x > 0.35f : i.x < -0.35f, rightCurve = h.m_leftHanded ? i.x < -0.35f : i.x > 0.35f;
+    const char   *side = leftCurve ? "Draw" : rightCurve ? "Fade" : "";
     h.m_ui->text( TextFormat( "%s %s", label, side ), c.x, c.y + S( 42 ), S( 17 ), { 255, 255, 255, 230 }, AlignE::CENTER );
+}
+
+/** @brief The meter's zones told apart by shape too: the window framed, its perfect middle marked by two points. */
+void meterShapes( float x0, float x1, float mid, float p0, float p1, float y, float bh )
+{
+    const Color dark = { 30, 26, 22, 255 };
+    DrawRectangleLinesEx( { x0, y - S( 3 ), x1 - x0, bh + S( 6 ) }, S( 2 ), dark );
+    DrawRectangleLinesEx( { p0, y - S( 3 ), p1 - p0, bh + S( 6 ) }, S( 1.5f ), dark );
+    DrawTriangle( { mid - S( 6 ), y - S( 14 ) }, { mid, y - S( 5 ) }, { mid + S( 6 ), y - S( 14 ) }, dark );
+    DrawTriangle( { mid, y + bh + S( 4 ) }, { mid - S( 6 ), y + bh + S( 13 ) }, { mid + S( 6 ), y + bh + S( 13 ) }, dark );
 }
 
 /** @brief The three-click meter: clear zones, the recommended power, a flash for a perfect strike. */
@@ -417,8 +435,9 @@ void swingMeter( const HudContextS &h )
     const float       slide = after < 99.0f ? smooth01( ( after - 0.6f ) / 0.3f ) : 0.0f;
     const float       W = Ui::viewW(), H = Ui::viewH();
     // Right of the spin ball (it sits at the shot panel's side), as wide as the screen allows.
-    const float       x0 = std::max( W * 0.5f - S( 260 ) + S( 54 ), S( 430 ) );
-    const float       bw = std::min( S( 520 ), W - S( 24 ) - S( 14 ) - ( h.m_touch ? S( 300 ) : 0.0f ) - x0 ), bh = S( 34 ), y = H - S( 108 ) + slide * S( 140 );
+    const float       right = std::max( W * 0.5f - S( 260 ) + S( 54 ), S( 430 ) );
+    const float       bw = std::min( S( 520 ), W - S( 24 ) - S( 14 ) - ( h.m_touch ? S( 300 ) : 0.0f ) - right ), bh = S( 34 ), y = H - S( 108 ) + slide * S( 140 );
+    const float       x0 = h.m_mirror ? W - right - bw : right;   // mirrored touch controls: the bar on the other side
     const float       lo = -0.3f, hi = 1.0f;
     auto              X = [&]( float v ) { return x0 + ( v - lo ) / ( hi - lo ) * bw; };
     // What the scale says: metres for a power, from the club, the shot, the lie and the golfer (the same numbers as the
@@ -447,17 +466,18 @@ void swingMeter( const HudContextS &h )
     // The bar: a soft gradient from the impact line to full power, ticks every quarter.
     DrawRectangleRounded( { x0, y, bw, bh }, 0.4f, 8, { 236, 228, 214, 255 } );
     DrawRectangleGradientH( static_cast<int>( X( 0.0f ) ), static_cast<int>( y + S( 4 ) ), static_cast<int>( X( 1.0f ) - X( 0.0f ) ),
-                            static_cast<int>( bh - S( 8 ) ), { 170, 214, 140, 255 }, { 246, 170, 90, 255 } );
+                            static_cast<int>( bh - S( 8 ) ), paletteColor( PaletteE::METER_LOW ), paletteColor( PaletteE::METER_FULL ) );
     for ( float q : { 0.25f, 0.5f, 0.75f } ) DrawRectangleRec( { X( q ) - S( 1 ), y + S( 4 ), S( 2 ), bh - S( 8 ) }, { 255, 255, 255, 120 } );
     // The accuracy window round the impact line, its perfect middle softly glowing.
     const float w = m.window();
     const float t = static_cast<float>( GetTime() );
-    DrawRectangleRounded( { X( -w ), y - S( 3 ), X( w ) - X( -w ), bh + S( 6 ) }, 0.3f, 6, { 96, 168, 84, 210 } );
+    DrawRectangleRounded( { X( -w ), y - S( 3 ), X( w ) - X( -w ), bh + S( 6 ) }, 0.3f, 6, withAlpha( paletteColor( PaletteE::METER_WINDOW ), 210 ) );
     const float glow = 0.5f + 0.5f * std::sin( t * 5.0f );
     DrawRectangleRounded( { X( -w * 0.25f ) - S( 3 ), y - S( 6 ), X( w * 0.25f ) - X( -w * 0.25f ) + S( 6 ), bh + S( 12 ) }, 0.4f, 6,
                           fade( { 255, 236, 150, 255 }, 0.25f + 0.25f * glow ) );
-    DrawRectangleRec( { X( -w * 0.25f ), y - S( 3 ), X( w * 0.25f ) - X( -w * 0.25f ), bh + S( 6 ) }, Sun );
+    DrawRectangleRec( { X( -w * 0.25f ), y - S( 3 ), X( w * 0.25f ) - X( -w * 0.25f ), bh + S( 6 ) }, paletteColor( PaletteE::METER_PERFECT ) );
     DrawRectangleRec( { X( 0.0f ) - S( 1 ), y - S( 6 ), S( 2 ), bh + S( 12 ) }, { 255, 255, 255, 230 } );
+    if ( colourAid() ) meterShapes( X( -w ), X( w ), X( 0.0f ), X( -w * 0.25f ), X( w * 0.25f ), y, bh );
     // The recommended power (assist): the target zone as a soft band, the pin as a flag on a pole with its distance.
     if ( mark )
     {
@@ -468,7 +488,12 @@ void swingMeter( const HudContextS &h )
     }
     // The power set.
     if ( m.state() == SwingMeter::StateE::FALLING || m.state() == SwingMeter::StateE::DONE )
-        DrawRectangleRec( { X( m.power() ) - S( 2 ), y - S( 6 ), S( 4 ), bh + S( 12 ) }, Berry );
+    {
+        DrawRectangleRec( { X( m.power() ) - S( 2 ), y - S( 6 ), S( 4 ), bh + S( 12 ) }, paletteColor( PaletteE::METER_SET ) );
+        if ( colourAid() )   // the set power wears a point, so it is not taken for the running marker
+            DrawTriangle( { X( m.power() ) - S( 9 ), y - S( 17 ) }, { X( m.power() ), y - S( 5 ) }, { X( m.power() ) + S( 9 ), y - S( 17 ) },
+                          paletteColor( PaletteE::METER_SET ) );
+    }
     if ( mark )
     {
         const float   rx = X( rec );
@@ -509,10 +534,8 @@ void swingMeter( const HudContextS &h )
         if ( mark )
         {
             const bool inside = std::fabs( over ) <= 0.04f * full || ( out && p >= 0.96f );
-            if ( inside ) tint = { 60, 146, 66, 255 };
-            else if ( over > 0.0f ) tint = { 214, 108, 36, 255 };
-            else tint = { 96, 124, 156, 255 };
-            if ( rising ) small = inside ? "" : over > 0.0f ? L( "zu weit", "too far" ) : L( "zu kurz", "too short" );
+            tint = paletteColor( inside ? PaletteE::READ_ON : over > 0.0f ? PaletteE::READ_OVER : PaletteE::READ_UNDER );
+            if ( rising ) small = inside ? ( colourAid() ? L( "passt", "right" ) : "" ) : over > 0.0f ? L( "zu weit", "too far" ) : L( "zu kurz", "too short" );
             else small = TextFormat( "%s%s m", over < 0.0f ? "-" : "+", number( std::fabs( over ), std::fabs( over ) < 10.0f ? 1 : 0 ).c_str() );
         }
         const std::string big = metres( dist );
@@ -535,6 +558,41 @@ void swingMeter( const HudContextS &h )
             DrawLineEx( c + d * r0, c + d * r1, S( 4 ) * k, fade( { 255, 226, 120, 255 }, k ) );
         }
         DrawCircleV( c, S( 16 ) * k, fade( { 255, 255, 240, 255 }, k ) );
+    }
+}
+
+/**
+ * @brief A waiting player's ball on the map: a dot in the shirt's colour; in a colour-blind mode each player has a shape
+ *        of their own too (circle, square, triangle, diamond).
+ */
+void playerMark( Vector2 p, int player, Color shirt )
+{
+    if ( !colourAid() )
+    {
+        DrawCircleV( p, S( 4 ), shirt );
+        DrawCircleLinesV( p, S( 4 ), Ink );
+        return;
+    }
+    const Color c = playerMarkColor( player, shirt );
+    const float r = S( 5.5f );
+    switch ( player )
+    {
+    case 1:
+        DrawRectangleRec( { p.x - r, p.y - r, r * 2, r * 2 }, c );
+        DrawRectangleLinesEx( { p.x - r, p.y - r, r * 2, r * 2 }, S( 1.2f ), Ink );
+        break;
+    case 2:
+        DrawTriangle( { p.x, p.y - r * 1.3f }, { p.x - r * 1.2f, p.y + r * 0.8f }, { p.x + r * 1.2f, p.y + r * 0.8f }, c );
+        DrawTriangleLines( { p.x, p.y - r * 1.3f }, { p.x - r * 1.2f, p.y + r * 0.8f }, { p.x + r * 1.2f, p.y + r * 0.8f }, Ink );
+        break;
+    case 3:
+        DrawPoly( p, 4, r * 1.4f, 0.0f, c );
+        DrawPolyLines( p, 4, r * 1.4f, 0.0f, Ink );
+        break;
+    default:
+        DrawCircleV( p, r, c );
+        DrawCircleLinesV( p, r, Ink );
+        break;
     }
 }
 
@@ -565,8 +623,7 @@ void minimap( const HudContextS &h )
         const HudContextS::OtherS &ot = h.m_others[i];
         if ( ot.m_finished ) continue;
         const Vector2 p = at( ot.m_pos );
-        DrawCircleV( p, S( 4 ), ot.m_color );
-        DrawCircleLinesV( p, S( 4 ), Ink );
+        playerMark( p, i < h.m_player ? i : i + 1, ot.m_color );
     }
     DrawCircleV( ball, S( 5 ), WHITE );
     DrawCircleLinesV( ball, S( 5 ), Ink );
@@ -740,7 +797,7 @@ void banner( const HudContextS &h )
         const float a = in * out;
         const float size = S( 52 ) * ( 1.0f + 0.12f * ( 1.0f - in ) );
         const float tw = std::max( ui.width( text, size ), sub.empty() ? 0.0f : ui.width( sub, S( 26 ) ) );
-        const float y = H * 0.24f;
+        const float y = std::max( H * 0.24f, S( 190 ) );   // under the aim read-out also with large text
         DrawRectangleGradientH( static_cast<int>( W * 0.5f - tw * 0.5f - S( 140 ) ), static_cast<int>( y - S( 8 ) ), static_cast<int>( tw * 0.5f + S( 140 ) ),
                                 static_cast<int>( S( sub.empty() ? 76 : 108 ) ), { 0, 0, 0, 0 }, fade( { 20, 30, 24, 110 }, a ) );
         DrawRectangleGradientH( static_cast<int>( W * 0.5f ), static_cast<int>( y - S( 8 ) ), static_cast<int>( tw * 0.5f + S( 140 ) ),
@@ -1125,11 +1182,11 @@ void aimOffsetLine( const HudContextS &h )
     else
         flagIcon( { cx, by }, S( 20 ), 1.0f );
     const float   k = clampf( side / ( point ? std::max( 0.5f, dist * 0.1f ) : std::max( 8.0f, dist * 0.12f ) ), -1.0f, 1.0f );
-    const Color   tick = onPin ? Color{ 60, 146, 66, 255 } : Color{ 214, 108, 36, 255 };
+    const Color   tick = paletteColor( onPin ? PaletteE::ON_PIN : PaletteE::OFF_PIN );
     const Vector2 tp = { cx + k * S( 20 ), by };
     DrawTriangle( { tp.x, tp.y + S( 1 ) }, { tp.x + S( 5 ), tp.y + S( 8 ) }, { tp.x - S( 5 ), tp.y + S( 8 ) }, tick );
     DrawTriangle( { tp.x, tp.y + S( 1 ) }, { tp.x - S( 5 ), tp.y + S( 8 ) }, { tp.x + S( 5 ), tp.y + S( 8 ) }, tick );
-    ui.text( text, r.x + S( 68 ), r.y + ( ph - size ) * 0.5f - S( 1 ), size, onPin ? Color{ 52, 124, 56, 255 } : Ink, AlignE::LEFT, false );
+    ui.text( text, r.x + S( 68 ), r.y + ( ph - size ) * 0.5f - S( 1 ), size, onPin ? paletteOr( PaletteE::ON_PIN, { 52, 124, 56, 255 } ) : Ink, AlignE::LEFT, false );
 }
 
 /** @brief The weather under the minimap: its name, and how it plays when it matters (wet greens, gusts). */

@@ -4,6 +4,8 @@
  * @author Rene Weller
  */
 #include "Game.h"
+
+#include "Palette.h"
 #include "Critters.h"
 
 #include "Achievements.h"
@@ -128,7 +130,7 @@ void Game::init()
         setCharacterOutfit( c, m_launch.m_outfit >= 0 ? m_launch.m_outfit : it != m_settings.m_outfits.end() ? it->second : 0 );
     }
     if ( !m_launch.m_demo && !m_launch.m_sim && m_launch.m_page.empty() && !m_launch.background() && steamInit() ) steamCatchUp( m_settings );   // Steam.h: only real runs
-    setColorBlind( m_settings.m_colorBlind );
+    setVision( static_cast<VisionE>( m_settings.m_colorBlind ) );
     const bool title = m_launch.m_page.empty() && !m_launch.m_demo && !m_launch.m_play;
     if ( !m_launch.m_demo && !m_launch.m_play )
     {
@@ -580,10 +582,17 @@ void Game::aimAtPin()
     m_previewDirty = true;
 }
 
+bool Game::leftHanded() const
+{
+    return ( m_demo || !computerTurn() ) && m_settings.m_leftHanded[std::clamp( m_player, 0, 3 )];
+}
+
 void Game::placeGolfer()
 {
     const Vector3 f = { std::sin( m_setup.m_aim ), 0.0f, std::cos( m_setup.m_aim ) };
-    const Vector3 z = { -f.z, 0.0f, f.x };
+    // From the golfer towards the ball: a left-hander stands on the other side of the line (the model is drawn mirrored).
+    const float   side = leftHanded() ? -1.0f : 1.0f;
+    const Vector3 z = { -f.z * side, 0.0f, f.x * side };
     const ClubS  &c = club( m_setup.m_club );
     const bool    putt = m_setup.m_type == ShotTypeE::PUTT;
     const Vector3 b = m_golfer.addressBall( c.m_lie, putt, golfer() );
@@ -681,6 +690,7 @@ void Game::strike()
         f.m_club = c.m_kind;
         f.m_type = m_setup.m_type;
         f.m_swing = r;
+        f.m_leftHanded = leftHanded();
         f.m_stroke = m_play.strokes();
         f.m_par = m_terrain.hole().m_par;
         f.m_toPin = Vector2Distance( { f.m_origin.x, f.m_origin.z }, { m_terrain.pin().x, m_terrain.pin().z } );
@@ -990,7 +1000,8 @@ void Game::handleMenu( const MenuOutS &o )
         m_audio.setMixer( m_settings.m_music ? m_settings.m_musicVolume : 0.0f, m_settings.m_effectsVolume, m_settings.m_ambienceVolume );
         if ( m_screen == ScreenE::TITLE ) m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
     }
-    if ( o.m_changed & CH_COLORBLIND ) setColorBlind( m_settings.m_colorBlind );
+    if ( o.m_changed & CH_COLORBLIND ) setVision( static_cast<VisionE>( m_settings.m_colorBlind ) );
+    if ( o.m_changed & CH_RESTORED ) applyRestored();
     if ( ( o.m_changed & CH_FULLSCREEN ) && !m_launch.background() )
         if ( m_settings.m_fullscreen != IsWindowState( FLAG_BORDERLESS_WINDOWED_MODE ) ) ToggleBorderlessWindowed();
     if ( ( o.m_changed & CH_COURSE ) && m_screen == ScreenE::TITLE ) refreshBackdrop();
@@ -1056,6 +1067,7 @@ void Game::frame( float realDt, bool render )
         const TouchModeE menuMode = m_screen == ScreenE::SCORECARD || m_menuUi.tapAnywhere() ? TouchModeE::TAP
                                     : m_menuUi.rowsTappable()                             ? TouchModeE::MENU_ROWS
                                                                                           : TouchModeE::MENU;
+        tv.m_mirror = m_settings.m_touchMirror;
         tv.m_mode = m_demo ? TouchModeE::OFF : menu ? menuMode : m_screen == ScreenE::AIM ? TouchModeE::AIM
                     : m_screen == ScreenE::SWING ? TouchModeE::SWING : TouchModeE::TAP;
         tv.m_putt = m_setup.m_type == ShotTypeE::PUTT;
@@ -1561,6 +1573,7 @@ void Game::updateCamera( float dt )
 
 void Game::draw()
 {
+    Ui::setTextScale( 1.0f );   // the photo's frame and the board's notes are part of the picture: always the normal size
     BeginDrawing();
     ClearBackground( BLACK );
     benchMark( BenchMarkE::START );
@@ -1576,6 +1589,8 @@ void Game::draw()
     const SafeAreaS safe = safeArea();
     Ui::setInset( { safe.m_left, safe.m_top, safe.m_right, safe.m_bottom } );
     Ui::setTouch( m_touch.enabled() );
+    const float textSize = Ui::textSizeFactor( m_settings.m_textSize );
+    Ui::setTextScale( m_touch.enabled() ? std::min( textSize, m_menuUi.touchTextCap() ) : textSize );
     rlDrawRenderBatchActive();
     rlPushMatrix();
     rlTranslatef( safe.m_left, safe.m_top, 0.0f );
@@ -1629,6 +1644,8 @@ void Game::draw()
     h.m_demo = m_demo;
     h.m_gamepad = m_in.m_gamepad;
     h.m_touch = m_touch.enabled();
+    h.m_leftHanded = leftHanded();
+    h.m_mirror = m_touch.enabled() && m_settings.m_touchMirror;
     h.m_touchControls = m_touch.enabled() && !m_touch.controls().empty() ? &m_touch.controls() : nullptr;
     h.m_puttAimOn = m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT;
     h.m_puttAim = m_puttAim.m_aim;
@@ -1721,7 +1738,7 @@ void Game::drawOtherBalls( const Camera3D &cam )
         const Vector3 b = m_plays[p].ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
         ballDraw( m_renderer, ballLookOf( m_settings, p ), { b.x, b.y + ( s - 1.0f ) * BallRadius, b.z }, s, MatrixIdentity() );   // each player's own look
-        m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, { c.r, c.g, c.b, 230 } );
+        m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, withAlpha( playerMarkColor( p, c ), 230 ) );
     }
 }
 
@@ -1761,6 +1778,7 @@ void Game::drawScene()
         gm.m4 = 0, gm.m5 = 1, gm.m6 = 0;
         gm.m8 = f.x, gm.m9 = f.y, gm.m10 = f.z;
         gm.m12 = m_golferAt.x, gm.m13 = m_golferAt.y, gm.m14 = m_golferAt.z;
+        if ( leftHanded() && !charPage ) gm = MatrixMultiply( MatrixScale( -1.0f, 1.0f, 1.0f ), gm );   // mirrored: a left-hander
     }
     // The golfer (or the lineup: each posed and drawn in turn, side by side across the view).
     auto drawGolfers = [&]()
@@ -1854,7 +1872,9 @@ void Game::drawScene()
             if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
         Color tc;
         float tw = 0.0f, tg = 0.0f;
-        if ( ballTrailRibbon( ballTrailOf( m_settings, m_player ), tc, tw, tg ) )   // the player's trail (BallLook.h; the golden one is the album's reward)
+        bool  ribbon = ballTrailRibbon( ballTrailOf( m_settings, m_player ), tc, tw, tg );   // the player's trail (BallLook.h; the golden one is the album's reward)
+        if ( ribbon && colourAid() ) tc = withAlpha( paletteColor( PaletteE::TRAIL ), std::max( static_cast<int>( tc.a ), 215 ) ), tw *= 1.3f;
+        if ( ribbon )
             m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), tw, tc, tg, 0.0f );
     }
     m_show.draw3D( m_renderer, m_terrain );
@@ -1884,7 +1904,8 @@ void Game::drawPreview()
             if ( i > 0 ) walked += Vector3Distance( m_preview[i - 1], m_preview[i] );
             line.push_back( m_preview[i] + Vector3{ 0, 0.02f, 0 } );
         }
-        m_renderer.drawRibbon( line.data(), static_cast<int>( line.size() ), 0.05f, { 255, 255, 255, 200 } );
+        if ( colourAid() ) m_renderer.drawRibbon( line.data(), static_cast<int>( line.size() ), 0.09f, { 20, 20, 20, 150 } );   // a dark edge
+        m_renderer.drawRibbon( line.data(), static_cast<int>( line.size() ), 0.05f, withAlpha( paletteColor( PaletteE::PUTT_LINE ), 200 ) );
         return;
     }
     if ( mode == PreviewE::FULL )
@@ -1903,11 +1924,11 @@ void Game::drawPreview()
         }
         // Each bead about the same size on the screen.
         for ( const Vector3 &b : beads )
-            m_renderer.drawSoftDot( b, 0.05f + Vector3Distance( cam.position, b ) * 0.0045f, { 255, 252, 240, 200 } );
+            m_renderer.drawSoftDot( b, 0.05f + Vector3Distance( cam.position, b ) * 0.0045f, withAlpha( paletteColor( PaletteE::PREVIEW_BEAD ), 200 ) );
         std::vector<Vector3> roll;
         for ( size_t i = m_previewLand; i < m_preview.size(); ++i ) roll.push_back( m_preview[i] + Vector3{ 0, 0.05f, 0 } );
-        m_renderer.drawRibbon( roll.data(), static_cast<int>( roll.size() ), 0.08f, { 255, 226, 150, 220 }, 0.004f );
-        dot( m_preview.back() + Vector3{ 0, 0.05f, 0 }, 0.08f, { 255, 220, 130, 255 } );
+        m_renderer.drawRibbon( roll.data(), static_cast<int>( roll.size() ), 0.08f, withAlpha( paletteColor( PaletteE::PREVIEW_ROLL ), 220 ), 0.004f );
+        dot( m_preview.back() + Vector3{ 0, 0.05f, 0 }, 0.08f, paletteOr( PaletteE::PREVIEW_ROLL, { 255, 220, 130, 255 } ) );
     }
     if ( mode != PreviewE::OFF )
     {
@@ -1916,9 +1937,10 @@ void Game::drawPreview()
         const float   w = clampf( 0.25f + Vector3Distance( cam.position, l ) * 0.004f, 0.25f, 1.6f );
         auto          height = [&]( float x, float z ) { return m_terrain.heightAt( x, z ); };
         const bool    water = waterHint().m_show;   // hidden water in reach: a blue-ish ring (WaterHint.h)
-        m_renderer.drawGroundRing( l, r, w * 2.2f, water ? Color{ 150, 206, 255, 80 } : Color{ 255, 236, 190, 70 }, height );
-        m_renderer.drawGroundRing( l, r, w, water ? Color{ 196, 228, 255, 240 } : Color{ 255, 244, 214, 235 }, height );
-        dot( l + Vector3{ 0, 0.05f, 0 }, 0.08f, water ? Color{ 200, 230, 255, 255 } : Color{ 255, 240, 200, 255 } );
+        m_renderer.drawGroundRing( l, r, w * 2.2f, withAlpha( paletteColor( water ? PaletteE::WATER_GLOW : PaletteE::RING_GLOW ), water ? 80 : 70 ), height );
+        m_renderer.drawGroundRing( l, r, w, withAlpha( paletteColor( water ? PaletteE::WATER_RING : PaletteE::RING ), water ? 240 : 235 ), height );
+        if ( water && colourAid() ) m_renderer.drawGroundRing( l, r * 0.55f, w, withAlpha( paletteColor( PaletteE::WATER_RING ), 240 ), height );   // water: two rings
+        dot( l + Vector3{ 0, 0.05f, 0 }, 0.08f, water ? paletteOr( PaletteE::WATER_RING, { 200, 230, 255, 255 } ) : paletteOr( PaletteE::RING, { 255, 240, 200, 255 } ) );
     }
 }
 
@@ -1939,7 +1961,8 @@ void Game::drawGuideLine()
             const float x = a.x + d.x * t, z = a.z + d.y * t;
             pts.push_back( { x, m_terrain.heightAt( x, z ) + 0.07f, z } );
         }
-        if ( pts.size() >= 2 ) m_renderer.drawRibbon( pts.data(), static_cast<int>( pts.size() ), 0.07f, { 255, 246, 176, 205 }, 0.0042f );
+        if ( pts.size() >= 2 && colourAid() ) m_renderer.drawRibbon( pts.data(), static_cast<int>( pts.size() ), 0.12f, { 20, 20, 20, 140 }, 0.0042f );
+        if ( pts.size() >= 2 ) m_renderer.drawRibbon( pts.data(), static_cast<int>( pts.size() ), 0.07f, withAlpha( paletteColor( PaletteE::GUIDE_LINE ), 205 ), 0.0042f );
     }
 }
 
@@ -1949,7 +1972,7 @@ void Game::drawPuttAim()
     // is white and red), and a thin line on the grass from the ball to it.
     const Vector3 a = m_play.ballPos(), p = m_puttAim.m_point;
     auto          height = [&]( float x, float z ) { return m_terrain.heightAt( x, z ); };
-    const Color   teal = { 70, 196, 188, 255 };
+    const Color   teal = paletteOr( PaletteE::AIM_POINT, { 70, 196, 188, 255 } );
     const float   len = std::sqrt( ( p.x - a.x ) * ( p.x - a.x ) + ( p.z - a.z ) * ( p.z - a.z ) );
     if ( len > 0.6f )
     {
@@ -1959,10 +1982,10 @@ void Game::drawPuttAim()
             const float x = a.x + ( p.x - a.x ) * t / len, z = a.z + ( p.z - a.z ) * t / len;
             line.push_back( { x, height( x, z ) + 0.012f, z } );
         }
-        if ( line.size() >= 2 ) m_renderer.drawRibbon( line.data(), static_cast<int>( line.size() ), 0.016f, { 210, 250, 244, 170 }, 0.0012f, 0.3f );
+        if ( line.size() >= 2 ) m_renderer.drawRibbon( line.data(), static_cast<int>( line.size() ), 0.016f, paletteOr( PaletteE::AIM_POINT, { 210, 250, 244, 170 } ), 0.0012f, 0.3f );
     }
-    m_renderer.drawGroundRing( p, 0.26f, 0.2f, { 60, 190, 180, 105 }, height );
-    m_renderer.drawGroundRing( p, 0.26f, 0.05f, { 110, 236, 224, 245 }, height );
+    m_renderer.drawGroundRing( p, 0.26f, 0.2f, paletteOr( PaletteE::AIM_POINT, { 60, 190, 180, 105 } ), height );
+    m_renderer.drawGroundRing( p, 0.26f, 0.05f, paletteOr( PaletteE::AIM_POINT, { 110, 236, 224, 245 } ), height );
     m_renderer.drawGroundRing( p, 0.26f, 0.014f, { 250, 255, 252, 255 }, height );
     const float   t = static_cast<float>( GetTime() );
     const Vector3 foot = { p.x, p.y + 0.005f, p.z }, top = { p.x, p.y + 0.55f, p.z };
@@ -2008,7 +2031,7 @@ void Game::buildSlopeMap()
         const float x = x0 + i * cell, z = z0 + j * cell, h = dh[j * n + i] * scale;
         const float reachFade = clampf( ( reach - Vector2Distance( { x, z }, { mid.x, mid.z } ) ) / 2.5f, 0.0f, 1.0f );
         const float k = std::sqrt( std::min( std::fabs( h ), 1.0f ) ) * reachFade;
-        Color       c = h > 0.0f ? Color{ 255, 128, 40, 0 } : Color{ 40, 110, 255, 0 };
+        Color       c = withAlpha( paletteColor( h > 0.0f ? PaletteE::SLOPE_HIGH : PaletteE::SLOPE_LOW ), 0 );
         c.a = static_cast<unsigned char>( 140.0f * k );
         m_slopePoints.push_back( { x, dh[j * n + i] + pin.y + 0.012f, z } );
         m_slopeColors.push_back( c );
@@ -2071,6 +2094,47 @@ void Game::drawSlopeGrid()
             const float   size = 0.14f + 0.17f * steep;
             arrow( p, d, size, 0.025f, 0.020f, { 16, 34, 40, static_cast<unsigned char>( 130.0f * alpha ) } );
             arrow( p, d, size, 0.0f, 0.028f, { 255, 255, 255, static_cast<unsigned char>( 245.0f * alpha ) } );
+        }
+    m_renderer.drawGroundTriangles( pts.data(), cols.data(), static_cast<int>( pts.size() ) );
+    if ( colourAid() ) drawSlopeMarks( mid, reach );
+}
+
+void Game::drawSlopeMarks( Vector3 mid, float reach )
+{
+    // Colour alone must not say higher or lower than the hole: a plus on the higher ground, a minus on the lower, on a
+    // grid of their own (the arrows keep saying downhill).
+    const float          step = 1.35f, pinY = m_terrain.pin().y;
+    std::vector<Vector3> pts;
+    std::vector<Color>   cols;
+    const Vector3        eye = m_renderer.cameraPosition();
+    auto                 bar = [&]( Vector2 p, Vector2 along, float len, float wide, Color c )
+    {
+        const Vector2 side = { -along.y, along.x };
+        auto          at = [&]( float a, float b )
+        {
+            const Vector2 q = p + along * ( a * len ) + side * ( b * wide );
+            pts.push_back( { q.x, m_terrain.heightAt( q.x, q.y ) + 0.03f, q.y } );
+            cols.push_back( c );
+        };
+        at( -1, -1 ), at( 1, -1 ), at( 1, 1 );
+        at( -1, -1 ), at( 1, 1 ), at( -1, 1 );
+    };
+    const float x0 = std::floor( ( mid.x - reach ) / step ) * step + step * 0.25f, z0 = std::floor( ( mid.z - reach ) / step ) * step + step * 0.5f;
+    for ( float z = z0; z <= mid.z + reach; z += step )
+        for ( float x = x0; x <= mid.x + reach; x += step )
+        {
+            if ( m_terrain.surfaceAt( x, z ) != SurfaceE::PUTTING_GREEN ) continue;
+            const float dh = m_terrain.heightAt( x, z ) - pinY;
+            if ( std::fabs( dh ) < 0.04f ) continue;
+            // Across and along the view, so the plus reads as a plus from the flat camera.
+            const Vector2 v = Vector2Normalize( { x - eye.x, z - eye.z } ), r = { -v.y, v.x };
+            const Color   dark = { 20, 24, 30, 150 }, white = { 255, 255, 255, 235 };
+            for ( int pass = 0; pass < 2; ++pass )
+            {
+                const float grow = pass == 0 ? 0.018f : 0.0f;
+                bar( { x, z }, r, 0.11f + grow, 0.028f + grow, pass == 0 ? dark : white );
+                if ( dh > 0.0f ) bar( { x, z }, v, 0.22f + grow, 0.028f + grow, pass == 0 ? dark : white );
+            }
         }
     m_renderer.drawGroundTriangles( pts.data(), cols.data(), static_cast<int>( pts.size() ) );
 }

@@ -14,6 +14,7 @@
 #include "Clubs.h"
 #include "Game.h"
 #include "Lang.h"
+#include "Palette.h"
 #include "MenuUtil.h"
 #include "MinigolfScene.h"
 #include "Rng.h"
@@ -103,7 +104,7 @@ int Cosy::miniBallLook( const Game &g, int p ) const
 Color Cosy::miniBallColour( const Game &g, int p ) const
 {
     const int look = miniBallLook( g, p );
-    if ( look < 0 ) return BallColor[std::clamp( p, 0, 3 )];
+    if ( look < 0 ) return playerMarkColor( p, BallColor[std::clamp( p, 0, 3 )] );
     const std::vector<Color> c = ballLookColours( look );
     return c.empty() ? BallColor[std::clamp( p, 0, 3 )] : c.front();
 }
@@ -245,7 +246,8 @@ void Cosy::miniPlaceGolfer( Game &g )
 {
     const MiniHoleS &h = m_lanes[m_lane];
     const Vector3    f = { std::sin( m_aim ), 0.0f, std::cos( m_aim ) };
-    const Vector3    z = { -f.z, 0.0f, f.x };
+    const float      side = g.m_settings.m_leftHanded[std::clamp( m_player, 0, 3 )] ? -1.0f : 1.0f;   // a left-hander: the other side
+    const Vector3    z = { -f.z * side, 0.0f, f.x * side };
     const ClubS     &c = club( putterIndex() );
     const Vector3    b = g.m_golfer.addressBall( c.m_lie, true, m_looks[m_player] );
     const Vector3    ball = miniWorld( m_ball.m_pos, BallRadius );
@@ -705,6 +707,7 @@ void Cosy::miniDraw( Game &g )
     gm.m0 = f.z, gm.m1 = 0.0f, gm.m2 = -f.x;
     gm.m8 = f.x, gm.m9 = 0.0f, gm.m10 = f.z;
     gm.m12 = g.m_golferAt.x, gm.m13 = g.m_golferAt.y, gm.m14 = g.m_golferAt.z;
+    if ( g.m_settings.m_leftHanded[std::clamp( m_player, 0, 3 )] ) gm = MatrixMultiply( MatrixScale( -1.0f, 1.0f, 1.0f ), gm );
     const bool golferOn = m_mini != MiniStepE::INTRO && m_mini != MiniStepE::CARD && m_mini != MiniStepE::LANE_DONE;
     drawWorld( g, cam, golferOn ? &look : nullptr, gm, 28.0f,
                [&]()
@@ -724,7 +727,7 @@ void Cosy::miniDraw( Game &g )
                        const float   s = BallScale;
                        const int     own = miniBallLook( g, m_player );
                        if ( own >= 0 ) ballDraw( r, own, b, s, ballRoll( b ) );   // the player's own look
-                       else r.draw( g.m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y, b.z ) ), BallColor[m_player] );
+                       else r.draw( g.m_ballMesh, LitModeE::PLAIN, MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( b.x, b.y, b.z ) ), playerMarkColor( m_player, BallColor[m_player] ) );
                        if ( !r.inShadowPass() && !in )
                        {
                            const Vector3 gnd = miniWorld( m_ball.m_pos, 0.003f );
@@ -745,7 +748,7 @@ void Cosy::miniDraw( Game &g )
                            cols.push_back( { 255, 252, 236, static_cast<unsigned char>( 230 - 20 * k ) } );
                        }
                        if ( g.m_settings.m_assists.m_puttLine && m_line.size() > 1 )
-                           for ( size_t k = 0; k < m_line.size(); ++k ) pts.push_back( m_line[k] ), cols.push_back( { 140, 230, 210, 150 } );
+                           for ( size_t k = 0; k < m_line.size(); ++k ) pts.push_back( m_line[k] ), cols.push_back( paletteOr( PaletteE::AIM_POINT, { 140, 230, 210, 150 } ) );
                        if ( !pts.empty() ) r.drawSoftDots( pts.data(), cols.data(), static_cast<int>( pts.size() ), 0.012f );
                    }
                } );
@@ -855,9 +858,10 @@ void Cosy::miniHud( Game &g )
         ui.text( L( "Kraft", "Power" ), x0, y - S( 34 ), S( 18 ), Soft, AlignE::LEFT, false );
         DrawRectangleRounded( { x0, y, bw, bh }, 0.4f, 8, { 236, 228, 214, 255 } );
         DrawRectangleGradientH( static_cast<int>( X( 0.0f ) ), static_cast<int>( y + S( 4 ) ), static_cast<int>( X( 1.0f ) - X( 0.0f ) ), static_cast<int>( bh - S( 8 ) ),
-                                { 170, 214, 140, 255 }, { 246, 170, 90, 255 } );
+                                paletteColor( PaletteE::METER_LOW ), paletteColor( PaletteE::METER_FULL ) );
         const float w = m.window();
-        DrawRectangleRounded( { X( -w ), y - S( 3 ), X( w ) - X( -w ), bh + S( 6 ) }, 0.3f, 6, { 96, 168, 84, 210 } );
+        DrawRectangleRounded( { X( -w ), y - S( 3 ), X( w ) - X( -w ), bh + S( 6 ) }, 0.3f, 6, withAlpha( paletteColor( PaletteE::METER_WINDOW ), 210 ) );
+        if ( colourAid() ) DrawRectangleLinesEx( { X( -w ), y - S( 3 ), X( w ) - X( -w ), bh + S( 6 ) }, S( 2 ), { 30, 26, 22, 255 } );
         DrawRectangleRec( { X( 0.0f ) - S( 1 ), y - S( 6 ), S( 2 ), bh + S( 12 ) }, { 255, 255, 255, 230 } );
         if ( g.m_settings.m_assists.m_powerMark && m_markPower > 0.0f && !m_demo )
         {
@@ -867,7 +871,7 @@ void Cosy::miniHud( Game &g )
             DrawTriangle( { rx, y - S( 23 ) }, { rx, y - S( 10 ) }, { rx + S( 18 ), y - S( 16 ) }, { 222, 98, 86, 255 } );
         }
         if ( m.state() == SwingMeter::StateE::FALLING || m.state() == SwingMeter::StateE::DONE )
-            DrawRectangleRec( { X( m.power() ) - S( 2 ), y - S( 6 ), S( 4 ), bh + S( 12 ) }, { 222, 98, 86, 255 } );
+            DrawRectangleRec( { X( m.power() ) - S( 2 ), y - S( 6 ), S( 4 ), bh + S( 12 ) }, paletteColor( PaletteE::METER_SET ) );
         if ( m.state() != SwingMeter::StateE::IDLE ) DrawRectangleRounded( { X( m.marker() ) - S( 4 ), y - S( 9 ), S( 8 ), bh + S( 18 ) }, 0.5f, 4, Ink );
         ui.text( TextFormat( "%d %%", static_cast<int>( std::lround( 100.0f * clampf( m.state() == SwingMeter::StateE::RISING ? m.marker() : m.power(), 0.0f, 1.0f ) ) ) ),
                  x0 + bw, y - S( 34 ), S( 18 ), Soft, AlignE::RIGHT, false );

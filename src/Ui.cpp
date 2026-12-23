@@ -7,6 +7,7 @@
 
 #include "Assets.h"
 #include "Lang.h"
+#include "Palette.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,36 +17,19 @@
 namespace evergreen
 {
 
-namespace
-{
-
-bool g_colorBlind = false;   ///< see setColorBlind()
-
-}   // namespace
-
-void setColorBlind( bool on )
-{
-    g_colorBlind = on;
-}
-
-bool colorBlind()
-{
-    return g_colorBlind;
-}
-
 Color goodColor()
 {
-    return g_colorBlind ? Color{ 96, 186, 255, 255 } : Color{ 80, 220, 120, 255 };
+    return paletteColor( PaletteE::GOOD );
 }
 
 Color warnColor()
 {
-    return g_colorBlind ? Color{ 240, 228, 66, 255 } : Color{ 250, 190, 50, 255 };
+    return paletteColor( PaletteE::WARN );
 }
 
 Color badColor()
 {
-    return g_colorBlind ? Color{ 236, 110, 20, 255 } : Color{ 240, 80, 70, 255 };
+    return paletteColor( PaletteE::BAD );
 }
 
 void Ui::init()
@@ -77,11 +61,12 @@ namespace
 {
 InsetS g_inset;
 float  g_userScale = 1.0f;
+float  g_textScale = 1.0f;
 }   // namespace
 
 float Ui::scale()
 {
-    return viewH() / 800.0f * g_userScale;
+    return viewH() / 800.0f * g_userScale * g_textScale;
 }
 
 void Ui::setInset( const InsetS &inset )
@@ -102,6 +87,21 @@ void Ui::setUserScale( float k )
 float Ui::userScale()
 {
     return g_userScale;
+}
+
+void Ui::setTextScale( float k )
+{
+    g_textScale = k > 0.5f ? k : 1.0f;
+}
+
+float Ui::textScale()
+{
+    return g_textScale;
+}
+
+float Ui::textSizeFactor( int size )
+{
+    return size >= 2 ? 1.25f : size == 1 ? 1.12f : 1.0f;
 }
 
 namespace

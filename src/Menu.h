@@ -18,6 +18,8 @@
 #include "Round.h"
 #include "Ui.h"
 
+#include "SaveBackup.h"
+
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -55,6 +57,9 @@ enum class PageE : int
     EDITOR_NAME,   ///< the custom golfer's name: an on-screen letter picker, typing works too
     COSY,          ///< "Gemütlich spielen": minigolf, the walk, the target games (MenuCosy.cpp)
     CLUBHOUSE,     ///< the clubhouse's notice board up close: the notes, the polaroids, the trophy shelf (MenuStickers.cpp)
+    OPT_ACCESS,    ///< accessibility: colours, text size, the touch controls' side (MenuAccess.cpp)
+    OPT_SAVE,      ///< back up and restore the save (MenuAccess.cpp)
+    OPT_RESTORE,   ///< the question before restoring
     COUNT          ///< how many
 };
 
@@ -81,7 +86,8 @@ enum ChangedE : unsigned
     CH_VOLUME = 4,
     CH_FULLSCREEN = 8,
     CH_COURSE = 16,     ///< the course or the tee time: the backdrop is rebuilt
-    CH_COLORBLIND = 32
+    CH_COLORBLIND = 32,
+    CH_RESTORED = 64    ///< a backup was restored: everything kept from the settings is read again
 };
 
 /** @brief The menu's answer for a frame. */
@@ -304,6 +310,31 @@ public:
     MenuOutS update( const MenuEnvS &env );
 
     /**
+     * @return how large the text may be on a touch screen on the page on top: the pages with a panel beside the list
+     *         (and the HUD, no page open) have no room for the largest size beside the finger-sized rows
+     */
+    float touchTextCap() const
+    {
+        if ( !isOpen() ) return 1.12f;
+        switch ( page() )
+        {
+        case PageE::PRIZES:
+        case PageE::TRAINING_DONE: return 1.06f;
+        case PageE::SETUP:
+        case PageE::TRAINING:
+        case PageE::CHARACTERS:
+        case PageE::ALBUM:
+        case PageE::CAREER:
+        case PageE::TOURNEY_SETUP:
+        case PageE::MATCH_SETUP:
+        case PageE::EDITOR:
+        case PageE::COSY:
+        case PageE::CLUBHOUSE: return 1.12f;
+        default: return 1.25f;
+        }
+    }
+
+    /**
      * @brief Draws the page on top.
      * @param[in] env  the game's state
      */
@@ -363,6 +394,12 @@ private:
     float              m_bookTime = 0.0f;           ///< seconds in the book (the stickers' little life)
     bool               m_touchUi = false;           ///< played by touch (set every frame): bigger rows, the finger scrolls, no key hints
     FingerListS        m_finger;                    ///< the finger on a list (touch)
+    // The backup pages.
+    std::vector<SaveListS> m_saves;                 ///< the backups found
+    bool                   m_savesStale = true;     ///< look for them again
+    std::string            m_saveNote;              ///< what the last backup or restore said
+    std::filesystem::path  m_restoreFile;           ///< the backup asked about
+    std::int64_t           m_restoreWritten = 0;    ///< ... and when it was written
 
     /** @brief The controls page waits for a key: reads it, binds it. @return true while capturing */
     bool captureUpdate( const MenuEnvS &env, MenuOutS &out );
@@ -405,6 +442,10 @@ private:
     std::vector<RowS> cosyRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         cosyListArea() const;
     void              drawCosyPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    // The accessibility and backup pages (MenuAccess.cpp).
+    std::vector<RowS> accessRows( const MenuEnvS &env, MenuOutS &out );
+    Rectangle         accessListArea() const;
+    void              drawAccessPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The competition and training pages (MenuEvents.cpp).
     std::vector<RowS> eventRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         eventListArea() const;

@@ -26,6 +26,9 @@ bool onAndroid();
 /** @return the app's private data folder on Android (internal storage), else "" */
 std::string androidDataDir();
 
+/** @return the app's own folder on the shared storage on Android (readable over USB, no permission needed), else "" */
+std::string androidExternalDir();
+
 /**
  * @brief A debug switch: the environment variable EVERGREEN_<NAME> (upper case), on Android the system property
  *        debug.ev.<name> (`adb shell setprop debug.ev.rp hw=0`; an app cannot be given an environment from outside).

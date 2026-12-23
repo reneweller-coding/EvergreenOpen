@@ -58,6 +58,7 @@ struct ShotFactsS
     int          m_par = 4;                      ///< the hole's par
     float        m_toPin = 0.0f;                 ///< distance to the pin before the shot (m)
     float        m_aim = 0.0f;                   ///< the aim (rad)
+    bool         m_leftHanded = false;           ///< a left-hander struck it (hook and slice swap names)
 };
 
 /** @brief The round's presentation. */

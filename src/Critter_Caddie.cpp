@@ -442,7 +442,7 @@ bool inSwing( Vector3 pos, const CompanionFrameS &f, float margin = 0.0f )
 {
     const Vector3 d = { pos.x - f.m_golfer.x, 0.0f, pos.z - f.m_golfer.z };
     const float   r = std::hypot( d.x, d.z );
-    const Vector3 R = rightOf( fwdOf( f.m_aim ) );
+    const Vector3 R = rightOf( fwdOf( f.m_aim ) ) * f.m_side;
     const float   reach = f.m_putt ? 1.2f : 1.9f;   // a putting stroke stays close
     return r < 0.75f + margin || ( r < reach + margin && d.x * R.x + d.z * R.z > -0.3f - margin );
 }
@@ -462,9 +462,9 @@ bool onLine( Vector3 pos, const CompanionFrameS &f, float margin = 0.0f )
 }
 
 /** @return the heel spot beside the ball: on the far side from the golfer, a little behind; dry */
-Vector3 heelSpot( const Terrain &t, Vector3 ball, float aim )
+Vector3 heelSpot( const Terrain &t, Vector3 ball, float aim, float side )
 {
-    const Vector3 F = fwdOf( aim ), R = rightOf( F );
+    const Vector3 F = fwdOf( aim ), R = rightOf( F ) * side;
     const Vector3 cand[] = { ball + R * 1.55f - F * 0.4f, ball + R * 1.7f - F * 1.0f, ball + R * 1.7f - F * 2.4f, ball + R * 2.6f - F * 0.4f, ball + R * 1.4f - F * 3.2f,
                              ball - F * 3.0f, ball - F * 4.5f + R * 0.6f };
     for ( const Vector3 &c : cand )
@@ -475,11 +475,11 @@ Vector3 heelSpot( const Terrain &t, Vector3 ball, float aim )
 /** @return the spot behind the golfer's back where it is petted / comforts (out of the swing) */
 Vector3 petSpot( const Terrain &t, const CompanionFrameS &f )
 {
-    const Vector3 F = fwdOf( f.m_aim ), R = rightOf( F );
+    const Vector3 F = fwdOf( f.m_aim ), R = rightOf( F ) * f.m_side;
     const Vector3 cand[] = { f.m_golfer - R * 1.0f - F * 0.9f, f.m_golfer - R * 1.2f + F * 0.4f, f.m_golfer - R * 1.6f };
     for ( const Vector3 &c : cand )
         if ( dryAt( t, c.x, c.z ) ) return { c.x, 0.0f, c.z };
-    return heelSpot( t, f.m_ball, f.m_aim );
+    return heelSpot( t, f.m_ball, f.m_aim, f.m_side );
 }
 
 /** @return the flag's attending spot: beside the hole, on the heel's side of the putt's line, a step beyond */
@@ -488,13 +488,13 @@ Vector3 flagSpot( const Terrain &t, const CompanionFrameS &f, bool aside )
     Vector3     B = { f.m_pin.x - f.m_ball.x, 0.0f, f.m_pin.z - f.m_ball.z };
     const float l = std::max( std::hypot( B.x, B.z ), 0.01f );
     B = B * ( 1.0f / l );
-    const Vector3 S = rightOf( B );
+    const Vector3 S = rightOf( B ) * f.m_side;
     for ( float sd : { 1.0f, -1.0f } )
     {
         const Vector3 c = aside ? f.m_pin + S * ( 1.75f * sd ) - B * 0.45f : f.m_pin + S * ( 0.42f * sd ) + B * 0.12f;
         if ( dryAt( t, c.x, c.z ) ) return { c.x, 0.0f, c.z };
     }
-    return heelSpot( t, f.m_ball, f.m_aim );
+    return heelSpot( t, f.m_ball, f.m_aim, f.m_side );
 }
 
 /** @return the way from a to b keeps off the line, the swing and the water (the first steps may still be inside) */
@@ -522,7 +522,7 @@ bool wayClear( const Terrain &t, const CompanionFrameS &f, Vector3 a, Vector3 b 
 Vector3 routeVia( const Terrain &t, const CompanionFrameS &f, Vector3 from, Vector3 goal )
 {
     if ( wayClear( t, f, from, goal ) ) return goal;
-    const Vector3 F = fwdOf( f.m_aim ), R = rightOf( F );
+    const Vector3 F = fwdOf( f.m_aim ), R = rightOf( F ) * f.m_side;
     const Vector3 cand[] = { f.m_ball - F * 3.4f, f.m_ball + R * 2.0f - F * 2.9f, f.m_golfer - R * 1.6f - F * 2.0f, f.m_golfer - R * 1.9f + F * 0.6f,
                              f.m_ball + R * 2.3f + F * 0.6f, f.m_golfer - R * 2.3f - F * 0.4f, f.m_ball + R * 1.8f - F * 1.0f };
     float   best = 1e9f;
@@ -717,9 +717,9 @@ void moveFx( CritterS &c, float dt )
  * @param[in]     comeFrom  1: a few metres off; more (another player's companion): it runs in from further away, as far as
  *                          there is dry ground for it
  */
-void arrive( CritterS &c, const WorldS &w, Vector3 spot, float aim, float comeFrom = 1.0f )
+void arrive( CritterS &c, const WorldS &w, Vector3 spot, float aim, float side, float comeFrom = 1.0f )
 {
-    const Vector3 F = fwdOf( aim ), R = rightOf( F );
+    const Vector3 F = fwdOf( aim ), R = rightOf( F ) * side;
     Vector3       from = spot + R * 2.2f - F * 2.0f;
     for ( float k = comeFrom; k > 1.0f && w.m_terrain; k -= 0.4f )
     {
@@ -770,9 +770,9 @@ void companionStart( CritterS &c, int companion, const WorldS &w, const Companio
     c.m_state = 0;
     if ( w.m_terrain && f.m_on && c.m_caddie.m_demo < 0 )
     {
-        const Vector3 spot = heelSpot( *w.m_terrain, f.m_ball, f.m_aim );
+        const Vector3 spot = heelSpot( *w.m_terrain, f.m_ball, f.m_aim, f.m_side );
         c.m_caddie.m_spot = spot;
-        arrive( c, w, spot, f.m_aim, comeFrom );
+        arrive( c, w, spot, f.m_aim, f.m_side, comeFrom );
     }
 }
 
@@ -788,9 +788,9 @@ void companionEvent( CritterS &c, const DecorEventS &e, WorldS &w, const Compani
         const Vector2 a = t.centreAt( 30.0f );
         const float   aim = yawOf( a.x - e.m_pos.x, a.y - e.m_pos.z );
         s.m_job = CJ_HEEL;
-        s.m_spot = heelSpot( t, e.m_pos, aim );
+        s.m_spot = heelSpot( t, e.m_pos, aim, f.m_side );
         s.m_act = CA_NONE;
-        arrive( c, w, s.m_spot, aim );
+        arrive( c, w, s.m_spot, aim, f.m_side );
         break;
     }
     case DecorEventE::SHOT_STRUCK:
@@ -823,7 +823,7 @@ void companionEvent( CritterS &c, const DecorEventS &e, WorldS &w, const Compani
         if ( lie == SurfaceE::SEMIROUGH || lie == SurfaceE::ROUGH )
         {
             // trots to the ball and sits beside it, on the side away from where the golfer will stand
-            const Vector3 R = rightOf( fwdOf( toPin ) );
+            const Vector3 R = rightOf( fwdOf( toPin ) ) * f.m_side;
             const Vector3 p = e.m_pos + R * 0.55f;
             if ( dryAt( t, p.x, p.z ) )
             {
@@ -835,7 +835,7 @@ void companionEvent( CritterS &c, const DecorEventS &e, WorldS &w, const Compani
         }
         // anywhere else it goes to where it will sit at heel for the next shot
         s.m_job = CJ_BALL;
-        s.m_spot = heelSpot( t, e.m_pos, toPin );
+        s.m_spot = heelSpot( t, e.m_pos, toPin, f.m_side );
         s.m_jobT = 0.0f;
         break;
     }
@@ -1152,8 +1152,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
             s.m_hintT = 0.0f;
             s.m_aside = -1.0f;
             s.m_job = wantsFlag( f ) ? CJ_FLAG : CJ_HEEL;
-            s.m_spot = s.m_job == CJ_FLAG ? flagSpot( t, f, false ) : heelSpot( t, f.m_ball, f.m_aim );
-            if ( dist2( c.m_pos, s.m_spot ) > 14.0f || !dryAt( t, c.m_pos.x, c.m_pos.z ) ) arrive( c, w, s.m_spot, f.m_aim );
+            s.m_spot = s.m_job == CJ_FLAG ? flagSpot( t, f, false ) : heelSpot( t, f.m_ball, f.m_aim, f.m_side );
+            if ( dist2( c.m_pos, s.m_spot ) > 14.0f || !dryAt( t, c.m_pos.x, c.m_pos.z ) ) arrive( c, w, s.m_spot, f.m_aim, f.m_side );
             if ( s.m_act == CA_COMFORT || s.m_act == CA_HAPPY ) s.m_act = CA_NONE;
         }
         if ( f.m_phase == CompanionPhaseE::SWING && ( s.m_act == CA_PET || s.m_act == CA_SNIFF || s.m_act == CA_BARK ) ) s.m_act = CA_NONE;
@@ -1167,7 +1167,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         if ( s.m_job == CJ_HEEL || s.m_job == CJ_FLAG )
         {
             s.m_job = wantsFlag( f ) ? CJ_FLAG : CJ_HEEL;
-            s.m_spot = s.m_job == CJ_FLAG ? flagSpot( t, f, false ) : heelSpot( t, f.m_ball, f.m_aim );
+            s.m_spot = s.m_job == CJ_FLAG ? flagSpot( t, f, false ) : heelSpot( t, f.m_ball, f.m_aim, f.m_side );
         }
     }
     if ( s.m_job == CJ_FLAG && s.m_aside >= 0.0f )

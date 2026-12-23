@@ -116,6 +116,17 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     return out;
 }
 
+void Touch::mirror( std::vector<TouchControlS> &c, float width, float height, Vector4 safe )
+{
+    for ( TouchControlS &t : c )
+    {
+        const bool left = t.m_id == ControlE::CLUB_LONGER || t.m_id == ControlE::CLUB_SHORTER || t.m_id == ControlE::SPIN;
+        if ( !left && t.m_id != ControlE::SWING && t.m_id != ControlE::POWER && t.m_id != ControlE::SHOT_TYPE ) continue;
+        t.m_centre.x = std::max( safe.x, 0.0f ) + width - std::max( safe.z, 0.0f ) - t.m_centre.x;
+        if ( left ) t.m_centre.y = std::min( t.m_centre.y + height * 0.14f, height - std::max( safe.w, 0.0f ) - t.m_radius );
+    }
+}
+
 void Touch::init( bool forced )
 {
     m_forced = forced;
@@ -155,6 +166,7 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
     }
     m_modeTime += dt;
     m_controls = m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe, view.m_clubs ) : std::vector<TouchControlS>();
+    if ( view.m_mirror && ( view.m_mode == TouchModeE::AIM || view.m_mode == TouchModeE::SWING ) ) mirror( m_controls, width, height, safe );
     for ( bool &d : m_down ) d = false;
     m_spinHeld = false;
     m_spinDot = view.m_impact;

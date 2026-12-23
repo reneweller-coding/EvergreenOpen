@@ -105,6 +105,12 @@ std::string androidDataDir()
     return app && app->activity && app->activity->internalDataPath ? app->activity->internalDataPath : "";
 }
 
+std::string androidExternalDir()
+{
+    android_app *app = GetAndroidApp();
+    return app && app->activity && app->activity->externalDataPath ? app->activity->externalDataPath : "";
+}
+
 float screenDpi()
 {
     android_app *app = GetAndroidApp();
@@ -185,6 +191,11 @@ bool onAndroid()
 }
 
 std::string androidDataDir()
+{
+    return "";
+}
+
+std::string androidExternalDir()
 {
     return "";
 }
