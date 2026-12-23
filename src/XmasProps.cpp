@@ -281,8 +281,8 @@ void xmasTreeOrnaments( MeshBuilder &balls, MeshBuilder &bulbs, std::vector<Vect
             blob( balls, { std::cos( a ) * out, y0 - 0.022f, std::sin( a ) * out }, { size, size, size }, ballC[b % 4], scaleColor( ballC[b % 4], 0.62f ), 8, 6 );
         }
     }
-    // the star: five golden points, seen from every side as a little burst
-    const Vector3 top = { 0.0f, 0.985f + 0.03f, 0.0f };
+    // the star: five golden points, seen from every side as a little burst; it sits on the topmost tier's tip
+    const Vector3 top = { 0.0f, coniferTip( tiers ) + 0.014f, 0.0f };
     for ( int side = 0; side < 2; ++side )
         for ( int i = 0; i < 5; ++i )
         {

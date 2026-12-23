@@ -10,6 +10,7 @@
 #include "Course.h"
 #include "Minigolf.h"
 #include "Renderer.h"
+#include "Season.h"
 #include "Terrain.h"
 
 #include <vector>
@@ -32,9 +33,10 @@ HoleSpecS miniGardenSpec( const CourseSpecS &c );
  * @brief Stands the lanes on the garden's ground (their origins' heights) and builds their meshes (GPU, main thread).
  * @param[in,out] lanes  the lanes
  * @param[in]     t      the garden
+ * @param[in]     season the season shown: the beds bloom with it (winter: fir sprigs, berries and snow)
  * @return the meshes
  */
-MiniSceneS *miniSceneBuild( std::vector<MiniHoleS> &lanes, const Terrain &t );
+MiniSceneS *miniSceneBuild( std::vector<MiniHoleS> &lanes, const Terrain &t, SeasonE season );
 
 /**
  * @brief Frees the meshes.

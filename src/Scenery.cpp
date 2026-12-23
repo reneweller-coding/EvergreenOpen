@@ -2819,7 +2819,7 @@ void Scenery::buildLods()
             for ( int k = 0; k < tiers; ++k )
             {
                 const float f = static_cast<float>( k ) / tiers;
-                const float y0 = 0.13f + f * 0.7f, hgt = 0.3f - f * 0.1f;
+                const float y0 = 0.13f + f * 0.7f, hgt = k == tiers - 1 ? coniferTip( 6 + v ) - y0 : 0.3f - f * 0.1f;   // as tall as the near one (Christmas: the star's place)
                 conTier( mb, y0, hgt, 0.25f * ( 1.0f - f * 0.75f ), 8, pal.m_conLo, pal.m_conHi, Color{ 22, 46, 30, 255 }, rng );
             }
             m_lod[CONIFER_A + v] = mb.build();

@@ -87,7 +87,7 @@ void Cosy::loadGarden( Game &g )
     m_lanes.clear();
     for ( int i = 0; i < MiniHoleCount; ++i ) m_lanes.push_back( miniHole( i ) );
     if ( m_scene ) miniSceneFree( m_scene );
-    m_scene = miniSceneBuild( m_lanes, g.m_terrain );
+    m_scene = miniSceneBuild( m_lanes, g.m_terrain, season );
     // The clubhouse terrace at the garden's far end, looking over the lanes (the golfers there watch and wave).
     g.m_clubhouse.placeAt( g.m_terrain, MiniTerraceAt, Pi, static_cast<int>( season ), mood == MoodE::EVENING );
 }
@@ -882,8 +882,8 @@ void Cosy::miniHud( Game &g )
     {
         const std::string hint = g.m_in.m_gamepad ? L( "Stick zielen · A schlagen · RS gerade · Y Überblick · LT streicheln · Start Pause",
                                                        "Stick aim · A putt · RS straight · Y overview · LT pet · Start pause" )
-                                                  : L( "←/→ zielen (X fein) · Leertaste schlagen · F gerade · C Überblick · H streicheln · F12 Foto · P Pause",
-                                                       "←/→ aim (X fine) · Space putt · F straight · C overview · H pet · F12 photo · P pause" );
+                                                  : L( "Pfeile zielen (X fein) · Leertaste schlagen · F gerade · C Überblick · H streicheln · F12 Foto · P Pause",
+                                                       "Arrows aim (X fine) · Space putt · F straight · C overview · H pet · F12 photo · P pause" );
         ui.text( hint, W * 0.5f, H - S( 28 ), S( 17 ), { 255, 252, 240, 230 }, AlignE::CENTER );
     }
     if ( m_demo ) ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );

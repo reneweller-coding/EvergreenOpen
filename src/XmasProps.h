@@ -71,6 +71,13 @@ void xmasGarland( MeshBuilder &thin, Vector3 a, Vector3 b, float sag, float radi
 /** @brief A fir wreath with red berries and a bow, facing the way yaw says (0: +z). */
 void xmasWreath( MeshBuilder &soft, Vector3 at, float yaw, float radius );
 
+/** @return how high the topmost tier of Scenery's conifer reaches (its prototype is 1 m tall; tiers: how many it has) */
+constexpr float coniferTip( int tiers )
+{
+    const float f = static_cast<float>( tiers - 1 ) / static_cast<float>( tiers );
+    return 0.13f + 0.7f * f + 0.27f - 0.09f * f;
+}
+
 /**
  * @brief What a decorated fir wears, in its prototype's frame (1 m tall, Scenery's conifer): drawn instanced with the
  *        tree's own transform it sways with the tree.

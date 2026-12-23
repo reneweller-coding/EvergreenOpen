@@ -269,7 +269,7 @@ Mesh buildSails()
 }
 
 /** @brief The garden round the lanes: gravel paths, low hedges, flower beds at the lanes' ends. */
-void buildGarden( const std::vector<MiniHoleS> &lanes, const Terrain &t, MeshBuilder &wood, MeshBuilder &toonMb )
+void buildGarden( const std::vector<MiniHoleS> &lanes, const Terrain &t, SeasonE season, MeshBuilder &wood, MeshBuilder &toonMb )
 {
     auto ground = [&]( float x, float z ) { return t.heightAt( x, z ); };
     // Gravel paths: along the garden's middle between the columns and across in front of each row.
@@ -295,11 +295,26 @@ void buildGarden( const std::vector<MiniHoleS> &lanes, const Terrain &t, MeshBui
         Sculpt toon;
         toon.box( c + Vector3{ 0.0f, 0.04f, 0.0f }, { 0.9f, 0.08f, 0.35f }, 0.05f, { 110, 78, 56, 255 } );
         Rng rng( 31u + static_cast<unsigned>( i ) * 7u );
-        const Color petals[4] = { { 236, 120, 160, 255 }, { 250, 214, 90, 255 }, { 246, 246, 240, 255 }, { 170, 120, 220, 255 } };
+        const bool  autumn = season == SeasonE::AUTUMN;   // asters and chrysanthemums
+        const Color petals[4] = { autumn ? Color{ 200, 84, 60, 255 } : Color{ 236, 120, 160, 255 }, autumn ? Color{ 236, 160, 60, 255 } : Color{ 250, 214, 90, 255 },
+                                  { 246, 246, 240, 255 }, { 170, 120, 220, 255 } };
         for ( int k = 0; k < 14; ++k )
         {
             const Vector3 p = c + Vector3{ rng.range( -0.8f, 0.8f ), 0.0f, rng.range( -0.28f, 0.28f ) };
             const float   hgt = rng.range( 0.16f, 0.3f );
+            if ( season == SeasonE::WINTER )
+            {
+                // Nothing blooms: little fir sprigs with red berries, the earth between them under snow (as in the clubhouse's boxes).
+                if ( k % 2 )
+                    toon.ellipsoid( p + Vector3{ 0.0f, 0.07f, 0.0f }, { 0.2f, 0.045f, 0.13f }, { 240, 244, 250, 255 }, 0.05f );
+                else
+                {
+                    toon.ellipsoid( p + Vector3{ 0.0f, hgt * 0.45f, 0.0f }, { 0.075f, hgt * 0.55f, 0.075f }, { 46, 92, 64, 255 }, 0.02f );
+                    toon.ellipsoid( p + Vector3{ 0.03f, hgt + 0.02f, -0.02f }, { 0.055f, 0.03f, 0.055f }, { 240, 244, 250, 255 }, 0.02f );
+                    toon.ellipsoid( p + Vector3{ -0.05f, hgt * 0.62f, -0.055f }, { 0.024f, 0.024f, 0.024f }, { 206, 44, 44, 255 }, 0.0f );
+                }
+                continue;
+            }
             toon.ellipsoid( p + Vector3{ 0.0f, hgt * 0.5f, 0.0f }, { 0.07f, hgt * 0.5f, 0.07f }, { 70, 130, 60, 255 }, 0.03f );
             toon.ellipsoid( p + Vector3{ 0.0f, hgt + 0.02f, 0.0f }, { 0.06f, 0.045f, 0.06f }, petals[rng.below( 4 )], 0.01f );
         }
@@ -315,8 +330,8 @@ void buildGarden( const std::vector<MiniHoleS> &lanes, const Terrain &t, MeshBui
     }
 }
 
-/** @brief A hedge from a to b in short sculpted pieces. */
-void hedgeLine( MeshBuilder &mb, const Terrain &t, Vector2 a, Vector2 b )
+/** @brief A hedge from a to b in short sculpted pieces (snow: its top is white). */
+void hedgeLine( MeshBuilder &mb, const Terrain &t, Vector2 a, Vector2 b, bool snow )
 {
     const float len = Vector2Distance( a, b );
     const int   n = std::max( 1, static_cast<int>( std::ceil( len / 3.0f ) ) );
@@ -327,7 +342,7 @@ void hedgeLine( MeshBuilder &mb, const Terrain &t, Vector2 a, Vector2 b )
         const float   l = len / n * 0.5f + 0.08f;
         Sculpt        s;
         s.box( { 0.0f, 0.34f, 0.0f }, { 0.3f, 0.36f, l }, 0.15f, { 62, 116, 58, 255 } );
-        for ( int j = 0; j < 4; ++j ) s.paint( { 0.0f, 0.62f, ( j - 1.5f ) / 2.0f * l }, { 0.32f, 0.12f, 0.35f }, { 88, 146, 72, 255 }, 0.5f );
+        for ( int j = 0; j < 4; ++j ) s.paint( { 0.0f, 0.62f, ( j - 1.5f ) / 2.0f * l }, { 0.32f, 0.12f, 0.35f }, snow ? Color{ 238, 242, 249, 255 } : Color{ 88, 146, 72, 255 }, 0.5f );
         s.build( mb, 34, { p.x, t.heightAt( p.x, p.y ) - 0.04f, p.y }, yaw );
     }
 }
@@ -365,7 +380,7 @@ HoleSpecS miniGardenSpec( const CourseSpecS &c )
     return h;
 }
 
-MiniSceneS *miniSceneBuild( std::vector<MiniHoleS> &lanes, const Terrain &t )
+MiniSceneS *miniSceneBuild( std::vector<MiniHoleS> &lanes, const Terrain &t, SeasonE season )
 {
     // The lanes stand on low timber frames over the lawn: the felt 0.14 m over the highest ground under them.
     for ( MiniHoleS &h : lanes )
@@ -383,10 +398,10 @@ MiniSceneS *miniSceneBuild( std::vector<MiniHoleS> &lanes, const Terrain &t )
         buildLane( lanes[i], t, felt, wood, water, toonMb );
         if ( lanes[i].m_mill ) s->m_millLane = static_cast<int>( i );
     }
-    buildGarden( lanes, t, wood, toonMb );
+    buildGarden( lanes, t, season, wood, toonMb );
     for ( const auto &seg : { std::pair<Vector2, Vector2>{ { -12.6f, -1.6f }, { -12.6f, 57.5f } }, std::pair<Vector2, Vector2>{ { 12.6f, -1.6f }, { 12.6f, 57.5f } },
                               std::pair<Vector2, Vector2>{ { -12.6f, 57.5f }, { -3.0f, 57.5f } }, std::pair<Vector2, Vector2>{ { 3.0f, 57.5f }, { 12.6f, 57.5f } } } )
-        hedgeLine( hedge, t, seg.first, seg.second );
+        hedgeLine( hedge, t, seg.first, seg.second, season == SeasonE::WINTER );
     s->m_felt = felt.build();
     s->m_wood = wood.build();
     s->m_water = water.build();
