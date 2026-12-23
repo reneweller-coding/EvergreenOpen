@@ -142,6 +142,29 @@ bool beehivePlace( const Terrain &t, Vector3 &out )
     return nearTee( t, 14.0f, teeFrame( t ).m_half + 7.0f, out );
 }
 
+bool decorNearTee( const Terrain &t, float along, float outside, bool left, Vector3 &out )
+{
+    return nearTee( t, along, ( left ? 1.0f : -1.0f ) * ( teeFrame( t ).m_half + outside ), out );
+}
+
+BridgeS bridgeAt( const Terrain &t, const DecorSpotS &s )
+{
+    BridgeS b;
+    b.m_dir = { std::sin( s.m_angle * DegToRad ), std::cos( s.m_angle * DegToRad ) };
+    acrossWater( t, s.m_pos, b.m_dir );   // the direction from the water, not the spot's angle
+    // centre it on the water and reach dry ground both ways: the wet stretch along its direction through the spot
+    float first = 1e9f, last = -1e9f;
+    for ( float u = -14.0f; u <= 14.0f; u += 0.25f )
+        if ( wet( t, s.m_pos.x + b.m_dir.x * u, s.m_pos.y + b.m_dir.y * u ) ) first = std::min( first, u ), last = std::max( last, u );
+    if ( first > last ) first = -2.0f, last = 2.0f;
+    const float lo = first - 1.6f, hi = last + 1.6f, mid = ( lo + hi ) * 0.5f;
+    b.m_len = clampf( hi - lo, 5.0f, 16.0f );
+    b.m_centre = { s.m_pos.x + b.m_dir.x * mid, s.m_pos.y + b.m_dir.y * mid };
+    b.m_e0 = t.heightAt( b.m_centre.x - b.m_dir.x * b.m_len * 0.5f, b.m_centre.y - b.m_dir.y * b.m_len * 0.5f );
+    b.m_e1 = t.heightAt( b.m_centre.x + b.m_dir.x * b.m_len * 0.5f, b.m_centre.y + b.m_dir.y * b.m_len * 0.5f );
+    return b;
+}
+
 namespace
 {
 
@@ -347,25 +370,11 @@ private:
     /** @brief A footbridge across its brook (the direction from the water, not the spot's angle), ends on the banks. */
     void bridge( const Terrain &t, MeshBuilder &soft, MeshBuilder &hard, const DecorSpotS &s ) const
     {
-        Vector2 dir = { std::sin( s.m_angle * DegToRad ), std::cos( s.m_angle * DegToRad ) };
-        acrossWater( t, s.m_pos, dir );
-        // centre it on the water and reach dry ground both ways
-        Vector2 c = s.m_pos;
-        float   lo = 0.0f, hi = 0.0f;
-        {
-            // the wet stretch along dir through the spot
-            float first = 1e9f, last = -1e9f;
-            for ( float u = -14.0f; u <= 14.0f; u += 0.25f )
-                if ( wet( t, c.x + dir.x * u, c.y + dir.y * u ) ) first = std::min( first, u ), last = std::max( last, u );
-            if ( first > last ) first = -2.0f, last = 2.0f;
-            lo = first - 1.6f;
-            hi = last + 1.6f;
-        }
-        const float   len = clampf( hi - lo, 5.0f, 16.0f ), mid = ( lo + hi ) * 0.5f;
-        c = { c.x + dir.x * mid, c.y + dir.y * mid };
+        const BridgeS br = bridgeAt( t, s );
+        const Vector2 dir = br.m_dir, c = br.m_centre;
+        const float   len = br.m_len;
         const Vector3 f = { dir.x, 0.0f, dir.y }, side = { dir.y, 0.0f, -dir.x }, up = { 0, 1, 0 };
-        const float   e0 = t.heightAt( c.x - dir.x * len * 0.5f, c.y - dir.y * len * 0.5f ), e1 = t.heightAt( c.x + dir.x * len * 0.5f, c.y + dir.y * len * 0.5f );
-        auto deckY = [&]( float k ) { return lerpf( e0, e1, k / len + 0.5f ) + 0.12f + 0.45f * std::cos( k / len * Pi ); };
+        auto          deckY = [&]( float k ) { return br.deck( k ); };
         int i = 0;
         for ( float k = -len * 0.5f; k < len * 0.5f; k += 0.32f, ++i )
         {

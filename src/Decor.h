@@ -20,6 +20,7 @@
 #include "Renderer.h"
 #include "Terrain.h"
 
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -127,5 +128,42 @@ std::vector<std::unique_ptr<DecorLayer>> makeDecorLayers();
  * @return there is one
  */
 bool beehivePlace( const Terrain &terrain, Vector3 &out );
+
+/**
+ * @brief A free open place near the tee, outside the fairway (where the signpost stands: 6 m ahead, 1.5 m outside).
+ * @param[in]  terrain  the hole
+ * @param[in]  along    metres ahead of the tee
+ * @param[in]  outside  metres beyond the fairway's half width; the sign: + left, - right (as the player sees it)
+ * @param[in]  left     on the player's left
+ * @param[out] out      the place (on the ground)
+ * @return there is one
+ */
+bool decorNearTee( const Terrain &terrain, float along, float outside, bool left, Vector3 &out );
+
+/** @brief A footbridge as it is built (decor spot "bridge"): straight across its brook, arched. */
+struct BridgeS
+{
+    Vector2 m_centre{};         ///< its middle
+    Vector2 m_dir{};            ///< along it
+    float   m_len = 5.0f;       ///< its length (m)
+    float   m_e0 = 0.0f;        ///< the ground's height at its start
+    float   m_e1 = 0.0f;        ///< ... and its end
+
+    /** @return the deck's height at k metres from the middle */
+    float deck( float k ) const { return lerpf( m_e0, m_e1, k / m_len + 0.5f ) + 0.12f + 0.45f * std::cos( k / m_len * Pi ); }
+
+    /** @return a rail's top k metres from the middle, on the side sd (-1 or +1) */
+    Vector3 rail( float k, float sd ) const
+    {
+        return { m_centre.x + m_dir.x * k + m_dir.y * 0.72f * sd, deck( k ) + 0.88f, m_centre.y + m_dir.y * k - m_dir.x * 0.72f * sd };
+    }
+};
+
+/**
+ * @param[in] terrain  the hole
+ * @param[in] s        a decor spot "bridge"
+ * @return the bridge there
+ */
+BridgeS bridgeAt( const Terrain &terrain, const DecorSpotS &s );
 
 }   // namespace evergreen
