@@ -74,6 +74,7 @@ void Cosy::loadGarden( Game &g )
     for ( auto &d : g.m_decor ) d->loadHole( g.m_terrain );
     g.m_loadedHole = -1, g.m_loadedCourse = -1, g.m_groundHole = -1, g.m_groundCourse = -1;   // the menu builds its hole again
     weatherSetSeason( season, nativeSeason( theme ) );
+    weatherSetNight( g.nightWished() );
     g.m_round.m_weather = weatherForHole( -1, g.m_launch.m_weather >= 0 ? g.m_launch.m_weather : g.m_settings.m_weather, g.m_scenery.look().m_theme, mood, 0,
                                           g.m_launch.background() ? g.m_launch.m_seed : 0u );
     g.m_light = lightFor( mood, g.m_scenery.look() );

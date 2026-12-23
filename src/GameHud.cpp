@@ -203,6 +203,7 @@ void windGauge( const HudContextS &h )
         const float dx = S( 6 ) * static_cast<float>( ( k + 1 ) / 2 ) * ( k % 2 ? -1.0f : 1.0f );
         if ( clearOfTouch( h, { w * 0.5f + dx - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, S( 4 ) ) ) c.x = w * 0.5f + dx;
     }
+    if ( h.m_paused ) c.x = std::max( c.x, S( h.m_left + 300.0f + 8.0f + 70.0f ) );   // the hole panel may have come over (HudContextS::m_left)
     ui.panel( { c.x - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, Paper );
     const float speed = std::sqrt( h.m_wind.x * h.m_wind.x + h.m_wind.z * h.m_wind.z );
     // The wind's direction relative to where the camera looks: up the screen is away from the camera.

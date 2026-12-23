@@ -271,6 +271,9 @@ private:
     void openMenuOver( PageE page );
     /** @brief The light of a course (the setup's tee time overrides). */
     MoodE moodFor( const CourseSpecS &c ) const;
+
+    /** @return true when the round, the walk or the minigolf is wished for at night (Night.h; never the daily round) */
+    bool nightWished() const;
     /** @brief Rumbles the gamepad a moment. */
     void rumble( float strength, float seconds ) const;
     /** @brief Fills the settings and a round with sample data (--page screenshots). */

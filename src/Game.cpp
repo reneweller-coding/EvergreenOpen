@@ -295,6 +295,11 @@ void Game::startRound()
     loadHole();
 }
 
+bool Game::nightWished() const
+{
+    return ( m_settings.m_teeMood == TeeMoodNight && !eventDaily() ) || std::getenv( "EVERGREEN_NIGHT" ) != nullptr;
+}
+
 MoodE Game::moodFor( const CourseSpecS &c ) const
 {
     const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
@@ -379,7 +384,7 @@ void Game::loadHole()
     // The round's weather and the hour of this hole (Weather.h): before the light and the wind are made.
     weatherSetSeason( season, nativeSeason( theme ) );
     // The night (Night.h); never in the daily round, whose light is the day's own on every device.
-    weatherSetNight( ( m_settings.m_teeMood == TeeMoodNight && !eventDaily() ) || std::getenv( "EVERGREEN_NIGHT" ) != nullptr );
+    weatherSetNight( nightWished() );
     // The clubhouse at the end of an evening round's day: the twilight, the lit windows (the last holes' light).
     const int clock = m_screen == ScreenE::TITLE && mood == MoodE::EVENING ? 15 : idx;
     m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : eventWeather( m_settings.m_weather ), m_scenery.look().m_theme, mood, clock,
