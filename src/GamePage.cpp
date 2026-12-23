@@ -170,6 +170,7 @@ void Game::preparePage()
         if ( const char *act = std::getenv( "EVERGREEN_EDITOR_ACT" ) ) m_menuUi.setPreviewAction( std::clamp( std::atoi( act ), 0, 3 ) );
         return;
     }
+    if ( const char *row = std::getenv( "EVERGREEN_SETUP_ROW" ); row && pg == PageE::SETUP ) m_menuUi.select( PageE::SETUP, std::atoi( row ) );   // a row far down the list
     if ( pg != PageE::COUNT && pg != PageE::TUTORIAL && pg != PageE::PAUSE && pg != PageE::CARD )
     {
         backdrop();
