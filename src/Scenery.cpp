@@ -9,6 +9,8 @@
 #include "MeshBuilder.h"
 #include "Rng.h"
 #include "WaterHint.h"
+#include "Xmas.h"
+#include "XmasProps.h"
 
 #include <rlgl.h>
 
@@ -2066,6 +2068,16 @@ void Scenery::buildLanterns()
             for ( float u : { -0.2f, -0.07f, 0.07f, 0.2f } ) posts.tube( front + az * ( u * d ), front + az * ( u * d ) + Vector3{ 0, 3.0f, 0 }, 0.1f, 6, timber );
             posts.box( front + Vector3{ 0, 3.1f, 0 } - ax * 0.5f, ax * 2.2f, { 0, 0.12f, 0 }, az * ( d * 0.24f ), roof );
             posts.box( c - ax * ( w * 0.2f ) + az * ( d * 0.3f ) + Vector3{ 0, hw + 3.4f, 0 }, ax * 0.5f, { 0, 1.3f, 0 }, az * 0.5f, { 150, 92, 70, 255 } );   // the chimney
+            // Christmas: warm lights along the porch's edge, the eaves and up the porch posts (lit by day too).
+            if ( xmasActive() )
+            {
+                auto bulb = [&]( Vector3 p, int i ) { const Color k = xmasBulb( i ); g_glass.box( p, ax * 0.055f, { 0, 0.075f, 0 }, az * 0.055f, { k.r, k.g, k.b, 255 } ); };
+                int  n = 0;
+                for ( float u = -0.235f; u <= 0.236f; u += 0.0235f ) bulb( front + ax * 1.74f + az * ( u * d ) + Vector3{ 0, 2.9f, 0 }, n++ );
+                for ( float u = -0.5f; u <= 0.501f; u += 0.032f ) bulb( c + ax * ( w * 0.5f + 0.62f ) + az * ( u * d ) + Vector3{ 0, hw - 0.12f, 0 }, n++ );
+                for ( float u : { -0.2f, 0.2f } )
+                    for ( float h = 0.5f; h < 2.8f; h += 0.38f ) bulb( front + az * ( u * d ) + ax * 0.13f + Vector3{ 0, h, 0 }, n++ );
+            }
             for ( float u : { -0.25f, 0.0f, 0.25f } )
             {
                 m_glows.push_back( c + ax * ( w * 0.5f + 0.8f ) + az * ( u * d ) + Vector3{ 0, hw * 0.5f, 0 } );

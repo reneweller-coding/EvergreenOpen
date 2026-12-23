@@ -297,7 +297,8 @@ bool heavy( SoundE s )
     case SoundE::STING_UNLOCK:
     case SoundE::FANFARE_ROUND:
     case SoundE::PET_HAPPY:
-    case SoundE::VILLAGE_BELL: return true;
+    case SoundE::VILLAGE_BELL:
+    case SoundE::SLEIGH_BELLS: return true;
     default: return false;
     }
 }

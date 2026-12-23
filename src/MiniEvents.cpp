@@ -17,6 +17,7 @@
 #include "Rng.h"
 #include "Scenery.h"
 #include "Season.h"
+#include "Xmas.h"
 
 #include <algorithm>
 #include <chrono>
@@ -683,6 +684,13 @@ private:
         const Vector3 toCam = flatDir( pin, m_ctx.m_camera );
         const Vector3 side = { -toCam.z, 0.0f, toCam.x };
         ThemeE        theme = m_ctx.m_theme;
+        if ( xmasActive() )
+        {
+            // Christmas time: a little snow comes down on the green to small bells; the course's own moment joins in,
+            // unless that is petals or bells itself.
+            snowfall( pin );
+            if ( theme == ThemeE::VINEYARD || theme == ThemeE::ORCHARD ) return;
+        }
         // asleep in winter: the fish, the marmot, the bees (the sparrows stand in; the heath's sheep still bleats)
         const bool sparrows = theme == ThemeE::PARKLAND || ( winter && ( theme == ThemeE::LAKES || theme == ThemeE::ALPINE ) );
         if ( sparrows )
@@ -858,6 +866,27 @@ private:
         }
         if ( chime && m_ctx.m_audio ) m_w.sound( SoundE::PERFECT, pin, 0.45f );
         focus( pin + Vector3{ 0.0f, 0.9f, 0.0f }, 6.5f, flatDir( pin, m_ctx.m_camera ) );
+    }
+
+    /** @brief Christmas time: snowflakes float down over the green for a few seconds, small bells ring. */
+    void snowfall( Vector3 pin )
+    {
+        for ( int i = 0; i < 130; ++i )
+        {
+            const float a = m_rng.range( 0.0f, 2.0f * Pi ), d = 4.2f * std::sqrt( m_rng.uniform() );
+            BitS        b;
+            b.m_pos = pin + Vector3{ std::cos( a ) * d, m_rng.range( 2.4f, 4.6f ), std::sin( a ) * d };
+            b.m_vel = { m_rng.range( -0.2f, 0.2f ), -0.5f, m_rng.range( -0.2f, 0.2f ) };
+            b.m_age = -m_rng.range( 0.0f, 2.6f );
+            b.m_life = m_rng.range( 4.0f, 6.0f );
+            b.m_size = m_rng.range( 0.028f, 0.052f );
+            b.m_flutter = true;
+            b.m_phase = m_rng.range( 0.0f, 6.28f );
+            b.m_color = { 250, 252, 255, 240 };
+            m_bits.push_back( b );
+        }
+        m_w.sound( SoundE::SLEIGH_BELLS, pin, 0.8f );
+        focus( pin + Vector3{ 0.0f, 1.3f, 0.0f }, 7.0f, flatDir( pin, m_ctx.m_camera ) );
     }
 
     /** @brief A little splash where the fish goes in or out. */

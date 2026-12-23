@@ -1,0 +1,48 @@
+/**
+ * @file ClubhouseXmas.h
+ * @brief The clubhouse terrace at Christmas (Xmas.h, docs/PLAN_0.6.md A): wreaths, a string of lights with red and green
+ *        pennants over the terrace, fir garlands along the railing, presents, and in winter a snowman in the garden.
+ *        Clubhouse::draw() calls it from one place; the meshes are made when they are first needed.
+ * @author Rene Weller
+ */
+#pragma once
+
+#include "raylib.h"
+
+#include <vector>
+
+namespace evergreen
+{
+
+class Renderer;
+
+/** @brief The terrace's Christmas things, in the terrace's frame (Clubhouse.cpp: +z to the pin, +x left). */
+class ClubhouseXmas
+{
+public:
+    /**
+     * @brief Draws them (nothing outside Christmas time). The shadow pass gets the solid ones only.
+     * @param[in,out] r        the renderer
+     * @param[in]     world    terrace frame to world
+     * @param[in]     winter   snow lies: the snowman stands in the garden
+     * @param[in]     evening  the evening's light: the bulbs glow wider
+     * @param[in]     time     seconds (the twinkling)
+     */
+    void draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time );
+
+    /** @brief Frees the meshes (before the window closes). */
+    void unload();
+
+private:
+    void build();
+
+    Mesh                 m_soft{};      ///< wreaths and presents
+    Mesh                 m_thin{};      ///< garlands, wires, pennants
+    Mesh                 m_bulbs{};     ///< the lights
+    Mesh                 m_snowman{};   ///< the garden's snowman
+    Mesh                 m_twigs{};     ///< his arms and putter
+    std::vector<Vector3> m_glow;        ///< the lights' places
+    bool                 m_built = false;
+};
+
+}   // namespace evergreen

@@ -11,6 +11,7 @@
 
 #include "Audio.h"
 #include "Characters.h"
+#include "ClubhouseXmas.h"
 #include "Critters.h"
 #include "CritterAlbum.h"
 #include "Golfer.h"
@@ -18,6 +19,7 @@
 #include "Renderer.h"
 #include "Terrain.h"
 #include "Ui.h"
+#include "Xmas.h"
 
 #include <algorithm>
 #include <cmath>
@@ -205,6 +207,7 @@ struct Clubhouse::PartsS
     Mesh    m_trophy[T_COUNT]{};    ///< the cups, the plaque, the rosette
     Mesh    m_reward[REWARD_COUNT]{};   ///< the album rewards' little things
     Mesh    m_bunting{};            ///< REWARD_BUNTING: the flags along the veranda
+    mutable ClubhouseXmas m_xmas;   ///< Christmas time's things (made when first drawn)
     Mesh    m_vanePole{};           ///< REWARD_WEATHERVANE: its post
     Mesh    m_vane{};               ///< ... the cockerel (turning)
     Mesh    m_cat[CatParts]{};      ///< the cat
@@ -654,6 +657,7 @@ void Clubhouse::PartsS::release()
         if ( m.vertexCount > 0 ) UnloadMesh( m );
         m = Mesh{};
     };
+    m_xmas.unload();
     un( m_static ), un( m_lamp ), un( m_bulbs ), un( m_snow ), un( m_autumn ), un( m_bunting ), un( m_vanePole ), un( m_vane ), un( m_sparrowBody ), un( m_sparrowHead );
     for ( Mesh &m : m_mound ) un( m );
     for ( Mesh &m : m_flowers ) un( m );
@@ -963,7 +967,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         if ( rw == REWARD_WEATHERVANE ) vane = true;
         if ( slot < 8 ) place( p.m_reward[rw], 0, slot++, -Pi * 0.5f + 0.4f );
     }
-    if ( bunting ) r.draw( p.m_bunting, LitModeE::PLAIN, m_world );
+    if ( bunting && !xmasActive() ) r.draw( p.m_bunting, LitModeE::PLAIN, m_world );
     if ( vane )
     {
         r.draw( p.m_vanePole, LitModeE::PLAIN, m_world );
@@ -971,6 +975,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         const Vector3 v = p.m_vaneAt + Vector3{ 0, 0.95f, 0 };
         r.draw( p.m_vane, LitModeE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateY( turn ), MatrixTranslate( v.x, v.y, v.z ) ), m_world ) );
     }
+    p.m_xmas.draw( r, m_world, m_season == 3, m_evening, m_time );   // Christmas time (its pennants hang where the bunting does)
     // The cat and the sparrows: the critters' toy shading.
     {
         static thread_local ToonList toon;

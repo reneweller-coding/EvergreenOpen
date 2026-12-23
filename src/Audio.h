@@ -93,6 +93,7 @@ enum class SoundE : int
     FROG_JUMP,         ///< a hole-out moment: a frog's croak and its plop into the pond
     VILLAGE_BELL,      ///< a hole-out moment on Rebenhang: the village church bell's ding down the valley
     SQUIRREL_CHITTER,  ///< the squirrel stealing (and bringing back) the ball: a cheeky chitter
+    SLEIGH_BELLS,      ///< Christmas time's hole-out moment: small harness bells shaken twice, softly
     COUNT          ///< how many
 };
 

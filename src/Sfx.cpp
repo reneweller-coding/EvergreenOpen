@@ -239,7 +239,8 @@ const char *soundName( SoundE s )
                                    "jingle_birdie", "jingle_eagle", "jingle_ace", "motif_bogey", "sting_hole", "sting_unlock", "fanfare_round",
                                    "dog_bark", "dog_yip", "dog_whine", "badger_huff", "fox_yip", "hedgehog_sniff", "hedgehog_huff", "duck_quack",
                                    "sheep_bleat", "pet_happy", "sticker_peel", "sticker_stick", "page_turn", "photo_shutter", "photo_pin", "ball_pick",
-                                   "mini_rail", "mini_windmill", "mini_cup", "mini_bridge", "frog_jump", "village_bell", "squirrel_chitter" };
+                                   "mini_rail", "mini_windmill", "mini_cup", "mini_bridge", "frog_jump", "village_bell", "squirrel_chitter",
+                                   "sleigh_bells" };
     static_assert( sizeof( names ) / sizeof( names[0] ) == static_cast<size_t>( SoundE::COUNT ), "a name for every sound" );
     const int i = static_cast<int>( s );
     return i >= 0 && i < static_cast<int>( SoundE::COUNT ) ? names[i] : "?";
@@ -876,6 +877,22 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         lowpass( out, 4200.0f );
         reverb( out, 0.6f, 0.45f, 0.25f, 1.2f );
         peak = 0.3f;
+        loud = false;
+        break;
+    }
+    case SoundE::SLEIGH_BELLS:
+    {
+        // Small bells on a strap, shaken: many tiny bright rings close together, twice, the second time softer.
+        for ( int shake = 0; shake < 2; ++shake )
+            for ( int i = 0; i < 16; ++i )
+            {
+                const float f = rng.range( 2300.0f, 3500.0f ), beat = static_cast<float>( i / 4 ) * 0.17f;
+                mono( ringVoice( 0.5f, f, { { 1.0f, 0.8f, 0.14f }, { 1.52f, 0.4f, 0.1f }, { 2.31f, 0.18f, 0.05f } }, 0.002f ), 0.95f * shake + beat + rng.range( 0.0f, 0.045f ),
+                      ( shake ? 0.4f : 0.65f ) * ( i / 4 % 2 ? 0.6f : 1.0f ) * rng.range( 0.5f, 1.0f ) );
+            }
+        lowpass( out, 7000.0f );
+        reverb( out, 0.6f, 0.4f, 0.3f, 1.0f );
+        peak = 0.2f;
         loud = false;
         break;
     }

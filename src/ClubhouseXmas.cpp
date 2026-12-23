@@ -1,0 +1,96 @@
+/**
+ * @file ClubhouseXmas.cpp
+ * @brief The terrace's Christmas things (ClubhouseXmas.h).
+ * @author Rene Weller
+ */
+#include "ClubhouseXmas.h"
+
+#include "Critters.h"
+#include "MeshBuilder.h"
+#include "Renderer.h"
+#include "Xmas.h"
+#include "XmasProps.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace evergreen
+{
+
+void ClubhouseXmas::build()
+{
+    m_built = true;
+    MeshBuilder soft, thin, bulbs, man, twigs;
+    // The wreaths: on the door (seen from the garden) and at the veranda's end (seen from the title's camera).
+    xmasWreath( soft, { 3.93f, 1.55f, -1.9f }, -Pi * 0.5f, 0.3f );
+    xmasWreath( soft, { 2.3f, 1.72f, 4.56f }, Pi, 0.24f );
+    // Over the terrace, where the reward's bunting hangs otherwise: pennants and a string of lights.
+    const Vector3 a = { 2.3f, 2.32f, 4.65f }, e = { -6.0f, 2.42f, 7.55f };
+    xmasPennants( thin, a, e, 0.42f, 0.24f );
+    xmasLights( thin, bulbs, &m_glow, a - Vector3{ 0.0f, 0.03f, 0.0f }, e - Vector3{ 0.0f, 0.03f, 0.0f }, 0.6f, 0.36f, 0.03f );
+    // Fir garlands with lights from post to post along the railing.
+    for ( float x = 3.9f; x - 1.6f > -9.1f; x -= 1.6f )
+    {
+        const Vector3 p = { x, 0.95f, 7.4f }, q = { x - 1.6f, 0.95f, 7.4f };
+        xmasGarland( thin, p, q, 0.2f, 0.05f );
+        xmasLights( thin, bulbs, &m_glow, p + Vector3{ 0.0f, 0.0f, -0.05f }, q + Vector3{ 0.0f, 0.0f, -0.05f }, 0.2f, 0.27f, 0.021f );
+    }
+    // Presents: by the notice board and by the lamp post.
+    xmasGift( soft, { 1.28f, 0.0f, 6.95f }, 0.25f, 0.44f, 0 );
+    xmasGift( soft, { 0.93f, 0.0f, 6.66f }, -0.5f, 0.28f, 4 );
+    xmasGift( soft, { -5.35f, 0.0f, 6.95f }, 0.5f, 0.46f, 1 );
+    xmasGift( soft, { -4.9f, 0.0f, 6.7f }, -0.3f, 0.3f, 2 );
+    xmasSnowman( man, twigs, { -0.5f, -0.95f, 10.2f }, Pi + 0.06f, 1.55f, 0 );   // tall enough to look over the railing
+    m_soft = soft.build();
+    m_thin = thin.build();
+    m_bulbs = bulbs.build();
+    m_snowman = man.build();
+    m_twigs = twigs.build();
+}
+
+void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time )
+{
+    if ( !xmasActive() ) return;
+    if ( !m_built ) build();
+    if ( r.inShadowPass() )
+    {
+        r.draw( m_soft, LitModeE::PLAIN, world );
+        r.draw( m_thin, LitModeE::PLAIN, world );
+        if ( winter ) r.draw( m_snowman, LitModeE::PLAIN, world );
+        return;
+    }
+    static ToonList toon;
+    toon.add( m_soft, world, 0, 0.006f );
+    if ( winter ) toon.add( m_snowman, world, 0, 0.008f );
+    toon.flush( r );
+    r.draw( m_thin, LitModeE::PLAIN, world );
+    if ( winter ) r.draw( m_twigs, LitModeE::PLAIN, world );
+    r.draw( m_bulbs, LitModeE::UNLIT, world );
+    if ( r.inReflection() ) return;
+    static std::vector<Vector3> pts;
+    static std::vector<Color>   cols;
+    static std::vector<float>   rads;
+    pts.clear(), cols.clear(), rads.clear();
+    for ( size_t i = 0; i < m_glow.size(); ++i )
+    {
+        const float h = static_cast<float>( ( static_cast<unsigned>( i ) * 2654435761u ) >> 12 & 1023u ) / 1023.0f;
+        const float tw = 0.5f + 0.5f * std::sin( time * ( 0.7f + 1.1f * h ) + 40.0f * h );
+        pts.push_back( Vector3Transform( m_glow[i], world ) );
+        cols.push_back( { 255, 214, 132, static_cast<unsigned char>( ( 0.3f + 0.7f * tw * tw ) * ( evening ? 150.0f : 70.0f ) ) } );
+        rads.push_back( ( evening ? 0.17f : 0.09f ) * ( 0.85f + 0.25f * tw ) );
+    }
+    if ( !pts.empty() ) r.drawSoftDots( pts.data(), cols.data(), rads.data(), static_cast<int>( pts.size() ) );
+}
+
+void ClubhouseXmas::unload()
+{
+    for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_snowman, &m_twigs } )
+    {
+        if ( m->vertexCount > 0 ) UnloadMesh( *m );
+        *m = Mesh{};
+    }
+    m_glow.clear();
+    m_built = false;
+}
+
+}   // namespace evergreen
