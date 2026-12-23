@@ -11,6 +11,7 @@
 #include "Lang.h"
 #include "Season.h"
 #include "Shaders.h"
+#include "Xmas.h"
 
 #include <rlgl.h>
 
@@ -1213,6 +1214,7 @@ public:
         for ( ModelS &m : m_variants ) m.release();
         for ( ModelS &m : m_mates ) m.release();
         m_winterHog.release();
+        for ( ModelS &m : m_caps ) m.release();
         m_fx.release();
         if ( m_disc.vertexCount > 0 ) UnloadMesh( m_disc );
     }
@@ -1347,6 +1349,11 @@ public:
                 m_toon.add( mesh, world[i], nd.m_part, nd.m_part == 1 ? 0.0f : outline );
             }
             if ( glow ) continue;
+            if ( c.m_companion >= 0 && c.m_companion < companionCount() && xmasActive() && !m_caps[c.m_companion].m_meshes.empty() )
+            {
+                const int head = m_capNode[c.m_companion];   // Christmas time: the pointed cap on its head
+                if ( head < n && on[head] ) m_toon.add( m_caps[c.m_companion].m_meshes[0], world[head], 0, outline );
+            }
             // the contact shadow: a soft dark disc under the feet, smaller and fainter in the air
             if ( !shadow && c.m_model->m_shadow > 0.0f && m_disc.vertexCount > 0 && d < 80.0f )
             {
@@ -1394,6 +1401,9 @@ private:
     ModelS         m_variants[4];   ///< the drake, the duckling, the lamb, the fawn
     ModelS         m_mates[static_cast<int>( CompanionE::COUNT )];   ///< the companions (built when first chosen)
     ModelS         m_winterHog;     ///< the hedgehog companion in winter (a knitted cap and a scarf; built when first needed)
+    bool           m_hogXmas = false;   ///< ... made for Christmas time (without the knitted cap)
+    ModelS         m_caps[static_cast<int>( CompanionE::COUNT )];      ///< Christmas time's pointed caps (built when first needed)
+    int            m_capNode[static_cast<int>( CompanionE::COUNT )]{}; ///< the head node each sits on
     ModelS         m_fx;            ///< the companion's heart and drop
     CompanionFrameS m_frame;        ///< what the game told the companion last
     CompanionFrameS m_demo;         ///< --critter-closeup caddie:<id>: the close-up's frame
@@ -1590,6 +1600,8 @@ private:
     {
         k = std::clamp( k, 0, companionCount() - 1 );
         const bool winterHog = activeSeason() == SeasonE::WINTER && k == static_cast<int>( CompanionE::HEDGEHOG );   // the hedgehog's winter dress
+        if ( winterHog && m_hogXmas != xmasActive() ) m_winterHog.release(), m_winterHog = ModelS{}, m_hogXmas = xmasActive();
+        if ( xmasActive() && m_caps[k].m_nodes.empty() ) m_capNode[k] = buildCompanionCap( m_caps[k], k );
         ModelS    &m = winterHog ? m_winterHog : m_mates[k];
         if ( m.m_nodes.empty() ) buildCompanion( m, k, winterHog );
         if ( m_fx.m_nodes.empty() ) buildCaddieFx( m_fx );

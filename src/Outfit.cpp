@@ -302,6 +302,35 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
         }
         break;
     }
+    case HeadwearE::POINTED:
+    {
+        // A soft felt cap: a cone growing out of the crown, tipping over to the golfer's left, a fluffy cuff and bobble
+        // (the tip hangs on its own bone: it sways with the swing).
+        auto        edge = []( float ph ) { return edgeAt( ph, 1.06f, 1.40f, 1.54f ); };
+        const float sc = hs + 0.05f;
+        shell( sb, h, edge, [&]( float th, float ) { return sc + 0.05f * std::cos( th ); }, w1( bone ), main, PLAIN );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.26f; }, [&]( float ph ) { return edge( ph ) + 0.05f; }, sc + 0.1f, second, HAIR );
+        static const float  ts[6] = { 0.0f, 0.2f, 0.4f, 0.6f, 0.8f, 1.0f };
+        static const float  px[6] = { 0.0f, 0.02f, 0.16f, 0.48f, 0.84f, 1.02f };
+        static const float  py[6] = { 0.62f, 1.18f, 1.60f, 1.80f, 1.66f, 1.32f };
+        std::vector<Vector3> pts;
+        for ( int i = 0; i <= 20; ++i )
+        {
+            const float t = i / 20.0f;
+            pts.push_back( h.m_centre + Vector3{ curve( ts, px, 6, t ) * R, curve( ts, py, 6, t ) * R * ( 0.9f + 0.1f * sc ), -( 0.04f + 0.16f * t ) * R } );
+        }
+        const PathS path( pts );
+        const float len = path.length(), base = h.m_radii.x * sc * 0.80f;
+        const int   tip = sway >= 0 ? sway : bone;
+        tube(
+            sb, path, 0.0f, len, [&]( float s ) { const float t = s / len; return lerpf( base, 0.10f * R, std::pow( t, 0.8f ) ); },
+            [&]( float s ) { return w2( bone, tip, sstep( 0.42f, 0.78f, s / len ) ); }, main, PLAIN, EndE::OPEN, EndE::CAP, 16 );
+        const Vector3 end = pts.back();
+        ellipsoid( sb, end + Vector3{ 0.03f * R, -0.14f * R, 0.0f }, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.24f * R, 0.23f * R, 0.24f * R, w1( tip ), second, HAIR, 1.0f, 6, 10 );
+        if ( swayRoot ) *swayRoot = path.at( len * 0.55f );
+        swayed = sway >= 0;
+        break;
+    }
     default: break;
     }
     return swayed;
@@ -372,12 +401,25 @@ CharacterS seasonDressed( const CharacterS &c, int season )
     return d;
 }
 
+CharacterS xmasDressed( const CharacterS &c )
+{
+    CharacterS  d = c;
+    FigureS    &f = d.m_figure;
+    const Color red = { 206, 44, 52, 255 }, fir = { 38, 116, 76, 255 };
+    // Red, or fir green where red would drown in the top or the hair.
+    const bool green = colourGap( d.m_shirt, red ) < 150 || colourGap( f.m_hairColor, red ) < 120;
+    f.m_headwear = HeadwearE::POINTED;
+    d.m_cap = green ? fir : red, f.m_headwear2 = { 250, 244, 230, 255 };
+    f.m_accessories &= ~ACC_SUNGLASSES;
+    return d;
+}
+
 void addSunglasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color frame, HeadwearE kind )
 {
     // Pushed up: two dark lenses resting on the hair above the forehead (on a cap, above the peak), the bridge between.
     const bool  capped = kind == HeadwearE::CAP || kind == HeadwearE::BUCKET || kind == HeadwearE::BOBBLE || kind == HeadwearE::FLATCAP ||
                         kind == HeadwearE::EARHAT || kind == HeadwearE::SOUWESTER || kind == HeadwearE::SKIPPER || kind == HeadwearE::WOOLHAT ||
-                        kind == HeadwearE::STRAWHAT;
+                        kind == HeadwearE::STRAWHAT || kind == HeadwearE::POINTED;
     const float R = h.m_radii.y, v = capped ? 0.62f : 0.50f, sc = h.m_hair + ( capped ? 0.075f : 0.03f );
     const Color lens = { 34, 40, 52, 255 };
     Vector3     inner[2];

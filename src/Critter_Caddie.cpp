@@ -13,6 +13,8 @@
 #include "Career.h"
 #include "Companion.h"
 #include "CritterQuad.h"
+#include "Stickers.h"
+#include "Xmas.h"
 
 #include <algorithm>
 #include <cmath>
@@ -357,7 +359,7 @@ void buildCompanion( ModelS &m, int companion, bool winter )
         collar( m, foxCubQuad(), { 80, 130, 220, 255 }, { 250, 206, 80, 255 } );
         break;
     case CompanionE::HEDGEHOG:
-        buildQuad( m, hedgehogMate(), winter ? &hedgehogCap : nullptr, &hedgehogCoat );
+        buildQuad( m, hedgehogMate(), winter && !xmasActive() ? &hedgehogCap : nullptr, &hedgehogCoat );   // at Christmas the pointed cap instead
         if ( winter ) hedgehogScarf( m, hedgehogMate() );
         break;
     case CompanionE::DUCK: buildDuckMate( m ); break;
@@ -367,6 +369,55 @@ void buildCompanion( ModelS &m, int companion, bool winter )
         break;
     default: break;
     }
+}
+
+int buildCompanionCap( ModelS &m, int companion )
+{
+    const int  k = std::clamp( companion, 0, companionCount() - 1 );
+    const bool duck = !isQuad( k );
+    // Where it sits: the head's middle and half axes, how wide against the head (between the ears), how far back.
+    Vector3 hc, H;
+    float   wide = 0.86f, seat = 0.5f, back = -0.12f;
+    Color   felt = { 208, 48, 56, 255 };
+    if ( duck )
+    {
+        const float hr = 0.047f;   // buildDuckMate()'s head
+        hc = { 0.0f, hr * 0.55f, hr * 0.05f }, H = { hr * 0.92f, hr, hr * 1.0f };
+        wide = 0.92f, seat = 0.52f;
+    }
+    else
+    {
+        const QuadP &p = quadOf( k );
+        hc = quadHeadCentre( p ), H = p.m_head;
+        switch ( static_cast<CompanionE>( k ) )
+        {
+        case CompanionE::FOX_CUB: wide = 0.62f, seat = 0.66f, felt = { 40, 122, 80, 255 }; break;   // between the big ears, fir green on the red fur
+        case CompanionE::BADGER: wide = 0.74f, seat = 0.6f; break;
+        case CompanionE::LAMB: wide = 0.82f, seat = 0.74f; break;                                      // on the woolly tuft
+        case CompanionE::HEDGEHOG: wide = 0.9f, seat = 0.5f, back = -0.16f; break;
+        default: wide = 0.8f, seat = 0.56f; break;
+        }
+    }
+    const Color   cream = { 252, 244, 230, 255 };
+    const float   w = H.x * wide;                                              // the brim's half width
+    const Vector3 at = hc + Vector3{ 0.0f, H.y * seat, H.z * back };           // the brim's middle
+    Sculpt        s;
+    s.ellipsoid( at + Vector3{ 0.0f, w * 0.12f, 0.0f }, { w * 0.96f, w * 0.72f, w * 0.96f }, felt, 0.0f );
+    s.cone( at + Vector3{ 0.0f, w * 0.2f, 0.0f }, at + Vector3{ 0.0f, w * 1.15f, -w * 0.12f }, w * 0.86f, w * 0.46f, felt, w * 0.2f );
+    // the tip: up, over and down to the left side
+    const Vector3 a = at + Vector3{ 0.0f, w * 1.1f, -w * 0.12f }, b = at + Vector3{ w * 0.35f, w * 2.15f, -w * 0.25f }, c = at + Vector3{ w * 1.25f, w * 1.3f, -w * 0.3f };
+    s.tube( a, b, c, w * 0.46f, w * 0.15f, 0.0f, felt, felt, 10, w * 0.16f );
+    // the fluffy brim, tilted up over the brow, and the bobble
+    constexpr int Rolls = 16;
+    for ( int i = 0; i < Rolls; ++i )
+    {
+        const float t = 2.0f * Pi * i / Rolls;
+        s.ellipsoid( at + Vector3{ std::cos( t ) * w, w * 0.1f * std::sin( t ), std::sin( t ) * w }, { w * 0.25f, w * 0.23f, w * 0.25f }, cream, w * 0.07f );
+    }
+    s.ellipsoid( c + Vector3{ w * 0.06f, -w * 0.12f, 0.0f }, { w * 0.32f, w * 0.32f, w * 0.32f }, cream, w * 0.03f );
+    m.m_shadow = 0.0f;
+    m.add( -1, s, {}, {}, 34 );
+    return duck ? static_cast<int>( D_HEAD ) : static_cast<int>( Q_HEAD );
 }
 
 float companionScale( int companion )
@@ -1185,7 +1236,11 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     // ---- what it shows: petting, rain, a sniff, the hint
     const bool between = f.m_phase == CompanionPhaseE::AIM || f.m_phase == CompanionPhaseE::RESULT || f.m_phase == CompanionPhaseE::HOLE_DONE ||
                          f.m_phase == CompanionPhaseE::INTRO || f.m_phase == CompanionPhaseE::NONE;
-    if ( f.m_pet && between && !f.m_computer ) startAct( s, CA_PET, true );
+    if ( f.m_pet && between && !f.m_computer )
+    {
+        startAct( s, CA_PET, true );
+        if ( xmasActive() ) stickerMoment( "xmas_cap" );   // the sticker page "Weihnachten"
+    }
     s.m_rain = std::max( s.m_rain - dt * 0.01f, f.m_rain );
     const bool still = c.m_gait < 0.15f && s.m_roll < 0.05f;
     const bool clearHere = !shotPhase( f.m_phase ) || companionPlaceOk( t, c.m_pos, f );

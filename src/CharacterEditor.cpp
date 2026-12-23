@@ -94,7 +94,7 @@ const char *const BeardN[] = { "keiner", "none", "kurz", "short", "Vollbart", "f
 const char *const HatN[] = { "keine", "none", "Kappe", "cap", "Schirm", "visor", "Bommelmütze", "bobble hat", "Schiebermütze", "flat cap",
                              "Fischerhut", "bucket hat", "Kappe verkehrt", "cap backwards", "Eichhörnchenmütze", "squirrel-ear hat",
                              "Regenhut", "rain hat", "Möwenkappe", "gull-white cap", "Schafwollmütze", "sheep-wool beanie", "Weinblatt-Strohhut",
-                             "grape-leaf straw hat", "Ohrenschützer", "ear muffs" };
+                             "grape-leaf straw hat", "Ohrenschützer", "ear muffs", "Zipfelmütze", "pointed cap" };
 const char *const TopN[] = { "Polo", "polo", "Pulli", "jumper", "Pullunder", "sweater vest", "Regenjacke", "rain jacket" };
 const char *const PatternN[] = { "einfarbig", "plain", "Streifen", "stripes", "Karo", "argyle", "Vichy", "gingham", "Zopfmuster", "cable knit", "Eicheln", "acorns" };
 const char *const LegN[] = { "lange Hose", "trousers", "kurze Hose", "shorts", "Rock", "skirt", "Knickerbocker", "plus fours" };

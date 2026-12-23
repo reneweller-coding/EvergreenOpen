@@ -44,6 +44,7 @@ enum class HeadwearE : int
     WOOLHAT,    ///< album reward (Heidekamp): a soft sheep-wool beanie, a heather sprig pinned to its side
     STRAWHAT,   ///< album reward (Rebenhang): a straw hat, a band of vine leaves and a little bunch of grapes
     EARMUFFS,   ///< fluffy ear muffs on a band over the crown (winter's own over buns and loose long hair)
+    POINTED,    ///< a soft pointed cap, its tip flopped to one side with a bobble (Christmas time, xmasDressed())
     COUNT       ///< how many
 };
 

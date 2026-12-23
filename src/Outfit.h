@@ -60,6 +60,14 @@ void addSunglasses( fig::SkinMeshBuilder &sb, const HeadBallS &h, int bone, Colo
 CharacterS seasonDressed( const CharacterS &c, int season );
 
 /**
+ * @brief Christmas time (Xmas.h): a pointed cap with a bobble instead of the headwear, red, or fir green where red would
+ *        drown in the top or the hair. Worn over seasonDressed()'s dress.
+ * @param[in] c  the golfer as dressed for the season
+ * @return ... with the cap
+ */
+CharacterS xmasDressed( const CharacterS &c );
+
+/**
  * @brief Builds the golf bag: a round bag on a foot, a coloured band and pocket, a strap, three club heads in knitted
  *        covers with bobbles, two irons, a little towel hanging from a ring. Stands at the origin, upright (it is
  *        leaned when drawn), its opening up.

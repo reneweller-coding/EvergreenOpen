@@ -11,6 +11,7 @@
 #include "Outfit.h"
 #include "MeshBuilder.h"
 #include "Shaders.h"
+#include "Xmas.h"
 
 #include <rlgl.h>
 
@@ -585,7 +586,8 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
 {
     // Each season's dress is a figure of its own (only winter and autumn change anything).
     const int         season = m_dressSeason == 2 || m_dressSeason == 3 ? m_dressSeason : -1;
-    const std::string key = g.m_id + "#" + std::to_string( g.m_outfit ) + ( season >= 0 ? "#s" + std::to_string( season ) : "" );
+    const bool        xmas = m_dressSeason >= 0 && xmasActive();   // Christmas caps wherever the golfers dress for the season
+    const std::string key = g.m_id + "#" + std::to_string( g.m_outfit ) + ( season >= 0 ? "#s" + std::to_string( season ) : "" ) + ( xmas ? "#x" : "" );
     auto              it = m_figures.find( key );
     if ( it != m_figures.end() && it->second.m_rev == g.m_rev ) return it->second;
     if ( it != m_figures.end() )
@@ -598,7 +600,7 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
     }
     FigureCacheS    &c = m_figures[key];
     c.m_rev = g.m_rev;
-    c.m_dressed = seasonDressed( g, season );
+    c.m_dressed = xmas ? xmasDressed( seasonDressed( g, season ) ) : seasonDressed( g, season );
     const FigureS   &f = c.m_dressed.m_figure;
     const int        which = g.m_female ? 1 : 0;
     const SkinModel &m = m_body[which];

@@ -171,6 +171,21 @@ void rewardItem( MeshBuilder &mb, int r )
         mb.tube( { 0, 0, 0 }, { 0, 0.2f, 0 }, 0.008f, 5, { 90, 90, 96, 255 } );
         mb.cube( { 0, 0.2f, 0 }, { 0.16f, 0.06f, 0.012f }, { 190, 110, 70, 255 } );
         break;
+    case REWARD_SNOW_GLOBE:
+        // a wooden foot, the snowy ground, a little fir and house, a few flakes, and the glass hinted by a ring of glints
+        mb.frustum( { 0, 0, 0 }, 0.05f, 0.1f, 0.085f, 14, WoodDark, scaleColor( WoodDark, 1.2f ), true );
+        blob( mb, { 0, 0.055f, 0 }, { 0.085f, 0.03f, 0.085f }, { 250, 252, 255, 255 }, { 220, 230, 244, 255 }, 12, 5 );
+        mb.cube( { 0.025f, 0.1f, 0 }, { 0.05f, 0.05f, 0.05f }, { 190, 90, 70, 255 } );
+        mb.frustum( { 0.025f, 0.122f, 0 }, 0.035f, 0.045f, 0.004f, 4, { 250, 252, 255, 255 }, WHITE );
+        for ( int i = 0; i < 2; ++i ) mb.frustum( { -0.035f, 0.075f + 0.035f * i, 0.0f }, 0.055f, 0.032f - 0.01f * i, 0.002f, 8, { 70, 130, 84, 255 }, { 110, 164, 116, 255 } );
+        for ( int i = 0; i < 9; ++i )
+            blob( mb, { std::cos( i * 2.4f ) * 0.055f, 0.1f + 0.011f * i, std::sin( i * 2.4f ) * 0.055f }, { 0.006f, 0.006f, 0.006f }, WHITE );
+        for ( int i = 0; i < 6; ++i )
+        {
+            const float a0 = 0.5f + 0.33f * i, a1 = a0 + 0.33f;   // the glass's edge, seen from the front
+            mb.tube( { std::cos( a0 ) * 0.095f, 0.13f + std::sin( a0 ) * 0.095f, 0 }, { std::cos( a1 ) * 0.095f, 0.13f + std::sin( a1 ) * 0.095f, 0 }, 0.004f, 5, { 226, 240, 250, 255 } );
+        }
+        break;
     default: blob( mb, { 0, 0.05f, 0 }, { 0.05f, 0.05f, 0.05f }, Gold ); break;
     }
 }

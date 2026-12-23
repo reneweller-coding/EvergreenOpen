@@ -517,6 +517,14 @@ CritterS makeCritter( const CritterPlanS &p, const WorldS &w );
  */
 void buildCompanion( ModelS &m, int companion, bool winter = false );
 
+/**
+ * @brief Christmas time's pointed cap for a companion (Xmas.h): one mesh in its head's frame, fitted between its ears.
+ * @param[out] m          the cap (one node)
+ * @param[in]  companion  the companion
+ * @return the companion's head node (the cap is drawn with its transform)
+ */
+int buildCompanionCap( ModelS &m, int companion );
+
 /** @return a companion's size (the model's scale) */
 float companionScale( int companion );
 
