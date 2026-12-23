@@ -196,6 +196,10 @@ private:
     void shotEnded( OutcomeE o );
     /** @brief The hole is over. */
     void finishHole();
+    /** @brief After a restored backup (GameSave.cpp): everything kept from the settings is read again. */
+    void applyRestored();
+    /** @return the golfer whose turn it is swings left-handed (the player's choice; a computer rival never) */
+    bool leftHanded() const;
     /** @brief Places the golfer at the ball for the aim. */
     void placeGolfer();
     /** @brief The club changed: type, range, preview. */
@@ -225,6 +229,8 @@ private:
     void drawPreview();
     /** @brief The green's slope for a putt: heights against the hole as colours, arrows wandering downhill. */
     void drawSlopeGrid();
+    /** @brief The colour-blind modes' plus and minus on the green (higher and lower than the hole). */
+    void drawSlopeMarks( Vector3 mid, float reach );
     /** @brief Works out the colours of drawSlopeGrid() for the ball's place. */
     void buildSlopeMap();
     std::vector<Vector3> m_slopePoints;   ///< its triangles

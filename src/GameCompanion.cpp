@@ -33,6 +33,7 @@ void Game::companionFrame( DecorContextS &ctx )
     }
     f.m_ball = m_play.ballPos();
     f.m_golfer = m_golferAt;
+    f.m_side = leftHanded() ? -1.0f : 1.0f;
     f.m_pin = m_terrain.pin();
     f.m_aim = m_setup.m_aim;
     f.m_putt = m_setup.m_type == ShotTypeE::PUTT;

@@ -20,17 +20,7 @@ enum class AlignE
     RIGHT     ///< x is the right edge
 };
 
-/**
- * @brief Switches the meaning colours of the HUD: green good, yellow so-so, red bad; or, for red-green blind players,
- *        the palette of Okabe and Ito: sky blue good, yellow so-so, vermilion bad.
- * @param[in] on  the colour-blind palette
- */
-void setColorBlind( bool on );
-
-/** @return the colour-blind palette is on */
-bool colorBlind();
-
-/** @return the colour of good (green, or sky blue) */
+/** @return the colour of good (Palette.h) */
 Color goodColor();
 
 /** @return the colour of so-so (yellow) */
@@ -86,7 +76,8 @@ public:
      */
     void panel( Rectangle r, Color fill ) const;
 
-    /** @return pixels per design pixel (the design is 1280 x 800, the Steam Deck's screen; the inner height times the user scale) */
+    /** @return pixels per design pixel (the design is 1280 x 800, the Steam Deck's screen; the inner height times the user
+     *          scale and the text size) */
     static float scale();
 
     /** @brief Sets the margin the layout keeps free (Game::draw does it every frame from the platform's safe area). */
@@ -100,6 +91,18 @@ public:
 
     /** @return the user scale */
     static float userScale();
+
+    /** @brief The player's text size as a factor on the whole HUD and menus (textSizeFactor(); 1 = normal). */
+    static void setTextScale( float k );
+
+    /** @return that factor */
+    static float textScale();
+
+    /**
+     * @param[in] size  SettingsS::m_textSize: 0 normal, 1 large, 2 very large
+     * @return its factor
+     */
+    static float textSizeFactor( int size );
 
     /** @brief Says whether the touch layer is on (Game::draw does it every frame): texts then speak of taps, not of keys. */
     static void setTouch( bool on );

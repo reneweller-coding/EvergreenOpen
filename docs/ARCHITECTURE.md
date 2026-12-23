@@ -291,6 +291,22 @@ animals within 22 m turn their heads to the camera), a column of buttons for the
 taking -1/0/+1), shared by the keyboard/gamepad/mouse handling and the drawing. Add an option: one `add( ... )` line in
 `Menu::rows()`. The competition and training pages live in `MenuEvents.cpp` (see the last section).
 
+### Accessibility
+
+`src/Palette.*` holds every colour with a meaning (`PaletteE`), one column per `VisionE`; the NORMAL column is the
+original look, so draw code takes `paletteColor()` or `paletteOr( what, ownShade )` and adds a shape or pattern when
+`colourAid()`. The text size is `Ui::setTextScale()` (a factor on the whole layout, set each frame in `Game::draw`;
+`Menu::touchTextCap()` limits it on crowded touch pages). Left-handed is per player slot (`m_leftHanded`,
+`Game::leftHanded()`): the golfer stands on the other side and the model matrix is mirrored (`Golfer::draw` flips the
+face culling then). The pages are in `MenuAccess.cpp`.
+
+### The save backup
+
+`src/SaveBackup.*`: one `.evsave` file with a checksum. **A new file or folder of the game's goes into the table
+`saveRules()`**, or it is not backed up; a new settings key that belongs to the device goes into `saveDeviceKey()`.
+Restoring checks the whole file, saves the present state to `backup/`, then replaces; `Game::applyRestored()`
+(`GameSave.cpp`) reads again what was kept from the settings (add there anything new that caches them). Suite: `save`.
+
 ### A sim suite
 
 ```cpp
