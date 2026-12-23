@@ -4,6 +4,26 @@ Ehrliche Liste nach der Integrations- und Qualitätsrunde für 0.5.0 (2026-12-18
 automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos in versteckten Fenstern, Screenshots) oder **bekannt
 schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchgespielt.
 
+## Neu in 0.6 (Tagesrunde, Geist, Statistik, Medaillen) und nur automatisch geprüft
+
+- **Tagesrunde:** Ziehung, Serie, Tagesbestwert und zurückgestellte Uhr per Sim-Prüfung (`daily`), Seite und Runde per
+  Screenshot und Soak-Lauf. Windows (MSVC) und Linux (WSL, GCC 11) ziehen dasselbe: fünf feste Tage (Loch, Wind, Wetter,
+  Tageszeit) und die Fahnen von 60 Tagen verglichen. Auf dem Telefon (arm64) und auf dem Deck selbst nicht gelaufen.
+  Restrisiko: liegt ein Fahnenplatz genau an der Grenze der Gefälle-Prüfung, könnten zwei Geräte verschiedene Fahnen wählen.
+  Ein neuer Platz ändert die Ziehung aller Tage. Eine über Mitternacht gespielte Runde zählt für den Tag, an dem sie
+  begann (nur nach dem Code, nicht ausprobiert).
+- **Tagesrunde und Schwierigkeit:** der Wind ist für alle gleich (mittel), die Schwungfenster folgen der eigenen
+  Schwierigkeit; der Tagesbestwert unterscheidet sie nicht.
+- **Geist:** Aufnahme, Datei und beschädigte Dateien per Sim-Prüfung; im Flug, am Boden und in der Tagesrunde nur in
+  Computer-Demos angesehen (`EVERGREEN_GHOST_TEST=1`). Ob er beim Zielen von Hand stört, ist ungeprüft. Es gibt ihn erst
+  ab der ersten Runde mit 0.6 (alte Bestrunden haben keine Bahn), er kann anfangs also schlechter sein als die alte
+  Bestrunde. Turniere und Lochspiele nehmen keinen Geist auf.
+- **Statistik:** je Platz erst ab 0.6 gezählt; die Gesamtzahlen enthalten auch die Runden davor, die Summe der Plätze ist
+  deshalb kleiner. Eagles zählen gesamt erst ab 0.6, frühere stecken in den Birdies.
+- **Medaillen:** Schwellen auf „mittel“ an den Computergolfern gemessen (Könner: Gold in 35–46 % der Runden, Clubspieler
+  0–4 %); für „leicht“ und „schwer“ geschätzt. Ob das für Menschen passt, muss sich zeigen.
+- **Tippen auf die Statistik-Hälfte** im Album (Telefon) und das Öffnen mit der Leertaste/A: nur Code und Screenshot.
+
 ## Neu in 0.5 und nur automatisch geprüft
 
 - **Begleiter:** Laufen, Fahne halten, Sitzen beim Ball im Rough, Schnuppern, Schütteln, Freude, Trost und Streicheln
