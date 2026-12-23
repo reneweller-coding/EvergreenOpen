@@ -73,7 +73,7 @@ schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Fing
 ## Weihnachten (0.6, 2026-12-23): nur automatisch geprüft
 
 - **Deko auf den Plätzen:** Standorte per Sim `xmas` auf allen 144 Löchern (nichts im Spielbereich, in der Linie zur
-  Fahne oder in einer Laterne); angesehen nur etwa zwölf Löcher auf sieben Plätzen (Silbersee nicht), bei Tag, Abend und Nacht. 143 Löcher
+  Fahne oder in einer Laterne); angesehen nur etwa zwölf Löcher, von jedem Platz mindestens eines, bei Tag, Abend und Nacht. 143 Löcher
   haben Wimpel, 140 Bäume mit Lichtern (sonst steht kein passender Baum nah genug). Auf der linken Seite steht der
   Schneemann manchmal zum Teil hinter dem Wegweiser oder dem HUD.
 - **Keine Kollision:** Bälle rollen durch Schneemann, Geschenke und Wimpelpfosten (alle außerhalb des Fairways).

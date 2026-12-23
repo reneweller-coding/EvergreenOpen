@@ -140,7 +140,8 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
             // the putter stands at his left hand (+side): the presents on the other side
             if ( scene == 1 && level > 0 ) beside( XmasThingE::SLED, -1.35f, 0.15f, 0.6f, 0.55f, 1.0f, paper );
             else beside( XmasThingE::GIFT, -0.95f, 0.1f, 0.25f, 0.3f, 0.46f, paper );
-            if ( scene == 2 && level > 0 ) beside( XmasThingE::SNOWMAN, 1.25f, -0.1f, 0.35f, -0.2f, 0.62f, 2 );
+            // the little one: on the putter's side, or beyond the presents where the signpost would hide it
+            if ( scene == 2 && level > 0 ) beside( XmasThingE::SNOWMAN, left ? -1.75f : 1.25f, -0.1f, 0.35f, left ? 0.2f : -0.2f, 0.62f, 2 );
             if ( scene != 1 && level > 0 ) beside( XmasThingE::GIFT, -0.72f, 0.6f, 0.2f, -0.4f, 0.3f, paper + 1 );
             if ( scene == 0 && level > 1 ) beside( XmasThingE::GIFT, -1.4f, 0.45f, 0.2f, 0.9f, 0.34f, paper + 3 );
         }
