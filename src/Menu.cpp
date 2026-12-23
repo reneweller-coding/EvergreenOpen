@@ -60,7 +60,9 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "prizes", PageE::PRIZES, 0 },         { "prizesmatch", PageE::PRIZES, 1 },
                   { "trainingdone", PageE::TRAINING_DONE, 0 }, { "editor", PageE::EDITOR, 0 },
                   { "editorname", PageE::EDITOR_NAME, 0 },   { "stickers", PageE::ALBUM, 0 },
-                  { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 } };
+                  { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 },
+                  { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
+                  { "restore", PageE::OPT_RESTORE, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -301,6 +303,9 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  },
                  true, L( "Was der Ball im Flug hinter sich lässt. Weitere Spuren schenken die Album-Seiten.",
                           "What the ball leaves behind in flight. More trails come from the album pages." ) );
+            add( std::string( "      " ) + L( "Händigkeit", "Handedness" ), st.m_leftHanded[p] ? L( "links", "left" ) : L( "rechts", "right" ),
+                 [&st, p]( int ) { st.m_leftHanded[p] = !st.m_leftHanded[p]; }, true,
+                 L( "Linkshänder stehen auf der anderen Seite und schwingen andersherum.", "A left-hander stands on the other side and swings the other way." ) );
         }
         add( L( "Schwierigkeit", "Difficulty" ), diffName[std::clamp( st.m_difficulty, 0, 2 )],
              [&]( int d )
@@ -419,12 +424,24 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::PRIZES:
     case PageE::TRAINING_DONE: r = eventRows( env, out ); break;
     case PageE::COSY: r = cosyRows( env, out ); break;
+    case PageE::OPT_ACCESS:
+    case PageE::OPT_SAVE:
+    case PageE::OPT_RESTORE: r = accessRows( env, out ); break;
     case PageE::OPTIONS:
     {
         add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
         add( L( "Anzeige & Sprache", "Display & language" ), "", [this]( int ) { push( PageE::OPT_DISPLAY ); } );
         add( L( "Ton", "Sound" ), "", [this]( int ) { push( PageE::OPT_SOUND ); } );
         add( L( "Steuerung", "Controls" ), "", [this]( int ) { push( PageE::OPT_CONTROLS ); } );
+        add( L( "Barrierefreiheit", "Accessibility" ), "", [this]( int ) { push( PageE::OPT_ACCESS ); } );
+        if ( !env.m_inRound )   // restoring in the middle of a round would pull the ground from under it
+            add( L( "Spielstand sichern", "Back up your game" ), "",
+                 [this]( int )
+                 {
+                     m_savesStale = true;
+                     m_saveNote.clear();
+                     push( PageE::OPT_SAVE );
+                 } );
         for ( RowS &row : r ) row.m_center = true;
         back();
         break;
@@ -526,13 +543,6 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              true, L( "30 schont den Akku auf Telefonen; automatisch: was das Gerät gut schafft.",
                       "30 saves a phone's battery; automatic: what the device manages well." ) );
         add( L( "FPS anzeigen", "Show FPS" ), onOff( st.m_showFps ), [&]( int ) { st.m_showFps = !st.m_showFps; }, true );
-        add( L( "Farbenblind-Palette", "Colour-blind palette" ), onOff( st.m_colorBlind ),
-             [&]( int )
-             {
-                 st.m_colorBlind = !st.m_colorBlind;
-                 out.m_changed |= CH_COLORBLIND;
-             },
-             true, L( "Blau und Orange statt Grün und Rot.", "Blue and orange instead of green and red." ) );
         add( L( "Controller-Vibration", "Gamepad rumble" ), onOff( st.m_vibration ), [&]( int ) { st.m_vibration = !st.m_vibration; }, true,
              L( "Nur mit einem angeschlossenen Controller.", "Only with a connected gamepad." ) );
         back();
@@ -655,18 +665,21 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     pageSpan( W, x0, cw );
     switch ( page() )
     {
-    case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), S( 10 * 48 + 28 ) } );   // right: the clubhouse on the left
+    case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), std::min( S( 10 * 48 + 28 ), H - S( 168 ) ) } );   // right: the clubhouse on the left
     case PageE::COSY: return cosyListArea();
     case PageE::SETUP: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
     case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
     case PageE::EDITOR: return touchFit( { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) } );   // on the right: the golfer on the left
     case PageE::ALBUM: return touchFit( { x0, S( 100 ), S( 470 ), H - S( 180 ) } );
-    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), S( 5 * 52 + 28 ) } );
+    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), std::min( S( 7 * 52 + 28 ), H - S( 170 ) ) } );
+    case PageE::OPT_ACCESS:
+    case PageE::OPT_SAVE:
+    case PageE::OPT_RESTORE: return accessListArea();
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
-    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 8 * 52 + 28 ) } );
+    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 7 * 52 + 28 ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
-    case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), S( 14 * 44 + 28 ) } );
-    case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), S( 8 * 52 + 28 ) } );   // the heading above stands clear of the wind panel
+    case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
+    case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), std::min( S( 8 * 52 + 28 ), H - S( 230 ) ) } );   // the heading above stands clear of the wind panel
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }
 }
@@ -715,7 +728,7 @@ float Menu::rowBase() const
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
                    pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY
                ? S( 44 )
-               : pg == PageE::MAIN ? S( 48 ) : S( 52 );   // the main menu's ten rows fit at 720
+               : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / 10.0f ) : S( 52 );   // the main menu's ten rows fit
 }
 
 bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle area, float rowH, MenuOutS &out )

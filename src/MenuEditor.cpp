@@ -418,7 +418,9 @@ void Menu::drawEditorPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         const bool      on = static_cast<int>( m_previewAct ) == i;
         const bool      hover = CheckCollisionPointRec( Ui::mouse(), b );
         DrawRectangleRounded( b, 0.5f, 8, on ? Leaf : hover ? Pick : Paper );
-        ui.text( actName( i ), b.x + b.width * 0.5f, b.y + ( b.height - S( 22 ) ) * 0.5f, S( 22 ), on ? White : Ink, AlignE::CENTER, false );
+        float size = S( 22 );
+        while ( size > S( 13 ) && ui.width( actName( i ), size ) > b.width - S( 8 ) ) size -= S( 1 );
+        ui.text( actName( i ), b.x + b.width * 0.5f, b.y + ( b.height - size ) * 0.5f, size, on ? White : Ink, AlignE::CENTER, false );
     }
     // The selected row's hint under the golfer.
     const int pgi = static_cast<int>( PageE::EDITOR );

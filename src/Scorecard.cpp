@@ -8,6 +8,7 @@
 #include "Characters.h"
 #include "Course.h"
 #include "Lang.h"
+#include "Palette.h"
 
 #include <algorithm>
 
@@ -174,7 +175,9 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
                 const int   st = card[i].m_strokes, par = c.m_holes[r.m_holes[i]].m_par;
                 const MarkE m = markFor( st, par );
                 const float rad = std::min( rowH * 0.42f, cellW * 0.36f );
-                const Color col = m == MarkE::BIRDIE || m == MarkE::EAGLE ? Leaf : m == MarkE::NONE ? Ink : Berry;
+                const Color col = m == MarkE::BIRDIE || m == MarkE::EAGLE ? paletteOr( PaletteE::READ_ON, Leaf )
+                                  : m == MarkE::NONE                        ? Ink
+                                                                            : paletteOr( PaletteE::OFF_PIN, Berry );
                 if ( m == MarkE::BIRDIE || m == MarkE::EAGLE ) DrawRing( { cx, cy }, rad - S( 1.5f ), rad, 0, 360, 24, col );
                 if ( m == MarkE::EAGLE ) DrawRing( { cx, cy }, rad - S( 6 ), rad - S( 4.5f ), 0, 360, 24, col );
                 if ( m == MarkE::BOGEY || m == MarkE::DOUBLE )

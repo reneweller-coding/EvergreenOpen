@@ -1324,10 +1324,15 @@ void Golfer::draw( Renderer &r, const Matrix &world, [[maybe_unused]] const Char
         if ( bag ) drawRigid( m_current->m_bag, bagAt, outline * 0.8f );
         if ( m_tee && m_current->m_tee.vertexCount > 0 ) drawRigid( m_current->m_tee, teeAt, outline * 0.3f );
     };
+    // A left-hander is drawn mirrored (a world matrix that turns the figure inside out): the triangles' winding turns with
+    // it, so the faces to cull change places.
+    const bool mirrored = MatrixDeterminant( world ) < 0.0f;
+    rlDrawRenderBatchActive();
+    if ( mirrored ) rlSetCullFace( RL_CULL_FACE_FRONT );
     drawAll( 0.0f );
     // The outline: the back faces, pushed out.
     rlDrawRenderBatchActive();
-    rlSetCullFace( RL_CULL_FACE_FRONT );
+    rlSetCullFace( mirrored ? RL_CULL_FACE_BACK : RL_CULL_FACE_FRONT );
     drawAll( 0.0065f );
     rlDrawRenderBatchActive();
     rlSetCullFace( RL_CULL_FACE_BACK );

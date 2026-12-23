@@ -178,7 +178,7 @@ void Showcase::shotStruck( const HolePlay &play, const ShotFactsS &facts )
     else if ( std::fabs( r.m_error ) <= 1.0f )
         m_tag = L( "Ordentlich", "Decent" ), m_tagColor = Calm;
     else
-        m_tag = L( "Dünn getroffen", "Thin contact" ), m_tagSub = r.m_error > 0.0f ? "Hook" : "Slice", m_tagColor = Calm;
+        m_tag = L( "Dünn getroffen", "Thin contact" ), m_tagSub = ( r.m_error > 0.0f ) != facts.m_leftHanded ? "Hook" : "Slice", m_tagColor = Calm;
     if ( putt && !r.m_perfect && !r.m_missed ) m_tag.clear();
     m_tagAge = 0.0f;
     if ( r.m_perfect ) sparkle( facts.m_origin + Vector3{ 0, 0.1f, 0 }, putt ? 10 : 22, { 255, 236, 150, 255 } );

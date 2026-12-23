@@ -7,6 +7,7 @@
  */
 #include "GameHud.h"
 #include "Lang.h"
+#include "Palette.h"
 #include "Showcase.h"
 #include "WaterHint.h"
 
@@ -73,7 +74,7 @@ void waterDrop( const HudContextS &h )
     // A soft pool of light under it, the drop, the word in a small pill.
     const float r = px( 10 );
     DrawCircleGradient( static_cast<int>( p.x ), static_cast<int>( p.y ), px( 26 ), { 150, 210, 255, 90 }, { 150, 210, 255, 0 } );
-    drop( { p.x, p.y - px( 4 ) }, r, { 72, 156, 226, 240 } );
+    drop( { p.x, p.y - px( 4 ) }, r, withAlpha( paletteColor( PaletteE::WATER_MARK ), 240 ) );
     const std::string t = L( "Wasser", "Water" );
     const float       size = px( 17 );
     const float       tw = h.m_ui->width( t, size ) + px( 18 ), th = px( 26 );
