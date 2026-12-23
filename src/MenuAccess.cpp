@@ -23,9 +23,10 @@ namespace
 
 constexpr int ListedSaves = 8;   ///< how many backups the page offers
 
+/** @return a path as UTF-8 text for the screen */
 std::string utf8( const std::filesystem::path &p )
 {
-    const std::u8string u = p.u8string();
+    const std::u8string u = std::filesystem::path( p ).make_preferred().u8string();   // one kind of slash on the screen
     return std::string( u.begin(), u.end() );
 }
 

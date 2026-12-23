@@ -67,6 +67,7 @@ struct ToastS
     std::string m_title, m_sub;
     Color       m_color;
     float       m_age = 0.0f;
+    bool        m_first = false;   ///< goes before the others and is never dropped
 };
 
 SettingsS         *g_settings = nullptr;   ///< see achievementsBind()
@@ -142,10 +143,20 @@ void achievementsCheck()
     stickersCheck();   // the moments the counters earn (Stickers.h)
 }
 
-void toastShow( const std::string &title, const std::string &sub, Color color )
+void toastShow( const std::string &title, const std::string &sub, Color color, bool first )
 {
-    g_toasts.push_back( { title, sub, color, 0.0f } );
-    if ( g_toasts.size() > 6 ) g_toasts.pop_front();
+    auto at = g_toasts.end();
+    if ( first )
+    {
+        // Before the ones that wait; one that is showing comes again after it.
+        at = std::find_if( g_toasts.begin(), g_toasts.end(), []( const ToastS &t ) { return !t.m_first; } );
+        if ( at != g_toasts.end() ) at->m_age = 0.0f;
+    }
+    g_toasts.insert( at, { title, sub, color, 0.0f, first } );
+    if ( g_toasts.size() <= 6 ) return;
+    // Full: the oldest of the others goes.
+    const auto drop = std::find_if( g_toasts.begin(), g_toasts.end(), []( const ToastS &t ) { return !t.m_first; } );
+    g_toasts.erase( drop != g_toasts.end() ? drop : g_toasts.begin() );
 }
 
 void toastsUpdate( float dt )

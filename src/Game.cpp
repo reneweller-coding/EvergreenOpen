@@ -880,7 +880,7 @@ void Game::advanceAfterHole()
                                { 140, 214, 120, 255 } );
                 if ( flags & REC_MEDAL )
                     toastShow( TextFormat( L( "%smedaille!", "%s medal!" ), medalName( medalOf( m_settings, m_round.m_course ) ) ),
-                               L( "Sie hängt am Pokalregal im Clubhaus.", "It hangs by the clubhouse's trophy shelf." ), { 246, 186, 72, 255 } );
+                               L( "Sie hängt am Pokalregal im Clubhaus.", "It hangs by the clubhouse's trophy shelf." ), { 246, 186, 72, 255 }, true );
             }
     }
     else

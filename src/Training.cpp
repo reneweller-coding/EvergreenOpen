@@ -396,9 +396,8 @@ void drawDrillHud( const HudContextS &h )
     const DrillSessionS *s = activeDrill();
     if ( !s || s->m_drill == DrillE::DAILY ) return;
     const Ui   &ui = *h.m_ui;
-    const float k = Ui::scale(), W = Ui::viewW();
-    (void)W;
-    const Rectangle r = { 20 * k, 142 * k, 300 * k, 112 * k };   // under the hole's panel
+    const float     k = Ui::scale();
+    const Rectangle r = holeLineRect( h, 142 * k, 300 * k, 112 * k );   // under the hole's panel, with touch beside it
     ui.panel( r, { 252, 247, 236, 225 } );
     const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
     const int   n = static_cast<int>( s->m_shots.size() );
@@ -442,7 +441,13 @@ void drawDrillHud( const HudContextS &h )
     // The dispersion: every ball from above, the line up the middle, the targets as rings.
     if ( s->m_drill != DrillE::RANGE && s->m_drill != DrillE::LONGEST && s->m_drill != DrillE::APPROACH && s->m_drill != DrillE::TARGET ) return;
     const bool      pinned = s->m_drill == DrillE::APPROACH || s->m_drill == DrillE::TARGET;
-    const Rectangle p = { 20 * k, 268 * k, 170 * k, 240 * k };
+    Rectangle       p = { 20 * k, 268 * k, 170 * k, 240 * k };
+    if ( !clearOfTouch( h, p, 4 * k ) )
+    {
+        // Touch buttons are there: right of the panel, or not at all while they show.
+        p.x = r.x + r.width + 8 * k, p.y = 18 * k;
+        if ( r.y > p.y || p.x + p.width > Ui::viewW() * 0.5f - 78 * k || !clearOfTouch( h, p, 4 * k ) ) return;
+    }
     ui.panel( p, { 252, 247, 236, 215 } );
     ui.text( L( "Streuung", "Dispersion" ), p.x + p.width * 0.5f, p.y + 8 * k, 18 * k, soft, AlignE::CENTER, false );
     const float  top = p.y + 34 * k, bottom = p.y + p.height - 14 * k, cx = p.x + p.width * 0.5f;

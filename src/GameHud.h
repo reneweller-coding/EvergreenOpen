@@ -123,6 +123,17 @@ void drawHud( const HudContextS &h );
 bool clearOfTouch( const HudContextS &h, Rectangle r, float margin );
 
 /**
+ * @brief The place of the line that belongs to the hole's panel (the ghost, the daily round, a match): under it, or with
+ *        the touch layer, whose club buttons are there, beside it (always, so that it does not jump when they go).
+ * @param[in] h       the HUD
+ * @param[in] top     the line's top under the panel (pixels)
+ * @param[in] width   its width (pixels)
+ * @param[in] height  its height (pixels)
+ * @return the rectangle (pixels)
+ */
+Rectangle holeLineRect( const HudContextS &h, float top, float width, float height );
+
+/**
  * @brief Makes the minimap's picture of a hole.
  * @param[in] t  the hole
  * @return the texture (the hole runs upwards)

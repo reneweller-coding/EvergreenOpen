@@ -755,12 +755,15 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
         m_poseT = 0.0f;
     }
     if ( m_poseOn ) m_poseT += dt;
-    // Look: arrows, the right stick, the mouse with the right button held.
+    // Look: arrows, the right stick, the mouse with the right button held; a finger drags anywhere beside the buttons.
     float yaw = ( IsKeyDown( KEY_LEFT ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_RIGHT ) ? 1.0f : 0.0f ) - axis( GAMEPAD_AXIS_RIGHT_X );
     float pitch = ( IsKeyDown( KEY_UP ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_DOWN ) ? 1.0f : 0.0f ) - axis( GAMEPAD_AXIS_RIGHT_Y );
     m_photoYaw += yaw * 1.2f * dt;
     m_photoPitch += pitch * 0.9f * dt;
-    if ( IsMouseButtonDown( MOUSE_BUTTON_RIGHT ) )
+    const bool pressed = IsMouseButtonPressed( MOUSE_BUTTON_LEFT );
+    if ( pressed ) m_photoDrag = clicked < 0;
+    if ( !IsMouseButtonDown( MOUSE_BUTTON_LEFT ) ) m_photoDrag = false;
+    if ( IsMouseButtonDown( MOUSE_BUTTON_RIGHT ) || ( m_photoDrag && !pressed ) )   // the first frame's delta is the jump to the finger
     {
         const Vector2 md = GetMouseDelta();
         m_photoYaw -= md.x * 0.004f;

@@ -126,6 +126,20 @@ void Touch::mirror( std::vector<TouchControlS> &c, float width, Vector4 safe )
         // The map stands at the right edge: the club buttons come in from it.
         if ( t.m_id == ControlE::CLUB_LONGER || t.m_id == ControlE::CLUB_SHORTER ) t.m_centre.x -= width * 0.085f;
     }
+    // The spin circle makes room for them, as far as the shot type's button lets it.
+    auto find = [&]( ControlE id ) { return std::find_if( c.begin(), c.end(), [id]( const TouchControlS &t ) { return t.m_id == id; } ); };
+    const auto spin = find( ControlE::SPIN ), type = find( ControlE::SHOT_TYPE );
+    if ( spin == c.end() ) return;
+    auto beside = [&]( const TouchControlS &o )   // the least distance in x at their distance in y
+    {
+        const float r = ( spin->m_radius + o.m_radius ) * 1.04f, dy = spin->m_centre.y - o.m_centre.y;
+        return r > std::fabs( dy ) ? std::sqrt( r * r - dy * dy ) : 0.0f;
+    };
+    float x = spin->m_centre.x;
+    for ( const ControlE id : { ControlE::CLUB_LONGER, ControlE::CLUB_SHORTER } )
+        if ( const auto o = find( id ); o != c.end() ) x = std::min( x, o->m_centre.x - beside( *o ) );
+    if ( type != c.end() ) x = std::max( x, std::min( spin->m_centre.x, type->m_centre.x + beside( *type ) ) );
+    spin->m_centre.x = x;
 }
 
 void Touch::init( bool forced )

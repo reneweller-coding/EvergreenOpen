@@ -73,8 +73,10 @@ void achievementsCheck();
  * @param[in] title  a few words
  * @param[in] sub    a line under it (may be empty)
  * @param[in] color  the accent colour
+ * @param[in] first  true: before the ones that wait (a medal among a round's many small news), and never dropped when the
+ *                   queue is full
  */
-void toastShow( const std::string &title, const std::string &sub, Color color );
+void toastShow( const std::string &title, const std::string &sub, Color color, bool first = false );
 
 /**
  * @brief Moves the toasts on.

@@ -369,6 +369,7 @@ private:
     bool        m_photo = false, m_capture = false, m_wantPhoto = false, m_photoOpened = false;
     Vector3     m_photoPos{};
     float       m_photoYaw = 0.0f, m_photoPitch = 0.0f, m_photoFov = 45.0f, m_photoDof = 1.0f;
+    bool        m_photoDrag = false;   ///< a finger (the left button) that went down beside the buttons turns the camera
     float       m_flash = 0.0f;
     std::string m_lastPhoto;
     int         m_photoFilter = 0, m_photoFrame = 0;   ///< PhotoFrames.h

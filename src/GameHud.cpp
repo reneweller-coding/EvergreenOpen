@@ -986,7 +986,8 @@ void photoHelp( const HudContextS &h )
     if ( !h.m_show || h.m_show->capturing() ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
-    const std::string t = h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · Kreuz Filter/Rahmen · X Pose · R3 nächste Aufgabe · A Foto · B zurück",
+    const std::string t = h.m_touch   ? L( "Fotomodus · Ziehen: umschauen · Karte antippen: nächste Aufgabe", "Photo mode · drag to look around · tap the card for the next task" )
+                          : h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · Kreuz Filter/Rahmen · X Pose · R3 nächste Aufgabe · A Foto · B zurück",
                                            "Photo mode · sticks move/look · triggers zoom · Y depth of field · d-pad filter/frame · X pose · R3 next task · A photo · B back" )
                                       : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · 1 Filter · 2 Rahmen · 3 Pose · 4 nächste Aufgabe · Leertaste Foto · F12 zurück",
                                            "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · 1 filter · 2 frame · 3 pose · 4 next task · Space photo · F12 back" );
@@ -1291,6 +1292,14 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
     for ( const TouchControlS &c : *h.m_touchControls )
         if ( CheckCollisionCircleRec( { c.m_centre.x - in.m_left, c.m_centre.y - in.m_top }, c.m_radius + margin, r ) ) return false;
     return true;
+}
+
+Rectangle holeLineRect( const HudContextS &h, float top, float width, float height )
+{
+    const float x = S( 20 + 300 + 8 );
+    // Beside the panel only if it ends before the wind gauge.
+    if ( h.m_touch && x + width < Ui::viewW() * 0.5f - S( 70 + 8 ) ) return { x, S( 18 ), width, height };
+    return { S( 20 ), top, width, height };
 }
 
 void drawHud( const HudContextS &h0 )

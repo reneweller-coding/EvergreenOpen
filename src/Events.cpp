@@ -719,9 +719,13 @@ void drawEventHud( const HudContextS &h )
         line = matchStatusText( g_s.m_match, L( "Du", "You" ), rivalName( g_s.m_rival ) );
         if ( g_s.m_match.m_played > 0 ) line += TextFormat( L( " · noch %d", " · %d to play" ), matchHolesLeft( g_s.m_match ) );
         if ( h.m_round->m_computer[std::clamp( h.m_player, 0, 3 )] && h.m_lie == SurfaceE::PUTTING_GREEN && h.m_aiming && !h.m_demo )
-            hint = h.m_gamepad ? L( "X: Putt schenken", "X: concede the putt" ) : L( "Tab: Putt schenken", "Tab: concede the putt" );
+            hint = h.m_touch     ? ""   // no button for it there
+                   : h.m_gamepad ? L( "X: Putt schenken", "X: concede the putt" )
+                                 : L( "Tab: Putt schenken", "Tab: concede the putt" );
         if ( h.m_round->m_computer[std::clamp( h.m_player, 0, 3 )] && !h.m_demo && hint.empty() )
-            hint = h.m_gamepad ? L( "LB halten: schneller", "Hold LB: faster" ) : L( "X halten: schneller", "Hold X: faster" );
+            hint = h.m_touch     ? h.m_flying ? L( "Finger halten: schneller", "Hold a finger: faster" ) : ""
+                   : h.m_gamepad ? L( "LB halten: schneller", "Hold LB: faster" )
+                                 : L( "X halten: schneller", "Hold X: faster" );
     }
     else if ( const DailyS *d = eventDaily() )
     {
@@ -734,7 +738,7 @@ void drawEventHud( const HudContextS &h )
     // Under the hole's panel (top left; the wind sits at the top in the middle).
     (void)W;
     const float     w = std::max( S( 300 ), std::max( ui.width( line, S( 22 ) ), hint.empty() ? 0.0f : ui.width( hint, S( 18 ) ) ) + S( 36 ) );
-    const Rectangle r = { S( 20 ), h.m_playerCount > 1 ? S( 196 ) : S( 142 ), w, hint.empty() ? S( 42 ) : S( 68 ) };
+    const Rectangle r = holeLineRect( h, h.m_playerCount > 1 ? S( 196 ) : S( 142 ), w, hint.empty() ? S( 42 ) : S( 68 ) );
     ui.panel( r, { 252, 247, 236, 215 } );
     ui.text( line, r.x + S( 16 ), r.y + S( 8 ), S( 22 ), Ink, AlignE::LEFT, false );
     if ( !hint.empty() ) ui.text( hint, r.x + S( 16 ), r.y + S( 38 ), S( 18 ), Soft, AlignE::LEFT, false );
