@@ -85,7 +85,7 @@ den Reiter.
 **Fotomodus:** F12 (Gamepad Select, im Pause-Menü *Fotomodus*) – in der Runde, beim Spaziergang und im Minigolf. Freie
 Kamera, **1** Filter (warm, Pastell, Abend), **2** Rahmen (Polaroid mit Platz und Datum, Postkarte „Grüße vom
 Silbersee“, vergoldet und Sticker-Rahmen, sobald verdient), **3** oder **P** Pose (die Figur dreht sich zur Kamera und
-jubelt, der Begleiter setzt sich dazu, die Tiere schauen in die Kamera), Leertaste speichert. Die Fotos landen im Ordner
+jubelt, der Begleiter setzt sich dazu, die Tiere schauen in die Kamera), Leertaste speichert (Telefon: Knöpfe am Rand, Ziehen schaut umher). Die Fotos landen im Ordner
 `photos` und auf der Pinnwand im Clubhaus.
 
 **Eigene Figur:** unter *Figuren → + Eigene Figur gestalten* entsteht eine Figur aus denselben Bausteinen wie die acht:

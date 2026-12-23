@@ -176,7 +176,7 @@ sits at the very edge under a cut-out.
     avdmanager create avd -n EvergreenTest -k "system-images;android-34;google_apis;x86_64" -d pixel_6
     emulator -avd EvergreenTest -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
     adb -s emulator-5580 install -r bin\android\EvergreenOpen.apk
-    adb -s emulator-5580 shell am start -n de.evergreenopen.game/android.app.NativeActivity
+    adb -s emulator-5580 shell am start -n de.evergreenopen.game/de.evergreenopen.game.MainActivity
     adb -s emulator-5580 exec-out screencap -p > shot.png
     adb -s emulator-5580 logcat -d -s raylib          # raylib's log (INFO on Android)
     adb -s emulator-5580 emu kill                     # when done
@@ -216,6 +216,19 @@ Steam Deck, 1280x800, `--bench` (hidden window, the GPU at up to 1.6 GHz), Linde
 median / 95 % 11.1 / 15.2 ms -> 7.3 / 8.5 ms (the computer playing the hole: 9.4 / 14.4 -> 6.0 / 8.4 ms; medium was
 7.0 / 9.1 and is now 6.0 / 7.5); the GPU's mean per pass: shadow map 1.48 -> 0.57, mirror 2.26 -> 0.27, scene 7.52 ->
 5.69 ms. To the title: Deck 3.1 s -> 1.4 s, Windows 2.1 s -> 0.9 s.
+
+## Version 0.6.0 on the emulator (2026-12-23)
+
+The APK is 31.3 MiB (32.9 MB), `versionCode` 2. On `EvergreenTest` (`-read-only`, port 5586, `-gpu swiftshader_indirect`) it
+installs, shows `versionName` 0.6.0 and reaches the title (the clubhouse in its Christmas look, chosen by the real date);
+logcat shows no crash, no FATAL, no ANR. Nine of ten starts got their window after 1-17 s; one, a few seconds after the
+install and with the test suites running beside it, still showed the system's start picture after 100 s (raylib was
+waiting for the window). It did not happen again in eight starts in a row; the cause is not known.
+
+**The signing key is made per working copy** (`work/android/debug.keystore`, git-ignored): an APK built in another worktree
+has another signature. Android then refuses the update (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`), and uninstalling first
+deletes the save. 0.5.0 (`dist` of master), master's own key and the 0.6.0 of the worktree `final6` are three different
+ones. For a phone build the APK in the main working copy, always with the same key, and keep a copy of that key.
 
 ## Version 0.5.0 on the emulator (2026-12-18)
 
