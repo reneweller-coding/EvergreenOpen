@@ -23,7 +23,7 @@ namespace
 struct MomentS
 {
     const char  *m_id;            ///< without "moment:"
-    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out
+    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 Christmas
     StickerIconE m_icon;          ///< its art
     const char  *m_achievement;   ///< the achievement that finds it ("" none: stickerMoment())
     const char  *m_nameDe, *m_nameEn, *m_howDe, *m_howEn;
@@ -54,6 +54,12 @@ const MomentS Moments[] = {
     { "second_chance", 2, StickerIconE::SECOND_CHANCE, "second_chance", "Zweite Chance", "Second chance", "Einen Schlag zurückgenommen.", "Took a shot back." },
     { "course_tour", 2, StickerIconE::COURSE_TOUR, "course_tour", "Platzkenner", "Course connoisseur", "Auf jedem Platz eine Runde gespielt.", "Played a round on every course." },
     { "champion", 2, StickerIconE::CHAMPION, "tour_champion", "Champion", "Champion", "Eine Saison der Evergreen Tour gewonnen.", "Won a season of the Evergreen Tour." },
+    { "xmas_round", 3, StickerIconE::XMAS_GIFT, "", "Weihnachtsrunde", "Christmas round", "Zur Weihnachtszeit eine Runde beendet.", "Finished a round at Christmas time." },
+    { "xmas_snowman", 3, StickerIconE::XMAS_SNOWMAN, "", "Schneemann am Tee", "Snowman at the tee", "Ein geschmücktes Loch im Schnee gespielt.", "Played a decorated hole in the snow." },
+    { "xmas_lights", 3, StickerIconE::XMAS_LIGHTS, "", "Lichterglanz", "Fairy lights", "Zur Weihnachtszeit ein Loch in der Dämmerung gespielt.", "Played a hole at dusk at Christmas time." },
+    { "xmas_birdie", 3, StickerIconE::XMAS_TREE, "", "Birdie am Christbaum", "Christmas birdie", "Zur Weihnachtszeit ein Loch unter Par gespielt.", "Played a hole under par at Christmas time." },
+    { "xmas_candy", 3, StickerIconE::XMAS_CANDY, "", "Süßer Schlag", "Sweet stroke", "Zur Weihnachtszeit mit dem Ball „Zuckerstange“ gespielt.", "Played the \"Candy cane\" ball at Christmas time." },
+    { "xmas_cap", 3, StickerIconE::XMAS_CAP, "", "Zipfelmütze", "Pointed cap", "Den Begleiter in seiner Zipfelmütze gestreichelt.", "Petted the companion in its pointed cap." },
 };
 constexpr int MomentCount = static_cast<int>( sizeof( Moments ) / sizeof( Moments[0] ) );
 
@@ -63,9 +69,12 @@ const struct
     const char *m_id, *m_nameDe, *m_nameEn;
     int         m_reward;
     Color       m_paper;
-} MomentPages[3] = { { "page:shots", "Schöne Schläge", "Lovely shots", REWARD_GOLD_FRAME, { 248, 240, 222, 255 } },
+    bool        m_extra = false;   ///< seasonal: not needed for the whole book
+} MomentPages[] = { { "page:shots", "Schöne Schläge", "Lovely shots", REWARD_GOLD_FRAME, { 248, 240, 222, 255 } },
                      { "page:rounds", "Besondere Runden", "Special rounds", REWARD_BUNTING, { 238, 244, 236, 255 } },
-                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } } };
+                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } },
+                    { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true } };
+constexpr int MomentPageCount = static_cast<int>( sizeof( MomentPages ) / sizeof( MomentPages[0] ) );
 
 /** @return a landscape's page tint */
 Color paperOf( ThemeE t )
@@ -117,7 +126,7 @@ const std::vector<StickerPageS> &pages()
         }
         book.push_back( p );
     }
-    for ( int mp = 0; mp < 3; ++mp )
+    for ( int mp = 0; mp < MomentPageCount; ++mp )
     {
         StickerPageS p;
         p.m_id = MomentPages[mp].m_id;
@@ -126,6 +135,7 @@ const std::vector<StickerPageS> &pages()
         p.m_kind = StickerPageKindE::MOMENTS;
         p.m_reward = MomentPages[mp].m_reward;
         p.m_paper = MomentPages[mp].m_paper;
+        p.m_extra = MomentPages[mp].m_extra;
         for ( const MomentS &m : Moments )
         {
             if ( m.m_page != mp ) continue;
@@ -214,6 +224,13 @@ int stickerPagesComplete()
 {
     int n = 0;
     for ( int p = 0; p < stickerPageCount(); ++p ) n += stickerPageComplete( p ) ? 1 : 0;
+    return n;
+}
+
+int stickerBookPages( bool full )
+{
+    int n = 0;
+    for ( int p = 0; p < stickerPageCount(); ++p ) n += !stickerPage( p ).m_extra && ( !full || stickerPageComplete( p ) ) ? 1 : 0;
     return n;
 }
 

@@ -11,6 +11,7 @@
 #include "Season.h"
 #include "Stickers.h"
 #include "Weather.h"
+#include "Xmas.h"
 
 #include <algorithm>
 #include <cmath>
@@ -135,6 +136,7 @@ unsigned recordHole( SettingsS &s, const CourseSpecS &c, int hole, const HoleSco
     if ( !h.m_pickedUp && !h.m_chipIn && !h.m_gimmie && h.m_putts > 0 && h.m_strokes > 1 ) s.count( "putts_holed" );
     if ( stat( s, "putts_holed" ) >= 100.0f ) stickerMoment( "putts_100" );
     if ( weatherNow().m_rainbow > 0.25f ) stickerMoment( "rainbow" );
+    xmasHoleMoments( s, par, h );   // the seasonal page (Xmas.h)
     if ( flags != REC_NONE && flags != REC_ACE ) s.count( "records_set" );
     achievementsCheck();
     if ( flags & REC_DRIVE ) steamDrive( drive / 10 );
@@ -170,6 +172,7 @@ unsigned recordRound( SettingsS &s, const RoundS &r, int player )
     if ( penalties == 0 && !r.m_card[player].empty() ) achievementUnlock( "dry_round" );
     // The sticker book's moments: a round in the snow, an evening round played until the stars came out.
     if ( activeSeason() == SeasonE::WINTER ) stickerMoment( "snow_round" );
+    xmasRoundMoments();
     if ( ( c.m_mood == MoodE::EVENING || s.m_teeMood == 3 ) && weatherNow().m_dusk > 0.5f ) stickerMoment( "starry_evening" );
     if ( player == 0 )
     {

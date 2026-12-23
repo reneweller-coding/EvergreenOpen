@@ -639,6 +639,95 @@ void momentIcon( const Ui &ui, const PenS &p, StickerIconE icon, float t )
         p.line( 0.34f, -0.06f, 0.34f, -0.34f, 0.03f, Ink );
         p.tri( 0.34f, -0.34f, 0.5f, -0.28f, 0.34f, -0.22f, { 220, 80, 90, 255 } );
         break;
+    case StickerIconE::XMAS_GIFT:
+        p.box( -0.36f, -0.06f, 0.72f, 0.52f, { 64, 142, 92, 255 } );
+        p.box( -0.41f, -0.2f, 0.82f, 0.17f, { 82, 164, 108, 255 } );
+        p.box( -0.07f, -0.2f, 0.14f, 0.66f, { 226, 66, 74, 255 } );
+        p.ell( -0.17f, -0.31f, 0.17f, 0.09f, { 226, 66, 74, 255 }, 0.45f );
+        p.ell( 0.17f, -0.31f, 0.17f, 0.09f, { 226, 66, 74, 255 }, -0.45f );
+        p.circ( 0.0f, -0.24f, 0.07f, { 190, 44, 56, 255 } );
+        ball( p, 0.27f, 0.2f, 0.13f );
+        break;
+    case StickerIconE::XMAS_SNOWMAN:
+        p.ell( 0.0f, 0.52f, 0.52f, 0.1f, { 226, 238, 250, 255 } );
+        p.circ( 0.0f, 0.24f, 0.3f, { 226, 236, 248, 255 } );
+        p.circ( -0.03f, 0.21f, 0.27f, White );
+        p.circ( 0.0f, -0.16f, 0.22f, { 230, 240, 250, 255 } );
+        p.circ( -0.02f, -0.18f, 0.2f, White );
+        p.tri( -0.22f, -0.28f, 0.22f, -0.28f, 0.2f, -0.66f, { 222, 60, 70, 255 } );   // the pointed cap, its tip to one side
+        p.box( -0.24f, -0.33f, 0.48f, 0.1f, { 250, 240, 220, 255 } );
+        p.circ( 0.21f, -0.66f, 0.07f, { 250, 240, 220, 255 } );
+        p.circ( -0.09f, -0.18f, 0.03f, Ink );
+        p.circ( 0.09f, -0.18f, 0.03f, Ink );
+        p.tri( 0.0f, -0.15f, 0.0f, -0.08f, 0.2f, -0.1f, { 246, 140, 60, 255 } );
+        p.box( -0.2f, 0.0f, 0.4f, 0.08f, { 64, 142, 92, 255 } );
+        p.line( 0.24f, 0.18f, 0.42f, 0.06f, 0.035f, { 120, 82, 54, 255 } );
+        p.line( 0.42f, -0.1f, 0.44f, 0.52f, 0.035f, { 130, 130, 140, 255 } );
+        p.box( 0.42f, 0.48f, 0.16f, 0.07f, { 90, 90, 100, 255 } );
+        break;
+    case StickerIconE::XMAS_LIGHTS:
+    {
+        p.circ( 0.0f, 0.0f, 0.8f, { 52, 62, 104, 255 } );
+        const Color bulbs[4] = { { 255, 214, 110, 255 }, { 240, 96, 86, 255 }, { 255, 238, 190, 255 }, { 120, 200, 120, 255 } };
+        for ( int row = 0; row < 2; ++row )
+            for ( int i = 0; i < 6; ++i )
+            {
+                const float u = i / 6.0f, v = ( i + 1 ) / 6.0f, y0 = -0.26f + 0.42f * row, w = 0.68f - 0.1f * row;
+                auto        sag = [&]( float k ) { return y0 + 0.2f * ( 1.0f - ( 2.0f * k - 1.0f ) * ( 2.0f * k - 1.0f ) ); };
+                p.line( -w + 2.0f * w * u, sag( u ), -w + 2.0f * w * v, sag( v ), 0.022f, { 150, 160, 190, 255 } );
+                if ( i == 0 ) continue;
+                const float on = 0.7f + 0.3f * std::sin( t * 2.6f + i * 1.9f + row * 2.0f );
+                const Color k = bulbs[( i + row ) % 4];
+                p.circ( -w + 2.0f * w * u, sag( u ) + 0.08f, 0.13f, { k.r, k.g, k.b, static_cast<unsigned char>( 80.0f * on ) } );
+                p.ell( -w + 2.0f * w * u, sag( u ) + 0.08f, 0.055f, 0.075f, k );
+            }
+        break;
+    }
+    case StickerIconE::XMAS_TREE:
+    {
+        p.box( -0.06f, 0.4f, 0.12f, 0.16f, { 128, 88, 58, 255 } );
+        for ( int k = 0; k < 3; ++k )
+        {
+            const float y = 0.42f - 0.27f * k, w = 0.44f - 0.1f * k;
+            p.tri( -w, y, w, y, 0.0f, y - 0.42f, k % 2 ? Color{ 74, 150, 96, 255 } : Color{ 60, 132, 84, 255 } );
+        }
+        const float bx[7] = { -0.24f, 0.04f, 0.26f, -0.12f, 0.16f, -0.05f, 0.08f }, by[7] = { 0.34f, 0.3f, 0.36f, 0.08f, 0.07f, -0.18f, -0.22f };
+        const Color bk[3] = { { 226, 66, 74, 255 }, gold, { 250, 246, 236, 255 } };
+        for ( int i = 0; i < 7; ++i ) p.circ( bx[i], by[i], 0.055f, bk[i % 3] );
+        p.line( 0.0f, -0.5f, 0.0f, -0.78f, 0.025f, { 250, 246, 236, 255 } );
+        p.tri( 0.0f, -0.78f, 0.2f, -0.71f, 0.0f, -0.62f, { 226, 66, 74, 255 } );
+        ball( p, 0.42f, 0.48f, 0.09f );
+        break;
+    }
+    case StickerIconE::XMAS_CANDY:
+    {
+        const Color red = { 214, 40, 52, 255 };
+        // the cane: a hook of white with red bands
+        p.line( 0.3f, 0.56f, 0.3f, -0.3f, 0.13f, White );
+        p.arc( 0.12f, -0.3f, 0.18f, Pi, 2.0f * Pi, 0.13f, White, 14 );
+        for ( int i = 0; i < 5; ++i ) p.quad( 0.235f, 0.5f - 0.18f * i, 0.365f, 0.42f - 0.18f * i, 0.365f, 0.34f - 0.18f * i, 0.235f, 0.42f - 0.18f * i, red );
+        for ( float a : { 1.2f, 1.55f, 1.85f } ) p.arc( 0.12f, -0.3f, 0.18f, Pi * a - 0.18f, Pi * a + 0.18f, 0.13f, red, 4 );
+        // the ball
+        p.circ( -0.2f, 0.2f, 0.3f, White );
+        for ( int i = 0; i < 5; ++i )
+        {
+            const float a = 2.0f * Pi * i / 5.0f + 0.3f;
+            p.tri( -0.2f, 0.2f, -0.2f + std::cos( a ) * 0.3f, 0.2f + std::sin( a ) * 0.3f, -0.2f + std::cos( a + 0.62f ) * 0.3f, 0.2f + std::sin( a + 0.62f ) * 0.3f, red );
+        }
+        p.circ( -0.3f, 0.08f, 0.05f, { 255, 255, 255, 220 } );
+        break;
+    }
+    case StickerIconE::XMAS_CAP:
+        p.ell( 0.0f, 0.3f, 0.46f, 0.38f, { 178, 122, 82, 255 } );
+        for ( float s : { -1.0f, 1.0f } ) p.ell( s * 0.44f, 0.28f, 0.12f, 0.26f, { 130, 86, 58, 255 }, s * -0.15f );
+        p.ell( 0.0f, 0.44f, 0.22f, 0.17f, { 240, 216, 186, 255 } );
+        p.ell( 0.0f, 0.37f, 0.08f, 0.06f, Ink );
+        eyes( p, 0.17f, 0.2f, 0.065f, t );
+        p.tri( -0.4f, 0.02f, 0.4f, 0.02f, 0.16f, -0.56f, { 222, 60, 70, 255 } );
+        p.tri( 0.02f, -0.36f, 0.3f, -0.3f, 0.42f, -0.5f, { 200, 48, 60, 255 } );
+        p.ell( 0.0f, 0.02f, 0.44f, 0.1f, { 250, 240, 220, 255 } );
+        p.circ( 0.44f, -0.48f, 0.1f, { 250, 240, 220, 255 } );
+        break;
     default: p.circ( 0.0f, 0.0f, 0.4f, gold ); break;
     }
 }

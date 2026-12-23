@@ -27,6 +27,7 @@
 #include "Voice.h"
 #include "WaterHint.h"
 #include "Weather.h"
+#include "Xmas.h"
 
 #include <rlgl.h>
 
@@ -341,7 +342,8 @@ void Game::loadHole()
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     // The season (Season.h): the wish (--season, the setup's row) or the course's own look.
     const ThemeE  theme = resolveLook( c.m_look ).m_theme;
-    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : m_settings.m_season;
+    if ( xmasBegin( m_settings, m_launch ) ) m_loadedHole = -1;   // Christmas time (Xmas.h) comes or goes: decorate again
+    int seasonWish = xmasSeasonWish( m_launch.m_season >= 0 ? m_launch.m_season : m_settings.m_season );
     if ( seasonWish < 0 && m_screen == ScreenE::TITLE ) clubhouseRecall( m_settings, &seasonWish, nullptr );   // the last round's season
     const SeasonE season = resolveSeason( seasonWish, theme );
     if ( season != activeSeason() ) m_loadedHole = -1;   // another season: build the hole again

@@ -130,7 +130,9 @@ const AlbumRewardS &albumReward( int r )
         { "Wimpelkette", "Bunting", "Bunte Wimpel flattern an der Veranda des Clubhauses.", "Colourful bunting flutters along the clubhouse's veranda." },
         { "Wetterhahn", "Weathervane", "Ein kupferner Wetterhahn dreht sich auf dem Dach des Clubhauses.", "A copper cockerel turns with the wind on the clubhouse's roof." },
         { "Stickerrahmen", "Sticker frame", "Ein Fotorahmen voller Sticker – für alle, die das ganze Heft gefüllt haben.",
-          "A photo frame full of stickers – for everyone who filled the whole book." } };
+          "A photo frame full of stickers – for everyone who filled the whole book." },
+        { "Schneekugel", "Snow globe", "Das Clubhaus im Schnee, unter Glas fürs Pokalregal – dazu der Ball „Christbaumkugel“ und die Spur „Schneeflocken“.",
+          "The clubhouse in the snow, under glass for the trophy shelf – with the \"Christmas bauble\" ball and the \"Snowflakes\" trail." } };
     return list[std::clamp( r, 0, static_cast<int>( REWARD_COUNT ) - 1 )];
 }
 
@@ -164,7 +166,7 @@ int themeCrittersFound( ThemeE theme )
 bool albumRewardEarned( int r )
 {
     if ( r == REWARD_GOLDEN_TRAIL ) return albumAllFound( "critters" );
-    if ( r == REWARD_STICKER_FRAME ) return stickerPageCount() > 0 && stickerPagesComplete() == stickerPageCount();
+    if ( r == REWARD_STICKER_FRAME ) return stickerBookPages( false ) > 0 && stickerBookPages( true ) == stickerBookPages( false );
     if ( r > REWARD_GOLDEN_TRAIL && r < REWARD_COUNT )
         for ( int p = 0; p < stickerPageCount(); ++p )
             if ( stickerPage( p ).m_reward == r ) return stickerPageComplete( p );

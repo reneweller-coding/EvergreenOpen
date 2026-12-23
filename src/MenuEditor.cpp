@@ -602,8 +602,8 @@ void Menu::rewardRows( std::vector<RowS> &r, SettingsS &st )
             if ( stickerPage( p ).m_reward == rw ) page = p;
         if ( rw == REWARD_STICKER_FRAME )
         {
-            row.m_label = TextFormat( L( "Ganzes Heft: %d von %d Seiten", "The whole book: %d of %d pages" ), stickerPagesComplete(), stickerPageCount() );
-            row.m_bar = stickerPageCount() > 0 ? static_cast<float>( stickerPagesComplete() ) / stickerPageCount() : 0.0f;
+            row.m_label = TextFormat( L( "Ganzes Heft: %d von %d Seiten", "The whole book: %d of %d pages" ), stickerBookPages( true ), stickerBookPages( false ) );
+            row.m_bar = stickerBookPages( false ) > 0 ? static_cast<float>( stickerBookPages( true ) ) / stickerBookPages( false ) : 0.0f;
         }
         else if ( page >= 0 )
         {
@@ -667,7 +667,7 @@ bool Menu::drawRewardSide( const MenuEnvS &env, Rectangle side, int id ) const
                 items.push_back( { stickerFound( st.m_id ) ? L( st.m_nameDe.c_str(), st.m_nameEn.c_str() ) : "???", stickerFound( st.m_id ) } );
         else
             for ( int p = 0; p < stickerPageCount(); ++p )
-                items.push_back( { L( stickerPage( p ).m_nameDe.c_str(), stickerPage( p ).m_nameEn.c_str() ), stickerPageComplete( p ) } );
+                if ( !stickerPage( p ).m_extra ) items.push_back( { L( stickerPage( p ).m_nameDe.c_str(), stickerPage( p ).m_nameEn.c_str() ), stickerPageComplete( p ) } );
         const int rowsN = ( static_cast<int>( items.size() ) + 1 ) / 2;
         for ( size_t i = 0; i < items.size(); ++i )
         {

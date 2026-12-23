@@ -47,7 +47,7 @@ void stickersSuite( SimLog &log, unsigned seed )
         else
         {
             ++momentPages;
-            rewardsMatch = rewardsMatch && pg.m_reward > REWARD_GOLDEN_TRAIL && pg.m_reward < REWARD_STICKER_FRAME;
+            rewardsMatch = rewardsMatch && pg.m_reward > REWARD_GOLDEN_TRAIL && pg.m_reward < REWARD_COUNT && pg.m_reward != REWARD_STICKER_FRAME;
         }
         named = named && !pg.m_nameDe.empty() && !pg.m_nameEn.empty() && !pg.m_stickers.empty() && pg.m_stickers.size() <= 12;
         for ( const StickerS &st : pg.m_stickers )
@@ -58,7 +58,7 @@ void stickersSuite( SimLog &log, unsigned seed )
         }
         log.check( stickerPageIndex( pg.m_id ) == p, "page %s found by its id", pg.m_id.c_str() );
     }
-    log.check( coursePages == courseCount() && momentPages == 3, "the book: %d course pages, %d moment pages", coursePages, momentPages );
+    log.check( coursePages == courseCount() && momentPages == 4 && stickerBookPages( false ) == pages - 1, "the book: %d course pages, %d moment pages", coursePages, momentPages );
     log.check( named && idsOk, "every page and sticker is named in both languages, ids unique (%zu moments)", moments.size() );
     log.check( rewardsMatch, "a course page holds its landscape's animals and earns its album reward; the moment pages earn the new ones" );
 

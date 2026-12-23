@@ -61,6 +61,12 @@ enum class StickerIconE : int
     SECOND_CHANCE,    ///< a curved arrow
     COURSE_TOUR,      ///< a map with a path
     CHAMPION,         ///< a crown
+    XMAS_GIFT,        ///< a present with a ball-shaped tag
+    XMAS_SNOWMAN,     ///< a snowman with a putter
+    XMAS_LIGHTS,      ///< a string of fairy lights in the dusk
+    XMAS_TREE,        ///< a decorated fir with a flag on top
+    XMAS_CANDY,       ///< the candy-cane ball and a candy cane
+    XMAS_CAP,         ///< a pointed cap over two eyes
     COUNT             ///< how many
 };
 
@@ -86,6 +92,7 @@ struct StickerPageS
     int                   m_course = -1;   ///< COURSE: the course's index
     int                   m_reward = -1;   ///< the album reward a full page earns (AlbumRewardE), -1 none
     Color                 m_paper{ 250, 244, 228, 255 };       ///< the page's tint
+    bool                  m_extra = false;   ///< a seasonal page: it does not count for the whole book's reward
     std::vector<StickerS> m_stickers;      ///< its stickers, in the order they are placed
 };
 
@@ -124,6 +131,12 @@ int stickerPageFound( int page );
 
 /** @return how many pages are complete */
 int stickerPagesComplete();
+
+/**
+ * @param[in] full  only the complete ones
+ * @return how many pages count for the whole book's reward (all but the seasonal extras)
+ */
+int stickerBookPages( bool full );
 
 /**
  * @param[in] id  a sticker's id

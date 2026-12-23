@@ -214,6 +214,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_weather = nextI();
         else if ( a == "--season" )
             o.m_season = nextI();
+        else if ( a == "--xmas" )
+            o.m_xmas = nextI();
         else if ( a == "--aim-offset" )
             o.m_aimOffset = nextF();
         else if ( a == "--meter" )
@@ -301,6 +303,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 3 );
         if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
         if ( key == "season" ) s.m_season = std::clamp( n, -1, 3 );
+        if ( key == "xmas" ) s.m_xmas = std::clamp( n, 0, 2 );
         if ( key == "practice" ) s.m_practice = v != 0.0f;
         if ( key == "tutorial_seen" ) s.m_tutorialSeen = v != 0.0f;
         if ( key.compare( 0, 11, "player_char" ) == 0 && key.size() == 12 && key[11] >= '0' && key[11] <= '3' )
@@ -387,6 +390,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "tee_mood=" << s.m_teeMood << "\n";
     out << "weather=" << s.m_weather << "\n";
     out << "season=" << s.m_season << "\n";
+    out << "xmas=" << s.m_xmas << "\n";
     out << "practice=" << ( s.m_practice ? 1 : 0 ) << "\n";
     out << "tutorial_seen=" << ( s.m_tutorialSeen ? 1 : 0 ) << "\n";
     out << "assist_gimmies_on=" << ( s.m_assists.m_gimmies ? 1 : 0 ) << "\n";

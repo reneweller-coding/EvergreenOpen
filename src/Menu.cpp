@@ -21,6 +21,7 @@
 #include "Stickers.h"
 #include "Touch.h"
 #include "Weather.h"
+#include "Xmas.h"
 
 #include <raylib.h>
 
@@ -325,6 +326,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              },
              true, L( "Frühlingsblüte, Sommergrün, Herbstlaub oder Schnee – im Winter rollen die Fairways etwas weiter.",
                       "Spring blossom, summer green, autumn leaves or snow – in winter the fairways roll a little further." ) );
+        add( L( "Weihnachtszeit", "Christmas time" ), xmasWishName( st.m_xmas ),
+             [&]( int d )
+             {
+                 st.m_xmas = cyc( st.m_xmas, d, static_cast<int>( XmasWishE::COUNT ) );
+                 out.m_changed |= CH_COURSE;
+             },
+             true, L( "Lichterketten, Schneemänner und Zipfelmützen. Automatisch: vom 20. Dezember bis 6. Januar, dann ist „Wie der Platz“ Winter.",
+                      "Fairy lights, snowmen and pointed caps. Automatic: from 20 December to 6 January, when \"As the course\" means winter." ) );
         add( L( "Wetter", "Weather" ), weatherName( st.m_weather ),
              [&]( int d ) { st.m_weather = cyc( st.m_weather + 1, d, weatherCount() + 1 ) - 1; }, true,
              L( "Regen macht die Grüns langsamer, eine steife Brise die Böen stärker.", "Rain slows the greens, a stiff breeze makes the gusts stronger." ) );

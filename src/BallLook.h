@@ -38,6 +38,8 @@ enum class BallLookE : int
     STRAWBERRY,    ///< red with golden seeds and a green leaf cap (Kirschgarten's page)
     TENNIS,        ///< felt yellow-green with the white seam (Dünenkamm's page)
     SNOWBALL,      ///< a lumpy snowball (Almwiese's page, or any winter round)
+    CANDY_CANE,    ///< red and white swirls, peppermint (Christmas time's present, Xmas.h: kept for good)
+    BAUBLE,        ///< a red Christmas bauble with a golden band and cap (the page "Weihnachten")
     COUNT          ///< how many
 };
 
@@ -51,6 +53,8 @@ enum class BallTrailE : int
     STARS,      ///< twinkling little stars (Heidekamp's page)
     BUBBLES,    ///< soap bubbles (Silbersee's page)
     GOLDEN,     ///< the golden ribbon (the album's reward for every animal)
+    XMAS_STARS, ///< golden four-pointed Christmas stars, sinking slowly (Christmas time's present)
+    SNOWFLAKES, ///< six-armed snowflakes, drifting down (the page "Weihnachten")
     COUNT       ///< how many
 };
 
