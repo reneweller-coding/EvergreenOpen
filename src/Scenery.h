@@ -94,6 +94,13 @@ public:
     void setSeason( SeasonE season, int hole, int holes );
 
     /**
+     * @brief Winter only: the mown grass lies under snow too. In a round it is cleared and frosted; the view from the
+     *        clubhouse (nobody plays there) and the minigolf's garden keep their snow.
+     * @param[in] on  the mown grass under snow
+     */
+    void setLawnSnow( bool on ) { m_lawnSnow = on; }
+
+    /**
      * @param[out] at  where the clubhouse stands (the first and the last hole)
      * @return the hole has it
      */
@@ -193,6 +200,7 @@ private:
     Matrix              m_markers[2]{};
     float               m_flagYaw = 0.0f;   ///< the flag turned to blow downwind
     bool                m_ready = false;
+    bool                m_lawnSnow = false;   ///< winter: the mown grass under snow too (setLawnSnow())
 
     /** @brief Builds the ground chunks. */
     void buildGround( int quality );

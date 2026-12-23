@@ -105,6 +105,7 @@ void Cosy::walkLoadHole( Game &g, int hole )
     g.m_round.m_current = hole;
     g.m_screen = ScreenE::TITLE;   // no flyover, no announcement: loadHole() sets up a shot quietly
     g.loadHole();
+    g.m_scenery.setLawnSnow( false );   // cleared as in a round: a ball may be played here
     g.m_play.setStrokeLimit( 999 );
     g.m_plays[0] = g.m_play;
     const Terrain &t = g.m_terrain;

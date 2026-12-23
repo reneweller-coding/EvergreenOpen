@@ -109,10 +109,11 @@ void holePanel( const HudContextS &h )
     if ( !h.m_hole || quiet( h ) ) return;
     const Ui &ui = *h.m_ui;
     const bool many = h.m_playerCount > 1 && h.m_golfer;
-    ui.panel( { S( 20 ), S( 18 ), S( 300 ), S( many ? 144 : 112 ) }, Paper );
-    ui.text( TextFormat( L( "Loch %d", "Hole %d" ), h.m_holeNumber ), S( 36 ), S( 26 ), S( 30 ), Ink, AlignE::LEFT, false );
-    ui.text( holeName( *h.m_hole ), S( 140 ), S( 31 ), S( 22 ), Soft, AlignE::LEFT, false );
-    ui.text( TextFormat( "Par %d  ·  %.0f m", h.m_hole->m_par, holeLength( *h.m_hole ) ), S( 36 ), S( 62 ), S( 22 ), Ink, AlignE::LEFT, false );
+    const float x = S( h.m_left );
+    ui.panel( { x, S( 18 ), S( 300 ), S( many ? 144 : 112 ) }, Paper );
+    ui.text( TextFormat( L( "Loch %d", "Hole %d" ), h.m_holeNumber ), x + S( 16 ), S( 26 ), S( 30 ), Ink, AlignE::LEFT, false );
+    ui.text( holeName( *h.m_hole ), x + S( 120 ), S( 31 ), S( 22 ), Soft, AlignE::LEFT, false );
+    ui.text( TextFormat( "Par %d  ·  %.0f m", h.m_hole->m_par, holeLength( *h.m_hole ) ), x + S( 16 ), S( 62 ), S( 22 ), Ink, AlignE::LEFT, false );
     int total = 0, par = 0;
     if ( h.m_round )
     {
@@ -121,14 +122,14 @@ void holePanel( const HudContextS &h )
     }
     const int   diff = total - par;
     const char *round = diff == 0 ? "E" : TextFormat( "%+d", diff );
-    ui.text( TextFormat( L( "Schlag %d", "Stroke %d" ), h.m_strokes + ( h.m_flying ? 0 : 1 ) ), S( 36 ), S( 92 ), S( 22 ), Ink, AlignE::LEFT, false );
-    ui.text( TextFormat( L( "Runde %s", "Round %s" ), round ), S( 304 ), S( 92 ), S( 22 ), diff <= 0 ? Leaf : Soft, AlignE::RIGHT, false );
+    ui.text( TextFormat( L( "Schlag %d", "Stroke %d" ), h.m_strokes + ( h.m_flying ? 0 : 1 ) ), x + S( 16 ), S( 92 ), S( 22 ), Ink, AlignE::LEFT, false );
+    ui.text( TextFormat( L( "Runde %s", "Round %s" ), round ), x + S( 284 ), S( 92 ), S( 22 ), diff <= 0 ? Leaf : Soft, AlignE::RIGHT, false );
     if ( many )
     {
         // Whose turn it is: a dot in the golfer's colour and the name.
-        DrawCircleV( { S( 46 ), S( 136 ) }, S( 9 ), playerMarkColor( h.m_player, h.m_golfer->m_shirt ) );
-        DrawCircleLinesV( { S( 46 ), S( 136 ) }, S( 9 ), Ink );
-        ui.text( TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), S( 64 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
+        DrawCircleV( { x + S( 26 ), S( 136 ) }, S( 9 ), playerMarkColor( h.m_player, h.m_golfer->m_shirt ) );
+        DrawCircleLinesV( { x + S( 26 ), S( 136 ) }, S( 9 ), Ink );
+        ui.text( TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), x + S( 44 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
     }
 }
 
@@ -1316,7 +1317,10 @@ void drawHud( const HudContextS &h0 )
         else if ( !free( { W * 0.5f - tw * 0.5f, h.m_toastY, tw, th } ) && bc.m_alpha > 0.0f )
             h.m_toastY = bc.m_area.y + bc.m_area.height + S( 8 );
     }
-    for ( const ElementS &e : elements() ) e.m_fn( h );
+    // Paused on a phone the list fills the space under the hole panel: the lines that hang there wait.
+    auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" ); };
+    for ( const ElementS &e : elements() )
+        if ( !waits( e.m_id ) ) e.m_fn( h );
 }
 
 Image minimapImage( const Terrain &t )

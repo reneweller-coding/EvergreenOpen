@@ -384,6 +384,7 @@ void Game::loadHole()
     const int clock = m_screen == ScreenE::TITLE && mood == MoodE::EVENING ? 15 : idx;
     m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : eventWeather( m_settings.m_weather ), m_scenery.look().m_theme, mood, clock,
                                         m_launch.background() ? m_launch.m_seed : 0u );
+    m_scenery.setLawnSnow( m_screen == ScreenE::TITLE );   // the clubhouse looks out on a snowed-in course
     if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
     else
     {
@@ -1701,6 +1702,7 @@ void Game::draw()
     h.m_canReplay = m_screen == ScreenE::RESULT && m_show.canReplay() && !m_demo;
     h.m_photo = m_show.photo();
     h.m_paused = m_screen == ScreenE::PAUSE;
+    if ( h.m_paused && h.m_touch ) h.m_left = std::max( h.m_left, Touch::menuGutter( screenDpi() ) / Ui::scale() );   // the Back circle is in that corner
     h.m_underHole = ghostShown() || eventDaily() ? 48.0f : 0.0f;
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
     if ( play && !m_launch.m_closeup ) drawHud( h );
