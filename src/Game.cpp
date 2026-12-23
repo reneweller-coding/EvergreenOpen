@@ -2179,7 +2179,6 @@ void Game::drawSlopeMarks( Vector3 mid, float reach )
 
 void Game::takeScreenshot()
 {
-    if ( m_launch.m_screenshot.empty() || m_launch.m_shotAt < 0.0f ) return;
     const float every = m_launch.m_shotEvery;
     auto        save = [&]( const std::string &name )
     {
@@ -2189,6 +2188,12 @@ void Game::takeScreenshot()
         ExportImage( shot, name.c_str() );
         UnloadImage( shot );
     };
+    if ( !m_scriptShot.empty() )   // --script "shot NAME"
+    {
+        save( m_scriptShot );
+        m_scriptShot.clear();
+    }
+    if ( m_launch.m_screenshot.empty() || m_launch.m_shotAt < 0.0f ) return;
     if ( every > 0.0f )
     {
         if ( m_time >= m_launch.m_shotAt + every * static_cast<float>( m_shotCount ) )

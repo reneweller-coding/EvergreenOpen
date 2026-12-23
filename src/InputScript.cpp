@@ -1,0 +1,288 @@
+/**
+ * @file InputScript.cpp
+ * @brief The test runs' player (InputScript.h).
+ * @author Rene Weller
+ */
+#include "InputScript.h"
+
+#include "Game.h"
+
+#include <raylib.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <sstream>
+
+namespace evergreen
+{
+
+namespace
+{
+
+const char *const Screens[] = { "TITLE", "INTRO", "AIM", "SWING", "FLIGHT", "RESULT", "HOLE_DONE", "SCORECARD", "PAUSE" };   ///< ScreenE's names
+
+/** @return the raylib key of a name, or 0 */
+int keyOf( const std::string &name )
+{
+    static const struct
+    {
+        const char *m_name;
+        int         m_key;
+    } names[] = { { "up", KEY_UP },       { "down", KEY_DOWN },       { "left", KEY_LEFT },     { "right", KEY_RIGHT },         { "enter", KEY_ENTER },
+                  { "esc", KEY_ESCAPE },  { "space", KEY_SPACE },     { "tab", KEY_TAB },       { "backspace", KEY_BACKSPACE }, { "f12", KEY_F12 },
+                  { "shift", KEY_LEFT_SHIFT } };
+    for ( const auto &n : names )
+        if ( name == n.m_name ) return n.m_key;
+    if ( name.size() == 1 && std::isalnum( static_cast<unsigned char>( name[0] ) ) ) return std::toupper( static_cast<unsigned char>( name[0] ) );
+    return 0;
+}
+
+/** @brief Hands raylib an input event as if from a device. */
+void feed( int type, int a = 0, int b = 0, int c = 0 )
+{
+    AutomationEvent e{};
+    e.type = static_cast<unsigned>( type );
+    e.params[0] = a, e.params[1] = b, e.params[2] = c;
+    PlayAutomationEvent( e );
+}
+
+// raylib's AutomationEventType (rcore.c keeps it to itself).
+constexpr int KeyUp = 1, KeyDown = 2, MouseUp = 5, MouseDown = 6, MousePosition = 7;
+
+}   // namespace
+
+bool InputScript::load( const std::string &spec, const std::string &out )
+{
+    m_out = out.empty() ? dataDir() : out;
+    std::string   text = spec;
+    std::ifstream in( spec );
+    if ( in )
+    {
+        std::ostringstream o;
+        o << in.rdbuf();
+        text = o.str();
+    }
+    static const char *const known[] = { "key", "hold", "goto", "choose", "page", "expect", "rows", "wait", "until", "swing", "play", "tap", "drag", "set", "shot", "dump", "quit" };
+    std::istringstream lines( text );
+    std::string        line;
+    int                number = 0;
+    while ( std::getline( lines, line ) )
+    {
+        ++number;
+        line = line.substr( 0, line.find( '#' ) );
+        std::istringstream parts( line );
+        std::string        part;
+        while ( std::getline( parts, part, ';' ) )
+        {
+            std::istringstream words( part );
+            StepS              s;
+            s.m_line = number;
+            if ( !( words >> s.m_name ) ) continue;
+            std::getline( words >> std::ws, s.m_text );
+            while ( !s.m_text.empty() && std::isspace( static_cast<unsigned char>( s.m_text.back() ) ) ) s.m_text.pop_back();
+            if ( std::find( std::begin( known ), std::end( known ), s.m_name ) == std::end( known ) )
+            {
+                std::fprintf( stderr, "script line %d: unknown command \"%s\"\n", number, s.m_name.c_str() );
+                return false;
+            }
+            m_steps.push_back( s );
+        }
+    }
+    return !m_steps.empty();
+}
+
+void InputScript::press( int key, int frames )
+{
+    feed( KeyDown, key );
+    m_downKey = key;
+    m_downFor = frames;
+}
+
+void InputScript::fail( const std::string &why )
+{
+    const StepS &s = m_steps[std::min( m_at, m_steps.size() - 1 )];
+    std::printf( "SCRIPT FAIL line %d \"%s %s\": %s\n", s.m_line, s.m_name.c_str(), s.m_text.c_str(), why.c_str() );
+    std::fflush( stdout );
+    m_failed = m_done = true;
+}
+
+void InputScript::next( int idle )
+{
+    ++m_at;
+    m_phase = 0;
+    m_idle = idle;
+}
+
+bool InputScript::swingStep( Game &g )
+{
+    // The meter is read, the clicks are keys: the first at once, the second at the mark, the third at the line.
+    const SwingMeter &m = g.m_meter;
+    if ( g.m_screen == ScreenE::AIM )
+    {
+        if ( m_phase++ % 30 == 10 ) press( KEY_SPACE );
+        return false;
+    }
+    if ( g.m_screen != ScreenE::SWING ) return true;
+    if ( m.state() == SwingMeter::StateE::RISING )
+    {
+        const float want = m.recommend() > 0.0f ? std::min( m.recommend(), 0.995f ) : 0.9f;
+        if ( m.marker() >= want - 0.004f ) press( KEY_SPACE );
+    }
+    else if ( m.state() == SwingMeter::StateE::FALLING && m.marker() <= 0.01f )
+        press( KEY_SPACE );
+    return false;
+}
+
+void InputScript::step( Game &g )
+{
+    if ( m_downKey != 0 && --m_downFor < 0 )
+    {
+        feed( KeyUp, m_downKey );
+        m_downKey = 0;
+        return;
+    }
+    if ( m_done || m_downKey != 0 || !g.m_scriptShot.empty() ) return;
+    if ( m_idle > 0 )
+    {
+        --m_idle;
+        return;
+    }
+    if ( m_at >= m_steps.size() )
+    {
+        g.m_quit = m_done = true;
+        return;
+    }
+    const StepS       &s = m_steps[m_at];
+    std::istringstream args( s.m_text );
+    if ( m_phase == 0 )
+    {
+        std::printf( "SCRIPT %.1f s: %s %s\n", g.m_time, s.m_name.c_str(), s.m_text.c_str() );
+        std::fflush( stdout );
+    }
+    const auto rows = [&]() { return g.m_menuUi.rowTexts( g.menuEnv() ); };
+    if ( s.m_name == "key" || s.m_name == "hold" )
+    {
+        std::string name;
+        float       n = 1.0f;
+        args >> name >> n;
+        const int key = keyOf( name );
+        if ( key == 0 ) return fail( "no such key" );
+        if ( s.m_name == "hold" )
+        {
+            press( key, std::max( 1, static_cast<int>( n * 60.0f ) ) );
+            return next();
+        }
+        press( key );
+        m_idle = 4;
+        if ( ++m_phase >= static_cast<int>( n ) ) next();
+    }
+    else if ( s.m_name == "goto" || s.m_name == "choose" )
+    {
+        const std::vector<std::string> r = rows();
+        const int                      at = g.m_menuUi.selected();
+        if ( at >= 0 && at < static_cast<int>( r.size() ) && r[at].find( s.m_text ) != std::string::npos )
+        {
+            if ( s.m_name == "choose" ) press( KEY_ENTER );
+            return next( 12 );
+        }
+        if ( ++m_phase > static_cast<int>( r.size() ) + 2 ) return fail( "no such row on this page" );
+        press( KEY_DOWN );
+        m_idle = 3;
+    }
+    else if ( s.m_name == "page" )
+    {
+        if ( !g.m_menuUi.isOpen() || g.m_menuUi.page() != pageFromName( s.m_text, nullptr ) )
+            return fail( "page " + std::to_string( static_cast<int>( g.m_menuUi.page() ) ) + " is on top" );
+        next( 0 );
+    }
+    else if ( s.m_name == "expect" )
+    {
+        bool found = g.m_menuUi.saveNote().find( s.m_text ) != std::string::npos;
+        for ( const std::string &r : rows() ) found = found || r.find( s.m_text ) != std::string::npos;
+        if ( !found ) return fail( "not on the page; the message says \"" + g.m_menuUi.saveNote() + "\"" );
+        next( 0 );
+    }
+    else if ( s.m_name == "rows" )
+    {
+        const std::vector<std::string> r = rows();
+        for ( size_t i = 0; i < r.size(); ++i ) std::printf( "  %s %s\n", static_cast<int>( i ) == g.m_menuUi.selected() ? ">" : " ", r[i].c_str() );
+        if ( !g.m_menuUi.saveNote().empty() ) std::printf( "  message: %s\n", g.m_menuUi.saveNote().c_str() );
+        next( 0 );
+    }
+    else if ( s.m_name == "wait" ) next( static_cast<int>( std::atof( s.m_text.c_str() ) * 60.0 ) );
+    else if ( s.m_name == "until" )
+    {
+        std::string screen;
+        float       limit = 30.0f;
+        args >> screen >> limit;
+        if ( screen == Screens[static_cast<int>( g.m_screen )] ) return next( 2 );
+        if ( ++m_phase > static_cast<int>( limit * 60.0f ) ) return fail( std::string( "still on " ) + Screens[static_cast<int>( g.m_screen )] );
+    }
+    else if ( s.m_name == "swing" )
+    {
+        if ( swingStep( g ) ) next( 2 );
+    }
+    else if ( s.m_name == "play" )
+    {
+        if ( m_holesLeft < 0 ) m_holesLeft = std::max( 1, std::atoi( s.m_text.c_str() ) );
+        if ( ( g.m_screen == ScreenE::AIM || g.m_screen == ScreenE::SWING ) ) (void)swingStep( g );
+        else m_phase = std::max( m_phase, 1 );
+        if ( g.m_screen == ScreenE::INTRO && g.m_screenTime > 0.4f ) press( KEY_X );
+        if ( g.m_screen == ScreenE::HOLE_DONE && g.m_screenTime > 1.5f )
+        {
+            press( KEY_SPACE );
+            if ( --m_holesLeft == 0 )
+            {
+                m_holesLeft = -1;
+                return next( 30 );
+            }
+            m_idle = 20;
+        }
+    }
+    else if ( s.m_name == "tap" || s.m_name == "drag" )
+    {
+        int x = 0, y = 0, x2 = 0, y2 = 0;
+        args >> x >> y;
+        x2 = x, y2 = y;
+        args >> x2 >> y2;
+        const int frames = s.m_name == "tap" ? 4 : 24;
+        if ( m_phase <= frames )
+        {
+            const float f = static_cast<float>( m_phase ) / static_cast<float>( frames );
+            feed( MousePosition, x + static_cast<int>( f * ( x2 - x ) ), y + static_cast<int>( f * ( y2 - y ) ) );
+            if ( m_phase == 1 ) feed( MouseDown, MOUSE_BUTTON_LEFT );
+            ++m_phase;
+            return;
+        }
+        feed( MouseUp, MOUSE_BUTTON_LEFT );
+        next( 12 );
+    }
+    else if ( s.m_name == "set" )
+    {
+        std::stringstream io;
+        writeSettings( io, g.m_settings );
+        io << s.m_text << "\n";
+        SettingsS fresh;
+        readSettings( io, fresh );
+        g.m_settings = fresh;
+        next( 0 );
+    }
+    else if ( s.m_name == "shot" )
+    {
+        g.m_scriptShot = m_out + "/" + s.m_text + ".png";   // Game::takeScreenshot() at the end of the next drawn frame
+        next( 1 );
+    }
+    else if ( s.m_name == "dump" )
+    {
+        std::ofstream o( m_out + "/" + s.m_text + ".ini" );
+        writeSettings( o, g.m_settings );
+        if ( !o ) return fail( "cannot write" );
+        next( 0 );
+    }
+    else if ( s.m_name == "quit" ) g.m_quit = m_done = true;
+}
+
+}   // namespace evergreen

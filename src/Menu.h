@@ -301,6 +301,15 @@ public:
      */
     void setPreviewAction( int a ) { m_previewAct = static_cast<PreviewActE>( a ), m_previewTime = 0.0f; }
 
+    /** @return the page's rows as text, label and value (the test runs' player, InputScript.h) */
+    std::vector<std::string> rowTexts( const MenuEnvS &env );
+
+    /** @return the selected row of the page on top */
+    int selected() const { return m_sel[static_cast<int>( page() )]; }
+
+    /** @return what the last backup or restore said */
+    const std::string &saveNote() const { return m_saveNote; }
+
     /** @return the how-to card shown (0-based) */
     int tutorialStep() const { return m_tutorial; }
 

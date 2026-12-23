@@ -155,6 +155,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_shotEvery = nextF();
         else if ( a == "--screenshot" )
             o.m_screenshot = next();
+        else if ( a == "--script" )
+            o.m_script = next();
         else if ( a == "--mute" )
             o.m_mute = true;
         else if ( a == "--audio-test" )

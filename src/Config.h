@@ -167,12 +167,13 @@ struct LaunchS
     int         m_height = 0;           ///< --size WxH
     int         m_display = -1;         ///< --windowed (0) / --fullscreen (1)
     float       m_quitAfter = 0.0f;     ///< --quit-after S
+    std::string m_script;               ///< --script FILE|"COMMANDS": a hidden run played by key presses (InputScript.h)
     float       m_shotAt = -1.0f;       ///< --shot-at S (with --screenshot)
     float       m_shotEvery = 0.0f;     ///< --shot-every S: from --shot-at on a picture every S seconds (name_NNN.png)
     std::string m_screenshot;           ///< --screenshot file.png
     bool        m_mute = false;         ///< --mute
     std::string m_audioTest;            ///< --audio-test NAME|all: render sounds, ambiences, music to WAV files (see AudioTest.h)
-    std::string m_out;                  ///< --out DIR: where --audio-test writes
+    std::string m_out;                  ///< --out DIR: where --audio-test and --script write
     bool        m_debug = false;        ///< --debug: positions and numbers on the screen
     bool        m_bench = false;        ///< --bench: frame times printed at the end
     int         m_graphics = -1;        ///< --graphics N: 0 low, 1 medium, 2 high (this run only)
@@ -206,7 +207,7 @@ struct LaunchS
     int         m_demoSpeed = 1;        ///< --demo-speed N: N fixed 1/60 s steps per drawn frame (test runs; no vsync)
     bool        m_soak = false;         ///< --soak: with --demo, end with exit code 0 once the round or event is over; a stuck screen fails
 
-    bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f || m_soak; }
+    bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f || m_soak || !m_script.empty(); }
 };
 
 /**

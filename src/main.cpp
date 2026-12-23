@@ -5,7 +5,7 @@
  * Command line (see docs/ARCHITECTURE.md): --sim [--check] [--suite NAME] [--seed N], --skeleton, --demo, --play,
  * --course N, --hole N, --start tee|approach|green, --no-intro, --closeup [--angle A], --character N, --difficulty N,
  * --lang de|en, --graphics N, --size WxH, --windowed, --fullscreen, --mute, --screenshot file.png --shot-at S
- * [--shot-every S], --quit-after S, --scorecard, --title, --bench, --settings-dir PATH, --daily-date JJJJ-MM-TT.
+ * [--shot-every S], --script FILE|"COMMANDS" [--out DIR], --quit-after S, --scorecard, --title, --bench, --settings-dir PATH, --daily-date JJJJ-MM-TT.
  *
  * @author Rene Weller
  */
@@ -17,6 +17,7 @@
 #include "Golfer.h"
 #include "Game.h"
 #include "IconPng.h"
+#include "InputScript.h"
 #include "Platform.h"
 #include "ShaderCheck.h"
 #include "Sim.h"
@@ -81,6 +82,16 @@ int main( int argc, char **argv )
             return 1;
         }
         dailySetToday( day );
+    }
+    InputScript script;   // --script: key presses from a list, in a hidden run that saves (InputScript.h)
+    if ( !launch.m_script.empty() )
+    {
+        if ( !settingsDirOverridden() )
+        {
+            std::fprintf( stderr, "--script saves like a player: give it a settings folder of its own (--settings-dir)\n" );
+            return 1;
+        }
+        if ( !script.load( launch.m_script, launch.m_out ) ) return 1;
     }
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite, launch.m_seed );
     if ( launch.m_skeleton ) return printSkeleton();
@@ -151,12 +162,20 @@ int main( int argc, char **argv )
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
             const float dt = std::min( GetFrameTime(), 0.05f );
-            for ( int k = 1; k < launch.m_demoSpeed && !game.wantsQuit(); ++k ) game.frame( dt, false );   // test runs: fast-forward
+            for ( int k = 1; k < launch.m_demoSpeed && !game.wantsQuit(); ++k )   // test runs: fast-forward
+            {
+                if ( script.active() ) script.step( game );
+                if ( !game.wantsQuit() ) game.frame( dt, false );
+                if ( script.active() ) PollInputEvents();   // a pressed key is pressed for one step only
+            }
+            if ( script.active() ) script.step( game );
             if ( !game.wantsQuit() ) game.frame( dt );
+            if ( script.failed() ) break;
             if ( glCheck ) rlCheckErrors();   // EVERGREEN_GL_CHECK=1: OpenGL errors logged as warnings, frame by frame
             // Android: the system may kill a paused app without a word, and raylib blocks inside EndDrawing while the app is in
-            // the background, so the settings are written every few seconds (a few hundred bytes) instead of only at the end.
-            if ( onAndroid() && GetTime() - lastSave > 4.0 )
+            // the background, so the settings are written every few seconds (a few kilobytes) instead of only at the end.
+            // Elsewhere twice a minute: a crash or a Deck that runs flat costs a hole at most, not the evening.
+            if ( ( onAndroid() || !( launch.m_demo || background ) ) && GetTime() - lastSave > ( onAndroid() ? 4.0 : 30.0 ) )
             {
                 lastSave = GetTime();
                 saveSettings( settings );
@@ -168,9 +187,9 @@ int main( int argc, char **argv )
             settings.m_windowHeight = GetScreenHeight();
         }
         // Test runs never write the player's settings.
-        if ( !launch.m_demo && !background ) saveSettings( settings );
+        if ( !launch.m_demo && ( !background || script.active() ) ) saveSettings( settings );   // a script's run has a folder of its own
         game.shutdown();
-        exitCode = game.exitCode();
+        exitCode = script.failed() ? 4 : game.exitCode();
     }
     CloseWindow();
     return exitCode;

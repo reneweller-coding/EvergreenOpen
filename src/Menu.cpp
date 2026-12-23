@@ -663,6 +663,15 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     return r;
 }
 
+std::vector<std::string> Menu::rowTexts( const MenuEnvS &env )
+{
+    std::vector<std::string> out;
+    MenuOutS                 none;
+    if ( isOpen() )
+        for ( const RowS &r : rows( env, none ) ) out.push_back( r.m_label + ( r.m_value.empty() ? "" : ": " + r.m_value ) );
+    return out;
+}
+
 Rectangle Menu::listArea( const MenuEnvS &env ) const
 {
     (void)env;

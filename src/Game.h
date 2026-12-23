@@ -81,6 +81,8 @@ public:
     bool wantsQuit() const { return m_quit; }
 
 private:
+    friend class InputScript;   ///< --script: the test runs' player reads the screen and the meter (InputScript.h)
+    std::string m_scriptShot;   ///< --script: a picture to take at the end of the next drawn frame
     friend class Cosy;   ///< the cosy modes (minigolf, the walk) drive the game's renderer, scenery, golfer and camera
     SettingsS &m_settings;
     LaunchS    m_launch;
