@@ -198,6 +198,8 @@ banner 80, hints 90. While aiming the toasts go left under the hole panel
 the edge arrow, the weather pill and the water hint keep clear of the buttons (`clearOfTouch()`); the water hint also of
 the panels. A message (`say()`: "Mats hat die Ehre") goes under a standing note; the key line sits right of the shot panel
 and takes two lines when it is long. Paused on a phone the hole panel moves right of the Back circle (`HudContextS::m_left`).
+What belongs to the hole panel (the ghost, the daily round, a match, a drill) hangs under it, with touch beside it, up to
+the wind gauge (`holeLineRect()`).
 `tools/check_glyphs.py` finds characters in the texts that the font is not loaded with (they would show as "?").
 
 ### Decoration and critters
@@ -248,7 +250,7 @@ albumDiscover( "critter:squirrel" );   // marks it found, toast "New in the albu
 ```
 
 The critters register themselves (`CritterAlbum.cpp`, ids `critter:<kind>`; a discovery also sets the counter of the same name). When every entry of the source "critters" is found, the achievement `all_animals` unlocks. `src/Achievements.h`:
-`achievementUnlock( "id" )` from anywhere (kept in `SettingsS::m_achieved`, announced by `toastShow()`); the list is
+`achievementUnlock( "id" )` from anywhere (kept in `SettingsS::m_achieved`, announced by `toastShow()`; its `first` puts a message, a medal, before the ones that wait); the list is
 `g_list` in `Achievements.cpp`. Records: `recordHole()` / `recordRound()` (`Records.h`).
 
 ### The clubhouse, the sticker book, the photo looks
@@ -489,7 +491,8 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   `phone-high` by `deviceMemoryMb()` and the GPU's name (shadow map 1024-2048, detail textures 256-512, the 3D scene
   drawn at 0.67-0.8 of the screen and scaled up, 30 or 60 fps). The environment variable `EVERGREEN_RP` overrides any
   field for tests, e.g. `EVERGREEN_RP=shadow=4096,rdiv=2,revery=1,lod=1,tuft=1,dens=1` is the desktop profile on the
-  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, hw, tex, fps, scale).
+  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, hw, tex, fps, scale, mesh). `mesh=0` draws no scene at all: the
+  game's logic, menus and HUD then run fast enough on the CPU (llvmpipe in WSL) for scripted runs without a graphics card.
 - The frame-rate setting (`fps_cap`: automatic, 30, 60; Options -> Display) caps with `SetTargetFPS`; automatic is the
   profile's (phones) or vsync alone (desktop, Deck).
 - `MeshBuilder::build()` merges equal vertices and draws through 16-bit indices where the mesh stays below 65536 of
@@ -620,7 +623,7 @@ clubhouse stands in a clearing behind the first tee and the last green (`Scenery
 fireflies and owls now follow the tee time too.
 
 **The night** (`Night.*`, tee time "Nacht", `SettingsS::m_teeMood` 4, env `EVERGREEN_NIGHT=1` with
-`EVERGREEN_MOOD=3`): `weatherSetNight()` before `weatherForHole()`, `moonlight()` in `Weather.cpp`, `LightS::m_night`; the
+`EVERGREEN_MOOD=3`; `Game::nightWished()`, for the rounds and the minigolf): `weatherSetNight()` before `weatherForHole()`, `moonlight()` in `Weather.cpp`, `LightS::m_night`; the
 shaders get it as `weatherFx.w` = dusk + night (the sky's moon, the water's moonlit rim). `LanternLayer` (a decor layer
 of every dusk) stands lanterns on `nightLanternSpots()` (behind the green, along the path, else beside the fairway; no
 collision; 18, 8 on Android and low) with additive light pools, no shader lights. `nightBallGlow()`, `nightBallTrail()`,
