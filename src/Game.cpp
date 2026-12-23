@@ -138,6 +138,7 @@ void Game::init()
     if ( !m_launch.m_demo && !m_launch.m_play )
     {
         // The clubhouse's meshes on a worker (no GL there) while the renderer and the golfers load; its photos too.
+        xmasBegin( m_settings, m_launch );   // Xmas.h: its things are made along with the clubhouse
         m_clubhouse.startBuild();
         m_clubhouse.refreshPhotos();
     }

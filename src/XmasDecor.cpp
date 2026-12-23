@@ -16,7 +16,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <cstring>
+#include <future>
 
 namespace evergreen
 {
@@ -201,6 +203,7 @@ public:
 
     void unloadHole() override
     {
+        if ( m_job.valid() ) m_job.get();   // it reads the terrain, which is built anew after this
         for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_balls[0], &m_balls[1], &m_lights[0], &m_lights[1] } )
         {
             if ( m->vertexCount > 0 ) UnloadMesh( *m );
@@ -217,15 +220,30 @@ public:
     {
         (void)dt;
         m_time = ctx.m_time;
-        if ( m_built || !m_terrain ) return;
-        m_theme = ctx.m_theme;
+        if ( m_built || !m_terrain || !xmasCourse() ) return;
+        if ( !m_job.valid() )
+        {
+            // The sculpting takes a few tenths of a second: on a worker, so the hole's start does not stall.
+            m_theme = ctx.m_theme;
+            const int level = std::strncmp( renderProfile().m_name, "phone", 5 ) == 0 ? std::min( ctx.m_graphics, 1 ) : ctx.m_graphics;
+            m_job = std::async( std::launch::async,
+                                [this, t = m_terrain, level]()
+                                {
+                                    MeshBuilder::deferUploads( true );
+                                    build( *t, level );
+                                    MeshBuilder::deferUploads( false );
+                                } );
+        }
+        // A hidden run (screenshots) waits for it, so its pictures do not depend on the machine's speed.
+        if ( !IsWindowState( FLAG_WINDOW_HIDDEN ) && m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) return;
+        m_job.get();
+        for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_balls[0], &m_balls[1], &m_lights[0], &m_lights[1] } ) uploadPending( *m );
         m_built = true;
-        if ( xmasCourse() ) build( *m_terrain, std::strncmp( renderProfile().m_name, "phone", 5 ) == 0 ? std::min( ctx.m_graphics, 1 ) : ctx.m_graphics );
     }
 
     void draw( Renderer &r ) const override
     {
-        if ( m_glow.empty() && m_soft.vertexCount == 0 ) return;
+        if ( !m_built ) return;   // the worker is still at it
         if ( r.inShadowPass() )
         {
             r.draw( m_soft, LitModeE::PLAIN );
@@ -268,7 +286,7 @@ public:
         // --critter-closeup xmas:snowman|gift|sled|line|bridge|fir|trunk
         float              ang = 0.0f;
         const std::string &k = critterCloseupKind( &ang );
-        if ( k.rfind( "xmas:", 0 ) != 0 || !m_terrain ) return false;
+        if ( k.rfind( "xmas:", 0 ) != 0 || !m_terrain || !m_built ) return false;
         const std::string what = k.substr( 5 );
         float             d = 3.4f;
         bool              found = false;
@@ -340,6 +358,7 @@ private:
 
     static float hashOf( int i ) { return static_cast<float>( ( static_cast<unsigned>( i ) * 2654435761u ) >> 12 & 1023u ) / 1023.0f; }
 
+    /** @brief Plans and makes everything (on a worker; nothing else touches the members until m_job is done). */
     void build( const Terrain &t, int level )
     {
         m_plan = xmasPlan( t, level );
@@ -424,7 +443,8 @@ private:
     Mesh                         m_balls[2]{}, m_lights[2]{};   ///< the firs' ornaments, by prototype
     std::vector<FirS>            m_firs[2];
     std::vector<GlowS>           m_glow;
-    bool                         m_built = false;
+    std::future<void>            m_job;             ///< the worker
+    bool                         m_built = false;   ///< made and on the GPU
     float                        m_time = 0.0f;
     mutable ToonList             m_toon;
     mutable std::vector<Matrix>  m_shown;

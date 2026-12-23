@@ -12,14 +12,27 @@
 #include "XmasProps.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 
 namespace evergreen
 {
 
+void ClubhouseXmas::startBuild()
+{
+    if ( m_built || m_job.valid() ) return;
+    m_early = !IsWindowReady() || GetTime() < 2.0;
+    m_job = std::async( std::launch::async,
+                        [this]()
+                        {
+                            MeshBuilder::deferUploads( true );
+                            build();
+                            MeshBuilder::deferUploads( false );
+                        } );
+}
+
 void ClubhouseXmas::build()
 {
-    m_built = true;
     MeshBuilder soft, thin, bulbs, man, twigs;
     // The wreaths: on the door (seen from the garden) and at the veranda's end (seen from the title's camera).
     xmasWreath( soft, { 3.93f, 1.55f, -1.9f }, -Pi * 0.5f, 0.3f );
@@ -51,7 +64,15 @@ void ClubhouseXmas::build()
 void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time )
 {
     if ( !xmasActive() ) return;
-    if ( !m_built ) build();
+    if ( !m_built )
+    {
+        // Switched on in the menu it comes a moment later; at the game's start (and in hidden runs) it is waited for.
+        startBuild();
+        if ( !m_early && !IsWindowState( FLAG_WINDOW_HIDDEN ) && m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) return;
+        m_job.get();
+        for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_snowman, &m_twigs } ) uploadPending( *m );
+        m_built = true;
+    }
     if ( r.inShadowPass() )
     {
         r.draw( m_soft, LitModeE::PLAIN, world );
@@ -84,6 +105,7 @@ void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool ev
 
 void ClubhouseXmas::unload()
 {
+    if ( m_job.valid() ) m_job.get();
     for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_snowman, &m_twigs } )
     {
         if ( m->vertexCount > 0 ) UnloadMesh( *m );

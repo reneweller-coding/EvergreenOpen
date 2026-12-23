@@ -2,13 +2,14 @@
  * @file ClubhouseXmas.h
  * @brief The clubhouse terrace at Christmas (Xmas.h, docs/PLAN_0.6.md A): wreaths, a string of lights with red and green
  *        pennants over the terrace, fir garlands along the railing, presents, and in winter a snowman in the garden.
- *        Clubhouse::draw() calls it from one place; the meshes are made when they are first needed.
+ *        Clubhouse::draw() calls it from one place; the meshes are made on a worker when they are first needed.
  * @author Rene Weller
  */
 #pragma once
 
 #include "raylib.h"
 
+#include <future>
 #include <vector>
 
 namespace evergreen
@@ -30,6 +31,9 @@ public:
      */
     void draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time );
 
+    /** @brief Starts making the meshes on a worker (Clubhouse::startBuild() at the game's start; else the first draw()). */
+    void startBuild();
+
     /** @brief Frees the meshes (before the window closes). */
     void unload();
 
@@ -42,7 +46,9 @@ private:
     Mesh                 m_snowman{};   ///< the garden's snowman
     Mesh                 m_twigs{};     ///< his arms and putter
     std::vector<Vector3> m_glow;        ///< the lights' places
-    bool                 m_built = false;
+    std::future<void>    m_job;         ///< the worker
+    bool                 m_early = false;   ///< started with the game: the first picture waits for it
+    bool                 m_built = false;   ///< made and on the GPU
 };
 
 }   // namespace evergreen

@@ -679,6 +679,7 @@ void Clubhouse::startBuild()
     if ( m_build.valid() || m_parts ) return;
     m_parts = std::make_unique<PartsS>();
     PartsS *p = m_parts.get();
+    if ( xmasActive() ) p->m_xmas.startBuild();
     m_build = std::async( std::launch::async,
                           [p]()
                           {
