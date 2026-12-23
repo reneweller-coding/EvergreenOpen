@@ -115,8 +115,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   (Tag, Abend, Nacht, mit und ohne Weihnachten, Geist an), Hot Seat zu viert mit Linkshänder, Turnier und Lochspiel über
   9 Loch, Minigolf mit 2 und 4 Spielern (auch nachts), alle sechs Übungen mit Zielspiel, Spaziergang bei Tag und Nacht,
   Tagesrunde am 23.12., 31.12. und 1.1..
-- **MSVC-Debug-Build:** gebaut; die Reihen physics, rules, touch, career, voices und save laufen darin fehlerfrei. Die
-  9-Loch-Runde im Fenster steht noch aus (die Grafikkarte war belegt).
+- **MSVC-Debug-Build:** 9 Loch (Goldbuche, Nacht, Weihnachten, Geist, Linkshänder) mit Exit 0 ohne WARNING/ERROR; die
+  Reihen physics, rules, touch, career, voices und save laufen darin fehlerfrei.
 - **Leistung** (`--bench`, Deck-Profil auf dem PC mit RTX 5090, je drei Läufe im Wechsel, Median der Bildzeit):
   Tag 4,0–4,6 ms (0.5.1: 4,1–4,3), Winter 3,7–4,1 (0.5.1: 3,9–4,6), Nacht 4,1–4,9, Nacht mit Weihnachten 4,2–4,8. Kein
   Unterschied über der Streuung zwischen 0.5.1 und 0.6.0 am Tag; die Nacht kostet auf der GPU etwa 0,1 ms.
