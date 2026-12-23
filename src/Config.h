@@ -125,6 +125,7 @@ struct SettingsS
     bool        m_goldenTrail = false;          ///< the golden ball trail (album reward; golden_trail): switched on when earned, or in the album
     int         m_ball[4] = { 0, 0, 0, 0 };     ///< each player's ball look (BallLook.h BallLookE; keys ball0..ball3)
     int         m_trail[4] = { 1, 1, 1, 1 };    ///< each player's ball trail (BallTrailE, 1 the soft one; keys trail0..trail3)
+    bool        m_ghost = true;                 ///< "Geist": the best round's ball flies along, translucent (GhostPlay.h; key ghost)
     bool        m_surprises = true;             ///< "Kleine Überraschungen": the rare little animal moments while aiming (MiniEvents.h; key surprises)
 
     /**
@@ -191,6 +192,7 @@ struct LaunchS
     std::string m_cam;                  ///< --cam follow|landing|side|green: every long shot with that camera
     int         m_weather = -1;         ///< --weather N: the round's weather (WeatherE), this run only
     int         m_season = -1;          ///< --season N: the season (SeasonE 0..3), this run only
+    std::string m_dailyDate;            ///< --daily-date JJJJ-MM-TT: the daily round of that day (Daily.h), this run only
     float       m_aimOffset = 0.0f;     ///< --aim-offset DEG: every shot's aim turned this many degrees from the pin (tests, screenshots)
     float       m_meterPower = -1.0f;   ///< --meter P: the meter held rising at power P 0..1 (screenshots of the scale)
     bool        m_meterFalling = false; ///< --meter-set: with --meter, the power is set (the marker falls)
