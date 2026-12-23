@@ -142,13 +142,12 @@ public:
 
     /**
      * @brief Swaps the thumbs' sides of the play controls (not the small buttons at the top, not the menus'): the swing
-     *        button with its row to the left, the clubs and the spin pad to the right, lowered clear of the map.
+     *        button with its row to the left, the clubs and the spin pad to the right, the clubs clear of the map.
      * @param[in,out] c       the controls of layout()
      * @param[in]     width   screen width in pixels
-     * @param[in]     height  screen height in pixels
      * @param[in]     safe    the safe area's margins (left, top, right, bottom)
      */
-    static void mirror( std::vector<TouchControlS> &c, float width, float height, Vector4 safe );
+    static void mirror( std::vector<TouchControlS> &c, float width, Vector4 safe );
 
     /**
      * @brief How far from the safe area's left edge the Back circle of the menu pages reaches (with a gap): the menus

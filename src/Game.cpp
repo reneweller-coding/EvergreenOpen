@@ -2125,15 +2125,15 @@ void Game::drawSlopeMarks( Vector3 mid, float reach )
         {
             if ( m_terrain.surfaceAt( x, z ) != SurfaceE::PUTTING_GREEN ) continue;
             const float dh = m_terrain.heightAt( x, z ) - pinY;
-            if ( std::fabs( dh ) < 0.04f ) continue;
+            if ( std::fabs( dh ) < 0.04f || Vector2Distance( { x, z }, { eye.x, eye.z } ) < 4.0f ) continue;   // none huge at the feet of the camera
             // Across and along the view, so the plus reads as a plus from the flat camera.
             const Vector2 v = Vector2Normalize( { x - eye.x, z - eye.z } ), r = { -v.y, v.x };
             const Color   dark = { 20, 24, 30, 150 }, white = { 255, 255, 255, 235 };
             for ( int pass = 0; pass < 2; ++pass )
             {
                 const float grow = pass == 0 ? 0.018f : 0.0f;
-                bar( { x, z }, r, 0.11f + grow, 0.028f + grow, pass == 0 ? dark : white );
-                if ( dh > 0.0f ) bar( { x, z }, v, 0.22f + grow, 0.028f + grow, pass == 0 ? dark : white );
+                bar( { x, z }, r, 0.09f + grow, 0.023f + grow, pass == 0 ? dark : white );
+                if ( dh > 0.0f ) bar( { x, z }, v, 0.18f + grow, 0.023f + grow, pass == 0 ? dark : white );
             }
         }
     m_renderer.drawGroundTriangles( pts.data(), cols.data(), static_cast<int>( pts.size() ) );
