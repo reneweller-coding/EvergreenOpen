@@ -526,6 +526,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::TRAINING_DONE: drawEventPage( env, rs ); break;
     case PageE::COSY: drawCosyPage( env, rs ); break;
     case PageE::DAILY: drawDailyPage( env, rs ); break;
+    case PageE::GHOSTS: drawGhostPage( env, rs ); break;
     case PageE::STATS: drawStatsPage( env, rs ); break;
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:

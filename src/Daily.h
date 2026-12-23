@@ -84,7 +84,7 @@ int dateOfDays( int days );
 std::string dateText( int date );
 
 /**
- * @brief A day's hole (the last two are remembered: working one out builds the hole, which takes up to a second).
+ * @brief A day's hole (the last eight are remembered, a week's pages turn among them: working one out builds the hole, which takes up to a second).
  * @param[in] date  yyyymmdd
  * @return the hole, its pin, wind, weather, tee time and season
  */
@@ -102,6 +102,25 @@ bool dailyReady( int date );
  * @return the hole to build: the course's with the day's pin and wind
  */
 HoleSpecS dailyHole( const DailyS &d );
+
+/** @brief Where a day plays. */
+struct DailyPlaceS
+{
+    int m_course = 0;   ///< the course
+    int m_hole = 0;     ///< its hole
+};
+
+/**
+ * @param[in] date  yyyymmdd
+ * @return the day's course and hole (at once: nothing is built)
+ */
+DailyPlaceS dailyPlace( int date );
+
+/**
+ * @param[in] date  yyyymmdd
+ * @return the par of the day's hole (at once, too)
+ */
+int dailyPar( int date );
 
 /**
  * @param[in] s     the settings

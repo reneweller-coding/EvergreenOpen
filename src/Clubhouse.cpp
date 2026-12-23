@@ -19,6 +19,7 @@
 #include "Renderer.h"
 #include "Terrain.h"
 #include "Ui.h"
+#include "WeekCup.h"
 #include "Xmas.h"
 
 #include <algorithm>
@@ -987,6 +988,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
     for ( int i = 0; i < std::min( 2, m_trophies.m_matches ); ++i ) place( p.m_trophy[T_SILVER], 1, slot++, 0.2f );
     if ( m_trophies.m_tourEvent && slot < 8 ) place( p.m_trophy[T_PLAQUE], 1, slot++, -Pi * 0.5f );
     if ( m_trophies.m_daily && slot < 8 ) place( p.m_trophy[T_ROSETTE], 1, slot++, -Pi * 0.5f );
+    cupShelfDraw( r, m_world, p.m_shelf[1], m_trophies.m_weekCups );   // on a bracket of its own beside the shelf (WeekCup.h)
     // The courses' medals hang in a row from the upper board's front edge.
     for ( size_t i = 0; i < m_trophies.m_medals.size(); ++i )
     {

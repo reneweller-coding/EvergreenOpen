@@ -570,6 +570,8 @@ void Menu::drawClubhousePage( const MenuEnvS &env ) const
             if ( const int n = static_cast<int>( std::count( tr.m_medals.begin(), tr.m_medals.end(), m ) ); n > 0 )
                 item( TextFormat( L( "Medaillen, %s: %d", "Medals, %s: %d" ), medalName( static_cast<MedalE>( m ) ), n ) );
         if ( tr.m_daily ) item( L( "Rosette der Tagesrunde", "Daily round rosette" ) );
+        for ( int m = 2; m >= 0; --m )
+            if ( tr.m_weekCups & ( 1 << m ) ) item( TextFormat( L( "Wochenpokal, %s", "Weekly cup, %s" ), medalName( static_cast<MedalE>( m + 1 ) ) ) );
         for ( int r : tr.m_rewards ) item( L( albumReward( r ).m_nameDe, albumReward( r ).m_nameEn ) );
         if ( !tr.m_champion && tr.m_tournaments == 0 && tr.m_matches == 0 && !tr.m_tourEvent && !tr.m_daily && tr.m_rewards.empty() && tr.m_medals.empty() )
             item( L( "Noch leer – das wird schon!", "Empty yet – it will fill up!" ) );

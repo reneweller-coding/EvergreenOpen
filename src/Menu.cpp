@@ -63,7 +63,7 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 },
                   { "daily", PageE::DAILY, 0 },           { "stats", PageE::STATS, 0 },     { "statscourse", PageE::STATS, 0 },
                   { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
-                  { "restore", PageE::OPT_RESTORE, 0 } };
+                  { "restore", PageE::OPT_RESTORE, 0 },   { "ghosts", PageE::GHOSTS, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -429,6 +429,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::TRAINING_DONE: r = eventRows( env, out ); break;
     case PageE::COSY: r = cosyRows( env, out ); break;
     case PageE::DAILY: r = dailyRows( env, out ); break;
+    case PageE::GHOSTS: r = ghostRows( env, out ); break;
     case PageE::STATS: r = statsRows( env ); break;
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
@@ -683,6 +684,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), std::min( S( 10 * 48 + 28 ), H - S( 168 ) ) } );   // right: the clubhouse on the left
     case PageE::COSY: return cosyListArea();
     case PageE::DAILY: return dailyListArea();
+    case PageE::GHOSTS: return ghostListArea();
     case PageE::STATS: return statsListArea();
     case PageE::SETUP: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
     case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
@@ -743,7 +745,7 @@ float Menu::rowBase() const
 {
     const PageE pg = page();
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS
+                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::GHOSTS
                ? S( 44 )
                : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / 10.0f ) : S( 52 );   // the main menu's ten rows fit
 }
@@ -1025,6 +1027,7 @@ MenuOutS Menu::update( const MenuEnvS &env )
             return out;
         }
     }
+    if ( pg == PageE::DAILY && dailyTap() ) out.m_moved = true;   // a field of the week
     std::vector<RowS> rs = rows( env, out );
     if ( !rs.empty() ) listUpdate( env, rs, listArea( env ), rowHeight(), out );
     if ( in.pressed( ActionE::BACK ) && !m_stack.empty() && out.m_event == MenuEventE::NONE )

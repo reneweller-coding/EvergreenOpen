@@ -5,6 +5,7 @@
  */
 #include "GhostPlay.h"
 
+#include "Achievements.h"
 #include "Critters.h"
 #include "Events.h"
 #include "GameHud.h"
@@ -33,25 +34,59 @@ struct GhostStateS
     const SettingsS *m_settings = nullptr;   ///< the option (nullptr: no round)
     bool             m_record = false;       ///< the round is recorded
     bool             m_show = false;         ///< the ghost may fly in it
-    std::string      m_key;                  ///< the ghost's name (ghostKey(), "daily")
+    std::string      m_key;                  ///< the ghost's name (ghostKey(), "daily", "late")
     int              m_day = 0;              ///< the daily round's date (0: another round)
     size_t           m_holes = 0;            ///< the round's holes
     int              m_players = 1;          ///< its players
     bool             m_computer[4] = {};     ///< played by the computer (never recorded)
     GhostRecorder    m_rec[4];               ///< the round as it is played
     Vector3          m_last[4] = {};         ///< each ball a frame ago (where it was lost)
-    GhostRunS        m_ghost;                ///< the ghost
+    GhostRunS        m_ghost;                ///< the player's own ghost
+    GhostRunS        m_friend;               ///< a friend's, played against (no holes: none): it flies instead of the own one
+    std::string      m_friendName;           ///< whose
+    Vector2          m_label{};              ///< where that name goes this frame (screen pixels)
+    float            m_labelSeen = 0.0f;     ///< how clearly (0: not at all)
     int              m_hole = -1;            ///< the hole played
     int              m_shots = 0;            ///< shots the player has struck on it
     float            m_time = 0.0f;          ///< seconds since the last one was struck
 };
 
-GhostStateS g_g;   ///< the ghost
+GhostStateS g_g;           ///< the ghost
+ShareGhostS g_challenge;   ///< a friend's ghost that the next round is played against (no holes: none)
+
+/** @return the ghost that flies: the friend's, else the player's own */
+const GhostRunS &flying()
+{
+    return g_g.m_friend.m_holes.empty() ? g_g.m_ghost : g_g.m_friend;
+}
 
 /** @return the ghost's hole, or nullptr */
 const GhostHoleS *ghostHole()
 {
-    return g_g.m_ghost.hole( g_g.m_hole );
+    return flying().hole( g_g.m_hole );
+}
+
+/**
+ * @brief How the round stands against the ghost.
+ * @param[in] round  the round
+ * @return the line ("" when there is no ghost)
+ */
+std::string standing( const RoundS &round )
+{
+    const GhostRunS  &run = flying();
+    const std::string who = g_g.m_friendName;
+    const size_t      done = round.m_card[0].size();
+    if ( done == 0 )
+        return who.empty() ? TextFormat( L( "Geist: %d Schläge", "Ghost: %d strokes" ), run.strokes() )
+                           : TextFormat( L( "Gegen %s: %d Schläge", "Against %s: %d strokes" ), who.c_str(), run.strokes() );
+    const int d = round.total( 0 ) - run.strokes( done );
+    if ( who.empty() )
+        return d == 0  ? std::string( L( "Gleichauf mit dem Geist", "Level with the ghost" ) )
+               : d < 0 ? std::string( TextFormat( L( "%d vor dem Geist", "%d ahead of the ghost" ), -d ) )
+                       : std::string( TextFormat( L( "%d hinter dem Geist", "%d behind the ghost" ), d ) );
+    return d == 0  ? std::string( TextFormat( L( "Gleichauf mit %s", "Level with %s" ), who.c_str() ) )
+           : d < 0 ? std::string( TextFormat( L( "%d vor %s", "%d ahead of %s" ), -d, who.c_str() ) )
+                   : std::string( TextFormat( L( "%d hinter %s", "%d behind %s" ), d, who.c_str() ) );
 }
 
 /** @brief Reads the round's ghost from its file. */
@@ -126,17 +161,8 @@ void drawGhostHud( const HudContextS &h )
 {
     if ( !ghostShown() || !h.m_hole || h.m_intro >= 0.0f || ( h.m_show && h.m_show->replaying() ) || eventDaily() )
         return;
-    const size_t done = h.m_round ? h.m_round->m_card[0].size() : 0;
-    std::string  line;
-    if ( done == 0 )
-        line = TextFormat( L( "Geist: %d Schläge", "Ghost: %d strokes" ), g_g.m_ghost.strokes() );
-    else
-    {
-        const int d = h.m_round->total( 0 ) - g_g.m_ghost.strokes( done );
-        line = d == 0  ? std::string( L( "Gleichauf mit dem Geist", "Level with the ghost" ) )
-               : d < 0 ? std::string( TextFormat( L( "%d vor dem Geist", "%d ahead of the ghost" ), -d ) )
-                       : std::string( TextFormat( L( "%d hinter dem Geist", "%d behind the ghost" ), d ) );
-    }
+    if ( !h.m_round ) return;
+    const std::string line = standing( *h.m_round );
     const Ui       &ui = *h.m_ui;
     const Rectangle r = holeLineRect( h, S( 136 ), S( 300 ), S( 40 ), ui.width( line, S( 21 ) ) + S( 60 ) );
     ui.panel( r, { 252, 247, 236, 205 } );
@@ -150,16 +176,33 @@ void drawGhostHud( const HudContextS &h )
     ui.text( line, r.x + S( 48 ), r.y + S( 8 ), S( 21 ), Ink, AlignE::LEFT, false );
 }
 
-const HudRegistrarS g_ghostHud( "ghost", 17, &drawGhostHud );   ///< registers the line
+/** @brief The friend's name over their ball. */
+void drawGhostName( const HudContextS &h )
+{
+    if ( !ghostShown() || g_g.m_labelSeen <= 0.02f || g_g.m_friendName.empty() || h.m_photo || ( h.m_show && h.m_show->replaying() ) ) return;
+    const Ui     &ui = *h.m_ui;
+    const InsetS  in = Ui::inset();
+    const float   size = S( 19 ), w = ui.width( g_g.m_friendName, size ) + S( 20 );
+    const Vector2 p = { std::clamp( g_g.m_label.x - in.m_left, w * 0.5f, std::max( w * 0.5f, Ui::viewW() - w * 0.5f ) ), g_g.m_label.y - in.m_top };
+    const auto    a = [&]( int v ) { return static_cast<unsigned char>( static_cast<float>( v ) * g_g.m_labelSeen ); };
+    ui.panel( { p.x - w * 0.5f, p.y - S( 28 ), w, S( 27 ) }, { 252, 250, 255, a( 215 ) } );
+    ui.text( g_g.m_friendName, p.x, p.y - S( 25 ), size, { 84, 92, 138, a( 255 ) }, AlignE::CENTER, false );
+}
+
+const HudRegistrarS g_ghostHud( "ghost", 17, &drawGhostHud );        ///< registers the line
+const HudRegistrarS g_ghostName( "ghostname", 7, &drawGhostName );   ///< registers the name, under the panels
 
 }   // namespace
 
 void ghostRoundStart( const RoundS &round, const SettingsS &s, bool counts, bool demo )
 {
     ghostRoundEnd();
+    const ShareGhostS against = std::move( g_challenge );   // for this round or for none
+    g_challenge = ShareGhostS{};
     const DailyS *daily = eventDaily();
     if ( eventKind() != EventKindE::NONE && !daily ) return;   // a tournament, a match or a drill has rules of its own
-    const std::string key = daily ? "daily" : ghostKey( course( round.m_course ).m_id, roundLength( round ) );
+    // A day of the week caught up keeps its ghost beside today's.
+    const std::string key = daily ? ( daily->m_date == todayDate() ? "daily" : "late" ) : ghostKey( course( round.m_course ).m_id, roundLength( round ) );
     if ( key.empty() ) return;
     const char *env = std::getenv( "EVERGREEN_GHOST_TEST" );
     const bool  test = env && *env && *env != '0';
@@ -177,6 +220,26 @@ void ghostRoundStart( const RoundS &round, const SettingsS &s, bool counts, bool
     g_g.m_key = key;
     g_g.m_day = daily ? date : 0;
     readGhost();
+    if ( !against.m_run.m_holes.empty() && against.m_run.m_key == ( daily ? "daily" : key ) && ( !daily || against.m_run.m_date == date ) )
+    {
+        g_g.m_friend = against.m_run;
+        g_g.m_friendName = against.m_name;
+    }
+}
+
+void ghostChallenge( const ShareGhostS &g )
+{
+    g_challenge = g;
+}
+
+bool ghostChallengeOn()
+{
+    return !g_challenge.m_run.m_holes.empty();
+}
+
+std::string ghostFriendLine( const RoundS &round )
+{
+    return g_g.m_friendName.empty() || !ghostShown() ? "" : standing( round );
 }
 
 void ghostRestored()
@@ -262,16 +325,26 @@ void ghostRoundDone()
         if ( run.m_holes.size() == g_g.m_holes && ghostBetter( run, g_g.m_ghost ) && ghostSave( run ) )
             g_g.m_ghost = run;
     }
+    if ( g_g.m_settings && !g_g.m_friend.m_holes.empty() && recorded( 0 ) && g_g.m_rec[0].run().m_holes.size() == g_g.m_friend.m_holes.size() )
+    {
+        const int         d = g_g.m_rec[0].run().strokes() - g_g.m_friend.strokes();
+        const std::string who = g_g.m_friendName;
+        toastShow( d < 0    ? TextFormat( d == -1 ? L( "%d Schlag vor %s!", "%d stroke ahead of %s!" ) : L( "%d Schläge vor %s!", "%d strokes ahead of %s!" ), -d, who.c_str() )
+                   : d == 0 ? TextFormat( L( "Gleichauf mit %s", "Level with %s" ), who.c_str() )
+                            : TextFormat( d == 1 ? L( "%s war %d Schlag besser", "%s was %d stroke better" ) : L( "%s war %d Schläge besser", "%s was %d strokes better" ), who.c_str(), d ),
+                   d < 0 ? L( "Schick deinen Geist zurück!", "Send your ghost back!" ) : d == 0 ? L( "Eine Revanche?", "A rematch?" ) : L( "Beim nächsten Mal!", "Next time!" ), Leaf );
+    }
     ghostRoundEnd();
 }
 
 bool ghostShown()
 {
-    return g_g.m_settings && g_g.m_show && g_g.m_settings->m_ghost && !g_g.m_ghost.m_holes.empty();
+    return g_g.m_settings && g_g.m_show && ( !g_g.m_friend.m_holes.empty() || ( g_g.m_settings->m_ghost && !g_g.m_ghost.m_holes.empty() ) );
 }
 
 void ghostDraw( Renderer &r, const Camera3D &cam, const Terrain &terrain, Vector3 ball, bool putting, float time )
 {
+    if ( !r.inShadowPass() ) g_g.m_labelSeen = 0.0f;
     const GhostHoleS *hole = ghostShown() ? ghostHole() : nullptr;
     if ( !hole || g_g.m_shots <= 0 || g_g.m_shots > static_cast<int>( hole->m_shots.size() ) || r.inShadowPass() )
         return;
@@ -319,6 +392,12 @@ void ghostDraw( Renderer &r, const Camera3D &cam, const Terrain &terrain, Vector
     r.draw( ghostBall(), LitModeE::UNLIT,
             MatrixMultiply( MatrixScale( s, s, s ), MatrixTranslate( lift.x, lift.y, lift.z ) ),
             { 236, 242, 255, see( 150.0f ) } );
+    if ( const Vector3 up = { lift.x, lift.y + BallRadius * s * 2.0f + ( rest > 0.0f && !shot.m_holed && !putting ? 0.26f * s : 0.0f ), lift.z };
+         !g_g.m_friendName.empty() && Vector3DotProduct( up - cam.position, cam.target - cam.position ) > 0.0f )
+    {
+        g_g.m_label = GetWorldToScreen( up, cam );   // the friend's name goes over it (drawGhostName())
+        g_g.m_labelSeen = alpha;
+    }
     if ( rest > 0.0f && !shot.m_holed && !putting )
     {
         // At rest: a little ghost floats over it and looks at the camera.

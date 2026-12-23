@@ -113,6 +113,7 @@ void Game::init()
         m_settings.m_difficulty = std::clamp( m_launch.m_difficulty, 0, 2 );
         m_settings.m_assists = assistsFor( m_settings.m_difficulty );
     }
+    if ( m_launch.background() || !m_launch.m_page.empty() ) shareTestRun();   // GhostShare.h: a test stays out of the player's documents
     achievementsBind( &m_settings );   // before the outfits: an album reward's outfit asks the album
     stickersCheck();                   // the sticker book's moments an older save already earned (Stickers.h)
     customLoadAll( m_settings );       // the custom golfers after the built-in ones (CharacterEditor.h)
@@ -272,6 +273,7 @@ void Game::startRound()
     m_round.m_players = m_tutorialRun ? 1 : std::clamp( m_demo ? std::max( 1, m_launch.m_players ) : m_settings.m_players, 1, 4 );
     for ( int p = 0; p < 4; ++p )
         m_round.m_character[p] = std::clamp( m_settings.m_playerChar[p], 0, std::max( 0, characterCount() - 1 ) );
+    if ( ghostChallengeOn() ) m_round.m_players = 1;   // against a friend's ghost (GhostPlay.h)
     m_round.m_practice = m_settings.m_practice || m_tutorialRun;
     m_round.begin( m_settings.m_assists.m_mulligans );
     joysRoundStart( m_launch.background() ? m_launch.m_seed : static_cast<unsigned>( GetTime() * 1000.0 ) );   // the little surprises' dice (MiniEvents.h)

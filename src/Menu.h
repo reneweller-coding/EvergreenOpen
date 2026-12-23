@@ -57,11 +57,12 @@ enum class PageE : int
     EDITOR_NAME,   ///< the custom golfer's name: an on-screen letter picker, typing works too
     COSY,          ///< "Gemütlich spielen": minigolf, the walk, the target games (MenuCosy.cpp)
     CLUBHOUSE,     ///< the clubhouse's notice board up close: the notes, the polaroids, the trophy shelf (MenuStickers.cpp)
-    DAILY,         ///< "Tagesrunde": today's hole, the best of the day, the streak (MenuDaily.cpp)
+    DAILY,         ///< "Tagesrunde": a day's hole, its best, the weekly cup, the streak (MenuDaily.cpp)
     STATS,         ///< "Statistik": per course and overall, the medals (MenuStats.cpp)
     OPT_ACCESS,    ///< accessibility: colours, text size, the touch controls' side (MenuAccess.cpp)
     OPT_SAVE,      ///< back up and restore the save (MenuAccess.cpp)
     OPT_RESTORE,   ///< the question before restoring
+    GHOSTS,        ///< "Geister von Freunden": sending and playing ghosts (MenuGhosts.cpp)
     COUNT          ///< how many
 };
 
@@ -277,7 +278,7 @@ public:
     PreviewActE previewAction( float *t ) const;
 
     /** @return the preview golfer stands left of the middle (the editor's list is on the right) */
-    bool previewAside() const { return page() == PageE::EDITOR || page() == PageE::EDITOR_NAME; }
+    bool previewAside() const { return page() == PageE::EDITOR || ( page() == PageE::EDITOR_NAME && !m_nameShare ); }
 
     /**
      * @brief Opens the editor on a custom golfer (pushed on the stack).
@@ -344,6 +345,7 @@ public:
         case PageE::EDITOR:
         case PageE::COSY:
         case PageE::DAILY:
+        case PageE::GHOSTS:
         case PageE::STATS:
         case PageE::CLUBHOUSE: return 1.12f;
         default: return 1.25f;
@@ -396,6 +398,7 @@ private:
     std::string        m_nameEdit;                  ///< the name page's text
     int                m_nameKey = 0;               ///< the name page's selected key
     bool               m_nameUpper = true;          ///< the next letter is a capital
+    bool               m_nameShare = false;         ///< the name page is for the player's ghosts (MenuGhosts.cpp), not for a golfer
     // The sticker book (MenuStickers.cpp).
     int                m_book = 0;                  ///< the page shown (stickerPageCount(): the rewards)
     int                m_bookSel = 0;               ///< the sticker selected on it
@@ -463,6 +466,16 @@ private:
     Rectangle         dailyListArea() const;
     void              drawDailyPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     void              drawDailyHole( const MenuEnvS &env, Rectangle side ) const;
+    Rectangle         dailyWeekArea() const;
+    void              drawDailyWeek( const MenuEnvS &env, Rectangle panel ) const;
+    /** @brief A click or tap on one of the week's fields picks its day. @return one was picked */
+    bool              dailyTap() const;
+    // The friends' ghosts (MenuGhosts.cpp).
+    void              openGhosts();
+    void              openShareName( const SettingsS &st );
+    std::vector<RowS> ghostRows( const MenuEnvS &env, MenuOutS &out );
+    Rectangle         ghostListArea() const;
+    void              drawGhostPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The statistics (MenuStats.cpp).
     std::vector<RowS> statsRows( const MenuEnvS &env );
     Rectangle         statsListArea() const;

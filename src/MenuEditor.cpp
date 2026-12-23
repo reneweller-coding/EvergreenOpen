@@ -134,7 +134,7 @@ void dropLast( std::string &t )
 const CharacterS *Menu::previewGolfer() const
 {
     if ( page() == PageE::CHARACTERS ) return &character( previewCharacter() );
-    if ( page() == PageE::EDITOR || page() == PageE::EDITOR_NAME ) return &m_draftLook;
+    if ( page() == PageE::EDITOR || ( page() == PageE::EDITOR_NAME && !m_nameShare ) ) return &m_draftLook;
     return nullptr;
 }
 
@@ -165,6 +165,7 @@ void Menu::openEditor( const SettingsS &st, int slot, unsigned seed, bool name )
     if ( name )
     {
         m_nameEdit = m_draft.m_name;
+        m_nameShare = false;
         m_nameKey = 13;
         m_nameUpper = false;
         push( PageE::EDITOR_NAME );
@@ -211,6 +212,7 @@ std::vector<Menu::RowS> Menu::editorRows( const MenuEnvS &env, MenuOutS &out )
          [this]( int )
          {
              m_nameEdit = m_draft.m_name;
+             m_nameShare = false;
              m_nameKey = 0;
              m_nameUpper = m_nameEdit.empty();
              while ( GetCharPressed() != 0 ) {}   // the key that opened the page
@@ -457,7 +459,8 @@ void Menu::nameUpdate( const MenuEnvS &env, MenuOutS &out )
     };
     auto finish = [&]( bool keep )
     {
-        if ( keep )
+        if ( keep && m_nameShare ) env.m_settings->m_shareName = cleanName( m_nameEdit );   // the player's own (MenuGhosts.cpp)
+        else if ( keep )
         {
             const std::string n = cleanName( m_nameEdit );
             if ( n != m_draft.m_name )
@@ -533,7 +536,7 @@ void Menu::drawNamePage( const MenuEnvS &env ) const
     const float     W = Ui::viewW(), H = Ui::viewH();
     const Rectangle p = namePanel();
     ui.panel( p, Paper );
-    ui.text( L( "Wie heißt deine Figur?", "What is your golfer called?" ), p.x + S( 30 ), p.y + S( 22 ), S( 34 ), Ink, AlignE::LEFT, false );
+    ui.text( m_nameShare ? L( "Dein Name am Ball", "Your name at the ball" ) : L( "Wie heißt deine Figur?", "What is your golfer called?" ), p.x + S( 30 ), p.y + S( 22 ), S( 34 ), Ink, AlignE::LEFT, false );
     // The name's field with a blinking cursor.
     const Rectangle f = { p.x + S( 30 ), p.y + S( 84 ), p.width - S( 60 ), S( 76 ) };
     DrawRectangleRounded( f, 0.3f, 8, { 255, 255, 250, 255 } );

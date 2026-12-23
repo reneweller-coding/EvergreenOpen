@@ -396,7 +396,7 @@ bool ghostBetter( const GhostRunS &run, const GhostRunS &old )
 {
     if ( run.m_holes.empty() || run.strokes() <= 0 ) return false;
     if ( old.m_key != run.m_key || old.m_holes.empty() ) return true;
-    if ( run.m_key == "daily" && old.m_date != run.m_date ) return true;
+    if ( ( run.m_key == "daily" || run.m_key == "late" ) && old.m_date != run.m_date ) return true;
     return run.strokes() < old.strokes();
 }
 

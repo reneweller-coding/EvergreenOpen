@@ -553,7 +553,7 @@ std::string cleanName( const std::string &name )
         const unsigned char ch = static_cast<unsigned char>( name[i] );
         int                 cp = -1, len = 1;
         if ( ch < 0x80 ) cp = ch;
-        else if ( ( ch & 0xE0 ) == 0xC0 && i + 1 < name.size() ) cp = ( ( ch & 0x1F ) << 6 ) | ( name[i + 1] & 0x3F ), len = 2;
+        else if ( ( ch & 0xE0 ) == 0xC0 && i + 1 < name.size() && ( name[i + 1] & 0xC0 ) == 0x80 ) cp = ( ( ch & 0x1F ) << 6 ) | ( name[i + 1] & 0x3F ), len = 2;
         else len = ( ch & 0xF0 ) == 0xE0 ? 3 : ( ch & 0xF8 ) == 0xF0 ? 4 : 1;
         const bool ok = ( cp >= 'A' && cp <= 'Z' ) || ( cp >= 'a' && cp <= 'z' ) || ( cp >= '0' && cp <= '9' ) || cp == ' ' || cp == '-' || cp == '.' ||
                         ( cp >= 0xC0 && cp <= 0xFF && cp != 0xD7 && cp != 0xF7 );

@@ -213,14 +213,14 @@ DailyS dailyOf( int date )
     // The pin's check builds the hole, and the pages ask every frame: the last answers are kept. Who asks while the
     // worker of dailyReady() is at it waits for its answer.
     static std::mutex           busy;
-    static DailyS               kept[2];
+    static DailyS               kept[8];
     static int                  next = 0;
     std::lock_guard<std::mutex> lock( busy );
     for ( const DailyS &d : kept )
         if ( d.m_date == date && date != 0 ) return d;
     const DailyS d = workOut( date );
     kept[next] = d;
-    next = 1 - next;
+    next = ( next + 1 ) % 8;
     return d;
 }
 
@@ -245,6 +245,19 @@ HoleSpecS dailyHole( const DailyS &d )
     h.m_green.m_pin = d.m_pin;
     h.m_wind = d.m_wind;
     return h;
+}
+
+DailyPlaceS dailyPlace( int date )
+{
+    const HoleRefS ref = holeOfDay( daysOfDate( date ) );
+    return { ref.m_course, ref.m_hole };
+}
+
+int dailyPar( int date )
+{
+    const DailyPlaceS             ref = dailyPlace( date );
+    const std::vector<HoleSpecS> &holes = course( ref.m_course ).m_holes;
+    return ref.m_hole < static_cast<int>( holes.size() ) ? holes[ref.m_hole].m_par : 4;
 }
 
 int dailyBest( const SettingsS &s, int date )

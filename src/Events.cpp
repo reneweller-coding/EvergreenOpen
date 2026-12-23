@@ -12,10 +12,12 @@
 #include "Clubhouse.h"
 #include "Course.h"
 #include "GameHud.h"
+#include "GhostPlay.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Rivals.h"
 #include "Steam.h"
+#include "WeekCup.h"
 
 #include <raylib.h>
 
@@ -249,7 +251,10 @@ bool eventSetupRound( RoundS &round, const SettingsS &s )
     }
     case EventKindE::TRAINING:
     {
-        g_s.m_session = drillSetup( g_s.m_drill, g_s.m_course, g_s.m_seed, todayDate() );
+        // The daily round's seed may name the day (yyyymmdd: a day of the week caught up, a friend's ghost's day).
+        const int day = g_s.m_drill == DrillE::DAILY ? parseDate( std::to_string( g_s.m_seed ) ) : 0;
+        g_s.m_session = drillSetup( g_s.m_drill, g_s.m_course, g_s.m_seed, day > 0 ? day : todayDate() );
+        g_s.m_session.m_started = todayDate();
         r.m_course = g_s.m_session.m_course;
         r.m_holes = g_s.m_session.m_holes;
         r.m_practice = true;
@@ -550,11 +555,13 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
             res.m_drill.m_score = strokes;   // the daily page shows it (MenuDaily.cpp)
             if ( recording && strokes > 0 )
             {
-                const bool again = dailyBest( s, d.m_daily.m_date ) > 0;
-                const bool best = dailyRecord( s, d.m_daily.m_date, strokes );
-                res.m_record = best && again;
+                const CupTryS t = cupRecord( s, d.m_daily.m_date, d.m_started, strokes );   // the day's best, the weekly cup (WeekCup.h)
+                res.m_record = t.m_better;
                 achievementUnlock( "daily_done" );
-                if ( best ) steamDaily( d.m_daily.m_date, strokes );
+                if ( t.m_onDay && t.m_kept ) steamDaily( d.m_daily.m_date, strokes );
+                if ( t.m_won != MedalE::NONE )
+                    toastShow( TextFormat( L( "Wochenpokal: %s!", "Weekly cup: %s!" ), medalName( t.m_won ) ),
+                               L( "Er steht jetzt im Regal am Clubhaus.", "It stands on the clubhouse's shelf now." ), Gold );
             }
         }
         else if ( recording )
@@ -729,8 +736,12 @@ void drawEventHud( const HudContextS &h )
     }
     else if ( const DailyS *d = eventDaily() )
     {
-        const int best = h.m_settings ? dailyBest( *h.m_settings, d->m_date ) : 0;
-        line = best > 0 ? TextFormat( L( "Tagesrunde · Bestwert heute %d", "Daily round · today's best %d" ), best ) : std::string( L( "Tagesrunde", "Daily round" ) );
+        const int best = h.m_settings ? cupBest( *h.m_settings, d->m_date ) : 0;
+        if ( d->m_date != g_s.m_session.m_started )   // a day of the week caught up, or a friend's
+            line = std::string( L( "Tagesrunde vom ", "Daily round of " ) ) + cupDayName( ( daysOfDate( d->m_date ) + 3 ) % 7 ) + ( best > 0 ? TextFormat( L( " · Bestwert %d", " · best %d" ), best ) : "" );
+        else
+            line = best > 0 ? TextFormat( L( "Tagesrunde · Bestwert heute %d", "Daily round · today's best %d" ), best ) : std::string( L( "Tagesrunde", "Daily round" ) );
+        if ( const std::string against = ghostFriendLine( *h.m_round ); !against.empty() ) line = against;   // a friend's ghost (GhostPlay.h)
     }
     else
         return;

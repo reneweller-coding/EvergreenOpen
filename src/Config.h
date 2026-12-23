@@ -130,6 +130,9 @@ struct SettingsS
     int         m_ball[4] = { 0, 0, 0, 0 };     ///< each player's ball look (BallLook.h BallLookE; keys ball0..ball3)
     int         m_trail[4] = { 1, 1, 1, 1 };    ///< each player's ball trail (BallTrailE, 1 the soft one; keys trail0..trail3)
     bool        m_ghost = true;                 ///< "Geist": the best round's ball flies along, translucent (GhostPlay.h; key ghost)
+    std::string m_shareName;                    ///< the name that goes with the ghosts sent to friends (GhostShare.h; empty: the golfer's; key share_name)
+    int         m_shareId = 0;                  ///< the player's number in those files, drawn once (key share_id)
+    bool        m_bestShots = true;             ///< the card offers the round's best shots to look at again (Highlights.h; key best_shots)
     bool        m_surprises = true;             ///< "Kleine Überraschungen": the rare little animal moments while aiming (MiniEvents.h; key surprises)
 
     /**

@@ -12,6 +12,7 @@
 #include "Daily.h"
 #include "Records.h"
 #include "Stats.h"
+#include "WeekCup.h"
 
 #include <algorithm>
 #include <cmath>
@@ -72,6 +73,7 @@ ClubTrophiesS clubhouseTrophies( const SettingsS &s )
     t.m_champion = done( "tour_champion" );
     t.m_tourEvent = done( "tour_event" );
     t.m_daily = done( "daily_done" );
+    t.m_weekCups = cupsWon( s );
     SettingsS *bound = achievementsSettings();
     if ( bound == &s || !bound )
         for ( int r = 0; r < REWARD_COUNT; ++r )

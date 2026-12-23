@@ -84,6 +84,12 @@ std::vector<Menu::RowS> Menu::cosyRows( const MenuEnvS &env, MenuOutS &out )
              if ( d == 0 ) push( PageE::DAILY );
          },
          false, drillLine( DrillE::DAILY ) );
+    add( L( "Geister von Freunden", "Friends' ghosts" ), "",
+         [this]( int d )
+         {
+             if ( d == 0 ) openGhosts();
+         },
+         false, L( "Deine beste Runde als Datei verschicken und gegen die Bälle deiner Freunde spielen.", "Send your best round as a file and play against your friends' balls." ) );
     head( L( "Minigolf im Clubgarten", "Minigolf in the clubhouse garden" ) );
     add( L( "Spieler", "Players" ), TextFormat( "%d", std::clamp( st.m_players, 1, 4 ) ), [&st]( int d ) { st.m_players = d == 0 ? std::clamp( st.m_players, 1, 4 ) % 4 + 1 : std::clamp( st.m_players + d, 1, 4 ); }, true,
          L( "Abwechselnd an einem Gerät; die Figuren wie unter „Spielen“ gewählt.", "Taking turns on one device; the golfers as chosen under \"Play\"." ) );

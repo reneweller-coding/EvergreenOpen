@@ -1,6 +1,7 @@
 /**
  * @file Documents.cpp
- * @brief documentsFolder() (SaveBackup.h), in a file of its own: windows.h and raylib.h do not share one.
+ * @brief documentsFolder() (SaveBackup.h) and openFolder() (GhostShare.h), in a file of their own: windows.h and
+ *        raylib.h do not share one.
  * @author Rene Weller
  */
 #include "Platform.h"
@@ -14,6 +15,7 @@
 #include <windows.h>
 
 #include <knownfolders.h>
+#include <shellapi.h>
 #include <shlobj.h>
 #endif
 
@@ -51,6 +53,25 @@ std::filesystem::path documentsFolder()
         if ( !v.empty() && v != std::string( home ) && v != std::string( home ) + "/" ) return v;
     }
     return std::filesystem::path( home ) / "Documents";
+#endif
+}
+
+bool canOpenFolder()
+{
+#if defined( _WIN32 )
+    return true;
+#else
+    return false;   // the Deck's game mode has no file manager, Android none that shows the app's folder
+#endif
+}
+
+void openFolder( const std::filesystem::path &folder )
+{
+#if defined( _WIN32 )
+    std::error_code ec;
+    if ( std::filesystem::is_directory( folder, ec ) ) ShellExecuteW( nullptr, L"open", folder.c_str(), nullptr, nullptr, SW_SHOWNORMAL );
+#else
+    (void)folder;
 #endif
 }
 

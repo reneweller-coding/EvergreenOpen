@@ -28,7 +28,7 @@ const std::vector<SaveRuleS> &saveRules()
     // Add the game's new files and folders here (statistics, ghosts, ...); only what is named is backed up and restored.
     static const std::vector<SaveRuleS> rules = {
         { "settings.ini", "" },   // the settings, progress, albums, stickers, records, statistics, medals, daily rounds
-        { "ghosts/", "" },        // the ghosts (Ghost.h: <course>_<length>.ghost, daily.ghost)
+        { "ghosts/", "" },        // the ghosts (Ghost.h: <course>_<length>.ghost, daily.ghost, late.ghost)
         { "photos/", ".png" },    // the photo mode's pictures (the clubhouse's polaroids)
     };
     return rules;
