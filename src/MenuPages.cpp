@@ -268,6 +268,15 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
     y = r.y + S( 20 );
     DrawLineEx( { r.x + half, r.y + S( 24 ) }, { r.x + half, r.y + r.height - S( 24 ) }, S( 1.5f ), { 226, 216, 198, 255 } );
     ui.text( L( "Statistik", "Statistics" ), x, y, S( 34 ), Ink, AlignE::LEFT, false );
+    {   // Confirming opens the whole of it: per course, with the medals (MenuStats.cpp).
+        const std::string more = env.m_touch ? L( "Tippen: je Platz", "Tap: per course" )
+                                 : env.m_in && env.m_in->m_gamepad ? L( "A: je Platz, Medaillen", "A: per course, medals" )
+                                                                   : L( "Leertaste: je Platz, Medaillen", "Space: per course, medals" );
+        const float       mw = ui.width( more, S( 18 ) ) + S( 28 );
+        const Rectangle   mr = { r.x + r.width - S( 26 ) - mw, y + S( 6 ), mw, S( 32 ) };
+        DrawRectangleRounded( mr, 0.5f, 8, Leaf );
+        ui.text( more, mr.x + mw * 0.5f, mr.y + S( 6 ), S( 18 ), White, AlignE::CENTER, false );
+    }
     y += S( 66 );
     const struct
     {
@@ -516,6 +525,8 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::PRIZES:
     case PageE::TRAINING_DONE: drawEventPage( env, rs ); break;
     case PageE::COSY: drawCosyPage( env, rs ); break;
+    case PageE::DAILY: drawDailyPage( env, rs ); break;
+    case PageE::STATS: drawStatsPage( env, rs ); break;
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: drawAccessPage( env, rs ); break;

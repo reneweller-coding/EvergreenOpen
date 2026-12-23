@@ -27,7 +27,8 @@ enum RecordFlagE : unsigned
     REC_DRIVE = 2,    ///< a new longest drive on the course
     REC_PUTT = 4,     ///< a new longest putt
     REC_ACE = 8,      ///< a hole in one
-    REC_ROUND = 16    ///< a new best round
+    REC_ROUND = 16,   ///< a new best round
+    REC_MEDAL = 32    ///< a better medal on the course (Stats.h)
 };
 
 /**
@@ -58,7 +59,7 @@ unsigned recordHole( SettingsS &s, const CourseSpecS &c, int hole, const HoleSco
  * @param[in,out] s       the settings
  * @param[in]     round   the round (all holes played)
  * @param[in]     player  0-based
- * @return RecordFlagE bits (REC_ROUND for a new best)
+ * @return RecordFlagE bits (REC_ROUND for a new best, REC_MEDAL for a better medal)
  */
 unsigned recordRound( SettingsS &s, const RoundS &round, int player );
 

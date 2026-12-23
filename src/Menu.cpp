@@ -61,6 +61,7 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "trainingdone", PageE::TRAINING_DONE, 0 }, { "editor", PageE::EDITOR, 0 },
                   { "editorname", PageE::EDITOR_NAME, 0 },   { "stickers", PageE::ALBUM, 0 },
                   { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 },
+                  { "daily", PageE::DAILY, 0 },           { "stats", PageE::STATS, 0 },     { "statscourse", PageE::STATS, 0 },
                   { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
                   { "restore", PageE::OPT_RESTORE, 0 } };
     for ( const auto &e : names )
@@ -195,7 +196,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Gemütlich spielen", "Cosy play" ), "", [this]( int ) { push( PageE::COSY ); } );   // minigolf, the walk, target games
         add( L( "Figuren", "Characters" ), "", [this]( int ) { push( PageE::CHARACTERS ); } );
         const int waiting = stickerArrivalsWaiting();
-        add( L( "Stickerheft & Rekorde", "Sticker book & records" ), waiting > 0 ? TextFormat( L( "%d neu", "%d new" ), waiting ) : "",
+        add( L( "Stickerheft & Statistik", "Sticker book & statistics" ), waiting > 0 ? TextFormat( L( "%d neu", "%d new" ), waiting ) : "",
              [this, &st]( int )
              {
                  push( PageE::ALBUM );
@@ -347,6 +348,9 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Kleine Überraschungen", "Little surprises" ), onOff( st.m_surprises ), [&]( int ) { st.m_surprises = !st.m_surprises; }, true,
              L( "Selten und kurz: ein Eichhörnchen, eine Ente, ein Maulwurf, ein Schmetterling. Ball und Zählung bleiben unberührt.",
                 "Rare and short: a squirrel, a duck, a mole, a butterfly. The ball and the score are never touched." ) );
+        add( L( "Geist", "Ghost" ), onOff( st.m_ghost ), [&]( int ) { st.m_ghost = !st.m_ghost; }, true,
+             L( "Allein gespielt: der Ball deiner besten Runde auf diesem Platz fliegt durchscheinend mit. Nur zum Anschauen.",
+                "Playing alone: the ball of your best round on this course flies along, translucent. Just to look at." ) );
         add( L( "Freischalten durch Spielen", "Unlock by playing" ), onOff( !unlockAll( st ) ), [&]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
              L( "An: Plätze 3–6 und Figuren 5–8 schaltet die Evergreen Tour frei. Aus: alles sofort.",
                 "On: the Evergreen Tour unlocks courses 3–6 and characters 5–8. Off: everything right away." ) );
@@ -424,6 +428,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::PRIZES:
     case PageE::TRAINING_DONE: r = eventRows( env, out ); break;
     case PageE::COSY: r = cosyRows( env, out ); break;
+    case PageE::DAILY: r = dailyRows( env, out ); break;
+    case PageE::STATS: r = statsRows( env ); break;
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: r = accessRows( env, out ); break;
@@ -667,6 +673,8 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     {
     case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), std::min( S( 10 * 48 + 28 ), H - S( 168 ) ) } );   // right: the clubhouse on the left
     case PageE::COSY: return cosyListArea();
+    case PageE::DAILY: return dailyListArea();
+    case PageE::STATS: return statsListArea();
     case PageE::SETUP: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
     case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
     case PageE::EDITOR: return touchFit( { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) } );   // on the right: the golfer on the left
@@ -726,7 +734,7 @@ float Menu::rowBase() const
 {
     const PageE pg = page();
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY
+                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS
                ? S( 44 )
                : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / 10.0f ) : S( 52 );   // the main menu's ten rows fit
 }
@@ -1000,8 +1008,11 @@ MenuOutS Menu::update( const MenuEnvS &env )
                 pageSpan( Ui::viewW(), x0, cw );
                 if ( CheckCollisionPointRec( Ui::mouse(), { x0, S( 100 ), cw * 0.5f, S( 80 ) } ) )
                     st.m_course = cyc( st.m_course, 1, std::max( 1, courseCount() ) ), out.m_moved = true;
+                else if ( CheckCollisionPointRec( Ui::mouse(), { x0 + cw * 0.5f, S( 100 ), cw * 0.5f, Ui::viewH() - S( 180 ) } ) )
+                    push( PageE::STATS );   // the statistics' half: all of it, per course
             }
-            if ( in.pressed( ActionE::BACK ) || in.pressed( ActionE::SWING ) ) pop();
+            if ( in.pressed( ActionE::BACK ) ) pop();
+            else if ( in.pressed( ActionE::SWING ) ) push( PageE::STATS );
             return out;
         }
     }

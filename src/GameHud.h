@@ -84,6 +84,7 @@ struct HudContextS
     float             m_toastY = 0.0f;         ///< where toasts in the round go (pixels from the top; drawHud sets it)
     float             m_toastX = -1.0f;        ///< their left edge (pixels; < 0: centred; drawHud sets it while aiming)
     bool              m_photo = false;         ///< the photo mode is on (no HUD)
+    float             m_underHole = 0.0f;      ///< a line shows under the hole panel (the ghost, the daily round): its height (design pixels), toasts go below
     Vector2           m_pinScreen{};           ///< where the pin's foot shows (HUD pixels; valid when m_pinInView)
     bool              m_pinInView = false;     ///< the pin is in front of the camera and inside the picture
     Vector2           m_pinDir{ 1.0f, 0.0f };  ///< the screen direction from the picture's middle towards the pin (unit)
@@ -117,5 +118,12 @@ void drawHud( const HudContextS &h );
  * @return the texture (the hole runs upwards)
  */
 Texture2D makeMinimap( const Terrain &t );
+
+/**
+ * @brief The same as an image (needs no window: a thread may make it).
+ * @param[in] t  the hole
+ * @return the image (the caller unloads it)
+ */
+Image minimapImage( const Terrain &t );
 
 }   // namespace evergreen

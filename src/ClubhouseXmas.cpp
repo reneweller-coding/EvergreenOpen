@@ -34,9 +34,10 @@ void ClubhouseXmas::startBuild()
 void ClubhouseXmas::build()
 {
     MeshBuilder soft, thin, bulbs, man, twigs;
-    // The wreaths: on the door (seen from the garden) and at the veranda's end (seen from the title's camera).
+    // The wreaths: on the door (seen from the garden) and on the veranda's near post (seen from the title's camera; on the
+    // far one it would hide the shelf's medals).
     xmasWreath( soft, { 3.93f, 1.55f, -1.9f }, -Pi * 0.5f, 0.3f );
-    xmasWreath( soft, { 2.3f, 1.72f, 4.56f }, Pi, 0.24f );
+    xmasWreath( soft, { 2.3f, 1.74f, 2.11f }, Pi, 0.21f );
     // Over the terrace, where the reward's bunting hangs otherwise: pennants and a string of lights.
     const Vector3 a = { 2.3f, 2.32f, 4.65f }, e = { -6.0f, 2.42f, 7.55f };
     xmasPennants( thin, a, e, 0.42f, 0.24f );

@@ -57,6 +57,8 @@ enum class PageE : int
     EDITOR_NAME,   ///< the custom golfer's name: an on-screen letter picker, typing works too
     COSY,          ///< "Gemütlich spielen": minigolf, the walk, the target games (MenuCosy.cpp)
     CLUBHOUSE,     ///< the clubhouse's notice board up close: the notes, the polaroids, the trophy shelf (MenuStickers.cpp)
+    DAILY,         ///< "Tagesrunde": today's hole, the best of the day, the streak (MenuDaily.cpp)
+    STATS,         ///< "Statistik": per course and overall, the medals (MenuStats.cpp)
     OPT_ACCESS,    ///< accessibility: colours, text size, the touch controls' side (MenuAccess.cpp)
     OPT_SAVE,      ///< back up and restore the save (MenuAccess.cpp)
     OPT_RESTORE,   ///< the question before restoring
@@ -135,11 +137,14 @@ struct MenuEnvS
  * @param[in] name  "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "stickers",
  *                  "rewards", "achievements", "records", "clubhouse", "options", "assists", "display", "sound", "controls", "pause", "card", "tutorial",
  *                  "career", "tourney", "match", "standings", "prizes", "prizesmatch", "trainingdone" (the result pages
- *                  get sample results)
+ *                  get sample results), "daily", "stats", "statscourse"
  * @param[out] tab  the album tab (0 collection, 1 achievements, 2 records) for the album pages
  * @return the page, or PageE::COUNT when the name is unknown
  */
 PageE pageFromName( const std::string &name, int *tab );
+
+/** @brief Waits for the daily page's hole and its picture, which are made in the background (the --page screenshots). */
+void dailyPageFinish();
 
 /**
  * @brief A finger on a scrolling list: a drag scrolls it a row for each row's height the finger moves; a touch that stays
@@ -329,6 +334,8 @@ public:
         case PageE::MATCH_SETUP:
         case PageE::EDITOR:
         case PageE::COSY:
+        case PageE::DAILY:
+        case PageE::STATS:
         case PageE::CLUBHOUSE: return 1.12f;
         default: return 1.25f;
         }
@@ -442,6 +449,15 @@ private:
     std::vector<RowS> cosyRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         cosyListArea() const;
     void              drawCosyPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    // The daily round's page (MenuDaily.cpp).
+    std::vector<RowS> dailyRows( const MenuEnvS &env, MenuOutS &out );
+    Rectangle         dailyListArea() const;
+    void              drawDailyPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    void              drawDailyHole( const MenuEnvS &env, Rectangle side ) const;
+    // The statistics (MenuStats.cpp).
+    std::vector<RowS> statsRows( const MenuEnvS &env );
+    Rectangle         statsListArea() const;
+    void              drawStatsPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The accessibility and backup pages (MenuAccess.cpp).
     std::vector<RowS> accessRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         accessListArea() const;

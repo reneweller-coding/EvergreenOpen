@@ -96,11 +96,13 @@ OutcomeE HolePlay::update( float dt, std::vector<BallEventS> *events )
     if ( moving() ) return OutcomeE::NONE;
 
     // The shot is over: the rules.
-    OutcomeE out = OutcomeE::REST;
+    OutcomeE    out = OutcomeE::REST;
+    const float length = Vector2Distance( { m_origin.x, m_origin.z }, { m_ball.m_pos.x, m_ball.m_pos.z } );
     switch ( m_ball.m_phase )
     {
     case BallPhaseE::HOLED:
         m_finished = m_holed = true;
+        if ( !m_st.m_lastWasPutt ) m_st.m_longest = std::max( m_st.m_longest, length );
         if ( m_st.m_lastWasPutt ) m_st.m_puttHoled = m_st.m_lastDist;
         return OutcomeE::HOLED;
     case BallPhaseE::WATER:
@@ -137,8 +139,9 @@ OutcomeE HolePlay::update( float dt, std::vector<BallEventS> *events )
         if ( !m_st.m_teeShotDone && m_terrain->hole().m_par >= 4 )
         {
             m_st.m_fairway = lie() == SurfaceE::FAIRWAY;
-            m_st.m_drive = Vector2Distance( { m_origin.x, m_origin.z }, { m_ball.m_pos.x, m_ball.m_pos.z } );
+            m_st.m_drive = length;
         }
+        if ( !m_st.m_lastWasPutt ) m_st.m_longest = std::max( m_st.m_longest, length );
         if ( m_st.m_greenAt == 0 && lie() == SurfaceE::PUTTING_GREEN ) m_st.m_greenAt = m_strokes;
     }
     m_st.m_teeShotDone = true;
@@ -245,6 +248,7 @@ HoleScoreS holeScoreOf( const HolePlay &play )
     h.m_chipIn = play.chipIn();
     h.m_gimmie = play.gimmie();
     h.m_drive = play.driveLength();
+    h.m_longest = play.longestShot();
     h.m_holedPutt = play.holedPutt();
     return h;
 }

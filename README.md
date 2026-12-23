@@ -12,21 +12,30 @@ in `docs/PLAN.md` und `docs/PLAN_0.5.md`, der Aufbau des Codes in `docs/ARCHITEC
 |---|---|
 | Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde |
 | Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle sechs Plätze mit Punkten und Siegerehrung) |
-| Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesaufgabe |
-| Gemütlich spielen | **Minigolf im Clubgarten** (9 Bahnen, 1–4 Spieler), **Spaziergang** über einen Platz ohne Zählen, **Zielspiele** je Platz (Heuballen, Strandkorb, Weinfass …) und Nearest to the Pin |
+| Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesrunde |
+| Gemütlich spielen | die **Tagesrunde** (jeden Tag ein anderes Loch), **Minigolf im Clubgarten** (9 Bahnen, 1–4 Spieler), **Spaziergang** über einen Platz ohne Zählen, **Zielspiele** je Platz (Heuballen, Strandkorb, Weinfass …) und Nearest to the Pin |
 | Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur; dazu bis zu vier **eigene Figuren** (*+ Eigene Figur gestalten*) |
-| Stickerheft & Rekorde | das **Stickerheft** (je Platz eine Seite Tiere, drei Seiten besondere Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
+| Stickerheft & Statistik | das **Stickerheft** (je Platz eine Seite Tiere, drei Seiten besondere Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
 | Pinnwand | die Zettel und Fotos der Clubhaus-Pinnwand aus der Nähe |
 
 Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
 
+## Neu in 0.6: Tagesrunde, Geist, Statistik, Medaillen
+
+- **Tagesrunde:** jeden Tag ein anderes Loch, auf PC, Deck und Telefon dasselbe – mit eigener Fahnenposition, eigenem
+  Wind, Wetter und Licht. Beliebig viele Versuche, der beste zählt; die Seite zeigt deine Serie. Ohne Netz.
+- **Geist:** allein gespielt fliegt der Ball deiner besten Runde auf diesem Platz (oder deines besten Versuchs von heute)
+  durchscheinend mit, Schlag für Schlag. Nur zum Anschauen; abschaltbar unter *Spielen* in der Zeile *Geist*.
+- **Statistik:** unter *Stickerheft & Statistik* → *Rekorde & Statistik*, je Platz und gesamt.
+- **Medaillen:** Bronze, Silber und Gold je Platz für 9 oder 18 Loch; sie hängen am Pokalregal und schalten nichts frei.
+
 ## Neu in 0.5: Gemütliches zwischen den Schlägen
 
 **Das Clubhaus ist das Hauptmenü:** hinter dem Menü steht die Terrasse des Clubhauses am Platz der letzten Runde – in
 ihrer Jahreszeit und Tageszeit, mit Trophäenregal (Pokale aus Turnieren und Lochspielen, Album-Belohnungen), der
-Pinnwand (Rekorde, Tagesaufgabe, letzte Runde als Zettel, die neuesten Fotos als Polaroids), der Katze auf der Bank,
+Pinnwand (Rekorde, Tagesrunde, letzte Runde als Zettel, die neuesten Fotos als Polaroids), der Katze auf der Bank,
 Spatzen am Vogelhaus, Rauch aus dem Kamin; die eigenen Figuren und ein Rivale stehen auf der Terrasse und winken (im
 Winter in Mütze, Schal und Fäustlingen). Nach einer Runde geht es zurück auf die Terrasse.
 
@@ -201,7 +210,7 @@ Windows (Visual Studio 2026):
     cmake --preset msvc
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
-                                             #   voices roll companions joys stickers minigolf photo save xmas
+                                             #   voices roll companions joys stickers minigolf photo save daily stats xmas
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.

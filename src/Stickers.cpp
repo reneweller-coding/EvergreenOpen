@@ -48,7 +48,7 @@ const MomentS Moments[] = {
     { "foursome", 1, StickerIconE::FOURSOME, "foursome", "Zu viert", "Foursome", "Eine Runde zu viert gespielt.", "Played a round as four." },
     { "full_round", 1, StickerIconE::FULL_18, "full_round", "Alle 18", "All 18", "Alle 18 Löcher eines Platzes gespielt.", "Played all 18 holes of a course." },
     { "trophy", 1, StickerIconE::CUP, "tour_win", "Pokal", "Trophy", "Ein Turnier gewonnen.", "Won a tournament." },
-    { "daily", 2, StickerIconE::DAILY, "daily_done", "Tagwerk", "Day's work", "Eine Tagesaufgabe gespielt.", "Played a daily challenge." },
+    { "daily", 2, StickerIconE::DAILY, "daily_done", "Tagwerk", "Day's work", "Eine Tagesrunde gespielt.", "Played a daily round." },
     { "practice", 2, StickerIconE::PRACTICE, "practice", "Übungseimer", "Practice bucket", "Eine Trainingseinheit beendet.", "Finished a practice session." },
     { "streak", 2, StickerIconE::STREAK, "putting_streak", "Heißer Putter", "Hot putter", "Fünf Putts nacheinander auf dem Putting-Grün.", "Five putts in a row on the putting green." },
     { "own_golfer", 2, StickerIconE::OWN_GOLFER, "own_golfer", "Eigene Figur", "Own golfer", "Eine eigene Figur gestaltet.", "Designed a golfer of your own." },

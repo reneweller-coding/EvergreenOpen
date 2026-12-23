@@ -7,6 +7,7 @@
 
 #include "Achievements.h"
 #include "CharacterEditor.h"
+#include "GhostPlay.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Stickers.h"
@@ -35,6 +36,7 @@ void Game::applyRestored()
     m_audio.setVoice( m_settings.m_voices, m_settings.m_voiceVolume );
     m_audio.setMusicSynth( m_settings.m_musicSynth );
     if ( m_screen == ScreenE::TITLE ) m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
+    ghostRestored();   // statistics, medals and the daily streak are read from the settings each time
     m_clubhouse.refreshPhotos();
     if ( m_screen == ScreenE::TITLE ) refreshBackdrop();
 }

@@ -15,11 +15,13 @@
 #include "Album.h"
 #include "CharacterEditor.h"
 #include "CritterAlbum.h"
+#include "Daily.h"
 #include "Lang.h"
 #include "Records.h"
 #include "Stickers.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 namespace evergreen
@@ -79,6 +81,7 @@ void Game::preparePage()
     st.m_stats["birdies"] = 9;
     st.m_stats["pars"] = 54;
     st.m_stats["aces"] = 1;
+    st.m_stats["eagles"] = 1;
     for ( int i = 0; i < std::min( 2, courseCount() ); ++i )
     {
         const CourseSpecS &c = course( i );
@@ -88,15 +91,27 @@ void Game::preparePage()
         st.m_best["ace:" + c.m_id] = i == 0 ? 1 : 0;
         st.m_best["drive:" + c.m_id] = 2480 - i * 110;
         st.m_best["putt:" + c.m_id] = 124 + i * 40;
+        st.m_best["long:" + c.m_id] = 2510 - i * 60;
+        st.m_best["medal:" + c.m_id] = 3 - i;
+        const struct
+        {
+            const char *m_what;
+            float       m_count;
+        } counts[] = { { "holes", 81 }, { "strokes", 366 }, { "putts", 145 }, { "fwh", 52 }, { "fw", 31 }, { "gir", 37 }, { "birdies", 5 }, { "eagles", 1 } };
+        for ( const auto &k : counts ) st.m_stats["cs:" + c.m_id + ":" + k.m_what] = k.m_count - i * std::floor( k.m_count * 0.2f );
+        st.m_stats["played:" + c.m_id] = static_cast<float>( 8 - 2 * i );
         for ( size_t h = 0; h < c.m_holes.size(); ++h )
             st.m_best["hole:" + c.m_id + ":" + std::to_string( h + 1 )] = c.m_holes[h].m_par + ( ( h + i ) % 4 == 0 ? -1 : ( h % 3 == 0 ? 1 : 0 ) );
         st.m_discovered.insert( "course:" + c.m_id );
     }
     for ( int i : { 0, 1, 2, 3, 5, 8, 10 } ) st.m_achieved.insert( achievement( i ).m_id );
     st.m_tutorialSeen = true;
-    // The clubhouse's shelf and notice board: a tournament and a match won, a daily challenge, the last round.
+    // The clubhouse's shelf and notice board: a tournament and a match won, a daily round, the last round.
     for ( const char *a : { "tour_win", "match_win", "tour_event", "daily_done" } ) st.m_achieved.insert( a );
     st.m_stats["wins:tournament"] = 2;
+    // The daily round: a streak of a few days, today played (the page), an earlier longer one.
+    for ( int back : { 0, 1, 2, 3, 6, 7, 8, 9, 10, 11 } ) dailyRecord( st, dateOfDays( daysOfDate( todayDate() ) - back ), 3 + ( back * 5 ) % 4 );
+    if ( courseCount() > 3 ) st.m_best["medal:" + course( 3 ).m_id] = 1;
     st.m_stats["last:course"] = 1;
     st.m_stats["last:holes"] = 9;
     st.m_stats["last:total"] = 38;
@@ -176,6 +191,8 @@ void Game::preparePage()
         backdrop();
         m_menuUi.open( pg );
         m_menuUi.setAlbumTab( tab );
+        if ( name == "statscourse" ) m_menuUi.select( PageE::STATS, 1 );
+        if ( name == "daily" || name == "training" ) dailyPageFinish();   // the picture is made in the background
         return;
     }
     if ( name == "toast" )

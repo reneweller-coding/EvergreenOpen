@@ -242,7 +242,7 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
         int c = std::clamp( menuChoice( st, "train:course", 0 ), 0, std::max( 0, courseCount() - 1 ) );
         if ( !courseUnlocked( st, c ) ) c = 0;
         add( L( "Platz", "Course" ), courseName( course( c ) ), [&st, c]( int d ) { setMenuChoice( st, "train:course", cycleCourse( st, c, d ) ); }, true,
-             L( "Auf welchem Platz geübt wird (nicht für die Tagesaufgabe).", "Where you practise (not for the daily challenge)." ) );
+             L( "Auf welchem Platz geübt wird (nicht für die Tagesrunde).", "Where you practise (not for the daily round)." ) );
         head( L( "Üben", "Practice" ) );
         for ( DrillE d : { DrillE::RANGE, DrillE::PUTTING, DrillE::APPROACH } )
             add( drillName( d ), drillRecordText( st, d, c ),
@@ -261,13 +261,11 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
                      start();
                  },
                  false, drillLine( d ) );
-        const int  today = todayDate();
-        const bool played = static_cast<int>( st.m_stats.count( "daily:last" ) ? st.m_stats.at( "daily:last" ) : 0.0f ) == today;
-        add( drillName( DrillE::DAILY ), played ? L( "heute gespielt – freier Versuch", "played today – free attempt" ) : L( "heute neu!", "new today!" ),
-             [&st, played, start]( int )
+        const int today = dailyBest( st, todayDate() );
+        add( drillName( DrillE::DAILY ), today > 0 ? TextFormat( L( "heute: %d Schläge", "today: %d strokes" ), today ) : L( "heute noch offen", "still open today" ),
+             [this]( int d )
              {
-                 eventRequestDrill( DrillE::DAILY, 0, nextSeed( st ), !played );
-                 start();
+                 if ( d == 0 ) push( PageE::DAILY );
              },
              false, drillLine( DrillE::DAILY ) );
         back();
@@ -281,7 +279,7 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
         button( L( "Nochmal", "Again" ),
                 [&st, d, c, start]( int )
                 {
-                    eventRequestDrill( d, c, nextSeed( st ), false );
+                    eventRequestDrill( d, c, nextSeed( st ) );
                     start();
                 },
                 true );
@@ -575,18 +573,21 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         const float x = side.x + S( 28 ), w = side.width - S( 56 );
         ui.text( L( "Training", "Training" ), x, y, S( 40 ), Ink, AlignE::LEFT, false );
         y += S( 60 );
-        y = lines( L( "Ganz in Ruhe üben: Ziele auf der Range, Putts in Serie, Annäherungen an die Fahne. Dazu kleine Herausforderungen und jeden Tag eine neue Aufgabe.",
-                      "Practise at your own pace: targets on the range, putts in a row, approaches to the pin. Plus little challenges and a new task every day." ),
+        y = lines( L( "Ganz in Ruhe üben: Ziele auf der Range, Putts in Serie, Annäherungen an die Fahne. Dazu kleine Herausforderungen und jeden Tag ein anderes Loch als Tagesrunde.",
+                      "Practise at your own pace: targets on the range, putts in a row, approaches to the pin. Plus little challenges and another hole every day as the daily round." ),
                    x, y, w, S( 21 ), Soft ) +
             S( 18 );
-        int dc = 0, dh = 0;
-        unsigned dw = 0;
-        Vector2 dp{};
-        dailyChallenge( todayDate(), dc, dh, dw, dp );
-        ui.text( L( "Tagesaufgabe heute", "Today's challenge" ), x, y, S( 18 ), Soft, AlignE::LEFT, false );
+        const DailyS daily = dailyReady( todayDate() ) ? dailyOf( todayDate() ) : DailyS{};
+        ui.text( L( "Tagesrunde heute", "Today's daily round" ), x, y, S( 18 ), Soft, AlignE::LEFT, false );
         y += S( 24 );
-        const HoleSpecS &h = course( dc ).m_holes[dh];
-        ui.text( TextFormat( L( "%s, Loch %d", "%s, hole %d" ), courseName( course( dc ) ), dh + 1 ), x, y, S( 26 ), Ink, AlignE::LEFT, false );
+        if ( daily.m_date == 0 )
+        {
+            ui.text( L( "Wird gerade abgesteckt …", "Being set up …" ), x, y, S( 26 ), Ink, AlignE::LEFT, false );
+            hintAt( selRow ? selRow->m_hint : "" );
+            break;
+        }
+        const HoleSpecS h = dailyHole( daily );
+        ui.text( TextFormat( L( "%s, Loch %d", "%s, hole %d" ), courseName( course( daily.m_course ) ), daily.m_hole + 1 ), x, y, S( 26 ), Ink, AlignE::LEFT, false );
         y += S( 34 );
         ui.text( TextFormat( "%s · Par %d · %.0f m", holeName( h ), h.m_par, holeLength( h ) ), x, y, S( 21 ), Soft, AlignE::LEFT, false );
         hintAt( selRow ? selRow->m_hint : "" );
@@ -607,7 +608,6 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         {
         case DrillE::PUTTING: big = TextFormat( L( "%d von %d eingelocht", "%d of %d holed" ), d.m_score, d.m_balls ); break;
         case DrillE::LONGEST: big = TextFormat( L( "Weitester Drive: %d m", "Longest drive: %d m" ), d.m_score ); break;
-        case DrillE::DAILY: big = res.m_lines.empty() ? "" : res.m_lines[0]; break;
         default: big = TextFormat( L( "%d Punkte", "%d points" ), d.m_score ); break;
         }
         ui.text( big, x, y, S( 44 ), Ink, AlignE::LEFT, false );
@@ -622,7 +622,7 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             ui.text( L( "Neuer Rekord – wunderbar!", "A new record – wonderful!" ), x, y, S( 26 ), Leaf, AlignE::LEFT, false );
             y += S( 42 );
         }
-        for ( size_t i = d.m_drill == DrillE::DAILY ? 1 : 0; i < res.m_lines.size(); ++i ) y = lines( res.m_lines[i], x, y, S( 440 ), S( 21 ), Soft ) + S( 4 );
+        for ( size_t i = 0; i < res.m_lines.size(); ++i ) y = lines( res.m_lines[i], x, y, S( 440 ), S( 21 ), Soft ) + S( 4 );
         if ( d.m_drill != DrillE::DAILY )
         {
             y = lines( drillRecordText( st, d.m_drill, d.m_course ), x, y + S( 8 ), S( 440 ), S( 21 ), Soft ) + S( 18 );

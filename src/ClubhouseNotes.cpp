@@ -9,8 +9,9 @@
 #include "Achievements.h"
 #include "CritterAlbum.h"
 #include "Lang.h"
+#include "Daily.h"
 #include "Records.h"
-#include "Training.h"
+#include "Stats.h"
 
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,8 @@ ClubTrophiesS clubhouseTrophies( const SettingsS &s )
     if ( bound == &s || !bound )
         for ( int r = 0; r < REWARD_COUNT; ++r )
             if ( bound && albumRewardEarned( r ) ) t.m_rewards.push_back( r );
+    for ( int i = 0; i < courseCount(); ++i )
+        if ( const MedalE m = medalOf( s, i ); m != MedalE::NONE ) t.m_medals.push_back( static_cast<int>( m ) );
     return t;
 }
 
@@ -102,23 +105,20 @@ std::vector<ClubNoteS> clubhouseNotes( const SettingsS &s )
         if ( putt > 0 ) n.m_lines.push_back( TextFormat( L( "Längster Putt: %.1f m", "Longest putt: %.1f m" ), putt / 10.0f ) );
         notes.push_back( n );
     }
-    {   // The daily challenge: today's result or an invitation.
+    {   // The daily round: today's best and the streak, or an invitation.
         ClubNoteS n;
-        n.m_title = L( "Tagesaufgabe", "Daily challenge" );
+        n.m_title = L( "Tagesrunde", "Daily round" );
         n.m_paper = { 200, 228, 250, 255 };
         n.m_icon = 1;
-        const int  today = todayDate();
-        const auto it = s.m_best.find( "daily:" + std::to_string( today ) );
-        if ( it != s.m_best.end() && it->second > 0 )
-        {
-            n.m_lines.push_back( L( "Heute geschafft!", "Done today!" ) );
-            n.m_lines.push_back( TextFormat( L( "%d Schläge", "%d strokes" ), it->second ) );
-        }
+        const int          today = todayDate(), best = dailyBest( s, today );
+        const DailyStreakS streak = dailyStreak( s, today );
+        if ( best > 0 ) n.m_lines.push_back( TextFormat( L( "Heute: %d Schläge", "Today: %d strokes" ), best ) );
         else
         {
             n.m_lines.push_back( L( "Heute noch offen", "Still open today" ) );
-            n.m_lines.push_back( L( "unter Training", "under Training" ) );
+            n.m_lines.push_back( L( "(Gemütlich spielen)", "(Cosy play)" ) );
         }
+        if ( streak.m_current > 1 ) n.m_lines.push_back( TextFormat( L( "%d Tage in Folge", "%d days in a row" ), streak.m_current ) );
         notes.push_back( n );
     }
     {   // The last round.

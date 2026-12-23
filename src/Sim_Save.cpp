@@ -8,9 +8,13 @@
  * @author Rene Weller
  */
 #include "Config.h"
+#include "Course.h"
+#include "Daily.h"
+#include "Ghost.h"
 #include "Palette.h"
 #include "SaveBackup.h"
 #include "Sim.h"
+#include "Stats.h"
 
 #include <cmath>
 #include <cstdint>
@@ -95,6 +99,79 @@ float apart( PaletteE a, PaletteE b, VisionE v )
     return std::hypot( enc( x.x ) - enc( y.x ), enc( x.y ) - enc( y.y ), enc( x.z ) - enc( y.z ) );
 }
 
+/** @return a short ghost of one hole */
+GhostRunS smallGhost( const std::string &key, int strokes )
+{
+    GhostRecorder rec;
+    rec.start( key, 20261223, 1 );
+    rec.holeStart( 4, 3 );
+    for ( int k = 0; k < strokes; ++k )
+    {
+        rec.strike( { 0.0f, 0.0f, 40.0f * k } );
+        for ( int i = 1; i <= 20; ++i ) rec.step( 0.1f, { 0.1f * i, 1.0f, 40.0f * k + 2.0f * i } );
+        rec.shotEnd( { 0.0f, 0.0f, 40.0f * ( k + 1 ) }, k + 1 == strokes, false );
+    }
+    rec.holeDone( strokes );
+    return rec.run();
+}
+
+/** @return a course's index by its id, or 0 */
+int indexOf( const char *id )
+{
+    for ( int c = 0; c < courseCount(); ++c )
+        if ( course( c ).m_id == id ) return c;
+    return 0;
+}
+
+/** @brief The statistics, the medals, the daily streak and the ghosts go into a backup and come back. */
+void playerData( SimLog &log, const fs::path &game )
+{
+    std::error_code ec;
+    SettingsS       s;
+    for ( const auto &[key, value] : { std::pair{ "holes", 36.0f }, { "strokes", 160.0f }, { "putts", 66.0f }, { "birdies", 5.0f } } )
+        s.m_stats[std::string( "cs:lindenhain:" ) + key] = value;
+    s.m_best["medal:lindenhain"] = static_cast<int>( MedalE::SILVER );
+    s.m_ghost = false;
+    dailyRecord( s, 20261221, 4 );
+    dailyRecord( s, 20261222, 5 );
+    const CourseStatsS want = courseStats( s, indexOf( "lindenhain" ) );
+    log.check( want.m_holes == 36 && want.m_birdies == 5, "the statistics are read from the keys the test sets" );
+
+    std::vector<std::string> keys = { "daily" };
+    for ( int c = 0; c < courseCount(); ++c )
+        for ( const char *length : { "3", "9", "9b", "18" } ) keys.push_back( ghostKey( course( c ).m_id, length ) );
+    bool safe = true;
+    for ( const std::string &k : keys )
+    {
+        safe = safe && !k.empty() && saveSafeName( "ghosts/" + k + ".ghost" );
+        put( game / "ghosts" / ( k + ".ghost" ), ghostPack( smallGhost( k, 3 ) ) );
+    }
+    log.check( safe, "every ghost's file name (%d) may go into a backup", static_cast<int>( keys.size() ) );
+    const fs::path file = game / "player.evsave";
+    put( file, savePack( s, game, 1700000000 ) );
+
+    // Another state: other numbers, a worse ghost, one gone.
+    SettingsS now;
+    now.m_stats["cs:lindenhain:holes"] = 1.0f;
+    dailyRecord( now, 20261222, 9 );
+    put( game / "ghosts" / "daily.ghost", ghostPack( smallGhost( "daily", 6 ) ) );
+    fs::remove( game / "ghosts" / ( keys[1] + ".ghost" ), ec );
+    fs::path before;
+    log.check( saveRestore( file, now, game, before ) == SaveErrorE::NONE, "a backup with statistics and ghosts is restored" );
+    const CourseStatsS got = courseStats( now, indexOf( "lindenhain" ) );
+    log.check( got.m_holes == want.m_holes && got.m_strokes == want.m_strokes && got.m_putts == want.m_putts && got.m_birdies == want.m_birdies &&
+                   medalOf( now, indexOf( "lindenhain" ) ) == MedalE::SILVER && !now.m_ghost,
+               "the statistics, the medal and the ghost's option come back" );
+    log.check( dailyBest( now, 20261221 ) == 4 && dailyBest( now, 20261222 ) == 5 && dailyStreak( now, 20261222 ).m_current == 2, "the daily rounds and their streak come back" );
+    bool ghosts = true;
+    for ( const std::string &k : keys )
+    {
+        GhostRunS run;
+        ghosts = ghosts && ghostUnpack( get( game / "ghosts" / ( k + ".ghost" ) ), run ) && run.m_key == k && run.strokes() == 3;
+    }
+    log.check( ghosts, "every ghost comes back whole" );
+}
+
 void saveSuite( SimLog &log, unsigned seed )
 {
     (void)seed;
@@ -158,6 +235,8 @@ void saveSuite( SimLog &log, unsigned seed )
     log.check( saveRead( before, old ) == SaveErrorE::NONE, "the state from before is saved and readable" );
     log.check( saveRestore( before, now, game, before ) == SaveErrorE::NONE && get( game / "photos" / "evergreen_1.png" ) == "changed" && now.m_colorBlind == 0,
                "the restore can be undone" );
+
+    playerData( log, root / "player" );
 
     // Bad files: nothing changes.
     const std::string settingsBefore = get( game / "settings.ini" );

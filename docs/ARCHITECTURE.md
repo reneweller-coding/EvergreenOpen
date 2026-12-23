@@ -29,6 +29,9 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
 | `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
 | `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`), "critters" (`CritterAlbum.cpp`) and "moments" (`Stickers.cpp`) | no |
+| `Daily`, `MenuDaily.cpp` | the daily round ("Tagesrunde"): a date's hole, pin, wind, weather, tee time and season; the day's best and the streak; its page (see "Daily round, ghost, statistics, medals") | no; page: yes |
+| `Ghost`, `GhostPlay` | the ghost ball: recorded ball paths, packing, the files; following the round and drawing it | no; `GhostPlay`: yes |
+| `Stats`, `MenuStats.cpp` | the statistics per course and overall, the medals; their page | no; page: yes |
 | `BallLook` | the ball's looks (twelve colours and patterns) and trails (nine), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
 | `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
 | `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, five of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
@@ -257,8 +260,8 @@ terrace). The view: the course, season and tee time of the last round (`clubhous
 recorded round, `clubhouseRecall()` when the setup says "as the course"; an evening shows the last holes' twilight
 with lit windows and lanterns). The trophy shelf (`clubhouseTrophies()`): gold cups for tournaments won (stats
 `wins:tournament`, counted in `Events.cpp`), silver ones for matches (`wins:match`), the champion's cup, a plaque, a
-rosette, and the album rewards earned as little things; the bunting and the weathervane are rewards too. The notice
-board's notes (`clubhouseNotes()`: records, the daily challenge, the last round, stats `last:*` from `recordRound()`)
+rosette, the courses' medals hanging from the upper board's edge, and the album rewards earned as little things; the bunting and the weathervane are rewards too. The notice
+board's notes (`clubhouseNotes()`: records, the daily round, the last round, stats `last:*` from `recordRound()`)
 and the last photos (`refreshPhotos()`: the newest four PNGs of `<data>/photos`, decoded and shrunk on a worker,
 textures on the main thread; a new one drops in with `PHOTO_PIN`) are drawn over the board's projected corners
 (`drawBoard()`); the main menu's row "Pinnwand" opens them up close (`PageE::CLUBHOUSE`). The golfers on the terrace
@@ -298,7 +301,8 @@ taking -1/0/+1), shared by the keyboard/gamepad/mouse handling and the drawing. 
 `src/Palette.*` holds every colour with a meaning (`PaletteE`), one column per `VisionE`; the NORMAL column is the
 original look, so draw code takes `paletteColor()` or `paletteOr( what, ownShade )` and adds a shape or pattern when
 `colourAid()`. The text size is `Ui::setTextScale()` (a factor on the whole layout, set each frame in `Game::draw`;
-`Menu::touchTextCap()` limits it on crowded touch pages). Left-handed is per player slot (`m_leftHanded`,
+`Menu::touchTextCap()` limits it on crowded touch pages; a panel beside a list takes `TextFit` and `listWidthBeside()`
+from MenuUtil.h, so its content is only as large as fits). Left-handed is per player slot (`m_leftHanded`,
 `Game::leftHanded()`): the golfer stands on the other side and the model matrix is mirrored (`Golfer::draw` flips the
 face culling then). The pages are in `MenuAccess.cpp`.
 
@@ -307,7 +311,8 @@ face culling then). The pages are in `MenuAccess.cpp`.
 `src/SaveBackup.*`: one `.evsave` file with a checksum. **A new file or folder of the game's goes into the table
 `saveRules()`**, or it is not backed up; a new settings key that belongs to the device goes into `saveDeviceKey()`.
 Restoring checks the whole file, saves the present state to `backup/`, then replaces; `Game::applyRestored()`
-(`GameSave.cpp`) reads again what was kept from the settings (add there anything new that caches them). Suite: `save`.
+(`GameSave.cpp`) reads again what was kept from the settings (add there anything new that caches them); a round under way
+takes its ghost from the file again (`ghostRestored()`), statistics, medals and streak are never cached. Suite: `save`.
 
 ### A sim suite
 
@@ -349,6 +354,7 @@ the settings suite checks it). Mulligans are wired
 | `--page NAME` | one menu page / card / HUD state with sample data (see `GamePage.cpp`), for screenshots; `tools/shots_pages.ps1` takes them all. `stickers` opens the sticker book (three of Lindenhain's stickers arrive; env `EVERGREEN_STICKER_PAGE=n` another page, `EVERGREEN_STICKERS=full` every sticker found), `rewards` its rewards' page, `clubhouse` the notice board |
 | `--players N` | hot-seat players 1-4 (with `--demo` the computer plays them all) |
 | `--holes 3\|9\|9b\|18` | the round's length |
+| `--daily-date JJJJ-MM-TT` | pretends this day for the daily round (page, round, streak); a wrong date ends with exit code 1 |
 | `--settings-dir PATH` | the settings folder (also env `EVERGREEN_SETTINGS_DIR`) |
 | `--critter-closeup KIND [--angle A]` | camera 2-3 m from one animal (squirrel, sparrow, duck, swan, mole, rabbit, hedgehog, frog, fish, dachshund, butterfly, dragonfly, firefly, deer, heron, gull, fox, sheep, marmot, bee, cat, owl; `decor:hut`, `decor:bridge`, `decor:jetty`, `decor:signpost`, `decor:beehive`, `decor:haybale`, `decor:strandkorb`, `decor:pumpkins`, `decor:mushrooms`, `decor:harvest`, `decor:vines` ... look at a decor piece; `joys:squirrel`, `joys:duck`, `joys:mole`, `joys:butterfly` force that mini-event at its first chance and watch it, `joys:holeout` plays the course's hole-out moment 2 s into the hole, `joys:ball` looks at the ball); env `EVERGREEN_CRITTER_THEME=0..7` plays a hole with another landscape's animals, `EVERGREEN_CRITTER_VARIANT=N` picks a variant (lamb, fawn); scripted shot/landing/birdie/bogey events from 4.5 s on, every 17 s; env `EVERGREEN_CRITTER_DIST=0.6` moves the camera closer |
 | `--skeleton` | print the rig, the body's meshes and the clip count |
@@ -625,7 +631,8 @@ critter layer lists its animals (`photoCritters()`) while the photo mode updates
 runs know only the switch; else the setting (`SettingsS::m_xmas`, key `xmas`: automatic, on, off), automatic being the
 system date from 20 December to 6 January. `xmasActive()`: the terrace, the pointed caps, the hole-out moment.
 `xmasCourse()`: the same and winter is shown -- only then the courses are decorated. `xmasSeasonWish()` turns "as the
-course" into winter; a season the player picked stays.
+course" into winter; a season the player picked stays, and so does the daily round's (`eventSeason()` comes first, so its
+hole, weather and wind are the same with and without Christmas; suites `daily` and `save` pass with `--xmas 1` too).
 
 - **Courses** (`XmasDecor.*`, a decor layer): `xmasPlan( terrain, level )` works out from the terrain alone what stands
   where (a snowman by every tee with presents or a sled, a line of pennants and lights on the other side, the footbridges'
@@ -634,7 +641,8 @@ course" into winter; a season the player picked stays.
   `xmas` checks it on all holes. The meshes are made on a worker (`unloadHole()` waits for it, it reads the terrain):
   three merged ones (toon, plain, bulbs unlit), the firs' ornaments instanced with the trees' own transforms (they
   sway along), the glow one batch of soft dots, wider with `m_dusk`. Level = graphics, on phones at most 1.
-- **Terrace** (`ClubhouseXmas.*`): one call in `Clubhouse::draw()`; its pennants take the bunting's place.
+- **Terrace** (`ClubhouseXmas.*`): one call in `Clubhouse::draw()`; its pennants take the bunting's place, the wreath keeps
+  clear of the shelf with the medals.
 - **The clubhouse of the courses:** bulbs in `Scenery::buildLanterns()`' lamp mesh (no draw call more).
 - **Caps:** `HeadwearE::POINTED` through `xmasDressed()` (golfers), `buildCompanionCap()` on the head node (companions).
 - **Balls, trails, stickers:** candy cane and Christmas stars open at Christmas and stay (`stat:xmas:gift`); bauble and
@@ -696,7 +704,7 @@ keep the painted sky and the woods' band. The setting `flyover=0` in settings.in
 | `Tournament` | `TournamentS`, `pickField()`, `leaderboard()` with shared places, `podiumLines()`, `FieldSim` (the field's rounds on a worker thread, deterministic per seed) | no |
 | `MatchPlay` | `MatchS`, holes won/lost/halved, "2 auf", dormie, "3 & 2", `matchConcedes()` | no |
 | `Career` | the Evergreen Tour's season (`tourEvent()`), points, unlocks, "Alles freigeschaltet" (`unlockAll()`, on by default; the menu row "Freischalten durch Spielen" turns it off), menu choices; all in `SettingsS::m_stats` (`career:*`, `unlock:*`, `opt:*`) | no |
-| `Training` | the drills (range, putting, approach, longest drive, nearest to the pin, daily challenge), scoring, records (`train:*`, `ld:*`, `ntp:*`, `daily:*` in `m_best`), the drill's HUD panel and the range's target rings (a `DecorLayer`) | rules: no |
+| `Training` | the drills (range, putting, approach, longest drive, nearest to the pin, the daily round), scoring, records (`train:*`, `ld:*`, `ntp:*` in `m_best`; the daily round's: `Daily`), the drill's HUD panel and the range's target rings (a `DecorLayer`) | rules: no |
 | `Events` | the running event and the hooks `Game.cpp` calls (`eventSetupRound`, `eventPilot`, `eventHoleSpec`, `eventHoleSeed`, `eventHoleStart`, `eventShotDone`, `eventConcedes`, `eventCanConcede`, `eventHoleDone`, `eventDrawBetween`, `eventRoundOver`, `eventSkipScorecard`, `eventAfterPages`, `eventAbandon`); the event's HUD line | draw: yes |
 | `MenuEvents` | the pages TOURNAMENT (hub), CAREER, STANDINGS, TOURNEY_SETUP, MATCH_SETUP, PRIZES, TRAINING, TRAINING_DONE | yes |
 
@@ -707,6 +715,61 @@ with the environment variable `EVERGREEN_EVENT=tournament|match|career|range|put
 together with `--demo`. Pages for screenshots: `career`, `tourney`, `match`, `standings`, `prizes`, `prizesmatch`,
 `trainingdone` (the result pages with sample results). Sim suites: `balance` (course x skill table), `career` (the
 rules above).
+
+## Daily round, ghost, statistics, medals
+
+**The daily round** (`Daily.*`, page `PageE::DAILY` from "Gemütlich spielen" and "Training"). `dailyOf( date )` works a
+local date out: the hole (a shuffle of all holes per turn of as many days, so that every hole comes once before any
+comes again), the pin (up to six candidates on a flat spot of the green, rounded to 5 cm), wind, gusts, weather, tee
+time and the calendar's season. Everything comes from `Rng.h` with whole numbers wherever a choice is made, never from
+`std::uniform_*_distribution` (every library has its own), so the PC, the Deck and the phone agree; the `daily` suite
+holds a few dates to fixed results, so a build that draws differently fails, and prints a fingerprint of 60 days' pins
+to compare (Windows and Linux: the same). A new course or a changed draw changes
+the days for everybody: then note the new values there. The pin needs the hole's ground (up to a second), so the pages
+ask `dailyReady()`, which works on a thread. The round runs as the drill `DrillE::DAILY`; `Game` asks the hooks
+`eventHoleSpec`, `eventHoleSeed`, `eventWindScale`, `eventSeason`, `eventWeather`, `eventMood` and gets the day's
+conditions whatever the settings say. The difficulty stays the player's, but the wind is always medium's.
+Any number of tries; the best is `m_best["daily:<yyyymmdd>"]`, one key per day played. The streak is worked out from
+the set of those keys alone (`dailyStreak()`): a clock set back or forward can add a day but never break anything.
+
+**The ghost** ("Geist", `Ghost.*`, `GhostPlay.*`, setting `ghost`). The ball of the best round on this course and length,
+or of today's best try, flies along: my k-th swing starts its k-th shot. It is drawn only (nothing collides with it, the
+camera and the aim do not know it), fades near my ball and the lens, and shows in rounds of one player and in the daily
+round. *Paths, not inputs:* replaying the inputs through the simulation would need the same wind clock, frame times (the
+spin nudges) and `sin`/`cos` to the last bit; MSVC, GCC and the NDK differ there (and contract multiply-adds
+differently on ARM), a tree or the cup's lip makes metres of it (the `stats` suite's computer rounds with the same seeds already score a
+little differently under MSVC and GCC), and every later change of the physics would send old
+ghosts into the woods. Sampled paths (10 per second and every bounce, centimetres) are right everywhere and for ever
+and cost about 4 bytes a point. A golfer figure for the ghost would mean a second skinned body per frame; a tiny
+ghost floating over the resting ball does the job for a few hundred triangles.
+Recorded is every player's own round that counts (`Game::recording()`) and the daily round; not tournaments, matches,
+drills, practice, minigolf, the walk or the demo. `EVERGREEN_GHOST_TEST=1` records and shows it in `--demo` runs (use a
+scratch `--settings-dir`: this writes files even in test runs).
+
+**The statistics** (`Stats.*`, page `PageE::STATS`, opened from the album's tab "Rekorde & Statistik"). `recordHole()` calls
+`statsHole()`, so they count what the records count. **The medals** (`medalFor()`): 9 and 18 holes by strokes against
+par, more generous on hard, stricter on easy; looks only. The limits are held against the computer golfers by the
+`stats` suite: on medium a good player (+1 on average) wins gold in roughly two rounds of five, a club player (+7)
+silver or bronze. Old saves: the best rounds they hold count by the strictest limits (the difficulty is not known).
+
+### Files in the settings folder
+
+| File or key | Holds |
+|---|---|
+| `settings.ini`, `ghost=0/1` | the option "Geist" |
+| `best:daily:<yyyymmdd>=N` | the fewest strokes of a day (the streak follows from these) |
+| `best:long:<course>=N`, `best:medal:<course>=1..3` | the longest shot (dm); bronze, silver, gold |
+| `stat:cs:<course>:<what>=N` | per course: `holes strokes putts fwh fw gir birdies eagles aces`; `stat:eagles` overall |
+| `ghosts/<course>_<3\|9\|9b\|18>.ghost`, `ghosts/daily.ghost` | a ghost each (the daily one holds its date; another day's is ignored and overwritten) |
+
+A ghost file is binary, little endian, at most 128 KB (18 holes of a club player: about 19 KB): `EGGH`, version, date,
+difficulty, key, then per hole its strokes and per shot the points as differences to a straight prediction in 7-bit
+groups, at the end an FNV-1a checksum; the exact layout is in `Ghost.h`. It is written beside and renamed. Files that do
+not read cleanly are ignored. A backup needs `settings.ini` and the folder `ghosts/`; without the latter only the
+ghosts are lost.
+
+Sim suites: `daily` (dates, draw, streak, ghost), `stats` (counting, old saves, medals). Pages for screenshots: `daily`,
+`stats`, `statscourse`.
 
 ## Cosy play (Gemütlich spielen)
 

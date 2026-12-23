@@ -48,7 +48,6 @@ struct SessionS
     unsigned      m_seed = 1;
     int           m_rival = -1;
     DrillE        m_drill = DrillE::RANGE;
-    bool          m_counted = true;
     TournamentS   m_tour;
     MatchS        m_match;
     DrillSessionS m_session;
@@ -113,14 +112,13 @@ void eventRequestMatch( int c, int holes, bool back9, int rivalIdx, unsigned see
     g_s.m_title = career >= 0 ? tourEventName( career ) : L( "Lochspiel", "Match play" );
 }
 
-void eventRequestDrill( DrillE drill, int c, unsigned seed, bool counted )
+void eventRequestDrill( DrillE drill, int c, unsigned seed )
 {
     g_s.m_kind = EventKindE::TRAINING;
     g_s.m_pending = true;
     g_s.m_drill = drill;
     g_s.m_course = std::clamp( c, 0, std::max( 0, courseCount() - 1 ) );
     g_s.m_seed = seed;
-    g_s.m_counted = counted;
     g_s.m_career = -1;
     g_s.m_title = drillName( drill );
 }
@@ -252,7 +250,6 @@ bool eventSetupRound( RoundS &round, const SettingsS &s )
     case EventKindE::TRAINING:
     {
         g_s.m_session = drillSetup( g_s.m_drill, g_s.m_course, g_s.m_seed, todayDate() );
-        g_s.m_session.m_counted = g_s.m_counted;
         r.m_course = g_s.m_session.m_course;
         r.m_holes = g_s.m_session.m_holes;
         r.m_practice = true;
@@ -274,15 +271,42 @@ Autopilot *eventPilot( const RoundS &round, int player )
 
 HoleSpecS eventHoleSpec( const HoleSpecS &h )
 {
-    HoleSpecS out = h;
-    if ( g_s.m_running && g_s.m_kind == EventKindE::TRAINING && g_s.m_session.m_hasPin ) out.m_green.m_pin = g_s.m_session.m_pin;
-    return out;
+    const DailyS *d = eventDaily();
+    return d ? dailyHole( *d ) : h;
 }
 
 unsigned eventHoleSeed( unsigned seed )
 {
-    if ( g_s.m_running && g_s.m_kind == EventKindE::TRAINING && g_s.m_session.m_drill == DrillE::DAILY ) return g_s.m_session.m_seed;
-    return seed;
+    const DailyS *d = eventDaily();
+    return d ? d->m_seed : seed;
+}
+
+const DailyS *eventDaily()
+{
+    return g_s.m_running && g_s.m_kind == EventKindE::TRAINING && g_s.m_session.m_drill == DrillE::DAILY ? &g_s.m_session.m_daily : nullptr;
+}
+
+float eventWindScale( float factor )
+{
+    return eventDaily() ? difficultyFor( 1 ).m_wind : factor;
+}
+
+int eventSeason( int wish )
+{
+    const DailyS *d = eventDaily();
+    return d ? static_cast<int>( d->m_season ) : wish;
+}
+
+int eventWeather( int wish )
+{
+    const DailyS *d = eventDaily();
+    return d ? static_cast<int>( d->m_weather ) : wish;
+}
+
+int eventMood()
+{
+    const DailyS *d = eventDaily();
+    return d ? static_cast<int>( d->m_mood ) : -1;
 }
 
 void eventHoleStart( HolePlay &play, unsigned seed, float wind )
@@ -523,19 +547,15 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
         if ( d.m_drill == DrillE::DAILY )
         {
             const int strokes = round.m_card[0].empty() ? 0 : round.m_card[0][0].m_strokes;
-            const int par = course( d.m_course ).m_holes[d.m_holes[0]].m_par;
-            res.m_lines.push_back( TextFormat( L( "%d Schläge auf einem Par %d", "%d strokes on a par %d" ), strokes, par ) );
-            if ( d.m_counted && recording && strokes > 0 )
+            res.m_drill.m_score = strokes;   // the daily page shows it (MenuDaily.cpp)
+            if ( recording && strokes > 0 )
             {
-                s.m_best["daily:" + std::to_string( d.m_dailyDate )] = strokes;
-                s.m_stats["daily:last"] = static_cast<float>( d.m_dailyDate );
-                s.count( "daily:days" );
+                const bool again = dailyBest( s, d.m_daily.m_date ) > 0;
+                const bool best = dailyRecord( s, d.m_daily.m_date, strokes );
+                res.m_record = best && again;
                 achievementUnlock( "daily_done" );
-                steamDaily( d.m_dailyDate, strokes );
-                res.m_lines.push_back( L( "Der Versuch von heute ist eingetragen.", "Today's attempt is in the book." ) );
+                if ( best ) steamDaily( d.m_daily.m_date, strokes );
             }
-            else
-                res.m_lines.push_back( L( "Ein freier Versuch – er zählt nicht, macht aber Spaß.", "A free attempt – it does not count, but it is fun." ) );
         }
         else if ( recording )
             res.m_record = drillRecord( s, d );
@@ -574,9 +594,11 @@ std::vector<PageE> eventAfterPages()
     else if ( k == EventKindE::TRAINING )
     {
         // A target game (or a nearest-to-the-pin asked for from the cosy page) goes back to "Gemütlich spielen".
+        // The daily round goes back to its own page, which shows how it went.
         const bool cosy = cosyTakeReturn() || g_s.m_drill == DrillE::TARGET;
         p.push_back( cosy ? PageE::COSY : PageE::TRAINING );
-        if ( g_result.m_valid ) p.push_back( PageE::TRAINING_DONE );
+        if ( g_s.m_drill == DrillE::DAILY ) p.push_back( PageE::DAILY );
+        else if ( g_result.m_valid ) p.push_back( PageE::TRAINING_DONE );
     }
     g_s.m_kind = EventKindE::NONE;
     g_s.m_running = false;
@@ -700,6 +722,11 @@ void drawEventHud( const HudContextS &h )
             hint = h.m_gamepad ? L( "X: Putt schenken", "X: concede the putt" ) : L( "Tab: Putt schenken", "Tab: concede the putt" );
         if ( h.m_round->m_computer[std::clamp( h.m_player, 0, 3 )] && !h.m_demo && hint.empty() )
             hint = h.m_gamepad ? L( "LB halten: schneller", "Hold LB: faster" ) : L( "X halten: schneller", "Hold X: faster" );
+    }
+    else if ( const DailyS *d = eventDaily() )
+    {
+        const int best = h.m_settings ? dailyBest( *h.m_settings, d->m_date ) : 0;
+        line = best > 0 ? TextFormat( L( "Tagesrunde · Bestwert heute %d", "Daily round · today's best %d" ), best ) : std::string( L( "Tagesrunde", "Daily round" ) );
     }
     else
         return;

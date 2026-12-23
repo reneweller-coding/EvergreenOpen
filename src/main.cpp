@@ -5,7 +5,7 @@
  * Command line (see docs/ARCHITECTURE.md): --sim [--check] [--suite NAME] [--seed N], --skeleton, --demo, --play,
  * --course N, --hole N, --start tee|approach|green, --no-intro, --closeup [--angle A], --character N, --difficulty N,
  * --lang de|en, --graphics N, --size WxH, --windowed, --fullscreen, --mute, --screenshot file.png --shot-at S
- * [--shot-every S], --quit-after S, --scorecard, --title, --bench, --settings-dir PATH.
+ * [--shot-every S], --quit-after S, --scorecard, --title, --bench, --settings-dir PATH, --daily-date JJJJ-MM-TT.
  *
  * @author Rene Weller
  */
@@ -13,6 +13,7 @@
 #include "AudioTest.h"
 #include "Bench.h"
 #include "Critters.h"
+#include "Daily.h"
 #include "Golfer.h"
 #include "Game.h"
 #include "IconPng.h"
@@ -71,6 +72,16 @@ int main( int argc, char **argv )
     using namespace evergreen;
     const LaunchS launch = parseCommandLine( argc, argv );
     if ( !launch.m_settingsDir.empty() ) setSettingsDir( launch.m_settingsDir );
+    if ( !launch.m_dailyDate.empty() )
+    {
+        const int day = parseDate( launch.m_dailyDate );
+        if ( day == 0 )
+        {
+            std::fprintf( stderr, "--daily-date wants JJJJ-MM-TT, not \"%s\"\n", launch.m_dailyDate.c_str() );
+            return 1;
+        }
+        dailySetToday( day );
+    }
     if ( launch.m_sim ) return runSimulation( launch.m_check, launch.m_suite, launch.m_seed );
     if ( launch.m_skeleton ) return printSkeleton();
     if ( launch.m_shaderCheck ) return runShaderCheck( launch );

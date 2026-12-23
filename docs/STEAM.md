@@ -24,7 +24,7 @@ Was im Spiel vorbereitet ist und was für die Veröffentlichung noch von außen 
 
 Eingehängt ist das an wenigen Stellen: `Achievements.cpp` (`achievementUnlock` -> `steamUnlock`), `Records.cpp`
 (`recordHole`: längster Abschlag und Statistiken; `recordRound`: Bestenliste der Runde und Statistiken), `Events.cpp`
-(Tagesaufgabe -> `steamDaily`), `Game.cpp` (Start, Ende, `steamUpdate` und Rich Presence im Bild). Turnier- und
+(Tagesrunde -> `steamDaily`), `Game.cpp` (Start, Ende, `steamUpdate` und Rich Presence im Bild). Turnier- und
 Karrierepartien laufen über dieselben Runden und gehen deshalb ebenso in die Bestenlisten ein.
 
 ## Erfolge (API-Namen für Steamworks)
@@ -65,7 +65,7 @@ Beschreibung stehen für die Partnerseite in beiden Sprachen da; alle 32 sind si
 | `tour_champion` | Evergreen-Champion | Evergreen Champion | Eine Saison der Evergreen Tour als Erster beenden. | Finish a season of the Evergreen Tour on top. |
 | `practice` | Übung macht Spaß | Practice Is Fun | Eine Trainingseinheit beenden. | Finish a practice session. |
 | `putting_streak` | Heißer Putter | Hot Putter | Auf dem Putting-Grün fünf Putts nacheinander lochen. | Hole five putts in a row on the putting green. |
-| `daily_done` | Tagwerk | Day's Work | Eine Tagesaufgabe spielen. | Play a daily challenge. |
+| `daily_done` | Tagwerk | Day's Work | Eine Tagesrunde spielen. | Play a daily round. |
 
 ## Statistiken
 
@@ -105,10 +105,10 @@ Werten dieser Tabelle von Hand anlegen. Nur Runden mit einem Spieler und genau 1
 | `round18_lindenhain` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Lindenhain, Schläge |
 | `round18_silbersee` | aufsteigend (niedrigster Wert ist am besten) | Zahl | beste 18-Loch-Runde auf Silbersee, Schläge |
 | `longest_drive` | absteigend | Zahl | weitester Abschlag in Metern |
-| `daily_YYYYMMDD` (z. B. `daily_20261215`) | aufsteigend | Zahl | Tagesaufgabe dieses Tages, Schläge |
+| `daily_YYYYMMDD` (z. B. `daily_20261215`) | aufsteigend | Zahl | Tagesrunde dieses Tages, Schläge (gesendet, wenn es der Tagesbestwert ist) |
 
 Die Tagesliste ergibt eine Liste pro Tag; alte Tage bleiben stehen. Das Datum ist der lokale Tag des Spielers, wie die
-Tagesaufgabe selbst.
+Tagesrunde selbst.
 
 ## Rich Presence
 

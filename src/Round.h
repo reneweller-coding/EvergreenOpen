@@ -133,6 +133,8 @@ public:
     bool greenInRegulation() const { return m_st.m_greenAt > 0 && m_st.m_greenAt <= m_terrain->hole().m_par - 2; }
     /** @return how far the tee shot went (m; 0 for a penalty, or a par 3) */
     float driveLength() const { return m_st.m_drive; }
+    /** @return the longest shot from off the green so far (m; a lost ball does not count) */
+    float longestShot() const { return m_st.m_longest; }
     /** @return the length of the putt that holed out (m; 0 if the last shot was no putt) */
     float holedPutt() const { return m_st.m_puttHoled; }
     /** @return holed out from off the green with a shot that was no tee shot */
@@ -154,6 +156,7 @@ private:
         bool  m_teeShotDone = false;   ///< the first shot has ended
         int   m_greenAt = 0;           ///< the stroke count when the ball first rested on the green
         float m_drive = 0.0f;          ///< the tee shot's length
+        float m_longest = 0.0f;        ///< the longest shot from off the green
         float m_puttHoled = 0.0f;      ///< the length of the putt that went in
         float m_lastDist = 0.0f;       ///< the distance to the cup when the last shot was struck
         bool  m_lastWasPutt = false;   ///< the last shot was struck from the green
@@ -220,6 +223,7 @@ struct HoleScoreS
     bool  m_chipIn = false;        ///< holed from off the green
     bool  m_gimmie = false;        ///< the last putt was given
     float m_drive = 0.0f;          ///< the tee shot (m)
+    float m_longest = 0.0f;        ///< the longest shot from off the green (m)
     float m_holedPutt = 0.0f;      ///< the putt that went in (m)
 };
 

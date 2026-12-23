@@ -1,6 +1,6 @@
 /**
  * @file Training.cpp
- * @brief The drills: setting them up, placing the balls, scoring, records, the daily challenge; their HUD panel and
+ * @brief The drills: setting them up, placing the balls, scoring, records; their HUD panel and
  *        the driving range's target rings.
  * @author Rene Weller
  */
@@ -15,7 +15,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <ctime>
 
 namespace evergreen
 {
@@ -82,7 +81,7 @@ const char *drillName( DrillE d )
     case DrillE::APPROACH: return L( "Annäherung", "Approach" );
     case DrillE::LONGEST: return L( "Longest Drive", "Longest drive" );
     case DrillE::NEAREST: return L( "Nearest to the Pin", "Nearest to the pin" );
-    case DrillE::DAILY: return L( "Tagesaufgabe", "Daily challenge" );
+    case DrillE::DAILY: return L( "Tagesrunde", "Daily round" );
     case DrillE::TARGET: return L( "Zielspiel", "Target game" );
     default: return "";
     }
@@ -102,8 +101,8 @@ const char *drillLine( DrillE d )
                                     "Six drives. The longest one that stays on the fairway counts." );
     case DrillE::NEAREST: return L( "Ein Ball auf jedem Par 3 des Platzes. Wer kommt am nächsten?",
                                     "One ball on each par 3 of the course. Who gets closest?" );
-    case DrillE::DAILY: return L( "Jeden Tag ein neues Loch mit eigenem Wind und eigener Fahne. Der erste Versuch zählt.",
-                                  "A new hole every day with its own wind and pin. The first attempt counts." );
+    case DrillE::DAILY: return L( "Jeden Tag ein anderes Loch mit eigenem Wind und Wetter. Beliebig viele Versuche, der beste zählt.",
+                                  "Another hole every day with its own wind and weather. As many tries as you like, the best counts." );
     case DrillE::TARGET: return L( "Fünf Bälle auf ein Ziel am Platz. Je näher, desto mehr Punkte.",
                                    "Five balls at something on the course. The closer, the more points." );
     default: return "";
@@ -113,72 +112,6 @@ const char *drillLine( DrillE d )
 bool DrillSessionS::over() const
 {
     return m_drill != DrillE::DAILY && static_cast<int>( m_shots.size() ) >= m_balls;
-}
-
-int todayDate()
-{
-    const std::time_t now = std::time( nullptr );
-    std::tm           t{};
-#ifdef _WIN32
-    localtime_s( &t, &now );
-#else
-    localtime_r( &now, &t );
-#endif
-    return ( t.tm_year + 1900 ) * 10000 + ( t.tm_mon + 1 ) * 100 + t.tm_mday;
-}
-
-namespace
-{
-
-/** @brief The daily challenge worked out (dailyChallenge() remembers the last one). */
-void dailyWorkedOut( int date, int &courseIdx, int &hole, unsigned &wind, Vector2 &pin )
-{
-    Rng rng( static_cast<uint64_t>( date ) * 2654435761ull + 97ull );
-    courseIdx = rng.below( std::max( 1, courseCount() ) );
-    const CourseSpecS &c = course( courseIdx );
-    hole = rng.below( std::max( 1, static_cast<int>( c.m_holes.size() ) ) );
-    wind = static_cast<unsigned>( rng.next() >> 20 ) | 1u;
-    const HoleSpecS &h = c.m_holes[hole];
-    pin = h.m_green.m_pin;
-    // A pin elsewhere on the green: a few candidates, the first on a puttable spot wins.
-    for ( int k = 0; k < 4; ++k )
-    {
-        const float   r = std::min( h.m_green.m_radii.x, h.m_green.m_radii.y ) * rng.range( 0.2f, 0.45f );
-        const float   a = rng.range( 0.0f, 6.2831853f );
-        const Vector2 p = h.m_green.m_centre + Vector2{ std::cos( a ) * r, std::sin( a ) * r };
-        HoleSpecS     test = h;
-        test.m_green.m_pin = p;
-        Terrain t;
-        t.build( test );
-        bool  ok = t.surfaceAt( p.x, p.y ) == SurfaceE::PUTTING_GREEN;
-        for ( float dx = -3.0f; dx <= 3.0f && ok; dx += 1.0f )
-            for ( float dz = -3.0f; dz <= 3.0f && ok; dz += 1.0f )
-            {
-                const Vector3 n = t.normalAt( p.x + dx, p.y + dz );
-                ok = std::sqrt( n.x * n.x + n.z * n.z ) / n.y < 0.045f && t.surfaceAt( p.x + dx, p.y + dz ) == SurfaceE::PUTTING_GREEN;
-            }
-        if ( ok )
-        {
-            pin = p;
-            return;
-        }
-    }
-}
-
-}   // namespace
-
-void dailyChallenge( int date, int &courseIdx, int &hole, unsigned &wind, Vector2 &pin )
-{
-    // The pin's check builds the hole: the last answer is kept (the training page asks every frame).
-    static int      cDate = 0, cCourse = 0, cHole = 0;
-    static unsigned cWind = 0;
-    static Vector2  cPin{};
-    if ( date != cDate )
-    {
-        dailyWorkedOut( date, cCourse, cHole, cWind, cPin );
-        cDate = date;
-    }
-    courseIdx = cCourse, hole = cHole, wind = cWind, pin = cPin;
 }
 
 DrillSessionS drillSetup( DrillE drill, int courseIdx, unsigned seed, int date )
@@ -202,17 +135,12 @@ DrillSessionS drillSetup( DrillE drill, int courseIdx, unsigned seed, int date )
         break;
     case DrillE::TARGET: s.m_holes = { targetHole( s.m_course ) }, s.m_balls = 5; break;
     case DrillE::DAILY:
-    {
-        int      hole = 0;
-        unsigned wind = 1;
-        dailyChallenge( date, s.m_course, hole, wind, s.m_pin );
-        s.m_holes = { hole };
-        s.m_seed = wind;
-        s.m_hasPin = true;
-        s.m_dailyDate = date;
+        s.m_daily = dailyOf( date );
+        s.m_course = s.m_daily.m_course;
+        s.m_holes = { s.m_daily.m_hole };
+        s.m_seed = s.m_daily.m_seed;
         s.m_balls = 1;
         break;
-    }
     default: break;
     }
     return s;
@@ -379,7 +307,7 @@ std::string drillRecordText( const SettingsS &s, DrillE d, int courseIdx )
     case DrillE::TARGET: return best( s, "tgt:" + cid ) > 0 ? TextFormat( L( "Rekord %d Punkte", "Record %d points" ), best( s, "tgt:" + cid ) ) : "";
     case DrillE::DAILY:
     {
-        const int days = static_cast<int>( stat( s, "daily:days" ) );
+        const int days = dailyStreak( s, todayDate() ).m_days;
         return days > 0 ? TextFormat( L( "%d Tage gespielt", "%d days played" ), days ) : "";
     }
     default: return "";

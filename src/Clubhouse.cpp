@@ -60,7 +60,10 @@ enum TrophyE : int
     T_SILVER,      ///< a match's cup
     T_CHAMPION,    ///< the season's big cup
     T_PLAQUE,      ///< an event of the tour
-    T_ROSETTE,     ///< the daily challenge
+    T_ROSETTE,     ///< the daily round
+    T_MEDAL_BRONZE,   ///< a course's medal on its ribbon, bronze
+    T_MEDAL_SILVER,   ///< ... silver
+    T_MEDAL_GOLD,     ///< ... gold
     T_COUNT
 };
 
@@ -547,6 +550,30 @@ void Clubhouse::PartsS::build()
         m_trophy[T_CHAMPION] = c.build();
         m_trophy[T_PLAQUE] = p.build();
         m_trophy[T_ROSETTE] = r.build();
+        // The medals: a disc on a ribbon that hangs down from the upper board's front edge (the origin), facing -x.
+        const Color metals[3] = { { 206, 134, 80, 255 }, { 206, 212, 222, 255 }, Gold };
+        for ( int i = 0; i < 3; ++i )
+        {
+            MeshBuilder m;
+            const Color ribbon[2] = { { 84, 140, 212, 255 }, { 236, 240, 248, 255 } };
+            m.cube( { 0, -0.055f, 0 }, { 0.006f, 0.11f, 0.05f }, ribbon[0] );
+            m.cube( { -0.004f, -0.055f, 0 }, { 0.004f, 0.11f, 0.018f }, ribbon[1] );
+            auto disc = [&]( float x, float radius, Color c )
+            {
+                const Vector3 at = { x, -0.15f, 0 };
+                for ( int k = 0; k < 20; ++k )
+                {
+                    const float a = 2.0f * Pi * k / 20, b = 2.0f * Pi * ( k + 1 ) / 20;
+                    const Vector3 p0 = at + Vector3{ 0, std::cos( a ) * radius, std::sin( a ) * radius }, p1 = at + Vector3{ 0, std::cos( b ) * radius, std::sin( b ) * radius };
+                    tri2( m, at, p0, p1, c );
+                    tri2( m, p0, p0 + Vector3{ 0.012f, 0, 0 }, p1, scaleColor( c, 0.8f ) );
+                    tri2( m, p1, p0 + Vector3{ 0.012f, 0, 0 }, p1 + Vector3{ 0.012f, 0, 0 }, scaleColor( c, 0.8f ) );
+                }
+            };
+            disc( -0.008f, 0.058f, scaleColor( metals[i], 0.84f ) );
+            disc( -0.012f, 0.047f, metals[i] );
+            m_trophy[T_MEDAL_BRONZE + i] = m.build();
+        }
         for ( int i = 0; i < REWARD_COUNT; ++i )
         {
             MeshBuilder mb;
@@ -960,6 +987,14 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
     for ( int i = 0; i < std::min( 2, m_trophies.m_matches ); ++i ) place( p.m_trophy[T_SILVER], 1, slot++, 0.2f );
     if ( m_trophies.m_tourEvent && slot < 8 ) place( p.m_trophy[T_PLAQUE], 1, slot++, -Pi * 0.5f );
     if ( m_trophies.m_daily && slot < 8 ) place( p.m_trophy[T_ROSETTE], 1, slot++, -Pi * 0.5f );
+    // The courses' medals hang in a row from the upper board's front edge.
+    for ( size_t i = 0; i < m_trophies.m_medals.size(); ++i )
+    {
+        const Vector3 at0 = p.m_shelf[1] + Vector3{ -0.176f, -0.025f, 0.02f + 0.25f * static_cast<float>( i ) };
+        const int     metal = T_MEDAL_BRONZE + std::clamp( m_trophies.m_medals[i], 1, 3 ) - 1;
+        const float   sway = 0.05f * std::sin( m_time * 1.1f + 1.7f * static_cast<float>( i ) );
+        r.draw( p.m_trophy[metal], LitModeE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateX( sway ), MatrixTranslate( at0.x, at0.y, at0.z ) ), m_world ) );
+    }
     slot = 0;
     bool bunting = false, vane = false;
     for ( int rw : m_trophies.m_rewards )
