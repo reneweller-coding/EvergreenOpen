@@ -397,7 +397,7 @@ void drawDrillHud( const HudContextS &h )
     if ( !s || s->m_drill == DrillE::DAILY ) return;
     const Ui   &ui = *h.m_ui;
     const float     k = Ui::scale();
-    const Rectangle r = holeLineRect( h, 142 * k, 300 * k, 112 * k );   // under the hole's panel, with touch beside it
+    const Rectangle r = holeLineRect( h, 142 * k, 300 * k, 112 * k, 270 * k );   // under the hole's panel, with touch beside it
     ui.panel( r, { 252, 247, 236, 225 } );
     const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
     const int   n = static_cast<int>( s->m_shots.size() );

@@ -360,12 +360,12 @@ void Touch::draw( const Ui &ui ) const
         default: break;
         }
     }
-    // The first times: how to aim.
+    // The first times: how to aim (between the pin's label and the swing's panel).
     if ( m_lastMode == TouchModeE::AIM && m_hintShown <= 3 && m_modeTime < 5.0f )
     {
         const float a = std::clamp( 5.0f - m_modeTime, 0.0f, 1.0f );
         const float s = m_height / 800.0f;
-        ui.text( L( "<   Wischen zum Zielen   >", "<   Drag to aim   >" ), m_width * 0.5f, m_height * 0.30f, 30.0f * s,
+        ui.text( L( "<   Wischen zum Zielen   >", "<   Drag to aim   >" ), m_width * 0.5f, m_height * 0.625f, 30.0f * s,
                  { 255, 255, 255, static_cast<unsigned char>( 230.0f * a ) }, AlignE::CENTER );
     }
 }

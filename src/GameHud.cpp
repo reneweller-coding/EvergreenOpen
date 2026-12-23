@@ -190,20 +190,26 @@ void noteBar( const HudContextS &h )
 
 // ------------------------------------------------------------------------------------------------ the wind
 
+/** @return the middle of the wind gauge (pixels): the screen's, or the nearest place free of touch buttons */
+float windGaugeX( const HudContextS &h )
+{
+    const float w = Ui::viewW();
+    float       x = w * 0.5f;
+    // The touch buttons at the top (pin, look, pause) may stand in the middle: it slides to the nearest free place.
+    for ( int k = 1; k <= 40 && !clearOfTouch( h, { x - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, S( 4 ) ); ++k )
+    {
+        const float dx = S( 6 ) * static_cast<float>( ( k + 1 ) / 2 ) * ( k % 2 ? -1.0f : 1.0f );
+        if ( clearOfTouch( h, { w * 0.5f + dx - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, S( 4 ) ) ) x = w * 0.5f + dx;
+    }
+    return h.m_paused ? std::max( x, S( h.m_left + 300.0f + 8.0f + 70.0f ) ) : x;   // the hole panel may have come over (HudContextS::m_left)
+}
+
 /** @brief The wind: a striped wind sock turned as the camera looks, filling with the speed, fluttering in gusts. */
 void windGauge( const HudContextS &h )
 {
     if ( quiet( h ) ) return;
     const Ui     &ui = *h.m_ui;
-    const float   w = Ui::viewW();
-    Vector2       c = { w * 0.5f, S( 62 ) };
-    // The touch buttons at the top (pin, look, pause) may stand in the middle: it slides to the nearest free place.
-    for ( int k = 1; k <= 40 && !clearOfTouch( h, { c.x - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, S( 4 ) ); ++k )
-    {
-        const float dx = S( 6 ) * static_cast<float>( ( k + 1 ) / 2 ) * ( k % 2 ? -1.0f : 1.0f );
-        if ( clearOfTouch( h, { w * 0.5f + dx - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, S( 4 ) ) ) c.x = w * 0.5f + dx;
-    }
-    if ( h.m_paused ) c.x = std::max( c.x, S( h.m_left + 300.0f + 8.0f + 70.0f ) );   // the hole panel may have come over (HudContextS::m_left)
+    const Vector2 c = { windGaugeX( h ), S( 62 ) };
     ui.panel( { c.x - S( 70 ), S( 18 ), S( 140 ), S( 100 ) }, Paper );
     const float speed = std::sqrt( h.m_wind.x * h.m_wind.x + h.m_wind.z * h.m_wind.z );
     // The wind's direction relative to where the camera looks: up the screen is away from the camera.
@@ -1294,11 +1300,12 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
     return true;
 }
 
-Rectangle holeLineRect( const HudContextS &h, float top, float width, float height )
+Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least )
 {
-    const float x = S( 20 + 300 + 8 );
-    // Beside the panel only if it ends before the wind gauge.
-    if ( h.m_touch && x + width < Ui::viewW() * 0.5f - S( 70 + 8 ) ) return { x, S( 18 ), width, height };
+    // Beside the panel only if it ends before the wind gauge and no button is there.
+    const float     x = S( 20 + 300 + 8 );
+    const Rectangle beside = { x, S( 18 ), std::min( width, windGaugeX( h ) - S( 70 + 8 ) - x ), height };
+    if ( h.m_touch && beside.width >= least && clearOfTouch( h, beside, S( 4 ) ) ) return beside;
     return { S( 20 ), top, width, height };
 }
 

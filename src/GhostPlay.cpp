@@ -138,7 +138,7 @@ void drawGhostHud( const HudContextS &h )
                        : std::string( TextFormat( L( "%d hinter dem Geist", "%d behind the ghost" ), d ) );
     }
     const Ui       &ui = *h.m_ui;
-    const Rectangle r = holeLineRect( h, S( 136 ), S( 300 ), S( 40 ) );
+    const Rectangle r = holeLineRect( h, S( 136 ), S( 300 ), S( 40 ), ui.width( line, S( 21 ) ) + S( 60 ) );
     ui.panel( r, { 252, 247, 236, 205 } );
     // A tiny ghost before it.
     const Vector2 c = { r.x + S( 28 ), r.y + S( 18 ) };

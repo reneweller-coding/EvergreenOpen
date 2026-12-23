@@ -129,9 +129,10 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin );
  * @param[in] top     the line's top under the panel (pixels)
  * @param[in] width   its width (pixels)
  * @param[in] height  its height (pixels)
+ * @param[in] least   the width its content needs (pixels): beside the panel it may be narrower than width, up to the wind
  * @return the rectangle (pixels)
  */
-Rectangle holeLineRect( const HudContextS &h, float top, float width, float height );
+Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least );
 
 /**
  * @brief Makes the minimap's picture of a hole.

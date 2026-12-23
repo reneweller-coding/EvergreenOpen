@@ -737,8 +737,8 @@ void drawEventHud( const HudContextS &h )
     if ( line.empty() ) return;
     // Under the hole's panel (top left; the wind sits at the top in the middle).
     (void)W;
-    const float     w = std::max( S( 300 ), std::max( ui.width( line, S( 22 ) ), hint.empty() ? 0.0f : ui.width( hint, S( 18 ) ) ) + S( 36 ) );
-    const Rectangle r = holeLineRect( h, h.m_playerCount > 1 ? S( 196 ) : S( 142 ), w, hint.empty() ? S( 42 ) : S( 68 ) );
+    const float     least = std::max( ui.width( line, S( 22 ) ), hint.empty() ? 0.0f : ui.width( hint, S( 18 ) ) ) + S( 32 );
+    const Rectangle r = holeLineRect( h, h.m_playerCount > 1 ? S( 196 ) : S( 142 ), std::max( S( 300 ), least ), hint.empty() ? S( 42 ) : S( 68 ), least );
     ui.panel( r, { 252, 247, 236, 215 } );
     ui.text( line, r.x + S( 16 ), r.y + S( 8 ), S( 22 ), Ink, AlignE::LEFT, false );
     if ( !hint.empty() ) ui.text( hint, r.x + S( 16 ), r.y + S( 38 ), S( 18 ), Soft, AlignE::LEFT, false );
