@@ -308,12 +308,12 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  st.m_assists = assistsFor( st.m_difficulty );
              },
              true, L( "Stellt die Hilfen ein – einzeln änderbar unter Optionen.", "Sets the assists – each can be changed in the options." ) );
-        const char *tee[5] = { L( "Standard", "Default" ), L( "Morgen", "Morning" ), L( "Mittag", "Midday" ), L( "Nachmittag", "Afternoon" ),
-                               L( "Abend", "Evening" ) };
-        add( L( "Tageszeit", "Tee time" ), tee[std::clamp( st.m_teeMood + 1, 0, 4 )],
+        const char *tee[6] = { L( "Standard", "Default" ), L( "Morgen", "Morning" ), L( "Mittag", "Midday" ), L( "Nachmittag", "Afternoon" ),
+                               L( "Abend", "Evening" ), L( "Nacht", "Night" ) };
+        add( L( "Tageszeit", "Tee time" ), tee[std::clamp( st.m_teeMood + 1, 0, 5 )],
              [&]( int d )
              {
-                 st.m_teeMood = cyc( st.m_teeMood + 1, d, 5 ) - 1;
+                 st.m_teeMood = cyc( st.m_teeMood + 1, d, 6 ) - 1;
                  out.m_changed |= CH_COURSE;
              },
              true, L( "Das Licht auf dem Platz.", "The light on the course." ) );

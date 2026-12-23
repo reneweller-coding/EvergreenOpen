@@ -791,7 +791,7 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     }
     const Vector2 mist = { light.m_mist, m_mistBase + light.m_mistHeight };
     uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
-    const Vector4 fx = { light.m_rain, light.m_wet, light.m_rainbow, light.m_dusk };
+    const Vector4 fx = { light.m_rain, light.m_wet, light.m_rainbow, light.m_dusk + light.m_night };
     uniform( "weatherFx", &fx, SHADER_UNIFORM_VEC4 );
     SetShaderValue( m_sky, GetShaderLocation( m_sky, "weatherFx" ), &fx, SHADER_UNIFORM_VEC4 );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );

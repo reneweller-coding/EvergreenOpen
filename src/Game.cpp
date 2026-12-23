@@ -3,6 +3,7 @@
  * @brief The game's flow, the player's controls, the drawing of a frame.
  * @author Rene Weller
  */
+#include "Night.h"
 #include "Game.h"
 #include "Critters.h"
 
@@ -366,6 +367,7 @@ void Game::loadHole()
     }
     // The round's weather and the hour of this hole (Weather.h): before the light and the wind are made.
     weatherSetSeason( season, nativeSeason( theme ) );
+    weatherSetNight( m_settings.m_teeMood == TeeMoodNight || std::getenv( "EVERGREEN_NIGHT" ) != nullptr );   // Night.h
     // The clubhouse at the end of an evening round's day: the twilight, the lit windows (the last holes' light).
     const int clock = m_screen == ScreenE::TITLE && mood == MoodE::EVENING ? 15 : idx;
     m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : m_settings.m_weather, m_scenery.look().m_theme, mood, clock,
@@ -1827,6 +1829,7 @@ void Game::drawScene()
             const int     look = ballLookOf( m_settings, m_player );
             const Vector3 at = { b.x, b.y + ( s - 1.0f ) * BallRadius + teed, b.z };
             ballDraw( m_renderer, look, at, s, spin );
+            nightBallGlow( m_renderer, at, s, look == static_cast<int>( BallLookE::GLOW ) );
             const float g = m_terrain.heightAt( b.x, b.z );
             const float hgt = b.y - g;
             Color       halo = { 34, 38, 52, 255 };
@@ -1857,6 +1860,13 @@ void Game::drawScene()
         if ( ballTrailRibbon( ballTrailOf( m_settings, m_player ), tc, tw, tg ) )   // the player's trail (BallLook.h; the golden one is the album's reward)
             m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), tw, tc, tg, 0.0f );
     }
+    if ( m_trail.size() > 1 && m_screen == ScreenE::FLIGHT && m_setup.m_type != ShotTypeE::PUTT )
+    {
+        const size_t first = m_trail.size() > 70 ? m_trail.size() - 70 : 0;   // the glowing streak in the dark (Night.h)
+        nightBallTrail( m_renderer, m_trail.data() + first, static_cast<int>( m_trail.size() - first ),
+                        ballLookOf( m_settings, m_player ) == static_cast<int>( BallLookE::GLOW ) );
+    }
+    if ( !club && !charPage ) nightPinGlow( m_renderer, m_terrain );
     m_show.draw3D( m_renderer, m_terrain );
     m_scenery.drawWater( m_renderer );
     m_show.lens( m_renderer, cam );

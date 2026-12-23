@@ -56,6 +56,7 @@ struct LightS
                                                         ///< its shade for the ground keeps the figures as they were)
     Vector3 m_figureGround = { 1.0f, 1.0f, 1.0f };      ///< factor on the light from below the figures get
     float   m_dusk = 0.0f;                              ///< the evening round's twilight 0..1: stars, lit windows (Weather.h)
+    float   m_night = 0.0f;                             ///< the night 0..1: the moon instead of the sun (Night.h)
 };
 
 /** @brief The look of the ground and the water for a landscape (Renderer::setGroundLook()). */
