@@ -61,6 +61,8 @@ void drawMedal( Vector2 c, float r, MedalE m, bool won )
                      r * 0.16f, r * 0.38f, scaleColor( metal, 0.7f ) );
 }
 
+constexpr float PanelW = 520.0f;   ///< the width the numbers' panel is laid out for (design units)
+
 /** @return "+3" or "Par" for a limit */
 std::string limitText( int d )
 {
@@ -104,7 +106,7 @@ Rectangle Menu::statsListArea() const
     float cw = 0.0f, x0 = 0.0f;
     pageSpan( Ui::viewW(), x0, cw );
     return touchFit(
-        { x0, S( 40 ), S( 400 ), std::min( Ui::viewH() - S( 100 ), S( ( courseCount() + 2 ) * 44 + 28 ) ) } );
+        { x0, S( 40 ), listWidthBeside( 400, cw, PanelW ), std::min( Ui::viewH() - S( 100 ), S( ( courseCount() + 2 ) * 44 + 28 ) ) } );
 }
 
 void Menu::drawStatsPage( const MenuEnvS &env, const std::vector<RowS> &rs )
@@ -123,8 +125,10 @@ void Menu::drawStatsPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     listDraw( env, rs, area, rowHeight() );
 
     const CourseStatsS t = courseStats( st, which );
-    const Rectangle    side = { x0 + S( 420 ), area.y, cw - S( 420 ), std::min( S( 590 ), H - S( 80 ) - area.y ) };
+    const float        left = area.width + S( 20 );
+    const Rectangle    side = { x0 + left, area.y, cw - left, std::min( S( 590 ), H - S( 80 ) - area.y ) };
     ui.panel( side, Paper );
+    const TextFit fit( side, PanelW, 520.0f );
     const float x = side.x + S( 30 ), w = side.width - S( 60 ), col = ( w - S( 40 ) ) * 0.5f;
     float       y = side.y + S( 18 );
     ui.text( which < 0 ? L( "Alle Plätze", "All courses" ) : courseName( course( which ) ), x, y, S( 38 ), Ink,

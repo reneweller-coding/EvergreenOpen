@@ -79,6 +79,43 @@ inline void pageSpan( float W, float &x0, float &cw )
 }
 
 /**
+ * @brief With large text (Ui::textScale()) a panel's content only as large as still fits, never below the normal size:
+ *        S() is smaller until the object goes. With normal text it does nothing.
+ */
+class TextFit
+{
+public:
+    /**
+     * @param[in] panel   the panel (pixels)
+     * @param[in] width   the width its content is laid out for (design units)
+     * @param[in] height  the height
+     */
+    TextFit( const Rectangle &panel, float width, float height ) : m_before( Ui::textScale() )
+    {
+        const float room = std::min( panel.width / S( width ), panel.height / S( height ) );
+        if ( m_before > 1.0f ) Ui::setTextScale( m_before * std::clamp( room, 1.0f / m_before, 1.0f ) );
+    }
+    ~TextFit() { Ui::setTextScale( m_before ); }
+    TextFit( const TextFit & ) = delete;
+    TextFit &operator=( const TextFit & ) = delete;
+
+private:
+    float m_before;   ///< the page's own scale
+};
+
+/**
+ * @brief The width of a list with a panel beside it: with large text it gives way, down to its width at normal size.
+ * @param[in] want   the list's width (design units)
+ * @param[in] cw     the page's width (pixels)
+ * @param[in] panel  the width the panel's content is laid out for (design units)
+ * @return pixels
+ */
+inline float listWidthBeside( float want, float cw, float panel )
+{
+    return std::clamp( cw - S( 20 + panel ), S( want ) / std::max( 1.0f, Ui::textScale() ), S( want ) );
+}
+
+/**
  * @brief The height of a list row on a touch screen: a finger wants about 8 mm, but not more than 11.5 % of the screen's
  *        height (a phone's rows are otherwise 5 mm); never less than the design's height.
  * @param[in] base    the row's height in the design (pixels)

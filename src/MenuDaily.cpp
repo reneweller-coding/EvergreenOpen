@@ -68,6 +68,8 @@ const Texture2D *dailyPicture( const DailyS &d, bool wait = false )
     return p.m_date == d.m_date ? &p.m_picture : nullptr;
 }
 
+constexpr float PanelW = 480.0f;   ///< the width the hole's panel is laid out for (design units)
+
 /** @return a tee time's name */
 const char *moodText( MoodE m )
 {
@@ -136,7 +138,7 @@ Rectangle Menu::dailyListArea() const
 {
     float cw = 0.0f, x0 = 0.0f;
     pageSpan( Ui::viewW(), x0, cw );
-    return touchFit( { x0, S( 40 ), S( 500 ), S( 3 * 52 + 28 ) } );
+    return touchFit( { x0, S( 40 ), listWidthBeside( 500, cw, PanelW ), S( 3 * 52 + 28 ) } );
 }
 
 void Menu::drawDailyPage( const MenuEnvS &env, const std::vector<RowS> &rs )
@@ -158,7 +160,8 @@ void Menu::drawDailyPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         const float        top = area.y + area.height + S( 18 );
         const Rectangle    p = { area.x, top, area.width, std::min( S( 240 ), H - S( 90 ) - top ) };
         ui.panel( p, Paper );
-        const float x = p.x + S( 26 );
+        const TextFit fit( p, 440.0f, 220.0f );
+        const float   x = p.x + S( 26 );
         float       y = p.y + S( 18 );
         ui.text( L( "Deine Serie", "Your streak" ), x, y, S( 19 ), Soft, AlignE::LEFT, false );
         y += S( 24 );
@@ -190,8 +193,20 @@ void Menu::drawDailyPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     }
 
     // Today's hole.
-    const Rectangle side = { x0 + S( 520 ), area.y, cw - S( 520 ), std::min( S( 620 ), H - S( 90 ) - area.y ) };
+    const float     left = area.width + S( 20 );
+    const Rectangle side = { x0 + left, area.y, cw - left, std::min( S( 620 ), H - S( 90 ) - area.y ) };
     ui.panel( side, Paper );
+    drawDailyHole( env, side );
+    if ( sel && !sel->m_hint.empty() )
+        ui.text( sel->m_hint, W * 0.5f, H - S( 70 ), S( 21 ), { 255, 252, 240, 245 }, AlignE::CENTER );
+}
+
+void Menu::drawDailyHole( const MenuEnvS &env, Rectangle side ) const
+{
+    const Ui        &ui = *env.m_ui;
+    const SettingsS &st = *env.m_settings;
+    const int        today = todayDate();
+    const TextFit    fit( side, PanelW, 470.0f );
     const float x = side.x + S( 30 );
     float       y = side.y + S( 20 );
     ui.text( dateText( today ), x, y, S( 21 ), Soft, AlignE::LEFT, false );
@@ -258,8 +273,6 @@ void Menu::drawDailyPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             ui.text( L( "Dein neuer Tagesbestwert!", "Your new best of the day!" ), x, y, S( 21 ), Leaf, AlignE::LEFT,
                      false );
     }
-    if ( sel && !sel->m_hint.empty() )
-        ui.text( sel->m_hint, W * 0.5f, H - S( 70 ), S( 21 ), { 255, 252, 240, 245 }, AlignE::CENTER );
 }
 
 }   // namespace evergreen

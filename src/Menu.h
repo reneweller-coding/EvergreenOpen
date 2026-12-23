@@ -334,6 +334,8 @@ public:
         case PageE::MATCH_SETUP:
         case PageE::EDITOR:
         case PageE::COSY:
+        case PageE::DAILY:
+        case PageE::STATS:
         case PageE::CLUBHOUSE: return 1.12f;
         default: return 1.25f;
         }
@@ -451,6 +453,7 @@ private:
     std::vector<RowS> dailyRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         dailyListArea() const;
     void              drawDailyPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    void              drawDailyHole( const MenuEnvS &env, Rectangle side ) const;
     // The statistics (MenuStats.cpp).
     std::vector<RowS> statsRows( const MenuEnvS &env );
     Rectangle         statsListArea() const;
