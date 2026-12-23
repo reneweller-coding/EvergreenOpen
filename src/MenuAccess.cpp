@@ -167,6 +167,7 @@ std::vector<Menu::RowS> Menu::accessRows( const MenuEnvS &env, MenuOutS &out )
                             const std::string     dir = dataDir();
                             std::filesystem::path before;
                             const SaveErrorE      err = saveRestore( m_restoreFile, st, std::filesystem::path( std::u8string( dir.begin(), dir.end() ) ), before );
+                            if ( err == SaveErrorE::NONE ) setLanguage( st.m_language == 1 ? LangE::EN : LangE::DE );   // the message in the restored language
                             m_saveNote = err == SaveErrorE::NONE
                                              ? std::string( L( "Wiederhergestellt. Der bisherige Stand liegt hier: ", "Restored. The previous state is here: " ) ) + utf8( before )
                                              : saveErrorText( err );

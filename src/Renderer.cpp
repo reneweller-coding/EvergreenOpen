@@ -87,7 +87,7 @@ DeleteSamplersF    g_glDeleteSamplers = nullptr;
 BindSamplerF       g_glBindSampler = nullptr;
 SamplerParameteriF g_glSamplerParameteri = nullptr;
 
-/** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8"). */
+/** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8"; "mesh=0" draws no scene). */
 void overrideProfile( RenderProfileS &p )
 {
     std::string s = debugSwitch( "rp" );   // EVERGREEN_RP, on Android the property debug.ev.rp
@@ -109,6 +109,7 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "tuft" ) p.m_tuftReach = std::clamp( v, 0.0f, 2.0f );
         else if ( key == "dens" ) p.m_tuftDensity = std::clamp( v, 0.0f, 1.0f );
         else if ( key == "hw" ) p.m_hwShadow = v > 0.5f;
+        else if ( key == "mesh" ) p.m_meshes = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
         else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
         else if ( key == "scale" ) p.m_renderScale = std::clamp( v, 0.25f, 1.0f );
@@ -975,7 +976,7 @@ void Renderer::end()
 
 void Renderer::draw( const Mesh &mesh, LitModeE mode, const Matrix &transform, Color tint )
 {
-    if ( mesh.vertexCount == 0 ) return;
+    if ( mesh.vertexCount == 0 || !g_profile.m_meshes ) return;
     if ( m_inShadowPass )
     {
         if ( mode == LitModeE::TERRAIN || mode == LitModeE::GROUND || mode == LitModeE::WATER || mode == LitModeE::UNLIT ||
@@ -1004,7 +1005,7 @@ void Renderer::draw( const Mesh &mesh, LitModeE mode, const Matrix &transform, C
 
 void Renderer::drawInstanced( const Mesh &mesh, LitModeE mode, const Matrix *transforms, int count )
 {
-    if ( mesh.vertexCount == 0 || count <= 0 ) return;
+    if ( mesh.vertexCount == 0 || count <= 0 || !g_profile.m_meshes ) return;
     if ( m_inShadowPass )
     {
         DrawMeshInstanced( mesh, m_depthInstMat, transforms, count );
