@@ -177,8 +177,8 @@ void main()
     if ( bark < 0.5 )
     {
         // Each tree its own shade: some fresher, some deeper, some a little towards yellow (blossom: towards rose).
-        base *= mix( 0.86 + 0.28 * tint, 0.95 + 0.08 * tint, pale );
-        base = mix( base, base * mix( vec3( 1.16, 1.06, 0.78 ), vec3( 1.02, 0.88, 0.95 ), pale ), fract( tint * 7.0 ) * 0.45 );
+        base *= mix( 0.86 + 0.28 * tint, 0.87 + 0.15 * tint, pale );
+        base = mix( base, base * mix( vec3( 1.16, 1.06, 0.78 ), vec3( 1.03, 0.80, 0.91 ), pale ), fract( tint * 7.0 ) * mix( 0.45, 0.85, pale ) );
     }
     float occ = vertexColor.a;
     float lit = sunAt( middle + sunDir * wide * ( bark > 0.5 ? 0.02 : 0.1 ) );
@@ -189,7 +189,7 @@ void main()
     vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 );
     // Blossom scatters light: brighter in the shade, less blue.
     amb = mix( amb, vec3( dot( amb, vec3( 0.36, 0.4, 0.24 ) ) ) * vec3( 1.42, 1.36, 1.42 ), pale * 0.7 );
-    fragAmb = amb * mix( 0.5 + 0.2 * pale, 1.08, occ ) * mix( 0.86, 1.0, lit );
+    fragAmb = amb * mix( 0.5 + 0.06 * pale, 1.08, occ ) * mix( 0.86, 1.0, lit );
     // Against the sun the leaves glow, most at the crown's rim where it is thin.
     float toSun = max( dot( -v, sunDir ), 0.0 );
     float rim = 1.0 - abs( dot( n, v ) );
@@ -242,6 +242,7 @@ void main()
     col += base * ( blossom ? vec3( 0.98, 0.84, 0.94 ) : vec3( 1.12, 1.14, 0.62 ) ) * fragGlow * ( 0.35 + 0.65 * t.b );
     // The brightest leaves turn pale, not neon.
     float top = max( col.r, col.g );
+    if ( blossom ) col /= 1.0 + 0.42 * max( top - 0.6, 0.0 );   // lit blossom keeps its form instead of running out into white
     col = mix( col, vec3( dot( col, vec3( 0.3, 0.6, 0.1 ) ) ) * ( blossom ? vec3( 1.02, 0.97, 1.03 ) : vec3( 1.02, 1.03, 0.76 ) ), clamp( ( top - 0.7 ) * 0.5, 0.0, 0.26 ) );
     finalColor = vec4( mix( col, fragHaze.rgb, fragHaze.a ), 1.0 );
 }
