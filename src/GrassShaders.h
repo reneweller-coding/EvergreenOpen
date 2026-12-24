@@ -163,8 +163,8 @@ void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout f
         if ( groundTheme.z > 0.0 )
         {
             // Fallen leaves or petals: thick under the trees, thin in the open.
-            float lf = dots( p + 0.37, 0.11, 0.05, min( leavesAt( p, wild, fragUv2.x ), 0.95 ), fw, pk );
-            rough = mix( rough, ( pk < 0.4 ? grassLeaf[0].rgb : pk < 0.72 ? grassLeaf[1].rgb : grassLeaf[2].rgb ) * ( 0.86 + 0.2 * strokes ), lf * ( 1.0 - calm ) * ( 1.0 - 0.75 * among ) );
+            float lf = dots( p + 0.37, 0.11, mix( 0.05, 0.036, near ), min( leavesAt( p, wild, fragUv2.x ) * ( 1.0 - 0.5 * among ), 0.95 ), fw, pk );
+            rough = mix( rough, ( pk < 0.4 ? grassLeaf[0].rgb : pk < 0.72 ? grassLeaf[1].rgb : grassLeaf[2].rgb ) * ( 0.86 + 0.2 * strokes ) * ( 1.0 - 0.22 * among ), lf * ( 1.0 - calm ) * 0.92 );
         }
         if ( grassDew > 0.0 )
         {
@@ -455,7 +455,8 @@ void main()
     vec4 tone = textureLod( grassTone, uv, 0.0 );
     float r1 = hash( p * 3.7 ), r2 = hash( p * 5.3 + 2.0 );
     // What stands there: a blade of grass, a sprig of heather, a blossom at the blades' height, a leaf lying among them.
-    bool sprig = !mown && r2 < tone.a, blossom = false, fallen = false;
+    // (Between the dunes' clumps the thin edge of a heather patch would be single sticks in the sand.)
+    bool sprig = !mown && r2 < tone.a * ( grassClump.a > 0.0 ? smoothstep( 0.2, 0.5, tone.a ) : 1.0 ), blossom = false, fallen = false;
     float tall = field.b * 0.5, wild = clamp( tall * grassTall.y, 0.0, 1.0 ), snow = 0.0, r3 = hash( p * 2.9 + 11.0 );
     if ( !mown )
     {
