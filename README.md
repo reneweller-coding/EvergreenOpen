@@ -10,17 +10,39 @@ in `docs/PLAN.md`, `docs/PLAN_0.5.md` und `docs/PLAN_0.6.md`, der Aufbau des Cod
 
 | Modus | Was |
 |---|---|
-| Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde |
+| Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde; mit der **Spielart** auch gemeinsam im Team |
 | Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle acht Plätze mit Punkten und Siegerehrung) |
 | Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesrunde |
 | Gemütlich spielen | die **Tagesrunde** (jeden Tag ein anderes Loch), **Minigolf im Clubgarten** (9 Bahnen, 1–4 Spieler), **Spaziergang** über einen Platz ohne Zählen, **Zielspiele** je Platz (Heuballen, Strandkorb, Weinfass …) und Nearest to the Pin |
 | Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur; dazu bis zu vier **eigene Figuren** (*+ Eigene Figur gestalten*) |
-| Stickerheft & Statistik | das **Stickerheft** (je Platz eine Seite Tiere, drei Seiten besondere Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
+| Stickerheft & Statistik | das **Stickerheft** (je Platz eine Seite Tiere, die Seiten besonderer Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
 | Pinnwand | die Zettel und Fotos der Clubhaus-Pinnwand aus der Nähe |
 
 Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
+
+## Neu in 0.7: Gemeinsam spielen
+
+Unter *Spielen* gibt es die Zeile **Spielart**:
+
+- **Jeder für sich:** wie bisher.
+- **Abwechselnd:** ein Ball je Team, die Partner schlagen reihum; wer abschlägt, wechselt von Loch zu Loch.
+- **Bester Ball:** alle im Team schlagen von derselben Stelle, dann wählt das Team, von welchem Ball es weitergeht. Der
+  Vorschlag ist markiert; links/rechts wechselt, die Schlagtaste (A) nimmt ihn, am Touchscreen tippt man auf die Karte
+  und noch einmal zum Nehmen. Liegt ein Ball im Loch, zählt er sofort.
+
+Zu zweit und zu dritt bildet ihr ein Team, zu viert eines oder zwei Zweierteams gegeneinander (Zeile *Teams*: Klee gegen
+Mohn). **Allein** spielt ein Computergolfer als Partner mit (Zeile *Partner*: jede Figur, auch eine eigene). Er spielt
+etwa so gut wie die gewählte Schwierigkeit, eher etwas schwächer; **X** (LB, Finger halten) beschleunigt seinen Schlag.
+
+Der Partner steht dabei, schaut dem Ball nach, freut sich oder tröstet, und nach dem Einlochen klatschen beide ab. Die
+Begleiter von beiden laufen mit. Unter der Lochtafel steht, welches Team dran ist und was zählt; die Scorekarte hat eine
+Zeile je Team. *Schlag zurücknehmen* gilt bei *Abwechselnd* für das ganze Team (gemeinsamer Vorrat).
+
+Teamrunden haben **eigene Rekorde** (je Spielart, Teamgröße, Platz und Länge). Persönliche Rekorde, Statistik, Erfolge,
+Medaillen, Geist und Tagesrunde bleiben unberührt; Tiere und Sticker zählen weiter. Die Stickerheft-Seite *Gemeinsam*
+bringt einen Wimpel neben das Pokalregal; für den Sticker-Rahmen des ganzen Hefts zählt sie nicht.
 
 ## Neu in 0.6: Tagesrunde, Geist, Statistik, Medaillen
 
@@ -210,7 +232,7 @@ Windows (Visual Studio 2026):
     cmake --preset msvc
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
-                                             #   voices roll companions joys stickers minigolf photo save daily stats xmas
+                                             #   voices roll companions joys stickers minigolf photo save daily stats xmas team
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.

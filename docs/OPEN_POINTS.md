@@ -56,6 +56,21 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Medaillen-Schwellen auf „mittel“ an den Computergolfern gemessen (Könner: Gold in 35–46 % der Runden, Clubspieler
   0–4 %), für „leicht“ und „schwer“ geschätzt. Ob das für Menschen passt, muss sich zeigen.
 
+**Teamspiel (0.7)**
+
+- Nie von einem Menschen gespielt: ob der Partner sich freundlich anfühlt, ob seine Schläge zu lange dauern und ob die
+  Wahl des Balls schnell genug geht, ist offen. Seine Stärke (0,42 / 0,55 / 0,70) liegt nach Rechnung knapp unter den
+  Rivalen; sie ist geschätzt, nicht an Menschen gemessen.
+- Gamepad: die Wahl des Balls und das Zurücknehmen laufen über dieselben Aktionen wie die Tasten, ein Controller war nicht
+  angeschlossen. Touch: per Mausklick (`--touch`) geprüft, nicht mit einem Finger.
+- Das Abklatschen ist für alle Paare der acht Figuren gerechnet und für zehn Paare angesehen. Sehr ungleiche eigene
+  Figuren am Hang jubeln manchmal nur.
+- Freude und Trost des Partners sieht man nur, wenn der Ball in seiner Nähe bleibt (Putts, Chips); bei weiten Schlägen
+  ist die Kamera beim Ball, dann bleiben nur seine Worte unter der Lochtafel.
+- Die Begleiter können beim Gehen kurz durch Schuhe oder Schläger des Partners laufen.
+- Bei sehr kurzen Putts kann der Kopf einer großen Figur oben aus dem Bild ragen.
+- Mit den Touch-Knöpfen steht der Teamname bei einem einzigen Team nicht auf dem Schirm, nur wer dran ist und was folgt.
+
 **Barrierefreiheit**
 
 - „Sehr groß“ bleibt am Touchscreen im HUD und auf Seiten mit Seitenfeld bei „Groß“, weil sonst Text abgeschnitten wird.
