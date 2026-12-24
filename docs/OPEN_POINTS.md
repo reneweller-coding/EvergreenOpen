@@ -96,6 +96,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Aus der Spielkamera angesehen sind 30 der 119 Angelplätze; die übrigen kennt nur die Prüfung `fishing`.
 - Beim Hinsetzen verschwindet der Putter von einem Bild aufs nächste. Der Griff nach der Rute und der Wechsel zum Fang
   sind in den Bildfolgen glatt, dauern aber nur ein paar Zehntel.
+- Im Fotomodus bleibt der sitzende Angler bei „Pose!“ dem Wasser zugewandt; nur der Begleiter schaut in die Kamera.
+- Bildzeiten nur am PC gemessen (Angeln wie Spaziergang, knapp 4 ms), nicht auf dem Deck oder einem Telefon.
 - Gras der Umgebung wächst an manchen Stegen durch die Planken (schon vorher so).
 - Das Regal im Clubhaus zeigt nur die ersten acht verdienten Belohnungen: wer mehr hat, sieht den Anglerhut dort nicht.
 - Der Rock (Tilda, eigene Figuren) folgt jetzt im Sitzen den Schenkeln; in sehr tiefen Posen steht der Saum seitlich ab.
