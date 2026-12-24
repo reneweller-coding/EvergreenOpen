@@ -42,23 +42,23 @@ struct TerraceMoverS
 /** @brief A light's halo in the evening. */
 struct TerraceGlowS
 {
-    Vector3 m_at{};                ///< where (the piece's frame)
-    float   m_size = 0.2f;         ///< radius (m)
-    Color   m_color = WHITE;       ///< colour and strength
-    bool    m_wander = false;      ///< a firefly: drifts about its place and blinks
-    bool    m_flicker = false;     ///< a flame's
+    Vector3 m_at{};              ///< where (the piece's frame)
+    float   m_size = 0.2f;       ///< radius (m)
+    Color   m_color = WHITE;     ///< colour and strength
+    bool    m_wander = false;    ///< a firefly: drifts about its place and blinks
+    bool    m_flicker = false;   ///< a flame's
 };
 
 /** @brief A piece's shapes. */
 struct TerraceShapeS
 {
-    MeshBuilder                m_plain;                ///< hard-edged things, like the terrace's timber
-    MeshBuilder                m_soft;                 ///< soft things, drawn as a toy with an outline
-    MeshBuilder                m_lamp;                 ///< glass that glows at dusk
-    std::vector<TerraceMoverS> m_movers;               ///< moving parts
-    std::vector<TerraceGlowS>  m_glow;                 ///< halos
-    Vector3                    m_bed{ 0, -1, 0 };      ///< a companion's bed: where it lies (y < 0: no bed)
-    float                      m_front = 0.0f;         ///< turned this much more, so that its best side shows (rad)
+    MeshBuilder                m_plain;             ///< hard-edged things, like the terrace's timber
+    MeshBuilder                m_soft;              ///< soft things, drawn as a toy with an outline
+    MeshBuilder                m_lamp;              ///< glass that glows at dusk
+    std::vector<TerraceMoverS> m_movers;            ///< moving parts
+    std::vector<TerraceGlowS>  m_glow;              ///< halos
+    Vector3                    m_bed{ 0, -1, 0 };   ///< a companion's bed: where it lies (y < 0: no bed)
+    float                      m_front = 0.0f;      ///< turned this much more, so that its best side shows (rad)
 };
 
 /**

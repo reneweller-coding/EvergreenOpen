@@ -22,26 +22,26 @@ constexpr int FriendHearts = 5;   ///< hearts per companion
 /** @brief The tricks (the numbers are only used inside the program). */
 enum class TrickE : int
 {
-    PAW = 0,    ///< gives a paw, sitting
-    BEG,        ///< sits up on its haunches
-    ROLL,       ///< rolls over sideways and back
-    BRING,      ///< brings a flower (the hedgehog: a leaf)
-    DANCE,      ///< a dance on its hind legs
-    GREET,      ///< a sniff and a nudge with the nose
-    DIG,        ///< digs with both paws
-    BELLY,      ///< lies on its back and has its belly tickled
-    CHASE,      ///< chases its tail, then is dizzy
-    POUNCE,     ///< the fox's leap
-    BALL,       ///< curls up, peeks out
-    TUMBLE,     ///< a somersault as a ball
-    WAVE,       ///< waves with a wing
-    BOW,        ///< a deep bow
-    FLUTTER,    ///< flutters up and floats down
-    WADDLE,     ///< a waddling dance
-    RUB,        ///< rubs its head
-    BUCK,       ///< bucks and kicks
-    TWIST,      ///< a jump with a turn
-    RING        ///< prances round in a ring
+    PAW = 0,   ///< gives a paw, sitting
+    BEG,       ///< sits up on its haunches
+    ROLL,      ///< rolls over sideways and back
+    BRING,     ///< brings a flower (the hedgehog: a leaf)
+    DANCE,     ///< a dance on its hind legs
+    GREET,     ///< a sniff and a nudge with the nose
+    DIG,       ///< digs with both paws
+    BELLY,     ///< lies on its back and has its belly tickled
+    CHASE,     ///< chases its tail, then is dizzy
+    POUNCE,    ///< the fox's leap
+    BALL,      ///< curls up, peeks out
+    TUMBLE,    ///< a somersault as a ball
+    WAVE,      ///< waves with a wing
+    BOW,       ///< a deep bow
+    FLUTTER,   ///< flutters up and floats down
+    WADDLE,    ///< a waddling dance
+    RUB,       ///< rubs its head
+    BUCK,      ///< bucks and kicks
+    TWIST,     ///< a jump with a turn
+    RING       ///< prances round in a ring
 };
 
 /** @brief A trick of a companion. */
@@ -69,7 +69,10 @@ int friendNeeds( int hearts );
 int friendHeartsOf( int points );
 
 /** @return a companion's hearts */
-inline int friendHearts( const SettingsS &s, int companion ) { return friendHeartsOf( friendPoints( s, companion ) ); }
+inline int friendHearts( const SettingsS &s, int companion )
+{
+    return friendHeartsOf( friendPoints( s, companion ) );
+}
 
 /** @return how far it is from the last heart to the next (0 .. 1; 1 with all five) */
 float friendProgress( const SettingsS &s, int companion );

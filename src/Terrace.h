@@ -8,7 +8,8 @@
  * can count twice, whatever backup is restored. Nothing ever gets lost, wears out or costs money.
  *
  * Settings (all in SettingsS::m_stats): `terrace_own:<item id>` 1, `terrace_at:<place id>` the piece's number (TerraceItemE,
- * 0 none; missing: as it was), `terrace_turn:<place id>` steps turned, `terrace_all` 1: every piece at once.
+ * 0 none; missing: as it was), `terrace_turn:<place id>` steps turned, `terrace_all` 1: every piece at once,
+ * `terrace_mine:<place id>` the player's own arrangement while "as it was" is shown (the piece + 1000 a step turned).
  *
  * The frame is the clubhouse's (Clubhouse.cpp): the floor is y = 0, +z looks out over the course, +x is the LEFT.
  *
@@ -49,52 +50,52 @@ enum class TerracePlaceE : int
 /** @brief The pieces. The numbers are kept in the settings: append, never renumber. */
 enum class TerraceItemE : int
 {
-    NONE = 0,             ///< the place stays free
-    BENCH = 1,            ///< the garden bench (as it was)
-    BUSH = 2,             ///< a round bush in a pot (as it was)
-    TEA = 3,              ///< the teapot and two cups (as it was)
-    FLOWERBOX = 4,        ///< a flower box (as it was)
-    LANTERN = 5,          ///< a floor lantern with a candle
-    BED_DACHSHUND = 6,    ///< the dachshund's wicker basket
-    GOLFBAG = 7,          ///< an old golf bag
-    WALLLAMP = 8,         ///< a wall lantern
-    HANGBASKET = 9,       ///< a hanging basket of flowers
-    DECKCHAIR = 10,       ///< a striped deck chair and a lemonade
-    BIRDBATH = 11,        ///< a stone bird bath
-    ROCKER = 12,          ///< a rocking chair
-    SWINGSEAT = 13,       ///< a garden swing seat
-    STRANDKORB = 14,      ///< a hooded beach chair
-    PARASOL = 15,         ///< a parasol with a little table
-    HAMMOCK = 16,         ///< a hammock
-    BARREL = 17,          ///< a barrel with a draughts board
-    ROSEBENCH = 18,       ///< a bench under a rose arch
-    SUNFLOWERS = 19,      ///< a tub of sunflowers (tulips in spring)
-    LEMON = 20,           ///< a little lemon tree
-    LAVENDER = 21,        ///< a zinc tub of lavender
-    HERBS = 22,           ///< a crate of herbs
-    BOUQUET = 23,         ///< a jug of flowers
-    PAPERLAMP = 24,       ///< two paper lanterns
-    FIREFLIES = 25,       ///< a jar of fireflies
-    FIREBOWL = 26,        ///< a fire bowl
-    MOONLAMP = 27,        ///< a moon lamp
-    BED_BADGER = 28,      ///< the badger's burrow
-    BED_FOX = 29,         ///< the fox cub's tent
-    BED_HEDGEHOG = 30,    ///< the hedgehog's little house of leaves
-    BED_DUCK = 31,        ///< the duck's nest of reeds
-    BED_LAMB = 32,        ///< the lamb's bed of hay
-    GNOME = 33,           ///< a garden gnome with a golf club
-    WINDCHIME = 34,       ///< a wind chime
-    RADIO = 35,           ///< an old wireless
-    WINDMILL = 36,        ///< a little windmill
-    TELESCOPE = 37,       ///< a brass telescope
-    CUCKOO = 38,          ///< a cuckoo clock
-    PICTURE = 39,         ///< a painting of the first hole
-    FLAMINGO = 40,        ///< a garden flamingo
-    BARROW = 41,          ///< a wheelbarrow full of flowers
-    FEEDER = 42,          ///< a feeding house with a blue tit
-    PINWHEELS = 43,       ///< three pinwheels
-    CAKE = 44,            ///< a cherry cake
-    COUNT                 ///< how many (with NONE)
+    NONE = 0,            ///< the place stays free
+    BENCH = 1,           ///< the garden bench (as it was)
+    BUSH = 2,            ///< a round bush in a pot (as it was)
+    TEA = 3,             ///< the teapot and two cups (as it was)
+    FLOWERBOX = 4,       ///< a flower box (as it was)
+    LANTERN = 5,         ///< a floor lantern with a candle
+    BED_DACHSHUND = 6,   ///< the dachshund's wicker basket
+    GOLFBAG = 7,         ///< an old golf bag
+    WALLLAMP = 8,        ///< a wall lantern
+    HANGBASKET = 9,      ///< a hanging basket of flowers
+    DECKCHAIR = 10,      ///< a striped deck chair and a lemonade
+    BIRDBATH = 11,       ///< a stone bird bath
+    ROCKER = 12,         ///< a rocking chair
+    SWINGSEAT = 13,      ///< a garden swing seat
+    STRANDKORB = 14,     ///< a hooded beach chair
+    PARASOL = 15,        ///< a parasol with a little table
+    HAMMOCK = 16,        ///< a hammock
+    BARREL = 17,         ///< a barrel with a draughts board
+    ROSEBENCH = 18,      ///< a bench under a rose arch
+    SUNFLOWERS = 19,     ///< a tub of sunflowers (tulips in spring)
+    LEMON = 20,          ///< a little lemon tree
+    LAVENDER = 21,       ///< a zinc tub of lavender
+    HERBS = 22,          ///< a crate of herbs
+    BOUQUET = 23,        ///< a jug of flowers
+    PAPERLAMP = 24,      ///< two paper lanterns
+    FIREFLIES = 25,      ///< a jar of fireflies
+    FIREBOWL = 26,       ///< a fire bowl
+    MOONLAMP = 27,       ///< a moon lamp
+    BED_BADGER = 28,     ///< the badger's burrow
+    BED_FOX = 29,        ///< the fox cub's tent
+    BED_HEDGEHOG = 30,   ///< the hedgehog's little house of leaves
+    BED_DUCK = 31,       ///< the duck's nest of reeds
+    BED_LAMB = 32,       ///< the lamb's bed of hay
+    GNOME = 33,          ///< a garden gnome with a golf club
+    WINDCHIME = 34,      ///< a wind chime
+    RADIO = 35,          ///< an old wireless
+    WINDMILL = 36,       ///< a little windmill
+    TELESCOPE = 37,      ///< a brass telescope
+    CUCKOO = 38,         ///< a cuckoo clock
+    PICTURE = 39,        ///< a painting of the first hole
+    FLAMINGO = 40,       ///< a garden flamingo
+    BARROW = 41,         ///< a wheelbarrow full of flowers
+    FEEDER = 42,         ///< a feeding house with a blue tit
+    PINWHEELS = 43,      ///< three pinwheels
+    CAKE = 44,           ///< a cherry cake
+    COUNT                ///< how many (with NONE)
 };
 
 constexpr int TerracePlaces = static_cast<int>( TerracePlaceE::COUNT );   ///< how many places
@@ -103,17 +104,17 @@ constexpr int TerraceItems = static_cast<int>( TerraceItemE::COUNT );     ///< h
 /** @brief A place: where it is, the room it has, how it is looked at. */
 struct TerracePlaceS
 {
-    const char  *m_id;                 ///< the settings' id
-    const char  *m_nameDe, *m_nameEn;  ///< its name
-    Vector3      m_at;                 ///< its foot (its hook, its nail)
-    float        m_yaw;                ///< the way a piece's front looks (rad from +z towards +x)
-    float        m_round;              ///< the room's radius round the foot (m; 0: a box, m_half)
-    Vector3      m_half;               ///< a box's half room along the piece's own x and z (y unused)
-    float        m_low, m_high;        ///< the room's lowest and highest point over the foot (m)
-    int          m_turns;              ///< in how many steps a piece turns (1: it does not)
-    TerraceItemE m_default;            ///< what stood there before the player could choose
-    Vector3      m_eye;                ///< the camera that looks at it
-    float        m_lookY;              ///< ... at this height over the foot
+    const char  *m_id;                  ///< the settings' id
+    const char  *m_nameDe, *m_nameEn;   ///< its name
+    Vector3      m_at;                  ///< its foot (its hook, its nail)
+    float        m_yaw;                 ///< the way a piece's front looks (rad from +z towards +x)
+    float        m_round;               ///< the room's radius round the foot (m; 0: a box, m_half)
+    Vector3      m_half;                ///< a box's half room along the piece's own x and z (y unused)
+    float        m_low, m_high;         ///< the room's lowest and highest point over the foot (m)
+    int          m_turns;               ///< in how many steps a piece turns (1: it does not)
+    TerraceItemE m_default;             ///< what stood there before the player could choose
+    Vector3      m_eye;                 ///< the camera that looks at it
+    float        m_lookY;               ///< ... at this height over the foot
 };
 
 /** @brief A piece. */
@@ -130,8 +131,8 @@ struct TerraceItemS
 /** @brief What stands where. */
 struct TerraceLayoutS
 {
-    int m_item[TerracePlaces] = {};    ///< TerraceItemE per place
-    int m_turn[TerracePlaces] = {};    ///< steps turned per place
+    int m_item[TerracePlaces] = {};   ///< TerraceItemE per place
+    int m_turn[TerracePlaces] = {};   ///< steps turned per place
 
     bool operator==( const TerraceLayoutS &o ) const = default;
 };

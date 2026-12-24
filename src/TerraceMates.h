@@ -22,13 +22,14 @@ class Renderer;
 /** @brief A bed on the terrace and who lies in it. */
 struct TerraceBedS
 {
-    int     m_companion = 0;    ///< CompanionE
-    Vector3 m_at{};             ///< where it lies (the terrace's frame)
-    float   m_yaw = 0.0f;       ///< the way the bed's front looks
+    int     m_companion = 0;   ///< CompanionE
+    Vector3 m_at{};            ///< where it lies (the terrace's frame)
+    float   m_yaw = 0.0f;      ///< the way the bed's front looks
 
     bool operator==( const TerraceBedS &o ) const
     {
-        return m_companion == o.m_companion && m_yaw == o.m_yaw && m_at.x == o.m_at.x && m_at.y == o.m_at.y && m_at.z == o.m_at.z;
+        return m_companion == o.m_companion && m_yaw == o.m_yaw && m_at.x == o.m_at.x && m_at.y == o.m_at.y &&
+               m_at.z == o.m_at.z;
     }
 };
 
@@ -76,25 +77,25 @@ private:
     /** @brief A companion's model, made on a worker. */
     struct RigS
     {
-        ModelS            m_model;           ///< its meshes
-        ModelS            m_cap;             ///< Christmas time's cap
-        int               m_capNode = -1;    ///< ... on this node
-        bool              m_winter = false;  ///< dressed for winter
-        std::future<void> m_job;             ///< the worker
-        bool              m_ready = false;   ///< on the GPU
+        ModelS            m_model;            ///< its meshes
+        ModelS            m_cap;              ///< Christmas time's cap
+        int               m_capNode = -1;     ///< ... on this node
+        bool              m_winter = false;   ///< dressed for winter
+        std::future<void> m_job;              ///< the worker
+        bool              m_ready = false;    ///< on the GPU
     };
     /** @return the rig, if it is there (asks for it otherwise; hidden runs wait) */
     RigS *rig( int companion );
-    void  start( CritterS &c, int companion, Vector3 at, float yaw );
+    void start( CritterS &c, int companion, Vector3 at, float yaw );
 
-    std::unique_ptr<RigS>    m_rigs[6];
-    std::unique_ptr<ModelS>  m_fx;            ///< hearts, flower, crumbs
-    std::vector<TerraceBedS> m_beds;
-    std::vector<CritterS>    m_sleepers;      ///< one per bed
-    std::unique_ptr<CritterS> m_stage;        ///< the page's
-    Mesh                     m_disc{};        ///< ... and its contact shadow
-    int                      m_stageTrick = -1;
-    bool                     m_winter = false;
+    std::unique_ptr<RigS>     m_rigs[6];
+    std::unique_ptr<ModelS>   m_fx;   ///< hearts, flower, crumbs
+    std::vector<TerraceBedS>  m_beds;
+    std::vector<CritterS>     m_sleepers;   ///< one per bed
+    std::unique_ptr<CritterS> m_stage;      ///< the page's
+    Mesh                      m_disc{};     ///< ... and its contact shadow
+    int                       m_stageTrick = -1;
+    bool                      m_winter = false;
 };
 
 }   // namespace evergreen

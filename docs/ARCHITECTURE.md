@@ -36,6 +36,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
 | `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, five of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
 | `Clubhouse`, `ClubhouseNotes.cpp` | the title's and the main menu's terrace (meshes on a worker, a site on the hole, its life, the board's polaroids); what it remembers, the trophy shelf, the board's notes (window-free) | yes |
+| `Terrace`, `TerraceItems`, `TerraceDecor`, `TerraceMates` | the furnished terrace: places, pieces, acorns and choices (window-free); the pieces' shapes; their meshes merged on a worker; the companions in their beds and on the page's stage (see "The furnished terrace") | model no, art yes |
+| `Friends`, `GameFriends.cpp`, `CompanionRig.h`, `Critter_Tricks.cpp` | the friendship's hearts and the companions' tricks: points and table (window-free), what a hole and a pat add, the motions | points no, motions yes |
 | `Xmas`, `XmasDecor`, `XmasProps`, `ClubhouseXmas` | Christmas time: whether it is (date, setting, switch), the courses' decoration (plan without GPU + decor layer), the things' shapes, the terrace (see "Christmas time") | logic and plan no, art yes |
 | `PhotoFrames` | the photo mode's filters, frames and buttons | yes |
 | `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
@@ -233,9 +235,60 @@ for the long way; far away at a new shot it trots in from beside the camera. Whe
 new one runs in from further out (`companionStart( ..., comeFrom )`) and pops in (`m_inT`). Pure presentation, never the ball. Sim suite
 `companions` (every hole x every companion, a played hole with petting and rain: never in water/out of bounds, on the
 line, in the swing or a rolling ball's way, the flag let go in time; the unlock rules). Close-ups:
-`--critter-closeup caddie:<id> --start green` with env `EVERGREEN_CADDIE_ACT=walk|trot|sit|happy|pet|comfort|shake|sniff|flag|bark`;
+`--play --critter-closeup caddie:<id> --start green` with env `EVERGREEN_CADDIE_ACT=walk|trot|sit|happy|pet|comfort|shake|sniff|flag|bark|trick1..trick5`;
 `EVERGREEN_CADDIE_LOG=1` logs its place and job twice a second. The wild badger (`CritterKindE::BADGER`) snuffles at the
 forest's edge on parkland, autumn and heath courses (every third hole by day, all at dusk).
+
+### Friendship and tricks
+
+`src/Friends.h` (no GPU): points per companion in `m_stats["friend:<id>"]`; a hole finished together is one
+(`Game::friendsHole()`, `GameFriends.cpp`: every person's companion, not the computer's), petting one more, once a hole
+(`friendPet()`, the mark `friend:petted:<id>` falls with the next hole). Hearts at 4, 14, 32, 60, 100 points
+(`friendNeeds()`); nothing ever takes points away. `friendStart()` runs once a save (`friend:start`, also in
+`applyRestored()`): half of the holes played before, at most 60 points, for the companion the first player has now.
+`friendTrick( companion, heart )` is the table of the thirty tricks with names and lines (appending a companion: five rows
+there and a case each in `Critter_Tricks.cpp`).
+
+`CompanionFrameS::m_hearts` tells the caddie critter what it has learned, `m_salt` changes from hole to hole (which trick
+comes first). It shows one (`Critter_Caddie.cpp`): by itself after nine quiet seconds of aiming a full shot, at most one a
+shot, only the first three; after petting, any but the dance; the fifth heart's dance after a birdie or better; the
+fourth's gift now and then after a par. Always beside the ball at its own place with `trickRoom()` round it, never for a
+computer player, at a putt only when petted; the swing and the flight end it at once. `companionTrickMove()` moves the
+root (what rolls travels as far as it turns), `companionTrickPose()` poses over the standing or sitting pose, and
+`onGround()` keeps every paw and the nose out of the ground by bending the leg. Sim suites `friends` (points, once a hole,
+the start, the table; all thirty motions vertex by vertex: nothing through the floor, nothing hanging in the air, no
+joint jumping) and `companions` (where and when on eight courses).
+
+### The furnished terrace
+
+`src/Terrace.h` (no GPU) has the fourteen places (`TerracePlaceS`: where, which way, the room a piece may take, how many
+turns, what stood there before, where the page's camera stands) and the pieces (`TerraceItemS`: names, a line, the acorns,
+whose bed, the places it fits). **Numbers of `TerraceItemE` are kept in the settings: append.** A layout is what
+`terraceLayout( settings )` says: `terrace_at:<place>` / `terrace_turn:<place>`, else what stood there before (so an old
+save sees its terrace). `terraceReset()` ("Wie es war") puts the player's own arrangement by (`terrace_mine:`),
+`terraceMine()` brings it back.
+
+**Acorns are not a purse.** `terraceEarned()` works them out from the statistics (`holes`, `pars`, `birdies`, `aces`,
+`mini:rounds`, stickers found), `terraceSpent()` from the pieces owned (`terrace_own:<id>`). So what was played before
+counts at once, and no restart and no restored backup can count anything twice. A hole brings three, a par one more, a
+birdie two, a sticker three, a round of minigolf nine; a piece takes 20 to 35 (the suite plays it: 1.1 to 1.4 new pieces a
+nine-hole round). `terrace_all` opens everything and leaves no trace.
+
+**A new piece:** a number at the end of `TerraceItemE`, a row in `Items[]` (`Terrace.cpp`), a `case` in `terraceShape()`
+(`TerraceItems.cpp`: `m_plain` timber and pots, `m_soft` toy-shaded, `m_lamp` glows at dusk, movers, halos, `m_bed` where a
+companion lies; +z is its front, it stands on y = 0). The suite `terrace` then checks it in every place, turn and season:
+inside the place's room with its moving parts, standing on the floor, hiding no note, trophy, cat or golfer from the
+title's camera. `TerraceDecor` builds what is shown on a worker, merged into at most three meshes for the whole terrace
+plus the movers; a change swaps when the new ones are ready (hidden runs wait).
+
+`Clubhouse::show( TerraceShowS )` is what the pages want to see: a place (the camera goes there), a piece not yet owned as a
+preview, a companion on the stage with a trick. **Hooks for others:** `Clubhouse::reserveTable( true )` clears the table for
+something of the day (a birthday cake) and leaves the player's choice alone; the trophy shelf, its boards and the air over
+the terrace are no place of the player's.
+
+The pages are in `MenuTerrace.cpp` (`PageE::TERRACE`, `PageE::COMPANIONS`; `--page terrace`, `--page companions`). Debug env:
+`EVERGREEN_TERRACE="place item turn"` puts a piece somewhere and looks at it, `EVERGREEN_MATE="companion trick"` a
+companion (trick -1: it sits).
 
 ### The album, achievements, toasts
 

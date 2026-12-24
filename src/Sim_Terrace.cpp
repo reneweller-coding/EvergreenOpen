@@ -57,15 +57,24 @@ std::vector<ObstacleS> obstacles()
         { "the front railing", { -2.5f, 0, 7.55f }, 0, { 6.6f, 1.02f, 0.08f }, 0 },
         { "the right railing", { -9.05f, 0, 0.3f }, 0, { 0.08f, 1.06f, 7.3f }, 0 },
         { "the lamp post", { -6.0f, 0, 7.55f }, 0, { 0.13f, 2.9f, 0.13f }, 0 },
-        { "the table", { -3.9f, 0, 5.9f }, 0, { 0.42f, 0.735f, 0.42f }, 0 },   // the round top's inner square; its rim is a check of its own
+        { "the table",
+          { -3.9f, 0, 5.9f },
+          0,
+          { 0.42f, 0.735f, 0.42f },
+          0 },   // the round top's inner square; its rim is a check of its own
     };
-    for ( float z : { -4.6f, 0.9f, 3.9f } ) o.push_back( { "a window's flower box", { 3.97f, 0, z }, 0, { 0.15f, 1.25f, 0.5f }, 0.77f } );
-    for ( float z : { -5.0f, -1.0f, 2.2f, 4.6f } ) o.push_back( { "a veranda post", { 2.3f, 0, z }, 0, { 0.06f, 2.42f, 0.06f }, 0 } );
-    for ( float x : { 2.7f, -4.6f } ) o.push_back( { "a flower box on the railing", { x, 0, 7.55f }, 0, { 0.55f, 1.45f, 0.12f }, 1.03f } );
+    for ( float z : { -4.6f, 0.9f, 3.9f } )
+        o.push_back( { "a window's flower box", { 3.97f, 0, z }, 0, { 0.15f, 1.25f, 0.5f }, 0.77f } );
+    for ( float z : { -5.0f, -1.0f, 2.2f, 4.6f } )
+        o.push_back( { "a veranda post", { 2.3f, 0, z }, 0, { 0.06f, 2.42f, 0.06f }, 0 } );
+    for ( float x : { 2.7f, -4.6f } )
+        o.push_back( { "a flower box on the railing", { x, 0, 7.55f }, 0, { 0.55f, 1.45f, 0.12f }, 1.03f } );
     {
-        const Vector3 at = { 2.25f, 0.0f, 6.7f }, n = Vector3Normalize( { -1.3f - at.x, 0.0f, -2.6f - at.z } ), u = Vector3CrossProduct( { 0, 1, 0 }, n );
+        const Vector3 at = { 2.25f, 0.0f, 6.7f }, n = Vector3Normalize( { -1.3f - at.x, 0.0f, -2.6f - at.z } ),
+                      u = Vector3CrossProduct( { 0, 1, 0 }, n );
         const float   yaw = std::atan2( n.x, n.z );
-        for ( float s : { -0.78f, 0.78f } ) o.push_back( { "the notice board's post", at + u * s, yaw, { 0.06f, 2.4f, 0.06f }, 0 } );
+        for ( float s : { -0.78f, 0.78f } )
+            o.push_back( { "the notice board's post", at + u * s, yaw, { 0.06f, 2.4f, 0.06f }, 0 } );
         o.push_back( { "the notice board", at, yaw, { 0.9f, 2.4f, 0.2f }, 1.1f } );
     }
     const Vector3 t = { -3.9f, 0.0f, 5.9f };
@@ -74,7 +83,8 @@ std::vector<ObstacleS> obstacles()
         const Vector3 c = t + Vector3{ std::cos( a ) * 0.9f, 0, std::sin( a ) * 0.9f };
         o.push_back( { "a chair", c, std::atan2( t.x - c.x, t.z - c.z ), { 0.22f, 1.03f, 0.23f }, 0 } );
     }
-    for ( Vector3 g : { Vector3{ 0.0f, 0, 4.2f }, Vector3{ -1.2f, 0, 5.4f }, Vector3{ -2.3f, 0, 4.0f } } ) o.push_back( { "a golfer", g, 0, { 0.45f, 1.75f, 0.45f }, 0 } );
+    for ( Vector3 g : { Vector3{ 0.0f, 0, 4.2f }, Vector3{ -1.2f, 0, 5.4f }, Vector3{ -2.3f, 0, 4.0f } } )
+        o.push_back( { "a golfer", g, 0, { 0.45f, 1.75f, 0.45f }, 0 } );
     return o;
 }
 
@@ -99,13 +109,18 @@ std::vector<Vector3> outline( const RoomS &r )
 {
     std::vector<Vector3> out;
     if ( r.m_round > 0.0f )
-        for ( int i = 0; i < 40; ++i ) out.push_back( r.m_at + Vector3{ std::cos( i * 0.15708f ) * r.m_round, 0, std::sin( i * 0.15708f ) * r.m_round } );
+        for ( int i = 0; i < 40; ++i )
+            out.push_back( r.m_at +
+                           Vector3{ std::cos( i * 0.15708f ) * r.m_round, 0, std::sin( i * 0.15708f ) * r.m_round } );
     else
         for ( int i = 0; i < 40; ++i )
         {
             // round the box's edge
-            const float u = i / 10.0f, f = u - std::floor( u ), v = 2.0f * f - 1.0f;
-            const Vector2 e = i < 10 ? Vector2{ v, -1 } : i < 20 ? Vector2{ 1, v } : i < 30 ? Vector2{ -v, 1 } : Vector2{ -1, -v };
+            const float   u = i / 10.0f, f = u - std::floor( u ), v = 2.0f * f - 1.0f;
+            const Vector2 e = i < 10   ? Vector2{ v, -1 }
+                              : i < 20 ? Vector2{ 1, v }
+                              : i < 30 ? Vector2{ -v, 1 }
+                                       : Vector2{ -1, -v };
             out.push_back( r.m_at + turnY( { e.x * r.m_half.x, 0, e.y * r.m_half.z }, r.m_yaw ) );
         }
     return out;
@@ -123,7 +138,8 @@ float overlap( const RoomS &r, const ObstacleS &o )
     }
     // a small thing inside a big room
     const Vector3 c = turnY( o.m_at - r.m_at, -r.m_yaw );
-    const float   in = r.m_round > 0.0f ? r.m_round - std::hypot( c.x, c.z ) : std::min( r.m_half.x - std::fabs( c.x ), r.m_half.z - std::fabs( c.z ) );
+    const float   in = r.m_round > 0.0f ? r.m_round - std::hypot( c.x, c.z )
+                                        : std::min( r.m_half.x - std::fabs( c.x ), r.m_half.z - std::fabs( c.z ) );
     return std::max( deep, in );
 }
 
@@ -138,23 +154,33 @@ void rooms( SimLog &log )
             for ( const ObstacleS &o : things )
             {
                 if ( p == static_cast<int>( TerracePlaceE::TABLE ) && std::string( o.m_name ) == "the table" ) continue;
-                if ( p == static_cast<int>( TerracePlaceE::WALL ) && std::string( o.m_name ) == "the house" ) continue;   // it hangs there (the pieces' own check)
+                if ( p == static_cast<int>( TerracePlaceE::WALL ) && std::string( o.m_name ) == "the house" )
+                    continue;   // it hangs there (the pieces' own check)
                 const float d = overlap( r, o );
                 if ( d > 0.02f ) ++bad, log.info( "  %s reaches %.2f m into %s", terracePlace( p ).m_id, d, o.m_name );
             }
             for ( int q = p + 1; q < TerracePlaces; ++q )
             {
                 const RoomS s = roomOf( q, snowman );
-                ObstacleS   o{ terracePlace( q ).m_id, { s.m_at.x, 0, s.m_at.z }, s.m_yaw, { s.m_round > 0.0f ? s.m_round * 0.7071f : s.m_half.x, s.m_high, s.m_round > 0.0f ? s.m_round * 0.7071f : s.m_half.z }, s.m_low };
+                ObstacleS   o{ terracePlace( q ).m_id,
+                               { s.m_at.x, 0, s.m_at.z },
+                               s.m_yaw,
+                               { s.m_round > 0.0f ? s.m_round * 0.7071f : s.m_half.x, s.m_high,
+                                 s.m_round > 0.0f ? s.m_round * 0.7071f : s.m_half.z },
+                               s.m_low };
                 float       d = overlap( r, o );
-                if ( r.m_round > 0.0f && s.m_round > 0.0f && r.m_high > s.m_low && s.m_high > r.m_low ) d = r.m_round + s.m_round - std::hypot( r.m_at.x - s.m_at.x, r.m_at.z - s.m_at.z );
-                if ( d > 0.02f ) ++near, log.info( "  %s and %s share %.2f m", terracePlace( p ).m_id, terracePlace( q ).m_id, d );
+                if ( r.m_round > 0.0f && s.m_round > 0.0f && r.m_high > s.m_low && s.m_high > r.m_low )
+                    d = r.m_round + s.m_round - std::hypot( r.m_at.x - s.m_at.x, r.m_at.z - s.m_at.z );
+                if ( d > 0.02f )
+                    ++near, log.info( "  %s and %s share %.2f m", terracePlace( p ).m_id, terracePlace( q ).m_id, d );
             }
         }
-    log.check( bad == 0, "the %d places' rooms keep clear of everything that stands there (%d do not)", TerracePlaces, bad );
+    log.check( bad == 0, "the %d places' rooms keep clear of everything that stands there (%d do not)", TerracePlaces,
+               bad );
     log.check( near == 0, "no two places share room (%d do)", near );
     const TerracePlaceS &t = terracePlace( static_cast<int>( TerracePlaceE::TABLE ) );
-    log.check( t.m_round <= 0.56f && std::fabs( t.m_at.y - 0.74f ) < 0.002f, "what stands on the table stands within its edge (%.2f m of 0.56)", t.m_round );
+    log.check( t.m_round <= 0.56f && std::fabs( t.m_at.y - 0.74f ) < 0.002f,
+               "what stands on the table stands within its edge (%.2f m of 0.56)", t.m_round );
 }
 
 /** @brief A piece's triangles in its own frame, its moving parts at a time. */
@@ -164,7 +190,8 @@ std::vector<Vector3> triangles( const TerraceShapeS &s, float time )
     auto                 put = [&]( const MeshBuilder &mb, const Matrix &m )
     {
         const std::vector<float> &p = mb.positions();
-        for ( size_t i = 0; i + 2 < p.size(); i += 3 ) out.push_back( Vector3Transform( { p[i], p[i + 1], p[i + 2] }, m ) );
+        for ( size_t i = 0; i + 2 < p.size(); i += 3 )
+            out.push_back( Vector3Transform( { p[i], p[i + 1], p[i + 2] }, m ) );
     };
     const Matrix front = MatrixRotateY( s.m_front );
     for ( const MeshBuilder *mb : { &s.m_plain, &s.m_soft, &s.m_lamp } ) put( *mb, front );
@@ -182,9 +209,11 @@ struct SightS
 std::vector<SightS> sights()
 {
     std::vector<SightS> v;
-    const Vector3       at = { 2.25f, 1.66f, 6.7f }, n = Vector3Normalize( { -1.3f - at.x, 0.0f, -2.6f - at.z } ), u = Vector3CrossProduct( { 0, 1, 0 }, n );
+    const Vector3       at = { 2.25f, 1.66f, 6.7f }, n = Vector3Normalize( { -1.3f - at.x, 0.0f, -2.6f - at.z } ),
+                        u = Vector3CrossProduct( { 0, 1, 0 }, n );
     for ( float x : { -0.65f, -0.35f, 0.0f, 0.35f, 0.65f } )
-        for ( float y : { -0.42f, -0.2f, 0.1f, 0.42f } ) v.push_back( { "the notice board", at + n * 0.07f + u * x + Vector3{ 0, y, 0 } } );
+        for ( float y : { -0.42f, -0.2f, 0.1f, 0.42f } )
+            v.push_back( { "the notice board", at + n * 0.07f + u * x + Vector3{ 0, y, 0 } } );
     for ( float z = 6.25f; z < 8.5f; z += 0.25f )
         for ( float y : { 1.2f, 1.3f, 1.5f, 1.75f, 1.9f } ) v.push_back( { "the trophy shelf", { 4.0f, y, z } } );
     for ( float y : { 0.55f, 0.7f, 0.85f } )
@@ -200,12 +229,14 @@ void pieces( SimLog &log )
     int                       out = 0, floats = 0, covers = 0, empty = 0, checked = 0, tris = 0, most = 0, mostItem = 0;
     const std::vector<SightS> see = sights();
     // the title's camera (Clubhouse::camera()): the picture's plane
-    const Vector3 eye = { -1.3f, 2.05f, -2.6f }, F = Vector3Normalize( Vector3{ 0, 1.2f, 10 } - eye ), R = Vector3Normalize( Vector3CrossProduct( F, { 0, 1, 0 } ) ), U = Vector3CrossProduct( R, F );
+    const Vector3 eye = { -1.3f, 2.05f, -2.6f }, F = Vector3Normalize( Vector3{ 0, 1.2f, 10 } - eye ),
+                  R = Vector3Normalize( Vector3CrossProduct( F, { 0, 1, 0 } ) ), U = Vector3CrossProduct( R, F );
     auto          screen = [&]( Vector3 p )
     {
         const Vector3 d = p - eye;
         const float   z = Vector3DotProduct( d, F );
-        return Vector3{ Vector3DotProduct( d, R ) / std::max( z, 0.05f ), Vector3DotProduct( d, U ) / std::max( z, 0.05f ), z };
+        return Vector3{ Vector3DotProduct( d, R ) / std::max( z, 0.05f ),
+                        Vector3DotProduct( d, U ) / std::max( z, 0.05f ), z };
     };
     std::set<std::pair<int, int>> told;   // a piece that is wrong in a place is named once
     std::vector<Vector3>          flat;
@@ -216,7 +247,9 @@ void pieces( SimLog &log )
             TerraceShapeS s;
             terraceShape( s, item, season );
             const std::vector<Vector3> now = triangles( s, 0.0f );
-            if ( now.size() < 60 ) ++empty, log.info( "  %s has only %d corners", terraceItem( item ).m_id, static_cast<int>( now.size() ) );
+            if ( now.size() < 60 )
+                ++empty,
+                    log.info( "  %s has only %d corners", terraceItem( item ).m_id, static_cast<int>( now.size() ) );
             tris = static_cast<int>( now.size() ) / 3;
             if ( tris > most ) most = tris, mostItem = item;
             // the room it needs, moving parts and all
@@ -236,25 +269,39 @@ void pieces( SimLog &log )
                 if ( !terraceFits( item, place ) ) continue;
                 const TerracePlaceS &pl = terracePlace( place );
                 const float          e = 0.012f;
-                const bool           wall = place == static_cast<int>( TerracePlaceE::WALL ), eave = place == static_cast<int>( TerracePlaceE::EAVE );
+                const bool           wall = place == static_cast<int>( TerracePlaceE::WALL ),
+                                     eave = place == static_cast<int>( TerracePlaceE::EAVE );
                 bool                 in = low >= pl.m_low - 0.045f && high <= pl.m_high + e;
-                if ( pl.m_round > 0.0f ) in = in && round <= pl.m_round + e;
-                else in = in && std::max( -box.x, box.width ) <= pl.m_half.x + e && ( wall ? box.y >= -0.03f && box.height <= pl.m_half.z + e : std::max( -box.y, box.height ) <= pl.m_half.z + e );
+                if ( pl.m_round > 0.0f )
+                    in = in && round <= pl.m_round + e;
+                else
+                    in = in && std::max( -box.x, box.width ) <= pl.m_half.x + e &&
+                         ( wall ? box.y >= -0.03f && box.height <= pl.m_half.z + e
+                                : std::max( -box.y, box.height ) <= pl.m_half.z + e );
                 if ( !in )
                 {
                     ++out;
-                    if ( told.insert( { item, place } ).second ) log.info( "  %s (season %d) in \"%s\": round %.3f of %.2f, x %.2f .. %.2f, z %.2f .. %.2f, y %.3f .. %.3f of %.2f .. %.2f", terraceItem( item ).m_id, season, pl.m_id, round, pl.m_round, box.x,
-                              box.width, box.y, box.height, low, high, pl.m_low, pl.m_high );
+                    if ( told.insert( { item, place } ).second )
+                        log.info(
+                            "  %s (season %d) in \"%s\": round %.3f of %.2f, x %.2f .. %.2f, z %.2f .. %.2f, y %.3f .. %.3f of %.2f .. %.2f",
+                            terraceItem( item ).m_id, season, pl.m_id, round, pl.m_round, box.x, box.width, box.y,
+                            box.height, low, high, pl.m_low, pl.m_high );
                 }
                 // it stands (hangs, is nailed) where it should
-                const bool stands = eave ? high > -0.02f : wall ? box.y < 0.02f : still > -0.045f && still < 0.012f;   // a mound of earth begins a little under the boards
+                const bool stands =
+                    eave   ? high > -0.02f
+                    : wall ? box.y < 0.02f
+                           : still > -0.045f && still < 0.012f;   // a mound of earth begins a little under the boards
                 if ( !stands ) ++floats;
-                if ( !stands && told.insert( { item, place } ).second ) log.info( "  %s (season %d) in \"%s\" floats: lowest %.3f, highest %.3f, back %.3f", terraceItem( item ).m_id, season, pl.m_id, still, high, box.y );
+                if ( !stands && told.insert( { item, place } ).second )
+                    log.info( "  %s (season %d) in \"%s\" floats: lowest %.3f, highest %.3f, back %.3f",
+                              terraceItem( item ).m_id, season, pl.m_id, still, high, box.y );
                 // from the title's camera, each way round
                 for ( int turn = 0; turn < pl.m_turns; ++turn )
                 {
                     ++checked;
-                    const Matrix         m = MatrixMultiply( MatrixRotateY( terraceYaw( place, turn ) ), MatrixTranslate( pl.m_at.x, pl.m_at.y, pl.m_at.z ) );
+                    const Matrix         m = MatrixMultiply( MatrixRotateY( terraceYaw( place, turn ) ),
+                                                             MatrixTranslate( pl.m_at.x, pl.m_at.y, pl.m_at.z ) );
                     std::vector<Vector3> q( now.size() );
                     for ( size_t i = 0; i < now.size(); ++i ) q[i] = screen( Vector3Transform( now[i], m ) );
                     std::set<std::string> hidden;
@@ -262,44 +309,53 @@ void pieces( SimLog &log )
                     {
                         const Vector3 &a = q[i], &b = q[i + 1], &c = q[i + 2];
                         if ( a.z < 0.1f || b.z < 0.1f || c.z < 0.1f ) continue;
-                        const float x0 = std::min( { a.x, b.x, c.x } ), x1 = std::max( { a.x, b.x, c.x } ), y0 = std::min( { a.y, b.y, c.y } ), y1 = std::max( { a.y, b.y, c.y } );
+                        const float x0 = std::min( { a.x, b.x, c.x } ), x1 = std::max( { a.x, b.x, c.x } ),
+                                    y0 = std::min( { a.y, b.y, c.y } ), y1 = std::max( { a.y, b.y, c.y } );
                         for ( size_t k = 0; k < flat.size(); ++k )
                         {
                             const Vector3 &p = flat[k];
-                            if ( p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || p.z < std::min( { a.z, b.z, c.z } ) ) continue;
-                            const float ab = ( b.x - a.x ) * ( p.y - a.y ) - ( b.y - a.y ) * ( p.x - a.x ), bc = ( c.x - b.x ) * ( p.y - b.y ) - ( c.y - b.y ) * ( p.x - b.x ),
+                            if ( p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || p.z < std::min( { a.z, b.z, c.z } ) )
+                                continue;
+                            const float ab = ( b.x - a.x ) * ( p.y - a.y ) - ( b.y - a.y ) * ( p.x - a.x ),
+                                        bc = ( c.x - b.x ) * ( p.y - b.y ) - ( c.y - b.y ) * ( p.x - b.x ),
                                         ca = ( a.x - c.x ) * ( p.y - c.y ) - ( a.y - c.y ) * ( p.x - c.x );
-                            if ( ( ab >= 0 && bc >= 0 && ca >= 0 ) || ( ab <= 0 && bc <= 0 && ca <= 0 ) ) hidden.insert( see[k].m_name );
+                            if ( ( ab >= 0 && bc >= 0 && ca >= 0 ) || ( ab <= 0 && bc <= 0 && ca <= 0 ) )
+                                hidden.insert( see[k].m_name );
                         }
                     }
                     if ( !hidden.empty() )
                     {
                         ++covers;
                         if ( told.insert( { item, place } ).second )
-                            for ( const std::string &h : hidden ) log.info( "  %s (season %d) in \"%s\", turned %d, hides part of %s", terraceItem( item ).m_id, season, pl.m_id, turn, h.c_str() );
+                            for ( const std::string &h : hidden )
+                                log.info( "  %s (season %d) in \"%s\", turned %d, hides part of %s",
+                                          terraceItem( item ).m_id, season, pl.m_id, turn, h.c_str() );
                     }
                 }
             }
         }
-    log.info( "  %d views from the title's camera; the richest piece is %s (%d triangles)", checked, terraceItem( mostItem ).m_id, most );
+    log.info( "  %d views from the title's camera; the richest piece is %s (%d triangles)", checked,
+              terraceItem( mostItem ).m_id, most );
     log.check( empty == 0, "every piece has a shape in every season" );
     log.check( out == 0, "every piece keeps inside its place's room, its moving parts too (%d do not)", out );
     log.check( floats == 0, "nothing hangs in the air or stands in the floor (%d do)", floats );
-    log.check( covers == 0, "from the title nothing hides the notes, the trophies, the cat or a golfer (%d do)", covers );
+    log.check( covers == 0, "from the title nothing hides the notes, the trophies, the cat or a golfer (%d do)",
+               covers );
     log.check( most < 90000, "no piece is too rich for the Steam Deck (%d triangles)", most );
 }
 
 void choices( SimLog &log )
 {
-    int  freeOnes = 0, beds[6] = {}, bedPieces = 0;
-    bool texts = true, somewhere = true;
+    int                   freeOnes = 0, beds[6] = {}, bedPieces = 0;
+    bool                  texts = true, somewhere = true;
     std::set<std::string> ids;
     for ( int i = 1; i < TerraceItems; ++i )
     {
         const TerraceItemS &t = terraceItem( i );
         freeOnes += t.m_cost == 0 ? 1 : 0;
         if ( t.m_companion >= 0 ) ++beds[t.m_companion], ++bedPieces;
-        texts = texts && *t.m_id && *t.m_nameDe && *t.m_nameEn && *t.m_lineDe && *t.m_lineEn && ids.insert( t.m_id ).second;
+        texts =
+            texts && *t.m_id && *t.m_nameDe && *t.m_nameEn && *t.m_lineDe && *t.m_lineEn && ids.insert( t.m_id ).second;
         bool fits = false;
         for ( int p = 0; p < TerracePlaces; ++p ) fits = fits || terraceFits( i, p );
         somewhere = somewhere && fits;
@@ -307,7 +363,8 @@ void choices( SimLog &log )
         terraceShape( s, i, 1 );
         texts = texts && ( t.m_companion >= 0 ) == ( s.m_bed.y >= 0.0f );
     }
-    log.check( TerraceItems - 1 >= 28 && freeOnes >= 9 && freeOnes <= 12, "%d pieces, %d of them from the start", TerraceItems - 1, freeOnes );
+    log.check( TerraceItems - 1 >= 28 && freeOnes >= 9 && freeOnes <= 12, "%d pieces, %d of them from the start",
+               TerraceItems - 1, freeOnes );
     log.check( bedPieces == 6 && *std::min_element( beds, beds + 6 ) == 1, "each of the six companions has its bed" );
     log.check( texts && somewhere, "every piece has names, a line, an id of its own and a place" );
     int fewest = 99;
@@ -315,7 +372,8 @@ void choices( SimLog &log )
     {
         SettingsS s;
         fewest = std::min( fewest, static_cast<int>( terraceChoices( s, p ).size() ) - 1 );
-        texts = texts && *terracePlace( p ).m_nameDe && *terracePlace( p ).m_nameEn && terraceFits( static_cast<int>( terracePlace( p ).m_default ), p );
+        texts = texts && *terracePlace( p ).m_nameDe && *terracePlace( p ).m_nameEn &&
+                terraceFits( static_cast<int>( terracePlace( p ).m_default ), p );
     }
     log.check( texts && fewest >= 3, "each of the %d places offers at least three pieces (%d)", TerracePlaces, fewest );
 
@@ -327,7 +385,8 @@ void choices( SimLog &log )
     int                  stood = 0;
     for ( int p = 0; p < TerracePlaces; ++p )
         if ( was.m_item[p] > 0 ) ++stood, same = same && terraceOwned( s, was.m_item[p] );
-    log.check( same && stood == 6, "an existing save sees the terrace as it was (%d pieces stood there, all the player's)", stood );
+    log.check( same && stood == 6,
+               "an existing save sees the terrace as it was (%d pieces stood there, all the player's)", stood );
 
     // Put things about, save, load, as it was, back again.
     Rng  rng( 77 );
@@ -339,7 +398,8 @@ void choices( SimLog &log )
         {
             const int              p = static_cast<int>( rng.uniform() * TerracePlaces ) % TerracePlaces;
             const std::vector<int> c = terraceChoices( s, p );
-            const int              item = c[static_cast<size_t>( rng.uniform() * static_cast<float>( c.size() ) ) % c.size()], turn = static_cast<int>( rng.uniform() * 11.0f ) - 1, n = terracePlace( p ).m_turns;
+            const int item = c[static_cast<size_t>( rng.uniform() * static_cast<float>( c.size() ) ) % c.size()],
+                      turn = static_cast<int>( rng.uniform() * 11.0f ) - 1, n = terracePlace( p ).m_turns;
             terraceSet( s, p, item, turn );
             want.m_item[p] = item, want.m_turn[p] = ( ( turn % n ) + n ) % n;
         }
@@ -359,7 +419,8 @@ void choices( SimLog &log )
     log.check( clean, "\"as it was\" brings back the terrace of before, and the player's own again" );
     s.m_stats["terrace_at:table"] = 900.0f, s.m_stats["terrace_at:wall"] = 13.0f, s.m_stats["terrace_turn:sun"] = -7.0f;
     const TerraceLayoutS odd = terraceLayout( s );
-    log.check( odd.m_item[4] == was.m_item[4] && odd.m_item[11] == was.m_item[11] && odd.m_turn[6] >= 0, "numbers of another version show what was there before" );
+    log.check( odd.m_item[4] == was.m_item[4] && odd.m_item[11] == was.m_item[11] && odd.m_turn[6] >= 0,
+               "numbers of another version show what was there before" );
 }
 
 void acorns( SimLog &log )
@@ -367,9 +428,11 @@ void acorns( SimLog &log )
     // What was played already counts at once.
     SettingsS s;
     log.check( terraceEarned( s ) == 0 && terraceAcorns( s ) == 0, "a new player starts with none" );
-    s.m_stats["holes"] = 163.0f, s.m_stats["pars"] = 54.0f, s.m_stats["birdies"] = 9.0f, s.m_stats["aces"] = 1.0f, s.m_stats["mini:rounds"] = 4.0f;
+    s.m_stats["holes"] = 163.0f, s.m_stats["pars"] = 54.0f, s.m_stats["birdies"] = 9.0f, s.m_stats["aces"] = 1.0f,
+    s.m_stats["mini:rounds"] = 4.0f;
     const int had = terraceEarned( s );
-    log.check( had == 163 * AcornsHole + 54 * AcornsPar + 10 * AcornsBirdie + 4 * AcornsMini, "what was played already counts: 163 holes make %d acorns", had );
+    log.check( had == 163 * AcornsHole + 54 * AcornsPar + 10 * AcornsBirdie + 4 * AcornsMini,
+               "what was played already counts: 163 holes make %d acorns", had );
     s.m_discovered.insert( "critter:fox" );
     log.check( terraceEarned( s ) == had + AcornsSticker, "a sticker brings %d", AcornsSticker );
     // One by one, never into debt, never twice.
@@ -377,10 +440,11 @@ void acorns( SimLog &log )
     int  traded = 0;
     for ( int i = 1; i < TerraceItems; ++i )
     {
-        const int before = terraceAcorns( s ), cost = terraceItem( i ).m_cost;
+        const int  before = terraceAcorns( s ), cost = terraceItem( i ).m_cost;
         const bool owned = terraceOwned( s, i ), can = !owned && before >= cost;
         const bool did = terraceTrade( s, i );
-        honest = honest && did == can && terraceAcorns( s ) == before - ( did ? cost : 0 ) && terraceAcorns( s ) >= 0 && ( !did || terraceOwned( s, i ) );
+        honest = honest && did == can && terraceAcorns( s ) == before - ( did ? cost : 0 ) && terraceAcorns( s ) >= 0 &&
+                 ( !did || terraceOwned( s, i ) );
         honest = honest && !terraceTrade( s, i );
         traded += did ? 1 : 0;
     }
@@ -408,10 +472,12 @@ void acorns( SimLog &log )
     for ( int i = 1; i < TerraceItems; ++i ) open = open && terraceOpen( all, i );
     const bool none = terraceSpent( all ) == 0 && terraceOwnedCount( all ) < TerraceItems - 1;
     setTerraceAll( all, false );
-    log.check( open && none && !terraceOpen( all, static_cast<int>( TerraceItemE::SWINGSEAT ) ) && all.m_stats.empty(), "\"all pieces at once\" opens every piece and leaves no trace when switched off" );
+    log.check( open && none && !terraceOpen( all, static_cast<int>( TerraceItemE::SWINGSEAT ) ) && all.m_stats.empty(),
+               "\"all pieces at once\" opens every piece and leaves no trace when switched off" );
     // The balance: rounds of nine holes, some pars, a birdie now and then, the stickers found bit by bit.
-    int  cost = 0, count = 0;
-    for ( int i = 1; i < TerraceItems; ++i ) cost += terraceItem( i ).m_cost, count += terraceItem( i ).m_cost > 0 ? 1 : 0;
+    int cost = 0, count = 0;
+    for ( int i = 1; i < TerraceItems; ++i )
+        cost += terraceItem( i ).m_cost, count += terraceItem( i ).m_cost > 0 ? 1 : 0;
     for ( const bool good : { false, true } )
     {
         SettingsS p;
@@ -425,26 +491,35 @@ void acorns( SimLog &log )
             {
                 const float u = rng.uniform();
                 p.m_stats["holes"] += 1.0f;
-                if ( u < ( good ? 0.2f : 0.04f ) ) p.m_stats["birdies"] += 1.0f;
-                else if ( u < ( good ? 0.7f : 0.25f ) ) p.m_stats["pars"] += 1.0f;
+                if ( u < ( good ? 0.2f : 0.04f ) )
+                    p.m_stats["birdies"] += 1.0f;
+                else if ( u < ( good ? 0.7f : 0.25f ) )
+                    p.m_stats["pars"] += 1.0f;
             }
             perRound += terraceEarned( p ) - was;
             bool got = false;
             for ( bool more = true; more; )
             {
                 more = false;
-                for ( int i = 1; i < TerraceItems && !more; ++i ) more = terraceTrade( p, i );   // what can be had is taken
+                for ( int i = 1; i < TerraceItems && !more; ++i )
+                    more = terraceTrade( p, i );   // what can be had is taken
                 got = got || more;
             }
             dry = got ? 0 : dry + 1;
             longest = std::max( longest, dry );
             if ( rounds == 5 ) firstFive = terraceOwnedCount( p );
         }
-        const float each = static_cast<float>( perRound ) / static_cast<float>( rounds ), per = static_cast<float>( count ) / static_cast<float>( rounds );
-        log.check( per > 0.95f && per < 1.8f && longest <= 1, "%s player: %.1f acorns a round of nine holes, %.2f new pieces a round (a piece costs %.1f), all %d after %d rounds, %d after five", good ? "a good" : "a casual",
-                   each, per, static_cast<float>( cost ) / static_cast<float>( count ), TerraceItems - 1, rounds, firstFive );
+        const float each = static_cast<float>( perRound ) / static_cast<float>( rounds ),
+                    per = static_cast<float>( count ) / static_cast<float>( rounds );
+        log.check(
+            per > 0.95f && per < 1.8f && longest <= 1,
+            "%s player: %.1f acorns a round of nine holes, %.2f new pieces a round (a piece costs %.1f), all %d after %d rounds, %d after five",
+            good ? "a good" : "a casual", each, per, static_cast<float>( cost ) / static_cast<float>( count ),
+            TerraceItems - 1, rounds, firstFive );
     }
-    log.check( terraceHoleAcorns( 4, 4, false ) == 4 && terraceHoleAcorns( 4, 3, false ) == 5 && terraceHoleAcorns( 3, 1, false ) == 5 && terraceHoleAcorns( 4, 9, false ) == 3 && terraceHoleAcorns( 4, 4, true ) == 3,
+    log.check( terraceHoleAcorns( 4, 4, false ) == 4 && terraceHoleAcorns( 4, 3, false ) == 5 &&
+                   terraceHoleAcorns( 3, 1, false ) == 5 && terraceHoleAcorns( 4, 9, false ) == 3 &&
+                   terraceHoleAcorns( 4, 4, true ) == 3,
                "a hole brings three acorns, a par one more, a birdie two" );
 }
 

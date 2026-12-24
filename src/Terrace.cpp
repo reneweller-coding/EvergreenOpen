@@ -32,6 +32,7 @@ const TerracePlaceS *places()
 {
     // The rooms keep clear of the walls, the railing, the posts, the golfers, the chairs, the cat, the notice board and
     // the trophy shelf (Sim_Terrace.cpp checks it).
+    // clang-format off
     static const TerracePlaceS list[TerracePlaces] = {
         { "basket", "Vorn auf den Dielen", "On the boards in front", { 1.45f, 0.0f, 3.55f }, toCamera( 1.45f, 3.55f ), 0.6f, {}, 0.0f, 1.05f, 8, TerraceItemE::NONE, { 0.35f, 1.55f, 1.05f }, 0.3f },
         { "board", "Neben der Pinnwand", "Beside the notice board", { 0.9f, 0.0f, 7.05f }, toCamera( 0.9f, 7.05f ), 0.36f, {}, 0.0f, 1.35f, 8, TerraceItemE::BUSH, { -0.15f, 1.6f, 4.75f }, 0.5f },
@@ -48,6 +49,7 @@ const TerracePlaceS *places()
         { "niche", "Unter dem Pokalregal", "Under the trophy shelf", { 3.55f, 0.0f, 6.75f }, toCamera( 3.55f, 6.75f ), 0.42f, {}, 0.0f, 1.0f, 8, TerraceItemE::NONE, { 2.85f, 1.55f, 4.25f }, 0.4f },
         { "door", "Neben der Tür", "Beside the door", { 3.5f, 0.0f, -3.1f }, -HalfTurn * 0.5f, 0.5f, {}, 0.0f, 1.6f, 8, TerraceItemE::NONE, { 0.75f, 1.65f, -1.9f }, 0.5f },
     };
+    // clang-format on
     return list;
 }
 
@@ -59,11 +61,13 @@ constexpr unsigned at( T... p )
 }
 
 using P = TerracePlaceE;
-constexpr unsigned Pots = at( P::BOARD, P::CORNER, P::HOUSE, P::DOOR );                 ///< what grows in a pot
-constexpr unsigned Beds = at( P::BASKET, P::SUN, P::CORNER, P::DOOR );                  ///< the companions' beds
-constexpr int      Dog = static_cast<int>( CompanionE::DACHSHUND ), Badger = static_cast<int>( CompanionE::BADGER ), Fox = static_cast<int>( CompanionE::FOX_CUB ),
-              Hedgehog = static_cast<int>( CompanionE::HEDGEHOG ), Duck = static_cast<int>( CompanionE::DUCK ), Lamb = static_cast<int>( CompanionE::LAMB );
+constexpr unsigned Pots = at( P::BOARD, P::CORNER, P::HOUSE, P::DOOR );   ///< what grows in a pot
+constexpr unsigned Beds = at( P::BASKET, P::SUN, P::CORNER, P::DOOR );    ///< the companions' beds
+constexpr int      Dog = static_cast<int>( CompanionE::DACHSHUND ), Badger = static_cast<int>( CompanionE::BADGER ),
+                   Fox = static_cast<int>( CompanionE::FOX_CUB ), Hedgehog = static_cast<int>( CompanionE::HEDGEHOG ),
+                   Duck = static_cast<int>( CompanionE::DUCK ), Lamb = static_cast<int>( CompanionE::LAMB );
 
+// clang-format off
 const TerraceItemS Items[TerraceItems] = {
     { "none", "frei", "free", "Ein bisschen Platz ist auch schön.", "A little room is nice, too.", 0, -1, ~0u },
     { "bench", "Gartenbank", "Garden bench", "Zum Hinsetzen und Zuschauen.", "To sit and watch.", 0, -1, at( P::BENCH ) },
@@ -112,6 +116,7 @@ const TerraceItemS Items[TerraceItems] = {
     { "pinwheels", "Windrädchen", "Pinwheels", "Drei bunte Räder im Wind.", "Three bright wheels in the wind.", 20, -1, at( P::RAILTOP ) },
     { "cake", "Kirschkuchen", "Cherry cake", "Ein Stück fehlt schon.", "One slice is gone already.", 20, -1, at( P::TABLE ) },
 };
+// clang-format on
 
 /** @return a counter */
 float statOf( const SettingsS &s, const std::string &key )
@@ -225,8 +230,10 @@ void terraceSet( SettingsS &s, int place, int item, int turn )
         return;
     }
     s.m_stats[atKey( place )] = static_cast<float>( item );
-    if ( turn == 0 ) s.m_stats.erase( turnKey( place ) );
-    else s.m_stats[turnKey( place )] = static_cast<float>( turn );
+    if ( turn == 0 )
+        s.m_stats.erase( turnKey( place ) );
+    else
+        s.m_stats[turnKey( place )] = static_cast<float>( turn );
 }
 
 void terraceReset( SettingsS &s )
@@ -270,8 +277,10 @@ bool terraceAll( const SettingsS &s )
 
 void setTerraceAll( SettingsS &s, bool on )
 {
-    if ( on ) s.m_stats["terrace_all"] = 1.0f;
-    else s.m_stats.erase( "terrace_all" );
+    if ( on )
+        s.m_stats["terrace_all"] = 1.0f;
+    else
+        s.m_stats.erase( "terrace_all" );
 }
 
 bool terraceOwned( const SettingsS &s, int item )
@@ -288,7 +297,8 @@ bool terraceOpen( const SettingsS &s, int item )
 int terraceEarned( const SettingsS &s )
 {
     // "birdies" counts every hole under par but the aces, which have a counter of their own (Records.cpp).
-    return countOf( s, "holes" ) * AcornsHole + countOf( s, "pars" ) * AcornsPar + ( countOf( s, "birdies" ) + countOf( s, "aces" ) ) * AcornsBirdie +
+    return countOf( s, "holes" ) * AcornsHole + countOf( s, "pars" ) * AcornsPar +
+           ( countOf( s, "birdies" ) + countOf( s, "aces" ) ) * AcornsBirdie +
            countOf( s, "mini:rounds" ) * AcornsMini + stickersFound( s ) * AcornsSticker;
 }
 
@@ -307,7 +317,8 @@ int terraceAcorns( const SettingsS &s )
 
 bool terraceTrade( SettingsS &s, int item )
 {
-    if ( item <= 0 || item >= TerraceItems || terraceOwned( s, item ) || terraceAcorns( s ) < Items[item].m_cost ) return false;
+    if ( item <= 0 || item >= TerraceItems || terraceOwned( s, item ) || terraceAcorns( s ) < Items[item].m_cost )
+        return false;
     s.m_stats[ownKey( item )] = 1.0f;
     return true;
 }

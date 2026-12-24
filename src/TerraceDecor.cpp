@@ -87,7 +87,8 @@ std::unique_ptr<TerraceDecor::BuiltS> TerraceDecor::build( const TerraceViewS &v
         {
             MoverS d;
             d.m_how.m_look = s.m_look, d.m_how.m_pivot = s.m_pivot, d.m_how.m_mode = s.m_mode;
-            d.m_how.m_amount = s.m_amount, d.m_how.m_speed = s.m_speed, d.m_how.m_phase = s.m_phase + 0.7f * static_cast<float>( place );
+            d.m_how.m_amount = s.m_amount, d.m_how.m_speed = s.m_speed,
+            d.m_how.m_phase = s.m_phase + 0.7f * static_cast<float>( place );
             d.m_mesh = meshOf( s.m_mesh );
             d.m_frame = m;
             out->m_movers.push_back( std::move( d ) );
@@ -98,8 +99,10 @@ std::unique_ptr<TerraceDecor::BuiltS> TerraceDecor::build( const TerraceViewS &v
             out->m_glow.push_back( g );
         }
         const int  who = terraceItem( item ).m_companion;
-        const bool lies = std::any_of( out->m_beds.begin(), out->m_beds.end(), [who]( const TerraceBedS &b ) { return b.m_companion == who; } );   // two beds: it is in one of them
-        if ( who >= 0 && !lies && shape->m_bed.y >= 0.0f && ( v.m_there >> who & 1u ) ) out->m_beds.push_back( { who, Vector3Transform( shape->m_bed, m ), yaw } );
+        const bool lies = std::any_of( out->m_beds.begin(), out->m_beds.end(), [who]( const TerraceBedS &b )
+                                       { return b.m_companion == who; } );   // two beds: it is in one of them
+        if ( who >= 0 && !lies && shape->m_bed.y >= 0.0f && ( v.m_there >> who & 1u ) )
+            out->m_beds.push_back( { who, Vector3Transform( shape->m_bed, m ), yaw } );
     }
     out->m_plain = meshOf( plain );
     out->m_soft = meshOf( soft );
@@ -120,7 +123,8 @@ void TerraceDecor::release( BuiltS &b )
 
 void TerraceDecor::take( bool wait )
 {
-    if ( !m_job.valid() || ( !wait && m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) ) return;
+    if ( !m_job.valid() || ( !wait && m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) )
+        return;
     std::unique_ptr<BuiltS> b = m_job.get();
     for ( Mesh *m : { &b->m_plain, &b->m_soft, &b->m_lamp } )
         if ( m->vertexCount > 0 ) uploadPending( *m );
@@ -157,10 +161,17 @@ void TerraceDecor::draw( Renderer &r, const Matrix &world, bool evening )
     for ( const MoverS &d : b.m_movers )
     {
         const bool flame = d.m_how.m_mode == TerraceMoveE::FLAME, note = d.m_how.m_mode == TerraceMoveE::NOTE;
-        if ( d.m_mesh.vertexCount <= 0 || ( flame && !evening ) || ( shadow && ( flame || note ) ) ) continue;   // the fire burns in the evening
+        if ( d.m_mesh.vertexCount <= 0 || ( flame && !evening ) || ( shadow && ( flame || note ) ) )
+            continue;   // the fire burns in the evening
         const Matrix at = MatrixMultiply( MatrixMultiply( terraceMoverPose( d.m_how, m_time ), d.m_frame ), world );
-        if ( d.m_how.m_look == 1 ) toon.add( d.m_mesh, at, 0, 0.005f );
-        else r.draw( d.m_mesh, flame ? LitModeE::UNLIT : d.m_how.m_look == 2 && evening ? LitModeE::LAMP : LitModeE::PLAIN, at );
+        if ( d.m_how.m_look == 1 )
+            toon.add( d.m_mesh, at, 0, 0.005f );
+        else
+            r.draw( d.m_mesh,
+                    flame                            ? LitModeE::UNLIT
+                    : d.m_how.m_look == 2 && evening ? LitModeE::LAMP
+                                                     : LitModeE::PLAIN,
+                    at );
     }
     toon.flush( r );
     m_mates.draw( r, world, Vector3Transform( r.cameraPosition(), MatrixInvert( world ) ) );
@@ -175,17 +186,21 @@ void TerraceDecor::draw( Renderer &r, const Matrix &world, bool evening )
         const float         h = hash( static_cast<int>( i ) );
         float               k = 1.0f, size = g.m_size;
         Vector3             at = g.m_at;
-        if ( g.m_flicker ) k = 0.88f + 0.12f * std::sin( m_time * ( 7.0f + 3.0f * h ) + 9.0f * h ) * std::sin( m_time * 3.1f + 5.0f * h );
+        if ( g.m_flicker )
+            k = 0.88f +
+                0.12f * std::sin( m_time * ( 7.0f + 3.0f * h ) + 9.0f * h ) * std::sin( m_time * 3.1f + 5.0f * h );
         if ( g.m_wander )
         {
             // a firefly: drifts about in its jar, glows up and dies down
             const float t = m_time * ( 0.5f + 0.4f * h );
-            at = at + Vector3{ 0.02f * std::sin( t + 9.0f * h ), 0.018f * std::sin( t * 1.4f + 4.0f * h ), 0.02f * std::cos( t * 0.9f + 2.0f * h ) };
+            at = at + Vector3{ 0.02f * std::sin( t + 9.0f * h ), 0.018f * std::sin( t * 1.4f + 4.0f * h ),
+                               0.02f * std::cos( t * 0.9f + 2.0f * h ) };
             const float p = 0.5f + 0.5f * std::sin( m_time * ( 1.1f + h ) + 17.0f * h );
             k = 0.12f + 0.88f * p * p;
         }
         pts.push_back( Vector3Transform( at, world ) );
-        cols.push_back( { g.m_color.r, g.m_color.g, g.m_color.b, static_cast<unsigned char>( clampf( g.m_color.a * k, 0.0f, 255.0f ) ) } );
+        cols.push_back( { g.m_color.r, g.m_color.g, g.m_color.b,
+                          static_cast<unsigned char>( clampf( g.m_color.a * k, 0.0f, 255.0f ) ) } );
         rads.push_back( size * ( 0.9f + 0.1f * k ) );
     }
     r.drawSoftDots( pts.data(), cols.data(), rads.data(), static_cast<int>( pts.size() ) );

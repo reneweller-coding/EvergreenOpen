@@ -13,7 +13,19 @@ namespace evergreen
 {
 
 /** @brief The companion duck's nodes. */
-enum DuckNodeE : int { D_BODY = 0, D_NECK, D_HEAD, D_TAIL, D_WINGL, D_WINGR, D_LEGL, D_LEGR, D_EYEL, D_EYER };
+enum DuckNodeE : int
+{
+    D_BODY = 0,
+    D_NECK,
+    D_HEAD,
+    D_TAIL,
+    D_WINGL,
+    D_WINGR,
+    D_LEGL,
+    D_LEGR,
+    D_EYEL,
+    D_EYER
+};
 
 /** @brief The companion duck's proportions (model units). */
 constexpr Vector3 DuckBody = { 0.07f, 0.06f, 0.1f };
@@ -22,7 +34,14 @@ constexpr float   DuckBodyY = DuckLeg + 0.006f + DuckBody.y * 0.7f;
 constexpr float   DuckStride = 0.08f;
 
 /** @brief The small things that fly about or are carried (buildCaddieFx()'s meshes, CaddieFxS::m_kind). */
-enum CaddieFxE : int { FX_HEART = 0, FX_DROP, FX_FLOWER, FX_LEAF, FX_CRUMB };
+enum CaddieFxE : int
+{
+    FX_HEART = 0,
+    FX_DROP,
+    FX_FLOWER,
+    FX_LEAF,
+    FX_CRUMB
+};
 
 /** @return the companion is a quadruped (all but the duck) */
 bool companionIsQuad( int k );
@@ -94,7 +113,12 @@ void companionTrickMove( CritterS &c, int heart, float at, float dt );
 void companionTrickPose( CritterS &c, int heart, float at, float dt );
 
 /** @brief What the companion on the terrace does. */
-enum class CompanionStageE : int { SLEEP = 0, SIT, TRICK };
+enum class CompanionStageE : int
+{
+    SLEEP = 0,
+    SIT,
+    TRICK
+};
 
 /**
  * @brief A companion apart from any hole (the terrace): asleep in its bed, sitting, or showing a trick over and over.
@@ -111,6 +135,9 @@ void companionStage( CritterS &c, CompanionStageE mode, int heart, float dt, Vec
 Vector3 companionMouth( int companion );
 
 /** @return the head's node */
-inline int companionHeadNode( int k ) { return companionIsQuad( k ) ? static_cast<int>( Q_HEAD ) : static_cast<int>( D_HEAD ); }
+inline int companionHeadNode( int k )
+{
+    return companionIsQuad( k ) ? static_cast<int>( Q_HEAD ) : static_cast<int>( D_HEAD );
+}
 
 }   // namespace evergreen

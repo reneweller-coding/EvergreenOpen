@@ -26,7 +26,8 @@ void heartToast( int companion, int heart )
     const CompanionInfoS &c = companionInfo( companion );
     const FriendTrickS   &t = friendTrick( companion, heart - 1 );
     toastShow( TextFormat( L( "%s: das %d. Herz", "%s: heart number %d" ), L( c.m_nameDe, c.m_nameEn ), heart ),
-               TextFormat( L( "Neues Kunststück: %s", "A new trick: %s" ), L( t.m_nameDe, t.m_nameEn ) ), { 236, 120, 124, 255 } );
+               TextFormat( L( "Neues Kunststück: %s", "A new trick: %s" ), L( t.m_nameDe, t.m_nameEn ) ),
+               { 236, 120, 124, 255 } );
 }
 
 }   // namespace
@@ -58,18 +59,22 @@ void Game::acornsRound()
         for ( size_t i = 0; !m_round.m_computer[p] && i < m_round.m_card[p].size() && i < m_round.m_holes.size(); ++i )
         {
             const HoleScoreS &h = m_round.m_card[p][i];
-            n += terraceHoleAcorns( course( m_round.m_course ).m_holes[static_cast<size_t>( m_round.m_holes[i] )].m_par, h.m_strokes, h.m_pickedUp );
+            n += terraceHoleAcorns( course( m_round.m_course ).m_holes[static_cast<size_t>( m_round.m_holes[i] )].m_par,
+                                    h.m_strokes, h.m_pickedUp );
         }
     acornToast( n );
 }
 
 void Game::acornToast( int n )
 {
-    if ( n <= 0 || terraceAll( m_settings ) || terraceOwnedCount( m_settings ) >= TerraceItems - 1 ) return;   // nothing left to trade for
-    toastShow( TextFormat( L( "%d Eicheln gesammelt", "%d acorns gathered" ), n ),
-               terraceAffordable( m_settings ) > 0 ? L( "Das Eichhörnchen hat etwas für deine Terrasse.", "The squirrel has something for your terrace." )
-                                                   : L( "Sie warten auf der Terrasse auf dich.", "They are waiting on your terrace." ),
-               { 206, 150, 88, 255 } );
+    if ( n <= 0 || terraceAll( m_settings ) || terraceOwnedCount( m_settings ) >= TerraceItems - 1 )
+        return;   // nothing left to trade for
+    toastShow(
+        TextFormat( L( "%d Eicheln gesammelt", "%d acorns gathered" ), n ),
+        terraceAffordable( m_settings ) > 0
+            ? L( "Das Eichhörnchen hat etwas für deine Terrasse.", "The squirrel has something for your terrace." )
+            : L( "Sie warten auf der Terrasse auf dich.", "They are waiting on your terrace." ),
+        { 206, 150, 88, 255 } );
 }
 
 }   // namespace evergreen

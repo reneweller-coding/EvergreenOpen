@@ -36,9 +36,9 @@ float ramp( float at, float a, float b )
 /** @brief A companion's numbers for the tricks. */
 struct BodyS
 {
-    const QuadP *m_p;      ///< its proportions (null: the duck)
-    int          m_k;      ///< which
-    float        m_scale;  ///< its size
+    const QuadP *m_p;       ///< its proportions (null: the duck)
+    int          m_k;       ///< which
+    float        m_scale;   ///< its size
 };
 
 BodyS bodyOf( const CritterS &c )
@@ -50,7 +50,8 @@ BodyS bodyOf( const CritterS &c )
 /** @return a direction of the companion's own (x its left, z ahead) in the world */
 Vector3 own( const CritterS &c, float x, float z )
 {
-    return { std::cos( c.m_yaw ) * x + std::sin( c.m_yaw ) * z, 0.0f, -std::sin( c.m_yaw ) * x + std::cos( c.m_yaw ) * z };
+    return { std::cos( c.m_yaw ) * x + std::sin( c.m_yaw ) * z, 0.0f,
+             -std::sin( c.m_yaw ) * x + std::cos( c.m_yaw ) * z };
 }
 
 /** @brief The haunches' place (y, z) in the root's frame for a body tipped up by phi with its middle at (0, y). */
@@ -73,7 +74,7 @@ Vector2 haunch( const QuadP &p, float phi )
 void tipUp( CritterS &c, const QuadP &p, float k, float phi, float hipY, float thigh, float knee )
 {
     NodeS        *n = c.m_pose;
-    const float   was = -n[Q_BODY].m_rot.x;                       // as posed
+    const float   was = -n[Q_BODY].m_rot.x;   // as posed
     const Vector2 h0 = haunch( p, was );
     const float   now = lerpf( was, phi, k );
     const Vector2 h1 = haunch( p, now );
@@ -85,7 +86,7 @@ void tipUp( CritterS &c, const QuadP &p, float k, float phi, float hipY, float t
         n[Q_FL + i].m_rot.x = lerpf( n[Q_FL + i].m_rot.x, thigh + now, k );
         n[Q_FLL + i].m_rot.x = lerpf( n[Q_FLL + i].m_rot.x, p.m_twoSeg ? knee : 0.0f, k );
     }
-    n[Q_HEAD].m_rot.x += ( now - was ) * 0.88f;                    // it looks ahead, not at the sky
+    n[Q_HEAD].m_rot.x += ( now - was ) * 0.88f;   // it looks ahead, not at the sky
     n[Q_TAIL].m_rot.x += ( now - was ) * 0.85f;
 }
 
@@ -93,7 +94,8 @@ void tipUp( CritterS &c, const QuadP &p, float k, float phi, float hipY, float t
 void happyEyes( CritterS &c, float k, float shut = 0.34f )
 {
     const bool q = companionIsQuad( c.m_companion );
-    for ( int i : { q ? static_cast<int>( Q_EYEL ) : static_cast<int>( D_EYEL ), q ? static_cast<int>( Q_EYER ) : static_cast<int>( D_EYER ) } )
+    for ( int i : { q ? static_cast<int>( Q_EYEL ) : static_cast<int>( D_EYEL ),
+                    q ? static_cast<int>( Q_EYER ) : static_cast<int>( D_EYER ) } )
         c.m_pose[i].m_scale.y = std::min( c.m_pose[i].m_scale.y, lerpf( 1.0f, shut, k ) );
 }
 
@@ -105,7 +107,11 @@ void foldLegs( CritterS &c, const QuadP &p, float k, float fore, float hind )
     {
         const bool f = i < 2;
         n[Q_FL + i].m_rot.x = lerpf( n[Q_FL + i].m_rot.x, f ? fore : hind, k );
-        n[Q_FLL + i].m_rot.x = lerpf( n[Q_FLL + i].m_rot.x, !p.m_twoSeg ? 0.0f : f ? ( fore > 0.0f ? -2.5f : 0.35f ) : 2.5f, k );
+        n[Q_FLL + i].m_rot.x = lerpf( n[Q_FLL + i].m_rot.x,
+                                      !p.m_twoSeg ? 0.0f
+                                      : f         ? ( fore > 0.0f ? -2.5f : 0.35f )
+                                                  : 2.5f,
+                                      k );
     }
 }
 
@@ -118,8 +124,10 @@ float lying( const QuadP &p, float turn )
 /** @return a node's place in its parent */
 Matrix placed( const NodeS &n )
 {
-    const Matrix r = MatrixMultiply( MatrixMultiply( MatrixRotateX( n.m_rot.x ), MatrixRotateY( n.m_rot.y ) ), MatrixRotateZ( n.m_rot.z ) );
-    return MatrixMultiply( MatrixMultiply( MatrixScale( n.m_scale.x, n.m_scale.y, n.m_scale.z ), r ), MatrixTranslate( n.m_pos.x, n.m_pos.y, n.m_pos.z ) );
+    const Matrix r = MatrixMultiply( MatrixMultiply( MatrixRotateX( n.m_rot.x ), MatrixRotateY( n.m_rot.y ) ),
+                                     MatrixRotateZ( n.m_rot.z ) );
+    return MatrixMultiply( MatrixMultiply( MatrixScale( n.m_scale.x, n.m_scale.y, n.m_scale.z ), r ),
+                           MatrixTranslate( n.m_pos.x, n.m_pos.y, n.m_pos.z ) );
 }
 
 /**
@@ -139,10 +147,14 @@ void onGround( CritterS &c, const QuadP &p )
         const float thigh = up.m_rot.x, knee = lo.m_rot.x, high = up.m_scale.y;
         auto        paw = [&]( float k )
         {
-            if ( p.m_twoSeg ) up.m_rot.x = thigh - 1.2f * k, lo.m_rot.x = knee + 2.4f * k;
-            else up.m_scale.y = high * ( 1.0f - 0.75f * k );
+            if ( p.m_twoSeg )
+                up.m_rot.x = thigh - 1.2f * k, lo.m_rot.x = knee + 2.4f * k;
+            else
+                up.m_scale.y = high * ( 1.0f - 0.75f * k );
             const Matrix m = MatrixMultiply( MatrixMultiply( placed( lo ), placed( up ) ), body );
-            return Vector3Transform( { 0.0f, -( p.m_twoSeg ? p.m_legLow : 0.0f ) - p.m_pawR * 0.5f, p.m_pawR * 0.3f }, m ).y;   // its sole
+            return Vector3Transform( { 0.0f, -( p.m_twoSeg ? p.m_legLow : 0.0f ) - p.m_pawR * 0.5f, p.m_pawR * 0.3f },
+                                     m )
+                .y;   // its sole
         };
         if ( paw( 0.0f ) >= floor ) continue;
         float a = 0.0f, b = 1.0f;
@@ -157,11 +169,14 @@ void onGround( CritterS &c, const QuadP &p )
     for ( int s = 0; s < 6; ++s )
     {
         const Matrix  m = MatrixMultiply( placed( n[Q_HEAD] ), body );
-        const Vector3 chin = Vector3Transform( { 0.0f, hc.y - p.m_head.y * 0.95f, hc.z }, m ), nose = Vector3Transform( { 0.0f, mouth.y - p.m_head.y * 0.18f, mouth.z }, m );
+        const Vector3 chin = Vector3Transform( { 0.0f, hc.y - p.m_head.y * 0.95f, hc.z }, m ),
+                      nose = Vector3Transform( { 0.0f, mouth.y - p.m_head.y * 0.18f, mouth.z }, m );
         const float   deep = floor - std::min( chin.y, nose.y );
         if ( deep <= 0.0005f ) break;
-        if ( nose.y < chin.y ) n[Q_HEAD].m_rot.x -= deep / std::max( mouth.z, 0.02f );
-        else n[Q_HEAD].m_pos.y += deep;
+        if ( nose.y < chin.y )
+            n[Q_HEAD].m_rot.x -= deep / std::max( mouth.z, 0.02f );
+        else
+            n[Q_HEAD].m_pos.y += deep;
     }
 }
 
@@ -172,7 +187,8 @@ constexpr float RollDown = 0.45f, RollTime = 1.05f, RollRest = 0.3f, RollUp = 0.
 /** @return the roll's turn at a time (0 .. 2 pi .. 0) */
 float rollTurn( float at )
 {
-    const float a = ramp( at, RollDown, RollDown + RollTime ), b = ramp( at, RollDown + RollTime + RollRest, RollDown + 2.0f * RollTime + RollRest );
+    const float a = ramp( at, RollDown, RollDown + RollTime ),
+                b = ramp( at, RollDown + RollTime + RollRest, RollDown + 2.0f * RollTime + RollRest );
     return 2.0f * Pi * ( a - b );
 }
 
@@ -187,14 +203,16 @@ float rollWay( const QuadP &p, float turn )
 /** @return how far the hedgehog is curled up in "Kuckuck" (0 .. 1) */
 float ballShut( float at, float len )
 {
-    const float peek = envelope( at - 1.15f, 0.2f, 0.2f, 0.65f ) * 0.8f + envelope( at - 2.1f, 0.2f, 0.2f, 0.65f ) * 0.9f;
+    const float peek =
+        envelope( at - 1.15f, 0.2f, 0.2f, 0.65f ) * 0.8f + envelope( at - 2.1f, 0.2f, 0.2f, 0.65f ) * 0.9f;
     return envelope( at, 0.45f, 0.5f, len ) * ( 1.0f - peek );
 }
 
 /** @return ... and how far it has rolled over its nose, so that the prickles cover its face; it rocks a little (rad) */
 float ballTurn( float at, float len )
 {
-    return 1.35f * ballShut( at, len ) + 0.22f * std::sin( at * 7.0f ) * std::exp( -at * 0.7f ) * envelope( at, 0.45f, 0.5f, len );
+    return 1.35f * ballShut( at, len ) +
+           0.22f * std::sin( at * 7.0f ) * std::exp( -at * 0.7f ) * envelope( at, 0.45f, 0.5f, len );
 }
 
 // ---- The belly rub: over onto the back, and home again ----
@@ -222,18 +240,18 @@ float beatOf( float at, float rate )
 /** @brief A body dancing on its hind legs: how fast its feet tap, how it turns and sways. */
 struct DanceS
 {
-    float m_rate;    ///< taps a second
-    float m_turn;    ///< whole turns in the dance
-    float m_sway;    ///< to the sides (rad)
-    float m_phi;     ///< how upright (rad)
-    float m_hop;     ///< hops (m, model units)
+    float m_rate;   ///< taps a second
+    float m_turn;   ///< whole turns in the dance
+    float m_sway;   ///< to the sides (rad)
+    float m_phi;    ///< how upright (rad)
+    float m_hop;    ///< hops (m, model units)
 };
 
 DanceS danceOf( int k )
 {
     switch ( static_cast<CompanionE>( k ) )
     {
-    case CompanionE::BADGER: return { 3.2f, 0.0f, 0.2f, 1.2f, 0.0f };      // it only sways, left and right
+    case CompanionE::BADGER: return { 3.2f, 0.0f, 0.2f, 1.2f, 0.0f };   // it only sways, left and right
     case CompanionE::FOX_CUB: return { 5.0f, 2.0f, 0.07f, 1.22f, 0.018f };
     case CompanionE::HEDGEHOG: return { 5.5f, 3.0f, 0.05f, 1.15f, 0.012f };
     default: return { 4.4f, 1.0f, 0.12f, 1.22f, 0.012f };
@@ -323,13 +341,21 @@ void companionTrickMove( CritterS &c, int heart, float at, float dt )
     };
     c.m_lift = 0.0f;
     c.m_airK = -1.0f;
-    c.m_carry = t == TrickE::BRING && at < 2.55f ? ( b.m_k == static_cast<int>( CompanionE::HEDGEHOG ) ? FX_LEAF : FX_FLOWER ) : 0;
+    c.m_carry = t == TrickE::BRING && at < 2.55f
+                    ? ( b.m_k == static_cast<int>( CompanionE::HEDGEHOG ) ? FX_LEAF : FX_FLOWER )
+                    : 0;
     switch ( t )
     {
     case TrickE::ROLL: shift( rollWay( *b.m_p, rollTurn( at ) ) - rollWay( *b.m_p, rollTurn( was ) ), 0.0f ); break;
-    case TrickE::BELLY: shift( rollWay( *b.m_p, bellyTurn( at, len ) ) - rollWay( *b.m_p, bellyTurn( was, len ) ), 0.0f ); break;
-    case TrickE::TUMBLE: shift( 0.0f, ( tumbleTurn( at ) - tumbleTurn( was ) ) * ( b.m_p->m_body.y * 1.25f + 0.02f ) ); break;
-    case TrickE::BALL: shift( 0.0f, ( ballTurn( at, len ) - ballTurn( was, len ) ) * ( b.m_p->m_body.y * 1.25f + 0.02f ) ); break;
+    case TrickE::BELLY:
+        shift( rollWay( *b.m_p, bellyTurn( at, len ) ) - rollWay( *b.m_p, bellyTurn( was, len ) ), 0.0f );
+        break;
+    case TrickE::TUMBLE:
+        shift( 0.0f, ( tumbleTurn( at ) - tumbleTurn( was ) ) * ( b.m_p->m_body.y * 1.25f + 0.02f ) );
+        break;
+    case TrickE::BALL:
+        shift( 0.0f, ( ballTurn( at, len ) - ballTurn( was, len ) ) * ( b.m_p->m_body.y * 1.25f + 0.02f ) );
+        break;
     case TrickE::DANCE:
     {
         const DanceS d = danceOf( b.m_k );
@@ -338,7 +364,8 @@ void companionTrickMove( CritterS &c, int heart, float at, float dt )
             // it turns with the hops only: between two taps, not while both feet stand
             const float a = clampf( ( x - DanceUp ) / ( len - DanceUp - DanceDown ), 0.0f, 1.0f );
             const float taps = std::max( 1.0f, std::round( d.m_rate * ( len - DanceUp - DanceDown ) ) ), u = a * taps;
-            return ( std::floor( u ) + smooth01( ( u - std::floor( u ) - 0.25f ) / 0.6f ) ) / taps * d.m_turn * 2.0f * Pi;
+            return ( std::floor( u ) + smooth01( ( u - std::floor( u ) - 0.25f ) / 0.6f ) ) / taps * d.m_turn * 2.0f *
+                   Pi;
         };
         c.m_yaw += turned( at ) - turned( was );
         const float up = envelope( at, DanceUp, DanceDown, len );
@@ -368,7 +395,8 @@ void companionTrickMove( CritterS &c, int heart, float at, float dt )
             // up with strong beats, down slowly on spread wings
             const float u = ( at - 0.35f ) / 1.4f;
             c.m_airK = u;
-            c.m_lift = 0.42f * ( u < 0.35f ? std::sin( 0.5f * Pi * u / 0.35f ) : 0.5f + 0.5f * std::cos( Pi * ( u - 0.35f ) / 0.65f ) );
+            c.m_lift = 0.42f * ( u < 0.35f ? std::sin( 0.5f * Pi * u / 0.35f )
+                                           : 0.5f + 0.5f * std::cos( Pi * ( u - 0.35f ) / 0.65f ) );
         }
         break;
     case TrickE::BUCK:
@@ -436,7 +464,8 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
     case TrickE::PAW:
     {
         // the left paw up and shaken; the weight goes over to the other side, the head tips
-        const float e = envelope( at, 0.45f, 0.45f, len ) * c.m_sit, shake = std::sin( at * 9.0f ) * ramp( at, 0.6f, 0.9f );
+        const float e = envelope( at, 0.45f, 0.45f, len ) * c.m_sit,
+                    shake = std::sin( at * 9.0f ) * ramp( at, 0.6f, 0.9f );
         n[Q_FL].m_rot.x -= ( 1.45f + 0.16f * shake ) * e;
         n[Q_FLL].m_rot.x += ( 0.5f - 0.1f * shake ) * e;
         n[Q_FL].m_rot.z += 0.1f * e;
@@ -485,7 +514,9 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
             n[Q_BODY].m_rot.z += 0.13f * w * std::sin( at * 8.0f );
             n[Q_BODY].m_rot.y += 0.07f * w * std::sin( at * 8.0f + 0.9f );
             n[Q_HEAD].m_rot.y += 0.35f * w * std::sin( at * 4.0f );
-            for ( int i = 0; i < 4; ++i ) n[Q_FL + i].m_rot.x = lerpf( n[Q_FL + i].m_rot.x, ( i < 2 ? -0.35f : 0.35f ) + 0.45f * std::sin( at * 10.0f + i * 1.7f ), w );
+            for ( int i = 0; i < 4; ++i )
+                n[Q_FL + i].m_rot.x = lerpf(
+                    n[Q_FL + i].m_rot.x, ( i < 2 ? -0.35f : 0.35f ) + 0.45f * std::sin( at * 10.0f + i * 1.7f ), w );
             for ( int i = 0; i < 4; ++i ) n[Q_FL + i].m_rot.z += ( i % 2 ? -0.28f : 0.28f ) * w;
         }
         else
@@ -512,15 +543,17 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
         n[Q_HEAD].m_rot.x += 0.55f * down;
         n[Q_HEAD].m_rot.z -= 0.2f * ramp( at, 2.9f, 3.2f ) * ( 1.0f - ramp( at, 3.4f, len ) );
         if ( crossed( at, dt, 2.55f ) )
-            companionPuff( c, ground( c, 0.0f, p.m_body.z * p.m_neckZ + p.m_head.z * 2.4f ) + Vector3{ 0, 0.012f * b.m_scale, 0 }, {}, b.m_scale, 9.0f,
-                           b.m_k == static_cast<int>( CompanionE::HEDGEHOG ) ? FX_LEAF : FX_FLOWER, c.m_yaw );
+            companionPuff(
+                c, ground( c, 0.0f, p.m_body.z * p.m_neckZ + p.m_head.z * 2.4f ) + Vector3{ 0, 0.012f * b.m_scale, 0 },
+                {}, b.m_scale, 9.0f, b.m_k == static_cast<int>( CompanionE::HEDGEHOG ) ? FX_LEAF : FX_FLOWER, c.m_yaw );
         wag = 0.75f, rate = 17.0f, tailUp += 0.2f;
         break;
     }
     case TrickE::DANCE:
     {
         const DanceS d = danceOf( b.m_k );
-        const float  e = envelope( at, DanceUp, DanceDown, len ), beat = beatOf( at - DanceUp, d.m_rate ), sway = beatOf( at - DanceUp, d.m_rate * 0.5f );
+        const float  e = envelope( at, DanceUp, DanceDown, len ), beat = beatOf( at - DanceUp, d.m_rate ),
+                     sway = beatOf( at - DanceUp, d.m_rate * 0.5f );
         tipUp( c, p, e, d.m_phi, p.legLen() * 0.96f, 0.0f, 0.0f );
         n[Q_BODY].m_rot.z += d.m_sway * e * sway;
         n[Q_HEAD].m_rot.z -= d.m_sway * 1.3f * e * sway;
@@ -546,39 +579,45 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
     {
         // the nose up, sniff sniff; then two nudges
         const float e = envelope( at, 0.4f, 0.4f, len ), sn = e * ( 1.0f - ramp( at, 1.2f, 1.5f ) );
-        const float nudge = std::pow( std::max( 0.0f, std::sin( Pi * clampf( ( at - 1.4f ) / 0.8f, 0.0f, 1.0f ) * 2.0f - 0.0f ) ), 2.0f ) * ( at > 1.4f ? 1.0f : 0.0f );
+        const float nudge =
+            std::pow( std::max( 0.0f, std::sin( Pi * clampf( ( at - 1.4f ) / 0.8f, 0.0f, 1.0f ) * 2.0f - 0.0f ) ),
+                      2.0f ) *
+            ( at > 1.4f ? 1.0f : 0.0f );
         n[Q_HEAD].m_rot.x -= 0.38f * sn - 0.1f * nudge;
         n[Q_HEAD].m_scale.z *= 1.0f + 0.05f * sn * std::sin( at * 32.0f );
         n[Q_HEAD].m_pos.z += p.m_head.z * ( 0.22f * e + 0.3f * nudge );
         n[Q_BODY].m_rot.x += 0.05f * nudge;
         n[Q_BODY].m_pos.z += p.m_head.z * 0.18f * nudge;   // a lean: the feet stay
-        for ( int i = 0; i < 4; ++i ) n[Q_FL + i].m_rot.x += ( p.m_head.z * 0.18f / std::max( p.legLen(), 0.01f ) ) * nudge - 0.05f * nudge;
+        for ( int i = 0; i < 4; ++i )
+            n[Q_FL + i].m_rot.x += ( p.m_head.z * 0.18f / std::max( p.legLen(), 0.01f ) ) * nudge - 0.05f * nudge;
         happyEyes( c, ramp( at, 1.5f, 1.8f ) * e );
         break;
     }
     case TrickE::DIG:
     {
         // the front down, both paws by turns; a look with an earthy nose, and on
-        const float e = envelope( at, 0.35f, 0.4f, len ), look = envelope( at - 1.35f, 0.15f, 0.15f, 0.6f ), work = e * ( 1.0f - look );
+        const float e = envelope( at, 0.35f, 0.4f, len ), look = envelope( at - 1.35f, 0.15f, 0.15f, 0.6f ),
+                    work = e * ( 1.0f - look );
         n[Q_BODY].m_rot.x += 0.2f * e;
         n[Q_BODY].m_rot.z += 0.05f * work * std::sin( at * 20.0f );
         n[Q_BODY].m_pos.y -= 0.1f * p.legLen() * e;
-        for ( int i = 0; i < 2; ++i ) n[Q_FL + i].m_rot.x += ( -0.75f + 0.62f * std::sin( at * 20.0f + i * Pi ) ) * work - 0.2f * e * look;
+        for ( int i = 0; i < 2; ++i )
+            n[Q_FL + i].m_rot.x += ( -0.75f + 0.62f * std::sin( at * 20.0f + i * Pi ) ) * work - 0.2f * e * look;
         for ( int i = 2; i < 4; ++i ) n[Q_FL + i].m_rot.x -= 0.2f * e;
         n[Q_HEAD].m_rot.x += 0.32f * work - 0.3f * look;
         if ( work > 0.6f && std::fmod( at, 0.07f ) < dt )
         {
             const float   a = c.m_rng.range( -0.5f, 0.5f ), sp = c.m_rng.range( 0.5f, 1.0f );
             const Vector3 v = own( c, std::sin( a ) * sp, -std::cos( a ) * sp );   // flung back between its hind legs
-            companionPuff( c, ground( c, c.m_rng.range( -0.03f, 0.03f ), p.m_body.z * 0.9f ) + Vector3{ 0, 0.02f, 0 }, { v.x, c.m_rng.range( 0.7f, 1.3f ), v.z },
-                           c.m_rng.range( 0.022f, 0.036f ), 0.6f, FX_CRUMB );
+            companionPuff( c, ground( c, c.m_rng.range( -0.03f, 0.03f ), p.m_body.z * 0.9f ) + Vector3{ 0, 0.02f, 0 },
+                           { v.x, c.m_rng.range( 0.7f, 1.3f ), v.z }, c.m_rng.range( 0.022f, 0.036f ), 0.6f, FX_CRUMB );
         }
         break;
     }
     case TrickE::CHASE:
     {
         const float run = envelope( at, 0.3f, 0.35f, 2.1f ), dizzy = envelope( at - 2.1f, 0.3f, 0.5f, len - 2.1f );
-        n[Q_HEAD].m_rot.y += 0.95f * run;                    // after the tail, bent into the turn
+        n[Q_HEAD].m_rot.y += 0.95f * run;   // after the tail, bent into the turn
         n[Q_BODY].m_rot.z -= 0.12f * run;
         n[Q_BODY].m_rot.y += 0.16f * run;
         n[Q_TAIL].m_rot.y -= 0.9f * run;
@@ -594,13 +633,17 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
     case TrickE::POUNCE:
     {
         // crouch and wiggle, up in an arc, down nose first; the nose stays in the grass a moment
-        const float crouch = envelope( at, 0.35f, 0.12f, 0.95f ), wig = ramp( at, 0.4f, 0.6f ) * crouch * std::sin( at * 24.0f );
+        const float crouch = envelope( at, 0.35f, 0.12f, 0.95f ),
+                    wig = ramp( at, 0.4f, 0.6f ) * crouch * std::sin( at * 24.0f );
         const float air = c.m_airK >= 0.0f ? c.m_airK : 0.0f, fly = c.m_airK >= 0.0f ? std::sin( Pi * air ) : 0.0f;
-        const float stuck = envelope( at - 1.5f, 0.2f, 0.3f, 0.95f ), look = ramp( at, 2.3f, 2.6f ) * ( 1.0f - ramp( at, 2.8f, len ) );
+        const float stuck = envelope( at - 1.5f, 0.2f, 0.3f, 0.95f ),
+                    look = ramp( at, 2.3f, 2.6f ) * ( 1.0f - ramp( at, 2.8f, len ) );
         n[Q_BODY].m_pos.y -= 0.42f * p.legLen() * crouch;
         n[Q_BODY].m_rot.y += 0.12f * wig;
         n[Q_BODY].m_rot.x += 0.06f * crouch;
-        for ( int i = 0; i < 4; ++i ) n[Q_FL + i].m_rot.x += ( i < 2 ? -0.75f : -0.5f ) * crouch, n[Q_FLL + i].m_rot.x += ( i < 2 ? 1.2f : 1.0f ) * crouch;
+        for ( int i = 0; i < 4; ++i )
+            n[Q_FL + i].m_rot.x += ( i < 2 ? -0.75f : -0.5f ) * crouch,
+                n[Q_FLL + i].m_rot.x += ( i < 2 ? 1.2f : 1.0f ) * crouch;
         n[Q_BODY].m_rot.x += fly * ( -0.75f + 1.75f * smooth01( air ) );
         for ( int i = 0; i < 4; ++i ) n[Q_FL + i].m_rot.x += ( i < 2 ? -0.9f : 0.7f ) * fly;
         // landed: the front down on its elbows, the tail up
@@ -640,19 +683,23 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
     {
         const float air = c.m_airK >= 0.0f ? c.m_airK : 0.0f, fly = c.m_airK >= 0.0f ? std::sin( Pi * air ) : 0.0f;
         float       squat = 0.0f;
-        if ( t == TrickE::TWIST ) squat = envelope( at, 0.3f, 0.08f, 0.42f ) + envelope( at - 1.13f, 0.08f, 0.25f, 0.4f );
+        if ( t == TrickE::TWIST )
+            squat = envelope( at, 0.3f, 0.08f, 0.42f ) + envelope( at - 1.13f, 0.08f, 0.25f, 0.4f );
         if ( t == TrickE::BUCK )
         {
             const float u = std::fmod( std::max( 0.0f, at - 0.2f ), 0.95f );
-            if ( at > 0.2f && at < 2.1f ) squat = envelope( u, 0.13f, 0.08f, 0.21f ) + envelope( u - 0.68f, 0.09f, 0.16f, 0.26f );
+            if ( at > 0.2f && at < 2.1f )
+                squat = envelope( u, 0.13f, 0.08f, 0.21f ) + envelope( u - 0.68f, 0.09f, 0.16f, 0.26f );
         }
-        if ( t == TrickE::RING ) squat = envelope( at - 2.45f, 0.1f, 0.06f, 0.16f ) + envelope( at - 3.08f, 0.07f, 0.2f, 0.3f );
+        if ( t == TrickE::RING )
+            squat = envelope( at - 2.45f, 0.1f, 0.06f, 0.16f ) + envelope( at - 3.08f, 0.07f, 0.2f, 0.3f );
         n[Q_BODY].m_pos.y -= 0.22f * p.legLen() * squat;
         for ( int i = 0; i < 4; ++i ) n[Q_FL + i].m_rot.x -= 0.5f * squat, n[Q_FLL + i].m_rot.x += 1.0f * squat;
         if ( t == TrickE::BUCK )
         {
             // the front lands first while the hind legs kick out behind
-            const float kick = smooth01( clampf( ( air - 0.15f ) / 0.4f, 0.0f, 1.0f ) ) * ( 1.0f - smooth01( clampf( ( air - 0.7f ) / 0.3f, 0.0f, 1.0f ) ) );
+            const float kick = smooth01( clampf( ( air - 0.15f ) / 0.4f, 0.0f, 1.0f ) ) *
+                               ( 1.0f - smooth01( clampf( ( air - 0.7f ) / 0.3f, 0.0f, 1.0f ) ) );
             n[Q_BODY].m_rot.x += 0.5f * kick - 0.2f * fly * ( 1.0f - kick );
             n[Q_BL].m_rot.x += 1.1f * kick, n[Q_BR].m_rot.x += 1.1f * kick;
             n[Q_FL].m_rot.x -= 0.5f * fly, n[Q_FR].m_rot.x -= 0.5f * fly;
@@ -668,7 +715,8 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
         if ( t == TrickE::RING )
         {
             // prancing: the knees high, the head up and nodding
-            for ( int i = 0; i < 4; ++i ) n[Q_FL + i].m_rot.x -= 0.35f * c.m_gait * std::max( 0.0f, n[Q_FLL + i].m_rot.x );
+            for ( int i = 0; i < 4; ++i )
+                n[Q_FL + i].m_rot.x -= 0.35f * c.m_gait * std::max( 0.0f, n[Q_FLL + i].m_rot.x );
             n[Q_HEAD].m_rot.x -= 0.15f * c.m_gait - 0.09f * c.m_gait * std::sin( 4.0f * Pi * c.m_phase );
         }
         happyEyes( c, 0.5f + 0.5f * fly, 0.55f );
@@ -733,7 +781,9 @@ void duckTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
         n[D_HEAD].m_rot.x += 0.1f * down;
         for ( int s = 0; s < 2; ++s ) n[D_LEGL + s].m_rot.x -= 0.5f * down;
         tail = 0.6f * std::sin( c.m_age * 20.0f );
-        if ( crossed( at, dt, 2.55f ) ) companionPuff( c, ground( c, 0.0f, 0.19f ) + Vector3{ 0, 0.012f * b.m_scale, 0 }, {}, b.m_scale, 9.0f, FX_FLOWER, c.m_yaw );
+        if ( crossed( at, dt, 2.55f ) )
+            companionPuff( c, ground( c, 0.0f, 0.19f ) + Vector3{ 0, 0.012f * b.m_scale, 0 }, {}, b.m_scale, 9.0f,
+                           FX_FLOWER, c.m_yaw );
         break;
     }
     case TrickE::WADDLE:
@@ -771,10 +821,12 @@ void companionTrickPose( CritterS &c, int heart, float at, float dt )
     if ( b.m_p )
     {
         quadTrick( c, b, t, at, len, dt );
-        const bool rolls = t == TrickE::ROLL || t == TrickE::BELLY || t == TrickE::BALL || t == TrickE::TUMBLE;   // these lie on their fur, the legs drawn in
+        const bool rolls = t == TrickE::ROLL || t == TrickE::BELLY || t == TrickE::BALL ||
+                           t == TrickE::TUMBLE;   // these lie on their fur, the legs drawn in
         if ( !rolls ) onGround( c, *b.m_p );
     }
-    else duckTrick( c, b, t, at, len, dt );
+    else
+        duckTrick( c, b, t, at, len, dt );
 }
 
 Vector3 companionMouth( int companion )
@@ -793,18 +845,27 @@ void companionDrawFx( ToonList &toon, const ModelS &fx, const CritterS &c, Vecto
 {
     for ( const CaddieFxS &x : c.m_caddie.m_fx )
     {
-        if ( x.m_age < 0.0f || x.m_age > x.m_life || x.m_kind < 0 || static_cast<size_t>( x.m_kind ) >= fx.m_nodes.size() ) continue;
+        if ( x.m_age < 0.0f || x.m_age > x.m_life || x.m_kind < 0 ||
+             static_cast<size_t>( x.m_kind ) >= fx.m_nodes.size() )
+            continue;
         const int mi = fx.m_nodes[static_cast<size_t>( x.m_kind )].m_mesh;
         if ( mi < 0 ) continue;
-        const bool  lies = x.m_kind == FX_FLOWER || x.m_kind == FX_LEAF, falls = x.m_kind == FX_DROP || x.m_kind == FX_CRUMB;
-        const float pop = lies || falls ? 1.0f : std::min( smooth01( x.m_age / 0.18f ) * 1.15f, 1.0f + 0.15f * ( 1.0f - smooth01( ( x.m_age - 0.18f ) / 0.2f ) ) );
+        const bool  lies = x.m_kind == FX_FLOWER || x.m_kind == FX_LEAF,
+                    falls = x.m_kind == FX_DROP || x.m_kind == FX_CRUMB;
+        const float pop = lies || falls ? 1.0f
+                                        : std::min( smooth01( x.m_age / 0.18f ) * 1.15f,
+                                                    1.0f + 0.15f * ( 1.0f - smooth01( ( x.m_age - 0.18f ) / 0.2f ) ) );
         const float sz = x.m_size * pop * smooth01( ( x.m_life - x.m_age ) / ( lies ? 0.8f : 0.3f ) );
         if ( sz < 0.004f ) continue;
         const float  yaw = lies ? x.m_yaw : std::atan2( camera.x - x.m_pos.x, camera.z - x.m_pos.z );
-        const float  tilt = lies ? 0.0f : falls ? std::atan2( std::hypot( x.m_vel.x, x.m_vel.z ), -x.m_vel.y ) : 0.12f * std::sin( x.m_age * 6.0f );
-        const Matrix at = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( sz, sz, sz ), MatrixRotateZ( tilt ) ), MatrixRotateY( yaw ) ),
-                                          MatrixTranslate( x.m_pos.x, x.m_pos.y, x.m_pos.z ) );
-        toon.add( fx.m_meshes[static_cast<size_t>( mi )], MatrixMultiply( at, world ), 0, lies ? 0.0022f * sz : 0.05f * sz );
+        const float  tilt = lies    ? 0.0f
+                            : falls ? std::atan2( std::hypot( x.m_vel.x, x.m_vel.z ), -x.m_vel.y )
+                                    : 0.12f * std::sin( x.m_age * 6.0f );
+        const Matrix at = MatrixMultiply(
+            MatrixMultiply( MatrixMultiply( MatrixScale( sz, sz, sz ), MatrixRotateZ( tilt ) ), MatrixRotateY( yaw ) ),
+            MatrixTranslate( x.m_pos.x, x.m_pos.y, x.m_pos.z ) );
+        toon.add( fx.m_meshes[static_cast<size_t>( mi )], MatrixMultiply( at, world ), 0,
+                  lies ? 0.0022f * sz : 0.05f * sz );
     }
 }
 
@@ -814,7 +875,8 @@ void companionDrawCarried( ToonList &toon, const ModelS &fx, const CritterS &c, 
     const int mi = fx.m_nodes[static_cast<size_t>( c.m_carry )].m_mesh;
     if ( mi < 0 ) return;
     const Vector3 m = companionMouth( c.m_companion );
-    toon.add( fx.m_meshes[static_cast<size_t>( mi )], MatrixMultiply( MatrixTranslate( m.x, m.y, m.z ), head ), 0, 0.0022f * size );
+    toon.add( fx.m_meshes[static_cast<size_t>( mi )], MatrixMultiply( MatrixTranslate( m.x, m.y, m.z ), head ), 0,
+              0.0022f * size );
 }
 
 // ---- The terrace --------------------------------------------------------------------------------------------------
@@ -832,22 +894,30 @@ void companionStage( CritterS &c, CompanionStageE mode, int heart, float dt, Vec
     s.m_actT += dt;
     const float len = companionTrickLen( b.m_k, heart );
     // a somersault goes across the picture, not into it
-    const float face = s.m_demoYaw + ( mode == CompanionStageE::TRICK && friendTrick( b.m_k, heart ).m_trick == TrickE::TUMBLE ? -1.35f : 0.0f );
-    bool        on = false;
+    const float face =
+        s.m_demoYaw +
+        ( mode == CompanionStageE::TRICK && friendTrick( b.m_k, heart ).m_trick == TrickE::TUMBLE ? -1.35f : 0.0f );
+    bool on = false;
     if ( mode == CompanionStageE::TRICK )
     {
         // the trick, a pause sitting there, the trick again
-        if ( s.m_act != heart + 1 || s.m_actT > len + 1.4f ) s.m_act = heart + 1, s.m_actT = 0.0f, c.m_pos = c.m_home, c.m_yaw = face;
+        if ( s.m_act != heart + 1 || s.m_actT > len + 1.4f )
+            s.m_act = heart + 1, s.m_actT = 0.0f, c.m_pos = c.m_home, c.m_yaw = face;
         on = s.m_actT <= len;
     }
     if ( !on ) c.m_carry = 0;
-    if ( on ) companionTrickMove( c, heart, s.m_actT, dt );
-    else if ( mode != CompanionStageE::SLEEP ) c.m_yaw = turnYaw( c.m_yaw, face, 3.0f, dt );
+    if ( on )
+        companionTrickMove( c, heart, s.m_actT, dt );
+    else if ( mode != CompanionStageE::SLEEP )
+        c.m_yaw = turnYaw( c.m_yaw, face, 3.0f, dt );
     c.m_pos.y = c.m_home.y + c.m_lift;
-    const bool sits = mode == CompanionStageE::SIT || ( mode == CompanionStageE::TRICK && ( !on || companionTrickSits( b.m_k, heart ) ) );
+    const bool sits = mode == CompanionStageE::SIT ||
+                      ( mode == CompanionStageE::TRICK && ( !on || companionTrickSits( b.m_k, heart ) ) );
     c.m_sit = approach( c.m_sit, sits ? 1.0f : 0.0f, on ? 9.0f : 5.0f, dt );
-    if ( mode == CompanionStageE::SLEEP ) c.m_headYaw = c.m_headPitch = 0.0f;
-    else watchPoint( c, headAt( c, companionHeadHeight( b.m_k ) ), look, dt, 1.0f, 0.0f );
+    if ( mode == CompanionStageE::SLEEP )
+        c.m_headYaw = c.m_headPitch = 0.0f;
+    else
+        watchPoint( c, headAt( c, companionHeadHeight( b.m_k ) ), look, dt, 1.0f, 0.0f );
     followThrough( c, dt, 11.0f );
     NodeS *n = c.m_pose;
     if ( mode == CompanionStageE::SLEEP )
@@ -896,8 +966,10 @@ void companionStage( CritterS &c, CompanionStageE mode, int heart, float dt, Vec
         if ( b.m_k == static_cast<int>( CompanionE::LAMB ) ) c.m_sit = 0.0f;   // the lamb stands rather than sits here
         q.m_stride *= 1.5f;
         poseQuad( c, q, GaitE::TROT );
-        if ( on ) companionTrickPose( c, heart, s.m_actT, dt );
-        else quadTail( c, q, 0.4f, 0.5f, 10.0f ), quadEars( c, q, 0.0f, 0.3f );
+        if ( on )
+            companionTrickPose( c, heart, s.m_actT, dt );
+        else
+            quadTail( c, q, 0.4f, 0.5f, 10.0f ), quadEars( c, q, 0.0f, 0.3f );
     }
     else
     {

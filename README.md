@@ -17,10 +17,28 @@ in `docs/PLAN.md`, `docs/PLAN_0.5.md` und `docs/PLAN_0.6.md`, der Aufbau des Cod
 | Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur; dazu bis zu vier **eigene Figuren** (*+ Eigene Figur gestalten*) |
 | Stickerheft & Statistik | das **Stickerheft** (je Platz eine Seite Tiere, drei Seiten besondere Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
 | Pinnwand | die Zettel und Fotos der Clubhaus-Pinnwand aus der Nähe |
+| Terrasse einrichten | Möbel, Blumen, Lampen und Körbchen auf die Clubhaus-Terrasse stellen; dazu die Seite *Begleiter & Kunststücke* |
 
 Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
+
+## Neu in 0.7: Terrasse einrichten, Freundschaft
+
+- **Terrasse einrichten** (Hauptmenü): vierzehn Plätze – auf den Dielen, am Geländer, auf dem Tisch, unter dem Vordach,
+  auf dem Rasen … – und 44 Stücke: Bänke, Schaukelstuhl, Hollywoodschaukel, Zitronenbaum, Lavendel, Lampions,
+  Feuerschale, Mondlampe, ein Bettchen für jeden der sechs Begleiter, Gartenzwerg, Windspiel, Radio, Vogeltränke und
+  mehr. Platz wählen, Stück wählen, drehen: man sieht es sofort, die Kamera schaut hin. Lampen leuchten abends, Pflanzen
+  folgen der Jahreszeit, im Winter liegt Schnee darauf. *Wie es war* zeigt die Terrasse von früher (und auf Knopfdruck
+  wieder die eigene).
+- **Eicheln:** jedes gespielte Loch bringt drei, ein Par eine mehr, ein Birdie zwei, jeder Sticker drei, eine Runde
+  Minigolf neun; beim Eichhörnchen werden daraus neue Stücke – etwa eines je Neun-Loch-Runde. Elf Stücke sind von Anfang
+  an da, alles früher Gespielte zählt mit. Nichts geht verloren, nichts kostet Geld. *Alle Stücke sofort* öffnet alles.
+- **Freundschaft:** jeder Begleiter hat fünf Herzen. Sie wachsen mit jedem gemeinsamen Loch und mit dem Streicheln (einmal
+  je Loch) und werden nie weniger. Mit jedem Herz lernt er ein Kunststück – der Dackel Pfötchen, Männchen und Rolle, der
+  Igel Kuckuck und Purzelbaum, das Lamm Bocksprünge – und zeigt es in ruhigen Momenten, nach dem Streicheln oder nach
+  einem Birdie; nie im Schwung, nie auf der Linie. Die Seite *Begleiter & Kunststücke* zeigt Herzen und Kunststücke. Auf
+  der Terrasse schläft er in seinem Bettchen. Kein Spielvorteil.
 
 ## Neu in 0.6: Tagesrunde, Geist, Statistik, Medaillen
 
@@ -211,6 +229,7 @@ Windows (Visual Studio 2026):
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
+                                             #   terrace friends
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.
@@ -249,7 +268,7 @@ im Git.
 | `--character N\|customK` | Spieler 1 spielt Figur N oder die eigene Figur K (0..3; ein freier Platz bekommt für diesen Start eine Zufallsfigur) |
 | `--script DATEI\|"BEFEHLE"` | Testlauf mit echten Tasten und Mausklicks im versteckten Fenster: Menüs bedienen, Schläge ausführen, Bilder und Spielstand ablegen (Befehle in `src/InputScript.h`; nur mit eigenem `--settings-dir`) |
 | `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`) |
-| `--critter-closeup caddie:<id>` | ein Begleiter aus der Nähe (`EVERGREEN_CADDIE_ACT=walk\|pet\|flag\|…`); `joys:squirrel\|duck\|mole\|butterfly\|holeout` die kleinen Freuden |
+| `--critter-closeup caddie:<id>` | ein Begleiter aus der Nähe (`EVERGREEN_CADDIE_ACT=walk\|pet\|flag\|trick1…trick5\|…`); `joys:squirrel\|duck\|mole\|butterfly\|holeout` die kleinen Freuden |
 
 Testläufe mit `--screenshot`, `--quit-after` oder `--soak` öffnen ein verstecktes Fenster ohne Fokus und speichern keine
 Einstellungen. Alle Optionen: `docs/ARCHITECTURE.md`.
