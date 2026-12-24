@@ -11,6 +11,7 @@
 #include "Achievements.h"
 #include "Critters.h"
 #include "Events.h"
+#include "Friends.h"
 #include "Game.h"
 #include "Lang.h"
 #include "MenuUtil.h"
@@ -216,6 +217,7 @@ void Cosy::companion( Game &g, Vector3 ball, float aim, bool pet, float dt, cons
     CompanionFrameS &f = ctx.m_companion;
     f.m_on = true;
     f.m_companion = companionOf( g.m_settings, who.m_id );   // the hot seat's: whose turn it is
+    f.m_hearts = friendHearts( g.m_settings, f.m_companion );   // its tricks (Friends.h)
     f.m_phase = CompanionPhaseE::AIM;
     f.m_ball = ball;
     f.m_golfer = g.m_golferAt;
@@ -226,6 +228,7 @@ void Cosy::companion( Game &g, Vector3 ball, float aim, bool pet, float dt, cons
     f.m_wind = g.m_play.wind().shown( g.m_play.windTime() ) * g.m_play.windScale();
     f.m_rain = weatherHud().m_rain;
     f.m_pet = pet;
+    if ( pet ) g.friendsPet( f.m_companion );
     f.m_computer = m_demo;
     for ( auto &d : g.m_decor ) d->update( dt, ctx );
 }

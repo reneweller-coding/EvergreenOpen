@@ -116,6 +116,13 @@ public:
      */
     void tube( Vector3 a, Vector3 b, float radius, int sides, Color color );
 
+    /**
+     * @brief Adds another builder's triangles, moved and turned (things made in their own frame, merged into one mesh).
+     * @param[in] other  the other builder
+     * @param[in] at     its place (turned and moved, not sheared)
+     */
+    void append( const MeshBuilder &other, const Matrix &at );
+
     /** @return how many vertices so far */
     size_t size() const { return m_pos.size() / 3; }
 

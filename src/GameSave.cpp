@@ -7,6 +7,7 @@
 
 #include "Achievements.h"
 #include "CharacterEditor.h"
+#include "Friends.h"
 #include "GhostPlay.h"
 #include "Lang.h"
 #include "Palette.h"
@@ -23,6 +24,7 @@ void Game::applyRestored()
     setVision( static_cast<VisionE>( m_settings.m_colorBlind ) );
     achievementsBind( &m_settings );
     stickersCheck();
+    friendStart( m_settings );   // an older backup: what was played counts, once
     customLoadAll( m_settings );
     for ( int &c : m_settings.m_playerChar ) c = std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
     m_settings.m_character = m_settings.m_playerChar[0];

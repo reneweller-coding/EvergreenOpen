@@ -35,6 +35,7 @@ using namespace menu;
 
 namespace
 {
+constexpr int   MainRows = 11;         ///< the main menu's rows
 constexpr float TouchSlopMm = 2.5f;   ///< a finger on a list moves this far before it scrolls instead of tapping
 }   // namespace
 
@@ -63,7 +64,7 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 },
                   { "daily", PageE::DAILY, 0 },           { "stats", PageE::STATS, 0 },     { "statscourse", PageE::STATS, 0 },
                   { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
-                  { "restore", PageE::OPT_RESTORE, 0 } };
+                  { "restore", PageE::OPT_RESTORE, 0 },   { "terrace", PageE::TERRACE, 0 }, { "companions", PageE::COMPANIONS, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -203,6 +204,12 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  openStickerBook( st );
              } );
         add( L( "Pinnwand", "Notice board" ), "", [this]( int ) { push( PageE::CLUBHOUSE ); } );
+        add( L( "Terrasse einrichten", "Furnish the terrace" ), "",
+             [this]( int )
+             {
+                 m_trItem = -1;
+                 push( PageE::TERRACE );
+             } );
         add( L( "So wird gespielt", "How to play" ), "", [&]( int ) { out.m_event = MenuEventE::START_TUTORIAL; } );
         add( L( "Optionen", "Options" ), "", [this]( int ) { push( PageE::OPTIONS ); } );
         add( L( "Beenden", "Quit" ), "", [&]( int ) { out.m_event = MenuEventE::QUIT_GAME; } );
@@ -430,6 +437,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::COSY: r = cosyRows( env, out ); break;
     case PageE::DAILY: r = dailyRows( env, out ); break;
     case PageE::STATS: r = statsRows( env ); break;
+    case PageE::TERRACE: r = terraceRows( env, out ); break;
+    case PageE::COMPANIONS: r = companionRows( env ); break;
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: r = accessRows( env, out ); break;
@@ -680,10 +689,12 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     pageSpan( W, x0, cw );
     switch ( page() )
     {
-    case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), std::min( S( 10 * 48 + 28 ), H - S( 168 ) ) } );   // right: the clubhouse on the left
+    case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), std::min( S( MainRows * 48 + 28 ), H - S( 168 ) ) } );   // right: the clubhouse on the left
     case PageE::COSY: return cosyListArea();
     case PageE::DAILY: return dailyListArea();
     case PageE::STATS: return statsListArea();
+    case PageE::TERRACE:
+    case PageE::COMPANIONS: return terraceListArea();
     case PageE::SETUP: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
     case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
     case PageE::EDITOR: return touchFit( { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) } );   // on the right: the golfer on the left
@@ -743,9 +754,9 @@ float Menu::rowBase() const
 {
     const PageE pg = page();
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS
+                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS
                ? S( 44 )
-               : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / 10.0f ) : S( 52 );   // the main menu's ten rows fit
+               : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / MainRows ) : S( 52 );   // the main menu's rows fit
 }
 
 bool Menu::listUpdate( const MenuEnvS &env, std::vector<RowS> &rs, Rectangle area, float rowH, MenuOutS &out )
@@ -1029,7 +1040,7 @@ MenuOutS Menu::update( const MenuEnvS &env )
     if ( !rs.empty() ) listUpdate( env, rs, listArea( env ), rowHeight(), out );
     if ( in.pressed( ActionE::BACK ) && !m_stack.empty() && out.m_event == MenuEventE::NONE )
     {
-        if ( pg == PageE::MAIN ) m_sel[static_cast<int>( PageE::MAIN )] = 9;   // "Beenden"
+        if ( pg == PageE::MAIN ) m_sel[static_cast<int>( PageE::MAIN )] = std::max( 0, static_cast<int>( rs.size() ) - 1 );   // "Beenden"
         else if ( pg == PageE::PAUSE ) out.m_event = MenuEventE::RESUME;
         else pop();
     }

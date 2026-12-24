@@ -7,6 +7,7 @@
  */
 #include "Clubs.h"
 #include "Critters.h"
+#include "Friends.h"
 #include "Game.h"
 #include "Weather.h"
 
@@ -20,6 +21,7 @@ void Game::companionFrame( DecorContextS &ctx )
     CompanionFrameS &f = ctx.m_companion;
     f.m_on = true;
     f.m_companion = companionOf( m_settings, golfer().m_id );
+    f.m_hearts = friendHearts( m_settings, f.m_companion );   // its tricks (Friends.h)
     const ScreenE screen = m_screen == ScreenE::PAUSE ? m_paused : m_screen;
     switch ( screen )
     {
@@ -59,6 +61,7 @@ void Game::companionFrame( DecorContextS &ctx )
             if ( !onControl && Vector2Distance( tap, s ) < px ) f.m_pet = true;
         }
     }
+    if ( f.m_pet ) friendsPet( f.m_companion );
     // The hint on easy: a club clearly too short or too long (more than 25 %), or an aim more than 20 degrees off both
     // the pin and the line the assists chose. Never for putts, chips and the computer.
     f.m_hint = false;

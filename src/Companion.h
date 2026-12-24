@@ -142,6 +142,7 @@ struct CompanionFrameS
     bool            m_hint = false;      ///< "easy": the club or the aim is clearly off right now (Game decides)
     bool            m_computer = false;  ///< the computer plays this turn (no hints, no petting)
     bool            m_winter = false;    ///< the season shown is winter (the critter layer sets it: the hedgehog is sleepy)
+    int             m_hearts = 0;        ///< the friendship's hearts (Friends.h): the tricks it has learned
 };
 
 }   // namespace evergreen

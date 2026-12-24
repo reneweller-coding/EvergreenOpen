@@ -148,7 +148,8 @@ struct CaddieFxS
     float   m_age = -1.0f;    ///< seconds (negative: unused)
     float   m_life = 1.0f;    ///< seconds it lasts
     float   m_size = 0.05f;   ///< metres
-    int     m_kind = 0;       ///< 0 heart, 1 drop
+    int     m_kind = 0;       ///< 0 heart, 1 drop, 2 flower, 3 leaf, 4 crumb (CompanionRig.h)
+    float   m_yaw = 0.0f;     ///< a flower or a leaf lies on the ground turned like this
 };
 
 /** @brief The caddie companion's own state (Critter_Caddie.cpp). */
@@ -156,7 +157,7 @@ struct CaddieStateS
 {
     int             m_job = 0;        ///< what it does for the player (CaddieJobE)
     float           m_jobT = 0.0f;    ///< seconds in the job
-    int             m_act = 0;        ///< what it shows (CaddieActE: pet, comfort, happy, shake, bark, sniff)
+    int             m_act = 0;        ///< what it shows (CaddieActE: pet, comfort, happy, shake, bark, sniff, the tricks)
     float           m_actT = 0.0f;    ///< seconds in the act
     CompanionPhaseE m_phase = CompanionPhaseE::NONE;   ///< the round's phase last frame
     int             m_shot = 0;       ///< shots set up (one hint each at most)
@@ -178,6 +179,13 @@ struct CaddieStateS
     float           m_demoYaw = 0.0f; ///< the close-up's facing at its start
     float           m_demoT = 0.0f;   ///< the close-up's pause between two acts
     CaddieFxS       m_fx[16];         ///< hearts and drops
+    // The tricks it shows its friends (Friends.h, Critter_Tricks.cpp).
+    float             m_trickT = 9.0f;   ///< seconds to the next trick by itself
+    int               m_trickShot = -1;  ///< the shot at which it showed one last (at most one a shot by itself)
+    int               m_lastTrick = -1;  ///< the last one shown
+    int               m_next = 0;        ///< an act that follows when the present one ends (0: none)
+    float             m_blendT = 0.0f;   ///< a trick was broken off: seconds left of easing out of its pose
+    std::vector<NodeS> m_was;            ///< ... that pose
 };
 
 /** @brief One animal. */

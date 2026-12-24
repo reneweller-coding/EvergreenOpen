@@ -21,6 +21,7 @@
 #include "Config.h"
 #include "Course.h"
 #include "MathUtil.h"
+#include "Terrace.h"
 
 #include <raylib.h>
 
@@ -138,6 +139,19 @@ public:
     void update( float dt, const SettingsS &s, Audio *audio );
 
     /**
+     * @brief What the pages "Terrasse einrichten" and "Begleiter" want to see: the camera goes there (Menu::terraceShow()).
+     * @param[in] s  the wish (nothing: the terrace as usual)
+     */
+    void show( const TerraceShowS &s ) { m_show = s; }
+
+    /**
+     * @brief Something else stands on the round table (a birthday cake): the player's piece steps aside meanwhile. Its top is
+     *        0.74 m over the floor at TerracePlaceE::TABLE.
+     * @param[in] taken  it is needed
+     */
+    void reserveTable( bool taken ) { m_tableTaken = taken; }
+
+    /**
      * @brief The terrace's camera.
      * @param[out] pos     eye
      * @param[out] target  look-at
@@ -230,6 +244,17 @@ private:
     std::future<std::vector<DecodedS>> m_photoJob;
     float                   m_pinAge = 99.0f;     ///< seconds since the newest photo was pinned (its little drop)
     std::string             m_newest;             ///< the newest photo's file shown
+
+    // The player's furniture (Terrace.h).
+    TerraceShowS            m_show;                ///< the menu's wish
+    bool                    m_tableTaken = false;  ///< reserveTable()
+    float                   m_lookK = -1.0f;       ///< < 0: the camera has no place yet
+    Vector3                 m_lookEye{}, m_lookTarget{};   ///< the camera on its way (frame)
+
+    /** @brief Hands the choice to the decor and moves the camera towards what is shown. */
+    void furnish( float dt, const SettingsS &s );
+    /** @brief Where the camera is to stand and look (frame). */
+    void lookAt( Vector3 *eye, Vector3 *target ) const;
 
     /** @return a random number 0..1 */
     float rnd();

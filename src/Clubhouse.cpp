@@ -12,11 +12,13 @@
 #include "Audio.h"
 #include "Characters.h"
 #include "ClubhouseXmas.h"
+#include "Companion.h"
 #include "Critters.h"
 #include "CritterAlbum.h"
 #include "Golfer.h"
 #include "MeshBuilder.h"
 #include "Renderer.h"
+#include "TerraceDecor.h"
 #include "Terrain.h"
 #include "Ui.h"
 #include "Xmas.h"
@@ -45,13 +47,15 @@ const Color Stone = { 170, 160, 150, 255 };
 const Color Glass = { 255, 178, 88, 255 };    ///< the windows lit (LitModeE::LAMP shades them as dark glass by day)
 const Color Glow = { 255, 194, 110, 255 };    ///< the lanterns' glass and the string of lights
 const Color Cork = { 206, 166, 114, 255 };
-const Color Pot = { 200, 112, 74, 255 };
 const Color Leaf = { 96, 150, 72, 255 };
 const Color Gold = { 248, 200, 70, 255 };
 const Color Silver = { 214, 220, 228, 255 };
 
 constexpr float EyeY = 2.05f;   ///< the camera's height over the floor (m; a step up at the terrace's back)
 constexpr int   CatParts = 5;   ///< body, head asleep, head awake, tail, tail tip
+const Vector3   StageAt = { -0.4f, 0.0f, 1.7f };      ///< where the page "Begleiter" shows a companion (before the golfers)
+const Vector3   StageEye = { -1.0f, 0.75f, -0.35f };  ///< ... and from where it looks at it
+constexpr float StageYaw = Pi + 0.22f;                ///< ... its face to the camera
 
 /** @brief The trophies' meshes. */
 enum TrophyE : int
@@ -211,6 +215,7 @@ struct Clubhouse::PartsS
     Mesh    m_reward[REWARD_COUNT]{};   ///< the album rewards' little things
     Mesh    m_bunting{};            ///< REWARD_BUNTING: the flags along the veranda
     mutable ClubhouseXmas m_xmas;   ///< Christmas time's things (made when first drawn)
+    mutable TerraceDecor m_terrace; ///< the player's furniture, plants, lamps and beds
     Mesh    m_vanePole{};           ///< REWARD_WEATHERVANE: its post
     Mesh    m_vane{};               ///< ... the cockerel (turning)
     Mesh    m_cat[CatParts]{};      ///< the cat
@@ -368,7 +373,8 @@ void Clubhouse::PartsS::build()
             m_shelf[b] = { wallX - 0.2f, y + 0.025f, sz0 + 0.22f };
         }
     }
-    // A bench along the wall under the shelf (the cat's), one at the railing, a table with a cloth and a teapot.
+    // A bench along the wall under the shelf (the cat's), a table with a cloth. (The bench at the railing, the teapot, the
+    // pots with bushes and one of the flower boxes are the player's to place: Terrace.h, TerraceItems.cpp.)
     auto bench = [&]( Vector3 at, float yaw, float len )
     {
         obox( st, at + Vector3{ 0, 0.44f, 0 }, yaw, { len * 0.5f, 0.04f, 0.22f }, WoodLight );
@@ -381,7 +387,6 @@ void Clubhouse::PartsS::build()
     };
     bench( { 3.72f, 0.0f, 5.0f }, -Pi * 0.5f, 1.8f );
     m_cat0 = { 3.66f, 0.48f, 5.3f };
-    bench( { -3.6f, 0.0f, 7.0f }, Pi, 1.7f );
     {
         const Vector3 t = { -3.9f, 0.0f, 5.9f };
         st.frustum( t, 0.7f, 0.06f, 0.06f, 8, WoodDark, WoodDark );
@@ -389,9 +394,6 @@ void Clubhouse::PartsS::build()
         st.frustum( t + Vector3{ 0, 0.68f, 0 }, 0.06f, 0.56f, 0.56f, 16, { 236, 236, 232, 255 }, { 236, 236, 232, 255 }, true );
         for ( int i = 0; i < 8; ++i )
             st.frustum( t + Vector3{ std::cos( i * 0.785f ) * 0.3f, 0.741f, std::sin( i * 0.785f ) * 0.3f }, 0.002f, 0.1f, 0.1f, 8, { 220, 90, 90, 255 }, { 220, 90, 90, 255 }, true );
-        blob( st, t + Vector3{ 0.1f, 0.84f, 0.05f }, { 0.1f, 0.09f, 0.1f }, { 250, 250, 246, 255 }, { 220, 220, 214, 255 }, 10, 6 );
-        st.tube( t + Vector3{ 0.19f, 0.86f, 0.05f }, t + Vector3{ 0.27f, 0.92f, 0.05f }, 0.015f, 5, { 240, 240, 236, 255 } );
-        for ( float s : { -1.0f, 1.0f } ) st.frustum( t + Vector3{ -0.16f, 0.74f, s * 0.18f }, 0.07f, 0.04f, 0.045f, 8, { 250, 250, 246, 255 }, { 250, 250, 246, 255 }, true );
         for ( float a : { 0.7f, 3.6f } )   // two chairs
         {
             const Vector3 c = t + Vector3{ std::cos( a ) * 0.9f, 0, std::sin( a ) * 0.9f };
@@ -402,12 +404,7 @@ void Clubhouse::PartsS::build()
                 for ( float sz : { -0.18f, 0.18f } ) obox( st, c + turnY( { sx, 0.22f, sz }, yaw ), yaw, { 0.025f, 0.22f, 0.025f }, WoodDark );
         }
     }
-    // Pots with round bushes, a lamp post at the railing's corner (the bunting's other end), the bird house.
-    for ( Vector3 p : { Vector3{ 3.6f, 0, 2.6f }, Vector3{ -8.5f, 0, 6.9f }, Vector3{ 0.9f, 0, 7.05f } } )
-    {
-        st.frustum( p, 0.42f, 0.2f, 0.27f, 12, Pot, scaleColor( Pot, 1.1f ), true );
-        blob( st, p + Vector3{ 0, 0.68f, 0 }, { 0.34f, 0.32f, 0.34f }, Leaf, scaleColor( Leaf, 0.7f ), 12, 8 );
-    }
+    // A lamp post at the railing's corner (the bunting's other end), the bird house.
     {
         const Vector3 lp = { -6.0f, 0.0f, 7.55f };
         st.frustum( lp, 2.5f, 0.06f, 0.045f, 8, { 70, 74, 80, 255 }, { 70, 74, 80, 255 } );
@@ -435,7 +432,9 @@ void Clubhouse::PartsS::build()
 
     // Flower boxes on the front rail and under the windows, the flowers by season.
     std::vector<Vector3> boxes = { { 2.7f, 1.03f, 7.55f }, { -2.2f, 1.03f, 7.55f }, { -4.6f, 1.03f, 7.55f } };
-    for ( const Vector3 &b : boxes ) st.cube( b + Vector3{ 0, 0.1f, 0 }, { 1.1f, 0.2f, 0.24f }, WoodMid );
+    constexpr size_t     Placed = 1;   // this one is the player's to place (TerracePlaceE::RAILTOP)
+    for ( size_t bi = 0; bi < boxes.size(); ++bi )
+        if ( bi != Placed ) st.cube( boxes[bi] + Vector3{ 0, 0.1f, 0 }, { 1.1f, 0.2f, 0.24f }, WoodMid );
     std::vector<Vector3> beds = boxes;
     for ( Vector3 &b : beds ) b.y += 0.2f;
     for ( float z : { -4.6f, 0.9f, 3.9f } ) beds.push_back( { wallX - 0.24f, 0.98f, z } );
@@ -447,6 +446,7 @@ void Clubhouse::PartsS::build()
         MeshBuilder fl;
         for ( size_t bi = 0; bi < beds.size(); ++bi )
         {
+            if ( bi == Placed ) continue;
             const Vector3 b = beds[bi];
             const bool    along = bi >= boxes.size();   // under a window: the box runs along z
             for ( int i = 0; i < 7; ++i )
@@ -685,6 +685,7 @@ void Clubhouse::PartsS::release()
         m = Mesh{};
     };
     m_xmas.unload();
+    m_terrace.unload();
     un( m_static ), un( m_lamp ), un( m_bulbs ), un( m_snow ), un( m_autumn ), un( m_bunting ), un( m_vanePole ), un( m_vane ), un( m_sparrowBody ), un( m_sparrowHead );
     for ( Mesh &m : m_mound ) un( m );
     for ( Mesh &m : m_flowers ) un( m );
@@ -835,10 +836,54 @@ void Clubhouse::placeAt( const Terrain &terrain, Vector3 site, float siteYaw, in
     m_notesAge = 99.0f;
 }
 
+void Clubhouse::furnish( float dt, const SettingsS &s )
+{
+    if ( !m_parts ) return;
+    TerraceViewS v;
+    v.m_layout = terraceLayout( s );
+    if ( m_show.m_item >= 0 && m_show.m_place >= 0 ) v.m_layout.m_item[m_show.m_place] = m_show.m_item, v.m_layout.m_turn[m_show.m_place] = m_show.m_turn;   // looked at before it is the player's
+    v.m_season = m_season;
+    v.m_snowman = m_season == 3 && xmasActive();
+    v.m_tableTaken = m_tableTaken;
+    for ( int i = 0; i < companionCount(); ++i )
+        if ( companionUnlocked( s, i ) ) v.m_there |= 1u << i;
+    m_parts->m_terrace.want( v );
+    m_parts->m_terrace.mates().setStage( m_show.m_companion, m_show.m_trick, StageAt, StageYaw );
+    // The camera goes over to the place that is furnished (or the stage) and back, softly.
+    Vector3 eye, target;
+    lookAt( &eye, &target );
+    if ( m_lookK < 0.0f ) m_lookEye = eye, m_lookTarget = target, m_lookK = 1.0f;
+    const float k = 1.0f - std::exp( -4.5f * dt );
+    m_lookEye = Vector3Lerp( m_lookEye, eye, k );
+    m_lookTarget = Vector3Lerp( m_lookTarget, target, k );
+    m_parts->m_terrace.update( dt, m_lookEye );
+}
+
+void Clubhouse::lookAt( Vector3 *eye, Vector3 *target ) const
+{
+    *eye = { -1.3f, EyeY, -2.6f };
+    *target = { 0.0f, 1.2f, 10.0f };
+    Vector3 at;
+    if ( m_show.m_companion >= 0 ) *eye = StageEye, at = StageAt + Vector3{ 0.0f, 0.2f, 0.0f };
+    else if ( m_show.m_place >= 0 )
+    {
+        const TerracePlaceS &p = terracePlace( m_show.m_place );
+        *eye = p.m_eye;
+        at = terraceFoot( m_show.m_place, m_season == 3 && xmasActive() ) + Vector3{ 0.0f, p.m_lookY, 0.0f };
+    }
+    else return;
+    // The place in the middle of the picture's free side: the menu's panel covers the right.
+    const float   aspect = static_cast<float>( std::max( 1, GetScreenWidth() ) ) / static_cast<float>( std::max( 1, GetScreenHeight() ) );
+    const float   aside = std::atan( 0.34f * aspect * std::tan( 22.0f * DegToRad ) );
+    const Vector3 d = at - *eye;
+    *target = *eye + turnY( d, -aside );
+}
+
 void Clubhouse::update( float dt, const SettingsS &s, Audio *audio )
 {
     if ( !m_placed ) return;
     m_time += dt;
+    furnish( dt, s );
     // What the settings show: refreshed now and then (cheap enough, but not every frame).
     m_notesAge += dt;
     if ( m_notesAge > 1.0f )
@@ -958,8 +1003,9 @@ void Clubhouse::camera( Vector3 *pos, Vector3 *target, float *fov ) const
 {
     // Standing on the terrace, a slow breath of a sway.
     const float sway = std::sin( m_time * 0.21f ) * 0.08f;
-    if ( pos ) *pos = at( { -1.3f + sway, EyeY + std::sin( m_time * 0.33f ) * 0.02f, -2.6f } );
-    if ( target ) *target = at( { 0.0f + sway * 0.5f, 1.2f, 10.0f } );
+    const Vector3 eye = m_lookK < 0.0f ? Vector3{ -1.3f, EyeY, -2.6f } : m_lookEye, look = m_lookK < 0.0f ? Vector3{ 0.0f, 1.2f, 10.0f } : m_lookTarget;
+    if ( pos ) *pos = at( eye + Vector3{ sway, std::sin( m_time * 0.33f ) * 0.02f, 0.0f } );
+    if ( target ) *target = at( look + Vector3{ sway * 0.5f, 0.0f, 0.0f } );
     if ( fov ) *fov = 44.0f;
 }
 
@@ -1011,6 +1057,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         const Vector3 v = p.m_vaneAt + Vector3{ 0, 0.95f, 0 };
         r.draw( p.m_vane, LitModeE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateY( turn ), MatrixTranslate( v.x, v.y, v.z ) ), m_world ) );
     }
+    p.m_terrace.draw( r, m_world, m_evening );   // the player's furniture, plants and lamps, the companions in their beds (TerraceDecor.h)
     p.m_xmas.draw( r, m_world, m_season == 3, m_evening, m_time );   // Christmas time (its pennants hang where the bunting does)
     // The cat and the sparrows: the critters' toy shading.
     {

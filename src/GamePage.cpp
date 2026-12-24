@@ -15,13 +15,16 @@
 #include "Album.h"
 #include "CharacterEditor.h"
 #include "CritterAlbum.h"
+#include "Companion.h"
 #include "Daily.h"
+#include "Friends.h"
 #include "Lang.h"
 #include "Records.h"
 #include "Stickers.h"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 
 namespace evergreen
@@ -135,6 +138,25 @@ void Game::preparePage()
     }
     albumRewardsCheck();
     while ( toastsPending() > 0 ) toastsUpdate( 10.0f );   // the sample's toasts are not news
+
+    // The terrace and the companions: some acorns, a few pieces, some friends (EVERGREEN_TERRACE="place item turn" looks at a
+    // piece, EVERGREEN_MATE="companion trick" at a trick).
+    for ( TerraceItemE own : { TerraceItemE::ROCKER, TerraceItemE::GNOME, TerraceItemE::BED_FOX, TerraceItemE::LEMON } ) st.m_stats[std::string( "terrace_own:" ) + terraceItem( static_cast<int>( own ) ).m_id] = 1.0f;
+    for ( int i = 0; i < companionCount(); ++i ) st.m_stats[std::string( "friend:" ) + companionInfo( i ).m_id] = static_cast<float>( i == 0 ? 74 : 5 + ( i * 23 ) % 60 );
+    if ( const char *env = std::getenv( "EVERGREEN_TERRACE" ) )
+    {
+        int place = 0, item = -1, turn = 0;
+        if ( std::sscanf( env, "%d %d %d", &place, &item, &turn ) > 0 ) m_menuUi.openTerrace( place, item, turn );
+    }
+    if ( const char *env = std::getenv( "EVERGREEN_MATE" ) )
+    {
+        int mate = 0, trick = -1;
+        if ( std::sscanf( env, "%d %d", &mate, &trick ) > 0 )
+        {
+            m_menuUi.openCompanion( mate, trick );
+            if ( trick >= 0 ) st.m_stats[std::string( "friend:" ) + companionInfo( mate ).m_id] = static_cast<float>( friendNeeds( FriendHearts ) );
+        }
+    }
 
     int        tab = 0;
     const PageE pg = pageFromName( name, &tab );

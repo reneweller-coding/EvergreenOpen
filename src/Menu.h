@@ -19,6 +19,7 @@
 #include "Ui.h"
 
 #include "SaveBackup.h"
+#include "Terrace.h"
 
 #include <algorithm>
 #include <cmath>
@@ -62,6 +63,8 @@ enum class PageE : int
     OPT_ACCESS,    ///< accessibility: colours, text size, the touch controls' side (MenuAccess.cpp)
     OPT_SAVE,      ///< back up and restore the save (MenuAccess.cpp)
     OPT_RESTORE,   ///< the question before restoring
+    TERRACE,       ///< "Terrasse einrichten": a place, a piece, turned; seen at once (MenuTerrace.cpp)
+    COMPANIONS,    ///< "Begleiter": their hearts and tricks, shown on the terrace (MenuTerrace.cpp)
     COUNT          ///< how many
 };
 
@@ -137,7 +140,7 @@ struct MenuEnvS
  * @param[in] name  "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "stickers",
  *                  "rewards", "achievements", "records", "clubhouse", "options", "assists", "display", "sound", "controls", "pause", "card", "tutorial",
  *                  "career", "tourney", "match", "standings", "prizes", "prizesmatch", "trainingdone" (the result pages
- *                  get sample results), "daily", "stats", "statscourse"
+ *                  get sample results), "daily", "stats", "statscourse", "terrace", "companions"
  * @param[out] tab  the album tab (0 collection, 1 achievements, 2 records) for the album pages
  * @return the page, or PageE::COUNT when the name is unknown
  */
@@ -248,6 +251,15 @@ public:
     /** @return the main menu or the title is showing (the clubhouse's notice board is in view) */
     bool homeShowing() const { return !m_stack.empty() && ( page() == PageE::MAIN || page() == PageE::TITLE ); }
 
+    /** @return what the terrace pages want to see of the terrace (Clubhouse::show()); nothing on the other pages */
+    TerraceShowS terraceShow( const SettingsS &st ) const;
+
+    /** @brief Opens the terrace page at a place with a piece looked at (screenshots; item -1: what stands there). */
+    void openTerrace( int place, int item, int turn ) { m_trPlace = place, m_trItem = item, m_trTurn = turn; }
+
+    /** @brief Opens the companions' page at one of them and a trick (screenshots; -1: none). */
+    void openCompanion( int companion, int trick ) { m_mate = companion, m_sel[static_cast<int>( PageE::COMPANIONS )] = trick < 0 ? 0 : trick + 2; }
+
     /** @return the page is a list whose rows take taps and clicks (the touch layer then hides its d-pad) */
     bool rowsTappable() const;
 
@@ -345,6 +357,8 @@ public:
         case PageE::COSY:
         case PageE::DAILY:
         case PageE::STATS:
+        case PageE::TERRACE:
+        case PageE::COMPANIONS:
         case PageE::CLUBHOUSE: return 1.12f;
         default: return 1.25f;
         }
@@ -467,6 +481,16 @@ private:
     std::vector<RowS> statsRows( const MenuEnvS &env );
     Rectangle         statsListArea() const;
     void              drawStatsPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    // The terrace and the companions (MenuTerrace.cpp).
+    int               m_trPlace = 0;     ///< the place chosen
+    int               m_trItem = -1;     ///< a piece looked at that is not the player's yet (-1: what stands there)
+    int               m_trTurn = 0;      ///< ... turned
+    int               m_mate = 0;        ///< the companion looked at
+    std::vector<RowS> terraceRows( const MenuEnvS &env, MenuOutS &out );
+    std::vector<RowS> companionRows( const MenuEnvS &env );
+    Rectangle         terraceListArea() const;
+    void              drawTerracePage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    void              drawCompanionPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The accessibility and backup pages (MenuAccess.cpp).
     std::vector<RowS> accessRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         accessListArea() const;

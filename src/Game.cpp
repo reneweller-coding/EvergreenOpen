@@ -18,6 +18,7 @@
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
+#include "Friends.h"
 #include "GhostPlay.h"
 #include "Lang.h"
 #include "MiniEvents.h"
@@ -129,6 +130,7 @@ void Game::init()
     if ( m_launch.m_players > 0 ) m_settings.m_players = m_launch.m_players;
     for ( int &c : m_settings.m_playerChar ) c = std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
     m_settings.m_character = m_settings.m_playerChar[0];
+    friendStart( m_settings );   // the companions' friendship: what was played before counts, once (Friends.h)
     for ( int c = 0; c < characterCount(); ++c )   // the outfits (settings "outfit:<id>", --outfit N for this run)
     {
         const auto it = m_settings.m_outfits.find( character( c ).m_id );
@@ -830,6 +832,7 @@ void Game::finishHole()
         ghostHoleDone( p, score.m_strokes );
         if ( recording() && !m_round.m_computer[p] ) flags |= recordHole( m_settings, c, holeIdx, score );
     }
+    if ( recording() ) friendsHole();   // the companions that came along
     m_round.updateHonour();
     ++m_round.m_current;
     m_note.clear();
@@ -866,6 +869,7 @@ void Game::advanceAfterHole()
         }
         ghostRoundDone();   // the best round's ball is kept
         eventRoundOver( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() );
+        if ( recording() ) acornsRound();   // what the round brought for the terrace
         if ( eventSkipScorecard() )
         {
             returnToMenu();
@@ -1183,7 +1187,11 @@ void Game::frame( float realDt, bool render )
     {
     case ScreenE::TITLE:
         handleMenu( m_menuUi.update( menuEnv() ) );
-        if ( m_screen == ScreenE::TITLE ) m_clubhouse.update( dt, m_settings, &m_audio );
+        if ( m_screen == ScreenE::TITLE )
+        {
+            m_clubhouse.show( m_menuUi.terraceShow( m_settings ) );
+            m_clubhouse.update( dt, m_settings, &m_audio );
+        }
         break;
     case ScreenE::INTRO:
         if ( m_screenTime > CameraRig::flyoverTime( m_terrain ) || m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) )

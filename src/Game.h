@@ -287,6 +287,12 @@ private:
     void takeScreenshot();
     /** @brief Tells the caddie companion what goes on (GameCompanion.cpp). */
     void companionFrame( DecorContextS &ctx );
+
+    // The friendship with the companions and the terrace's acorns (GameFriends.cpp).
+    void friendsHole();                 ///< a hole was finished together
+    void friendsPet( int companion );   ///< a pat
+    void acornsRound();                 ///< the round's acorns, told at its end
+    void acornToast( int n );           ///< ... that note
     Cosy m_cosy;   ///< the cosy modes (Cosy.h), outside the rounds
     bool m_cosyShot = false;   ///< a ball played on the walk: no stroke count, no score banners or calls
 };

@@ -134,6 +134,22 @@ void MeshBuilder::tube( Vector3 a, Vector3 b, float radius, int sides, Color col
     }
 }
 
+void MeshBuilder::append( const MeshBuilder &o, const Matrix &at )
+{
+    const size_t n = o.size();
+    const bool   pivot = m_anyPivot || o.m_anyPivot;   // vertex2() below would claim one
+    m_pos.reserve( m_pos.size() + n * 3 ), m_nrm.reserve( m_nrm.size() + n * 3 );
+    for ( size_t i = 0; i < n; ++i )
+    {
+        const Vector3 p = Vector3Transform( { o.m_pos[i * 3], o.m_pos[i * 3 + 1], o.m_pos[i * 3 + 2] }, at );
+        const Vector3 q = { o.m_nrm[i * 3], o.m_nrm[i * 3 + 1], o.m_nrm[i * 3 + 2] };
+        const Vector3 m = Vector3Normalize( { at.m0 * q.x + at.m4 * q.y + at.m8 * q.z, at.m1 * q.x + at.m5 * q.y + at.m9 * q.z, at.m2 * q.x + at.m6 * q.y + at.m10 * q.z } );
+        vertex2( p, m, { o.m_col[i * 4], o.m_col[i * 4 + 1], o.m_col[i * 4 + 2], o.m_col[i * 4 + 3] }, { o.m_uv[i * 2], o.m_uv[i * 2 + 1] },
+                 { o.m_uv2[i * 2], o.m_uv2[i * 2 + 1] } );
+    }
+    m_anyPivot = pivot;
+}
+
 Mesh MeshBuilder::build() const
 {
     Mesh mesh = {};

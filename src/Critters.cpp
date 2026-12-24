@@ -8,6 +8,8 @@
 #include "PhotoTasks.h"
 #include "Critters.h"
 
+#include "CompanionRig.h"
+
 #include "CritterShaders.h"
 #include "Lang.h"
 #include "Season.h"
@@ -1364,6 +1366,7 @@ public:
                 const int head = m_capNode[c.m_companion];   // Christmas time: the pointed cap on its head
                 if ( head < n && on[head] ) m_toon.add( m_caps[c.m_companion].m_meshes[0], world[head], 0, outline );
             }
+            if ( c.m_companion >= 0 && c.m_carry > 0 && !shadow ) companionDrawCarried( m_toon, m_fx, c, world[companionHeadNode( c.m_companion )], size );   // a flower in its mouth
             // the contact shadow: a soft dark disc under the feet, smaller and fainter in the air
             if ( !shadow && c.m_model->m_shadow > 0.0f && m_disc.vertexCount > 0 && d < 80.0f )
             {
@@ -1675,26 +1678,8 @@ private:
     /** @brief The companion's hearts and drops (popping in, shrinking away, turned to the camera). */
     void drawCaddieFx() const
     {
-        if ( m_fx.m_nodes.size() < 2 ) return;
         for ( const CritterS &c : m_c )
-        {
-            if ( c.m_companion < 0 ) continue;
-            for ( const CaddieFxS &x : c.m_caddie.m_fx )
-            {
-                if ( x.m_age < 0.0f || x.m_age > x.m_life ) continue;
-                const int mi = m_fx.m_nodes[static_cast<size_t>( x.m_kind == 1 ? 1 : 0 )].m_mesh;
-                if ( mi < 0 ) continue;
-                const float pop = x.m_kind == 1 ? 1.0f : std::min( smooth01( x.m_age / 0.18f ) * 1.15f, 1.0f + 0.15f * ( 1.0f - smooth01( ( x.m_age - 0.18f ) / 0.2f ) ) );
-                const float fade = smooth01( ( x.m_life - x.m_age ) / 0.3f );
-                const float sz = x.m_size * pop * fade;
-                if ( sz < 0.004f ) continue;
-                const float yaw = std::atan2( m_w.m_camera.x - x.m_pos.x, m_w.m_camera.z - x.m_pos.z );
-                const float tilt = x.m_kind == 1 ? std::atan2( std::hypot( x.m_vel.x, x.m_vel.z ), -x.m_vel.y ) : 0.12f * std::sin( x.m_age * 6.0f );
-                const Matrix at = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( sz, sz, sz ), MatrixRotateZ( tilt ) ), MatrixRotateY( yaw ) ),
-                                                  MatrixTranslate( x.m_pos.x, x.m_pos.y, x.m_pos.z ) );
-                m_toon.add( m_fx.m_meshes[static_cast<size_t>( mi )], at, 0, 0.05f * sz );
-            }
-        }
+            if ( c.m_companion >= 0 ) companionDrawFx( m_toon, m_fx, c, m_w.m_camera, MatrixIdentity() );
     }
 
     /** @brief A critter close to the camera and in front of it gets into the album. */

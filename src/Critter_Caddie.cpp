@@ -12,7 +12,9 @@
  */
 #include "Career.h"
 #include "Companion.h"
+#include "CompanionRig.h"
 #include "CritterQuad.h"
+#include "Friends.h"
 #include "Stickers.h"
 #include "Xmas.h"
 
@@ -124,23 +126,21 @@ namespace
 enum CaddieJobE : int { CJ_HEEL = 0, CJ_FLAG, CJ_ASIDE, CJ_FETCH, CJ_BALL };
 
 /** @brief What it shows. */
-enum CaddieActE : int { CA_NONE = 0, CA_PET, CA_COMFORT, CA_HAPPY, CA_SHAKE, CA_BARK, CA_SNIFF };
+enum CaddieActE : int { CA_NONE = 0, CA_PET, CA_COMFORT, CA_HAPPY, CA_SHAKE, CA_BARK, CA_SNIFF, CA_TRICK, CA_TRICK_LAST = CA_TRICK + FriendHearts - 1 };
 
 /** @brief The close-up's acts (--critter-closeup caddie:<id>, EVERGREEN_CADDIE_ACT). */
-enum CaddieDemoE : int { CD_WALK = 0, CD_TROT, CD_SIT, CD_HAPPY, CD_PET, CD_COMFORT, CD_SHAKE, CD_SNIFF, CD_FLAG, CD_BARK, CD_COUNT };
-const char *DemoNames[CD_COUNT] = { "walk", "trot", "sit", "happy", "pet", "comfort", "shake", "sniff", "flag", "bark" };
+enum CaddieDemoE : int { CD_WALK = 0, CD_TROT, CD_SIT, CD_HAPPY, CD_PET, CD_COMFORT, CD_SHAKE, CD_SNIFF, CD_FLAG, CD_BARK, CD_TRICK1, CD_TRICK2, CD_TRICK3, CD_TRICK4, CD_TRICK5, CD_COUNT };
+const char *DemoNames[CD_COUNT] = { "walk", "trot", "sit", "happy", "pet", "comfort", "shake", "sniff", "flag", "bark", "trick1", "trick2", "trick3", "trick4", "trick5" };
 
 /** @brief How long an act lasts (s). */
 constexpr float ActLen[] = { 0.0f, 2.8f, 3.4f, 2.4f, 1.5f, 0.7f, 2.4f };
+constexpr float TrickEase = 0.22f;   ///< seconds out of a trick's pose when it is broken off
 
-/** @brief The duck's nodes. */
-enum DuckNodeE : int { D_BODY = 0, D_NECK, D_HEAD, D_TAIL, D_WINGL, D_WINGR, D_LEGL, D_LEGR, D_EYEL, D_EYER };
-
-/** @brief The duck's proportions (model units). */
-constexpr Vector3 DuckBody = { 0.07f, 0.06f, 0.1f };
-constexpr float   DuckLeg = 0.045f;
-constexpr float   DuckBodyY = DuckLeg + 0.006f + DuckBody.y * 0.7f;
-constexpr float   DuckStride = 0.08f;
+/** @return the act is one of the friends' tricks */
+bool isTrick( int act )
+{
+    return act >= CA_TRICK && act <= CA_TRICK_LAST;
+}
 
 /** @brief A red collar (or a ribbon) with a golden tag round a quadruped's neck. */
 void collar( ModelS &m, const QuadP &p, Color band, Color tag, float bell = 0.0f )
@@ -445,6 +445,34 @@ void buildCaddieFx( ModelS &m )
         s.cone( { 0.0f, 0.0f, 0.0f }, { 0.0f, 0.45f, 0.0f }, 0.26f, 0.03f, c, 0.1f );
         m.add( -1, s, {}, {}, 18 );
     }
+    {
+        MeshBuilder b;   // a daisy held crosswise in the mouth: the stem along x, the blossom at its left end (in model units)
+        const Color stem = { 104, 160, 76, 255 }, petal = { 255, 252, 246, 255 };
+        b.tube( { -0.05f, -0.004f, 0.0f }, { 0.0f, 0.0f, 0.004f }, 0.0028f, 6, stem );
+        b.tube( { 0.0f, 0.0f, 0.004f }, { 0.052f, 0.006f, 0.0f }, 0.0028f, 6, stem );
+        blob( b, { -0.02f, 0.004f, 0.01f }, { 0.014f, 0.003f, 0.006f }, stem, 7, 4 );
+        for ( int i = 0; i < 9; ++i )
+        {
+            const float a = i * 2.0f * Pi / 9.0f;
+            blob( b, { 0.056f, 0.006f + std::sin( a ) * 0.015f, std::cos( a ) * 0.015f }, { 0.0032f, 0.0075f + 0.002f * std::fabs( std::sin( a ) ), 0.0075f }, petal, 7, 5 );
+        }
+        blob( b, { 0.0585f, 0.006f, 0.0f }, { 0.0045f, 0.0085f, 0.0085f }, { 255, 206, 70, 255 }, { 240, 176, 50, 255 }, 9, 6 );
+        m.add( -1, b );
+    }
+    {
+        Sculpt      s;   // the hedgehog's leaf: orange, its stalk in the mouth
+        const Color leaf = { 236, 134, 52, 255 };
+        s.ellipsoid( { 0.024f, 0.0f, 0.004f }, { 0.022f, 0.0026f, 0.014f }, leaf, 0.0f );
+        s.ellipsoid( { 0.04f, 0.001f, 0.004f }, { 0.012f, 0.0022f, 0.007f }, scaleColor( leaf, 1.08f ), 0.006f );
+        s.cone( { -0.014f, 0.0f, 0.0f }, { 0.006f, 0.0f, 0.002f }, 0.0018f, 0.0022f, { 150, 84, 46, 255 }, 0.002f );
+        s.paint( { 0.024f, 0.003f, 0.004f }, { 0.024f, 0.004f, 0.0014f }, { 190, 90, 40, 255 }, 0.2f );
+        m.add( -1, s, {}, {}, 40 );
+    }
+    {
+        MeshBuilder b;   // a crumb of earth
+        blob( b, {}, { 0.5f, 0.42f, 0.46f }, { 146, 104, 70, 255 }, { 110, 76, 52, 255 }, 6, 4 );
+        m.add( -1, b );
+    }
 }
 
 // ---- Where it may stand -----------------------------------------------------------------------------------------
@@ -717,13 +745,32 @@ void jumpCycle( CritterS &c, float t, float period, float height )
 /** @brief Starts an act (a stronger one is not cut short by a weaker one). */
 void startAct( CaddieStateS &s, int act, bool force = false )
 {
-    if ( !force && s.m_act != CA_NONE && s.m_act < act && s.m_actT < ActLen[s.m_act] ) return;
+    if ( !force && s.m_act != CA_NONE && s.m_act < act && ( isTrick( s.m_act ) || s.m_actT < ActLen[s.m_act] ) ) return;
     s.m_act = act;
     s.m_actT = 0.0f;
+    s.m_next = CA_NONE;
+}
+
+/** @return how long the present act takes (s) */
+float actLen( const CritterS &c )
+{
+    const int a = c.m_caddie.m_act;
+    return isTrick( a ) ? companionTrickLen( c.m_companion, a - CA_TRICK ) : ActLen[a];
+}
+
+/** @return room for a trick where the companion is: also where it rolls or prances to (its left, ahead) */
+bool trickRoom( const CritterS &c, const Terrain &t, const CompanionFrameS &f, int heart )
+{
+    const float   r = companionTrickReach( c.m_companion, heart );
+    const Vector3 F = fwdOf( c.m_yaw ), L = { F.z, 0.0f, -F.x };
+    for ( const Vector2 k : { Vector2{ 0, 0 }, Vector2{ 1, 0 }, Vector2{ -1, 0 }, Vector2{ 0, 1 }, Vector2{ 0.7f, 0.7f } } )
+        if ( ( k.x == 0.0f && k.y == 0.0f ) || r > 0.0f )
+            if ( !companionPlaceOk( t, c.m_pos + L * ( k.x * r ) + F * ( k.y * r ), f ) ) return false;
+    return true;
 }
 
 /** @brief Puffs a heart or a drop. */
-void puff( CritterS &c, Vector3 at, Vector3 vel, float size, float life, int kind )
+void puff( CritterS &c, Vector3 at, Vector3 vel, float size, float life, int kind, float yaw = 0.0f )
 {
     CaddieFxS *slot = nullptr;
     for ( CaddieFxS &x : c.m_caddie.m_fx )
@@ -739,6 +786,7 @@ void puff( CritterS &c, Vector3 at, Vector3 vel, float size, float life, int kin
     slot->m_life = life;
     slot->m_size = size;
     slot->m_kind = kind;
+    slot->m_yaw = yaw;
 }
 
 /** @brief Moves the hearts and the drops on. */
@@ -753,7 +801,7 @@ void moveFx( CritterS &c, float dt )
             x.m_age = -1.0f;
             continue;
         }
-        if ( x.m_kind == 1 ) x.m_vel.y -= 7.0f * dt;
+        if ( x.m_kind == FX_DROP || x.m_kind == FX_CRUMB ) x.m_vel.y -= 7.0f * dt;
         else x.m_vel = { x.m_vel.x * ( 1.0f - 1.5f * dt ), x.m_vel.y, x.m_vel.z * ( 1.0f - 1.5f * dt ) };
         x.m_pos = x.m_pos + x.m_vel * dt;
     }
@@ -857,7 +905,8 @@ void companionEvent( CritterS &c, const DecorEventS &e, WorldS &w, const Compani
             const float d = dist2( e.m_pos, f.m_pin );
             s.m_aside = clampf( 0.15f + ( d - 3.0f ) * 0.05f, 0.1f, 0.7f );
         }
-        if ( s.m_act == CA_SNIFF || s.m_act == CA_PET || s.m_act == CA_BARK ) s.m_act = CA_NONE;
+        if ( s.m_act == CA_SNIFF || s.m_act == CA_PET || s.m_act == CA_BARK || isTrick( s.m_act ) ) s.m_act = CA_NONE;
+        s.m_next = CA_NONE;
         break;
     case DecorEventE::BALL_REST:
     {
@@ -892,13 +941,15 @@ void companionEvent( CritterS &c, const DecorEventS &e, WorldS &w, const Compani
     }
     case DecorEventE::SPLASH: startAct( s, CA_COMFORT, true ); break;
     case DecorEventE::HOLED:
-        if ( e.m_strokes < e.m_par ) startAct( s, CA_HAPPY, true );
+        if ( e.m_strokes < e.m_par && f.m_hearts >= FriendHearts ) startAct( s, CA_TRICK_LAST, true ), s.m_lastTrick = FriendHearts - 1;   // the fifth heart's dance
+        else if ( e.m_strokes < e.m_par ) startAct( s, CA_HAPPY, true );
         else if ( e.m_strokes > e.m_par ) startAct( s, CA_COMFORT, true );
         else
         {
             startAct( s, CA_HAPPY, true );
             s.m_actT = ActLen[CA_HAPPY] - 1.2f;   // a par: a short one
         }
+        if ( f.m_hearts >= 4 && !isTrick( s.m_act ) && e.m_strokes <= e.m_par && c.m_rng.uniform() < 0.4f ) s.m_next = CA_TRICK + 3;   // then it brings a flower
         break;
     default: break;
     }
@@ -1186,12 +1237,21 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     CompanionFrameS f = fin;
     if ( f.m_winter && k == static_cast<int>( CompanionE::HEDGEHOG ) ) gi.m_walk *= 0.8f, gi.m_run *= 0.8f;   // sleepy in the cold
     if ( s.m_demo >= 0 ) demoFrame( c, f );
+    const bool wasTrick = isTrick( s.m_act );
+    if ( wasTrick ) s.m_was.assign( c.m_pose, c.m_pose + MaxNodes );
     poseRest( c, dt );
     if ( !w.m_terrain ) return;
     const Terrain &t = *w.m_terrain;
     s.m_jobT += dt;
     s.m_actT += dt;
-    if ( s.m_act != CA_NONE && s.m_actT > ActLen[s.m_act] ) s.m_act = CA_NONE;
+    const int before = s.m_act;
+    if ( s.m_act != CA_NONE && s.m_actT > actLen( c ) )
+    {
+        s.m_act = CA_NONE;
+        const int next = s.m_next;
+        if ( next != CA_NONE && f.m_phase != CompanionPhaseE::SWING && f.m_phase != CompanionPhaseE::FLIGHT && trickRoom( c, t, f, next - CA_TRICK ) ) startAct( s, next, true );
+        s.m_next = CA_NONE;
+    }
 
     // ---- the round's phase: a new shot set up
     if ( f.m_phase != s.m_phase )
@@ -1205,9 +1265,15 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
             s.m_job = wantsFlag( f ) ? CJ_FLAG : CJ_HEEL;
             s.m_spot = s.m_job == CJ_FLAG ? flagSpot( t, f, false ) : heelSpot( t, f.m_ball, f.m_aim, f.m_side );
             if ( dist2( c.m_pos, s.m_spot ) > 14.0f || !dryAt( t, c.m_pos.x, c.m_pos.z ) ) arrive( c, w, s.m_spot, f.m_aim, f.m_side );
-            if ( s.m_act == CA_COMFORT || s.m_act == CA_HAPPY ) s.m_act = CA_NONE;
+            if ( s.m_act == CA_COMFORT || s.m_act == CA_HAPPY || isTrick( s.m_act ) ) s.m_act = CA_NONE;
+            s.m_next = CA_NONE;
+            s.m_trickT = std::max( s.m_trickT, 5.0f );   // first let the player look at the shot
         }
-        if ( f.m_phase == CompanionPhaseE::SWING && ( s.m_act == CA_PET || s.m_act == CA_SNIFF || s.m_act == CA_BARK ) ) s.m_act = CA_NONE;
+        if ( f.m_phase == CompanionPhaseE::SWING || f.m_phase == CompanionPhaseE::FLIGHT )
+        {
+            if ( s.m_act == CA_PET || s.m_act == CA_SNIFF || s.m_act == CA_BARK || isTrick( s.m_act ) ) s.m_act = CA_NONE;
+            s.m_next = CA_NONE;
+        }
         s.m_phase = f.m_phase;
     }
 
@@ -1239,6 +1305,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     if ( f.m_pet && between && !f.m_computer )
     {
         startAct( s, CA_PET, true );
+        const int trick = friendPick( f.m_hearts, s.m_lastTrick, c.m_rng.uniform(), false );   // petted: it thanks with a trick
+        if ( trick >= 0 ) s.m_next = CA_TRICK + trick, s.m_lastTrick = trick;
         if ( xmasActive() ) stickerMoment( "xmas_cap" );   // the sticker page "Weihnachten"
     }
     s.m_rain = std::max( s.m_rain - dt * 0.01f, f.m_rain );
@@ -1271,6 +1339,18 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         }
     }
 
+    if ( f.m_phase == CompanionPhaseE::AIM && still && s.m_act == CA_NONE && s.m_job == CJ_HEEL && f.m_hearts > 0 && !f.m_putt && !f.m_computer && s.m_demo < 0 )
+    {
+        // A long quiet look at the shot: one trick by itself, at its place beside the ball (what it brings, it brings when petted).
+        s.m_trickT -= dt;
+        if ( s.m_trickT <= 0.0f && s.m_trickShot != s.m_shot )
+        {
+            const int trick = friendPick( std::min( f.m_hearts, 3 ), s.m_lastTrick, c.m_rng.uniform(), false );
+            s.m_trickT = c.m_rng.range( 16.0f, 26.0f );
+            if ( trick >= 0 && trickRoom( c, t, f, trick ) ) startAct( s, CA_TRICK + trick ), s.m_lastTrick = trick, s.m_trickShot = s.m_shot;
+        }
+    }
+
     // ---- the close-up's act, over and over
     float demoSpeed = -1.0f;
     if ( s.m_demo >= 0 )
@@ -1285,7 +1365,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
             demoSpeed = d == CD_WALK ? gi.m_walk : gi.m_run;
         }
         // the act again and again, with a short pause between
-        const int acts[CD_COUNT] = { CA_NONE, CA_NONE, CA_NONE, CA_HAPPY, CA_PET, CA_COMFORT, CA_SHAKE, CA_SNIFF, CA_NONE, CA_BARK };
+        const int acts[CD_COUNT] = { CA_NONE, CA_NONE, CA_NONE, CA_HAPPY, CA_PET, CA_COMFORT, CA_SHAKE, CA_SNIFF, CA_NONE, CA_BARK,
+                                      CA_TRICK, CA_TRICK + 1, CA_TRICK + 2, CA_TRICK + 3, CA_TRICK + 4 };
         if ( acts[d] != CA_NONE && s.m_act == CA_NONE )
         {
             s.m_demoT += dt;
@@ -1319,7 +1400,9 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     case CJ_BALL: g.m_face = yawOf( f.m_pin.x - s.m_spot.x, f.m_pin.z - s.m_spot.z ); break;
     default: break;
     }
-    if ( s.m_act == CA_PET || s.m_act == CA_COMFORT )
+    const int  trick = isTrick( s.m_act ) ? s.m_act - CA_TRICK : -1;
+    const bool brings = trick >= 0 && companionTrickBrings( k, trick );
+    if ( s.m_act == CA_PET || s.m_act == CA_COMFORT || brings )
     {
         // comes to the golfer: behind the golfer's back, facing the golfer
         g.m_pos = s.m_demo >= 0 ? c.m_home : petSpot( t, f );
@@ -1328,7 +1411,13 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         g.m_sit = s.m_act == CA_COMFORT;
         if ( dist2( c.m_pos, g.m_pos ) > 0.3f && s.m_actT > 0.0f ) s.m_actT = std::min( s.m_actT, 0.25f );   // the act waits until it is there
     }
-    if ( s.m_demo >= 0 && s.m_job != CJ_FLAG && s.m_act != CA_PET && s.m_act != CA_COMFORT ) g.m_face = s.m_demoYaw;
+    if ( trick >= 0 )
+    {
+        // a trick in its place, facing as it does (what rolls or prances comes back to where it began)
+        if ( !brings ) g.m_pos = { c.m_pos.x, 0.0f, c.m_pos.z }, g.m_face = c.m_yaw, g.m_stay = true;
+        g.m_sit = companionTrickSits( k, trick );
+    }
+    if ( s.m_demo >= 0 && s.m_job != CJ_FLAG && s.m_act != CA_PET && s.m_act != CA_COMFORT && trick < 0 ) g.m_face = s.m_demoYaw;
     if ( f.m_phase == CompanionPhaseE::FLIGHT && !w.m_ballFlying && s.m_job != CJ_ASIDE && s.m_demo < 0 )
         g.m_pos = { c.m_pos.x, 0.0f, c.m_pos.z }, g.m_sit = false;   // a ball rolls: it keeps still and watches
     if ( ( s.m_act == CA_HAPPY || s.m_act == CA_SHAKE || s.m_act == CA_BARK ) && clearHere ) g.m_stay = true;
@@ -1380,6 +1469,12 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         c.m_gait = approach( c.m_gait, 0.0f, 8.0f, dt );
         s.m_roll = std::max( 0.0f, s.m_roll - dt / 0.4f );
     }
+    if ( trick >= 0 && s.m_roll < 0.05f )
+    {
+        if ( brings && !there && !g.m_stay ) c.m_carry = k == static_cast<int>( CompanionE::HEDGEHOG ) ? FX_LEAF : FX_FLOWER;   // on its way with the flower
+        else companionTrickMove( c, trick, s.m_actT, dt );
+    }
+    else c.m_carry = 0;
     const bool atRest = ( there || g.m_stay ) && s.m_roll < 0.05f && g.m_pos.x == finalGoal.x && g.m_pos.z == finalGoal.z;
     if ( atRest && !g.m_stay ) c.m_yaw = turnYaw( c.m_yaw, g.m_face, 3.0f, dt );
     if ( s.m_act == CA_SNIFF && f.m_wind.x * f.m_wind.x + f.m_wind.z * f.m_wind.z > 0.01f )
@@ -1390,7 +1485,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         c.m_headPitch = approach( c.m_headPitch, -0.3f, 6.0f, dt );
         if ( std::fabs( want ) > 1.0f ) c.m_yaw = turnYaw( c.m_yaw, c.m_yaw + want, 1.2f, dt );
     }
-    else if ( s.m_act == CA_PET || s.m_act == CA_COMFORT )
+    else if ( s.m_act == CA_PET || s.m_act == CA_COMFORT || trick >= 0 )
         watchPoint( c, headAt( c, headHeight( k ) ), f.m_golfer + Vector3{ 0.0f, 0.45f, 0.0f }, dt, 1.0f, 0.0f );
     else if ( w.m_ballFlying && c.m_gait < 0.2f )
         watchPoint( c, headAt( c, headHeight( k ) ), w.m_ball, dt, 1.0f, 1.5f );
@@ -1401,10 +1496,10 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     else
         headIdle( c, dt, 0.35f );
     const bool sitWanted = atRest && g.m_sit && s.m_act != CA_HAPPY && s.m_act != CA_SHAKE && s.m_act != CA_PET;
-    c.m_sit = approach( c.m_sit, sitWanted ? 1.0f : s.m_act == CA_PET && isQuad( k ) ? 0.25f : 0.0f, 5.0f, dt );
+    c.m_sit = approach( c.m_sit, sitWanted ? 1.0f : s.m_act == CA_PET && isQuad( k ) ? 0.25f : 0.0f, trick >= 0 ? 9.0f : 5.0f, dt );
 
     // ---- jumps and spins of joy
-    c.m_airK = -1.0f;
+    if ( trick < 0 ) c.m_airK = -1.0f;
     if ( s.m_act == CA_HAPPY && s.m_actT >= 0.0f )
     {
         const float at = s.m_actT;
@@ -1452,7 +1547,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
             w.sound( v, c.m_pos, strength );
         }
     }
-    else if ( s.m_roll < 0.05f )
+    else if ( s.m_roll < 0.05f && trick < 0 )
         c.m_lift = approach( c.m_lift, 0.0f, 20.0f, dt );
     // the duck's flight
     const bool duck = k == static_cast<int>( CompanionE::DUCK );
@@ -1465,6 +1560,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     {
         QuadP q = quadOf( k );
         if ( s.m_stride > 0.0f && s.m_act != CA_HAPPY ) q.m_stride = s.m_stride;
+        if ( trick >= 0 && !brings ) q.m_stride = 1.5f * quadOf( k ).m_stride, gait = GaitE::TROT;
         poseQuad( c, q, gait );
         followThrough( c, dt, 11.0f );
         if ( k == static_cast<int>( CompanionE::LAMB ) && c.m_sit > 0.001f )
@@ -1483,7 +1579,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
             n[Q_HEAD].m_rot.x = lerpf( n[Q_HEAD].m_rot.x, c.m_headPitch - 0.1f, u );
         }
         const bool holding = s.m_job == CJ_FLAG && atRest && s.m_act == CA_NONE;
-        poseQuadActs( c, q, k, f, s.m_act, s.m_actT, holding, dt );
+        if ( trick >= 0 ) companionTrickPose( c, trick, s.m_actT, dt );
+        else poseQuadActs( c, q, k, f, s.m_act, s.m_actT, holding, dt );
         if ( k == static_cast<int>( CompanionE::HEDGEHOG ) && s.m_roll > 0.0f ) poseRolled( c, q, s.m_roll, s.m_rollAngle );
         if ( k == static_cast<int>( CompanionE::LAMB ) && s.m_act == CA_HAPPY )
             for ( int i = 0; i < 4; ++i ) c.m_pose[Q_FL + i].m_rot.x = 0.0f, c.m_pose[Q_FLL + i].m_rot.x = 0.0f;   // stiff legs
@@ -1491,7 +1588,23 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     else
     {
         followThrough( c, dt, 11.0f );
-        poseDuck( c, f, s.m_act, s.m_actT, duck ? s.m_roll : 0.0f, dt );
+        poseDuck( c, f, trick >= 0 ? static_cast<int>( CA_NONE ) : s.m_act, s.m_actT, duck ? s.m_roll : 0.0f, dt );
+        if ( trick >= 0 ) companionTrickPose( c, trick, s.m_actT, dt );
+    }
+    // a trick broken off (the swing begins) or over: out of its pose in a moment, not at once
+    if ( wasTrick && s.m_act != before ) s.m_blendT = TrickEase;
+    if ( s.m_blendT > 0.0f && s.m_was.size() == static_cast<size_t>( MaxNodes ) )
+    {
+        s.m_blendT -= dt;
+        const float u = smooth01( clampf( 1.0f - s.m_blendT / TrickEase, 0.0f, 1.0f ) );
+        for ( int i = 0; i < MaxNodes; ++i )
+        {
+            NodeS       &a = c.m_pose[i];
+            const NodeS &z = s.m_was[static_cast<size_t>( i )];
+            a.m_pos = Vector3Lerp( z.m_pos, a.m_pos, u );
+            a.m_scale = Vector3Lerp( z.m_scale, a.m_scale, u );
+            a.m_rot = { z.m_rot.x + wrapAngle( a.m_rot.x - z.m_rot.x ) * u, z.m_rot.y + wrapAngle( a.m_rot.y - z.m_rot.y ) * u, z.m_rot.z + wrapAngle( a.m_rot.z - z.m_rot.z ) * u };
+        }
     }
 
     // ---- its calls: petted (with the stroke of fur), comforting, sniffing the wind (each once, when the act begins there)
@@ -1501,6 +1614,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         if ( s.m_act == CA_PET && crossed( 0.2f ) ) call = static_cast<int>( CompanionCallE::PET );
         if ( s.m_act == CA_COMFORT && crossed( 0.5f ) ) call = static_cast<int>( CompanionCallE::COMFORT );
         if ( s.m_act == CA_SNIFF && crossed( 0.3f ) ) call = static_cast<int>( CompanionCallE::SNIFF );
+        if ( trick >= 0 && crossed( 0.3f ) ) call = static_cast<int>( trick == FriendHearts - 1 ? CompanionCallE::HAPPY : CompanionCallE::PET );
         if ( call >= 0 && w.m_audio )
         {
             float        strength = 0.0f;
@@ -1529,6 +1643,16 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     }
     moveFx( c, dt );
 }
+
+// ---- Shared with the tricks and the terrace (CompanionRig.h) ----
+
+bool         companionIsQuad( int k ) { return isQuad( k ); }
+const QuadP &companionQuad( int k ) { return quadOf( k ); }
+void         companionPuff( CritterS &c, Vector3 at, Vector3 vel, float size, float life, int kind, float yaw ) { puff( c, at, vel, size, life, kind, yaw ); }
+void         companionMoveFx( CritterS &c, float dt ) { moveFx( c, dt ); }
+float        companionHeadHeight( int k ) { return headHeight( k ); }
+void         companionCurl( CritterS &c, const QuadP &p, float amount, float angle ) { poseRolled( c, p, amount, angle ); }
+void         companionDuckRest( CritterS &c, float dt ) { poseDuck( c, CompanionFrameS{}, CA_NONE, 0.0f, 0.0f, dt ); }
 
 // ---- The wild badger ------------------------------------------------------------------------------------------
 

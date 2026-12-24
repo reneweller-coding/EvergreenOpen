@@ -19,6 +19,7 @@
 #include "MinigolfScene.h"
 #include "Rng.h"
 #include "Season.h"
+#include "Terrace.h"
 #include "Weather.h"
 #include "Xmas.h"
 
@@ -392,6 +393,7 @@ void Cosy::miniRecords( Game &g )
         if ( rec > 0 ) toastShow( L( "Neuer Minigolf-Rekord", "New minigolf record" ), TextFormat( L( "%d Schläge auf neun Bahnen", "%d strokes over nine lanes" ), best ), { 140, 214, 120, 255 } );
         rec = best;
     }
+    g.acornToast( AcornsMini );   // a round of minigolf brings acorns for the terrace, too
 }
 
 void Cosy::miniFrame( Game &g, float dt, bool render )
