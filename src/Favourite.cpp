@@ -158,7 +158,8 @@ bool favouriteFits( FavouriteE f, int c, SurfaceE lie, bool tee, float toPin )
 {
     const ClubKindE k = club( c ).m_kind;
     if ( !clubAllowed( c, lie, tee ) ) return false;
-    if ( f == FavouriteE::CALM_PUTT ) return k == ClubKindE::PUTTER;
+    if ( f == FavouriteE::CALM_PUTT )
+        return k == ClubKindE::PUTTER && ( lie == SurfaceE::PUTTING_GREEN || lie == SurfaceE::FRINGE );
     if ( k == ClubKindE::PUTTER ) return false;
     switch ( f )
     {

@@ -136,6 +136,9 @@ public:
     /** @brief Draws the controls (call after the HUD). */
     void draw( const Ui &ui ) const;
 
+    /** @return pixels a finger draws back for full power, from where it went down */
+    float strokeRange() const { return m_strokeRange; }
+
     /** @return the controls of the last update (for the checks) */
     const std::vector<TouchControlS> &controls() const { return m_controls; }
 

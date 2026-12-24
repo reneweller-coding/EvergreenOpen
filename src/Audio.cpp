@@ -300,6 +300,8 @@ bool heavy( SoundE s )
     case SoundE::VILLAGE_BELL:
     case SoundE::FIREWORK_BURST:
     case SoundE::TUSCH:
+    case SoundE::PUTT_PURE:
+    case SoundE::HOLE_GLOW:
     case SoundE::SLEIGH_BELLS: return true;
     default: return false;
     }
@@ -933,9 +935,9 @@ void Audio::play( SoundE s, float strength )
     g_shared.m_new.push_back( std::move( v ) );
 }
 
-void Audio::playImpact( ClubKindE kind, SurfaceE lie, float power, bool perfect )
+void Audio::playImpact( ClubKindE kind, SurfaceE lie, float power, bool perfect, float body )
 {
-    const float k = 0.4f + 0.6f * power;
+    const float k = ( 0.4f + 0.6f * power ) * body;
     play( SoundE::SWING, power );
     if ( kind == ClubKindE::PUTTER )
         play( SoundE::HIT_PUTT, k );

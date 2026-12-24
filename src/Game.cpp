@@ -305,6 +305,7 @@ void Game::startRound()
     m_best.roundStart( m_settings.m_bestShots && !m_tutorialRun );   // the best shots (HighlightShow.h)
     for ( int &n : m_powerLeft ) n = 3;
     m_powerShots = 3;
+    m_swing = SwingStageS{};
     m_player = 0;
     m_note.clear();
     m_tutorialPending = !m_demo && !m_settings.m_tutorialSeen && m_launch.m_screenshot.empty() && !m_launch.m_play;
@@ -525,6 +526,8 @@ void Game::beginShot()
     m_setup.m_type = as.m_autoShotType ? suggestType( d, lie ) : ( lie == SurfaceE::PUTTING_GREEN ? ShotTypeE::PUTT : ShotTypeE::NORMAL );
     m_setup.m_impact = { 0, 0 };
     m_setup.m_powerShot = false;
+    m_setup.m_favourite = FavouriteE::NONE, m_setup.m_side = 0, m_setup.m_lead = 0.0f;
+    m_swing.m_planned = false;
     m_setup.m_puttRange = puttRangeFor( d );
     m_shotWindTime = m_play.windTime();
     const Vector3 wind = m_play.wind().shown( m_shotWindTime ) * m_play.windScale();
@@ -547,13 +550,14 @@ void Game::beginShot()
         if ( as.m_autoClub || m_setup.m_type == ShotTypeE::PUTT ) m_setup.m_club = p.m_setup.m_club;
         if ( as.m_autoShotType ) m_setup.m_type = p.m_setup.m_type;
         m_setup.m_puttRange = p.m_setup.m_puttRange;
+        favouritePlanned( p.m_rest );
     }
     if ( ap )
     {
         m_plan = ap->plan( m_play, g );
         m_setup = m_plan.m_setup;
         if ( drillHasTarget() )   // a target game: the computer plays at the object with the club for its distance
-            m_setup.m_aim = toPin, m_setup.m_type = ShotTypeE::NORMAL, m_setup.m_club = suggestClub( d, lie, tee, g, tail ), m_setup.m_powerShot = false;
+            m_setup.m_aim = toPin, m_setup.m_type = ShotTypeE::NORMAL, m_setup.m_club = suggestClub( d, lie, tee, g, tail ), m_setup.m_powerShot = false, m_setup.m_favourite = FavouriteE::NONE, m_setup.m_lead = 0.0f;
     }
     else if ( m_launch.m_aimOffset != 0.0f )
         m_setup.m_aim += m_launch.m_aimOffset * DegToRad;   // --aim-offset: the pin is out of the picture
@@ -582,6 +586,7 @@ void Game::clubChanged()
     if ( m_setup.m_club == putterIndex() ) m_setup.m_type = ShotTypeE::PUTT;
     else if ( m_setup.m_type == ShotTypeE::PUTT ) m_setup.m_type = ShotTypeE::NORMAL;
     if ( m_setup.m_type == ShotTypeE::PUTT ) m_setup.m_powerShot = false;
+    favouriteCheck();
     const DifficultyS diff = difficultyFor( m_settings.m_difficulty );
     const float window = meterWindow( m_setup, g, lie, diff );
     updatePinPower();
@@ -592,6 +597,7 @@ void Game::clubChanged()
             m_setup.m_puttRange = puttRangeFor( m_setup.m_puttRange + 0.1f );
             updatePinPower();
         }
+    if ( favouriteAim(); m_setup.m_lead != 0.0f && !computerTurn() ) updatePinPower();   // along its own start line
     const float rec = m_settings.m_assists.m_powerMark && m_pinPower.m_reach ? m_pinPower.m_power : -1.0f;
     m_meter.arm( window, diff.m_meterTime, m_settings.m_assists.m_twoClick && !m_demo, rec );
     updatePuttAim();
@@ -634,6 +640,7 @@ void Game::aimAtPin()
         Autopilot         helper( 1.0f, 1u );
         const ShotPlanS   p = helper.plan( m_play, golfer() );
         m_setup.m_aim = p.m_setup.m_aim;
+        favouritePlanned( p.m_rest );
     }
     m_previewDirty = true;
 }
@@ -645,7 +652,8 @@ bool Game::leftHanded() const
 
 void Game::placeGolfer()
 {
-    const Vector3 f = { std::sin( m_setup.m_aim ), 0.0f, std::cos( m_setup.m_aim ) };
+    const float   line = m_setup.m_aim + m_setup.m_lead;   // a curved favourite starts beside the aim: the golfer stands to that line
+    const Vector3 f = { std::sin( line ), 0.0f, std::cos( line ) };
     // From the golfer towards the ball: a left-hander stands on the other side of the line (the model is drawn mirrored).
     const float   side = leftHanded() ? -1.0f : 1.0f;
     const Vector3 z = { -f.z * side, 0.0f, f.x * side };
@@ -690,7 +698,7 @@ void Game::updatePreview()
     const AssistsS &as = m_settings.m_assists;
     const bool      putt = m_setup.m_type == ShotTypeE::PUTT;
     if ( !putt && as.m_preview == PreviewE::OFF ) return;
-    if ( putt && !as.m_puttLine ) return;
+    if ( putt && !as.m_puttLine && m_setup.m_favourite != FavouriteE::CALM_PUTT ) return;
     const CharacterS &g = golfer();
     const SurfaceE    lie = m_play.lie();
     SwingResultS      sw;
@@ -701,6 +709,7 @@ void Game::updatePreview()
         updatePinPower();
         m_meter.setRecommend( as.m_powerMark && m_pinPower.m_reach ? m_pinPower.m_power : -1.0f );
     }
+    if ( m_meter.state() == SwingMeter::StateE::IDLE ) favouriteAim();
     sw.m_power = m_pinPower.m_power;
     if ( !putt && ( m_meter.state() == SwingMeter::StateE::FALLING || m_meter.state() == SwingMeter::StateE::RISING ) )
         sw.m_power = std::max( m_meter.power(), 0.02f );   // while it rises the ring follows the marker
@@ -709,7 +718,7 @@ void Game::updatePreview()
     launchBall( b, m_play.ballPos(), l.m_vel, l.m_spin );
     BallWorldS w = m_play.world();
     w.m_windTime = m_shotWindTime;
-    if ( !as.m_windAim ) w.m_windScale = 0.0f;
+    if ( !as.m_windAim && m_setup.m_favourite != FavouriteE::WIND_READER ) w.m_windScale = 0.0f;
     w.m_flagstick = !putt;
     int k = 0;
     m_preview.push_back( b.m_pos );
@@ -749,9 +758,9 @@ void Game::strike()
     m_play.hit( l );
     ghostStrike( m_player, m_play.shotOrigin() );
     if ( r.m_perfect && recording() && !m_round.m_computer[m_player] ) m_settings.count( "perfects" );
-    if ( r.m_perfect ) rumble( 0.35f, 0.14f );
+    favouriteStruck( r );
+    strikeFelt( r, lie );
     const ClubS &c = club( m_setup.m_club );
-    m_audio.playImpact( c.m_kind, lie, r.m_power, r.m_perfect && m_setup.m_type != ShotTypeE::PUTT );
     if ( r.m_perfect && m_setup.m_type != ShotTypeE::PUTT ) voicePerfect( g.m_id );
     {
         // The presentation: the shot's tag, the divot, the camera plan.
@@ -799,7 +808,7 @@ void Game::shotEnded( OutcomeE o )
              : s <= par      ? L( "Wunderschön!", "Beautiful!" )
                              : L( "Eingelocht – gut gemacht.", "In the hole – well done." ),
              s < par ? Gold : s == par ? Friendly : Calm );
-        rumble( 0.5f, 0.3f );
+        holedFelt();
         if ( !m_cosyShot ) m_audio.playScore( s, par );
         if ( !m_play.gimmie() && !m_cosyShot ) m_show.score( s, par, s <= par ? L( "Wunderschön!", "Beautiful!" ) : L( "Eingelocht – gut gemacht.", "In the hole – well done." ) );
         m_react = 1.0f;
@@ -1012,6 +1021,7 @@ void Game::doTakeBack()
     --m_round.m_mulligans[m_player];
     m_play.takeBack();
     ghostTakeBack( m_player );
+    favouriteTakeBack( m_player );
     m_best.takeBack( m_player );
     m_plays[m_player] = m_play;
     m_note.clear();
@@ -1176,6 +1186,7 @@ void Game::frame( float realDt, bool render )
     static const bool holedOnly = std::getenv( "EVERGREEN_BENCH_DONE" ) != nullptr;   // only what follows the last putt: New Year's finale
     if ( m_launch.m_bench && ( !holedOnly || m_screen == ScreenE::HOLE_DONE ) ) m_frameTimes.push_back( realDt );
     m_input.setBindings( m_settings.m_bind );
+    strokeFrame( dt );
     m_in = m_input.read( dt );
     {   // The touch layer (Touch.h) adds the fingers to the input; the computer's demo needs no controls.
         TouchViewS tv;
@@ -1197,6 +1208,9 @@ void Game::frame( float realDt, bool render )
         tv.m_powerOn = m_setup.m_powerShot;
         tv.m_powerAvail = m_powerShots > 0;
         tv.m_impact = m_setup.m_impact;
+        tv.m_stroke = m_swing.m_draws;
+        tv.m_favOn = m_setup.m_favourite != FavouriteE::NONE;
+        tv.m_fav = m_swing.m_can || tv.m_favOn;
         m_touch.update( m_in, dt, tv );
     }
     if ( m_in.m_fullscreen ) ToggleBorderlessWindowed();
@@ -1528,11 +1542,7 @@ void Game::updateAim( float dt )
         clubChanged();
         m_audio.play( SoundE::MENU_MOVE );
     }
-    if ( m_in.pressed( ActionE::POWER_SHOT ) && !putt && ( m_powerShots > 0 || m_setup.m_powerShot ) )
-    {
-        m_setup.m_powerShot = !m_setup.m_powerShot;
-        clubChanged();
-    }
+    favouriteKeys();
     if ( std::fabs( m_in.m_impact.x ) + std::fabs( m_in.m_impact.y ) > 0.0f && !putt )
     {
         Vector2 i = m_setup.m_impact + m_in.m_impact * ( 1.6f * dt );
@@ -1542,6 +1552,7 @@ void Game::updateAim( float dt )
     }
     if ( m_in.pressed( ActionE::LOOK ) ) m_look = !m_look;
     placeGolfer();
+    if ( strokeAim( dt ) ) return;
     if ( m_in.pressed( ActionE::SWING ) && joysHoldSwing() )
         joysHurry();   // the squirrel has the ball: it brings it back first (MiniEvents.h)
     else if ( m_in.pressed( ActionE::SWING ) )
@@ -1555,6 +1566,7 @@ void Game::updateAim( float dt )
 void Game::updateSwing( float dt )
 {
     m_play.update( dt, nullptr );
+    if ( strokeSwing( dt ) ) return;
     if ( m_launch.m_meterPower >= 0.0f )
         m_meter.hold( m_launch.m_meterPower, m_launch.m_meterFalling );   // --meter P
     else
@@ -1591,12 +1603,13 @@ void Game::updateSwing( float dt )
 
 void Game::updateFlight( float dt )
 {
+    if ( m_swing.m_hold.frame( dt ) ) return;   // the moment of contact: the flight begins a few frames later, unchanged (Impact.h)
     m_follow += dt;
     m_pose.m_phase = std::min( 3.0f, 2.0f + m_follow / ( m_setup.m_type == ShotTypeE::PUTT ? 0.7f : 0.9f ) );
     const float speed = ( m_in.down( ActionE::SKIP ) ? 4.0f : 1.0f ) * m_show.timeScale();
     // A touch of spin while it flies (the arcade spin), until it lands.
     const BallS &b = m_play.ball();
-    if ( !computerTurn() && b.m_phase == BallPhaseE::FLIGHT && !b.m_landed && m_spinBudget > 0.0f )
+    if ( !computerTurn() && b.m_phase == BallPhaseE::FLIGHT && !b.m_landed && m_spinBudget > 0.0f && spinSettled() )
     {
         const float sx = m_in.m_impact.x != 0.0f ? m_in.m_impact.x : m_in.m_aim;
         const float sy = m_in.m_impact.y;
@@ -1829,6 +1842,7 @@ void Game::draw()
         }
     }
     h.m_powerShots = m_powerShots;
+    h.m_swing = &m_swing;
     h.m_aiming = m_screen == ScreenE::AIM;
     h.m_swinging = m_screen == ScreenE::SWING;
     h.m_flying = m_screen == ScreenE::FLIGHT || m_screen == ScreenE::RESULT;
@@ -1952,7 +1966,7 @@ void Game::drawScene()
     const bool      lineup = m_screen == ScreenE::TITLE && !m_lineup.empty();
     const bool      charPage = ( m_screen == ScreenE::TITLE && m_menuUi.previewGolfer() != nullptr ) || lineup;
     const bool      club = clubhouseShown();
-    Camera3D        cam = charPage ? characterCamera() : m_camera.camera();
+    Camera3D        cam = charPage ? characterCamera() : nudged( m_camera.camera() );
     if ( lineup )
     {
         const Vector3 at = m_terrain.tee();
@@ -2114,7 +2128,8 @@ void Game::drawPreview()
         // The putt line: the first stretch of the roll, a soft ribbon on the grass.
         std::vector<Vector3> line;
         float                walked = 0.0f;
-        for ( size_t i = 0; i < m_preview.size() && walked < 2.5f; ++i )
+        const float shown = m_setup.m_favourite == FavouriteE::CALM_PUTT ? 60.0f : 2.5f;   // the calm putt sees the whole line
+        for ( size_t i = 0; i < m_preview.size() && walked < shown; ++i )
         {
             if ( i > 0 ) walked += Vector3Distance( m_preview[i - 1], m_preview[i] );
             line.push_back( m_preview[i] + Vector3{ 0, 0.02f, 0 } );

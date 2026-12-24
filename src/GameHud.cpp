@@ -15,6 +15,7 @@
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
+#include "SwingHud.h"
 #include "Touch.h"
 #include "Weather.h"
 
@@ -960,6 +961,7 @@ void hints( const HudContextS &h )
                              "Stick aim · D-pad club · R3 pin · X shot type · right stick spin · RB power · A swing" )
                         : L( "Pfeile zielen/Schläger · F Fahne · Tab Schlagart · WASD Spin · Q Power · C Blick · F12 Foto · Leertaste Schwung",
                              "Arrows aim/club · F pin · Tab shot type · WASD spin · Q power · C look · F12 photo · Space swing" );
+    if ( const std::string own = strokeHint( h ); !own.empty() ) t = own;   // the drawn swing's (SwingHud.cpp)
     if ( h.m_aiming && h.m_canTakeBack )
         t += std::string( t.empty() ? "" : "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
                                                      : TextFormat( L( "M Schlag zurück (%d)", "M take back (%d)" ), h.m_mulligansLeft ) );

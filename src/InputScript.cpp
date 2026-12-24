@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -66,7 +67,7 @@ bool InputScript::load( const std::string &spec, const std::string &out )
         o << in.rdbuf();
         text = o.str();
     }
-    static const char *const known[] = { "key", "hold", "goto", "choose", "page", "expect", "rows", "wait", "until", "swing", "play", "tap", "drag", "set", "shot", "dump", "quit" };
+    static const char *const known[] = { "key", "hold", "goto", "choose", "page", "expect", "rows", "wait", "until", "swing", "draw", "play", "tap", "drag", "set", "shot", "dump", "quit" };
     std::istringstream lines( text );
     std::string        line;
     int                number = 0;
@@ -117,8 +118,48 @@ void InputScript::next( int idle )
     m_idle = idle;
 }
 
+bool InputScript::drawStep( Game &g, float power, float side, float through )
+{
+    // A hand's movement (SwingStick.h) with the mouse, or with --touch the finger on the swing button.
+    if ( g.m_screen != ScreenE::AIM && g.m_screen != ScreenE::SWING )
+    {
+        if ( m_strokeTime >= 0.0f ) feed( MouseUp, MOUSE_BUTTON_LEFT );
+        m_strokeTime = -1.0f;
+        return true;
+    }
+    if ( m_strokeTime < 0.0f )
+    {
+        if ( m_phase++ % 30 != 20 || !g.m_swing.m_draws ) return false;
+        m_strokeFrom = { 0.6f * static_cast<float>( GetScreenWidth() ), 0.5f * static_cast<float>( GetScreenHeight() ) };
+        for ( const TouchControlS &c : g.m_touch.controls() )
+            if ( c.m_id == ControlE::SWING ) m_strokeFrom = c.m_centre;
+        m_curve = StrokeCurveS{};
+        const float mark = g.m_meter.recommend();
+        m_curve.m_power = power > 0.0f ? power : mark > 0.0f ? std::min( mark, 1.0f ) : 0.9f;
+        m_curve.m_side = side;
+        m_curve.m_through = through > 0.0f ? through : 0.34f;
+        if ( through == 0.0f ) m_curve.m_through = 3.0f;
+        m_strokeTime = 0.0f;
+        feed( MousePosition, static_cast<int>( m_strokeFrom.x ), static_cast<int>( m_strokeFrom.y ) );
+        feed( MouseDown, MOUSE_BUTTON_LEFT );
+        return false;
+    }
+    m_strokeTime += 1.0f / 60.0f;
+    const Vector2 p = strokeCurveAt( m_curve, m_strokeTime );
+    const float   range = g.m_touch.enabled() ? g.m_touch.strokeRange() : g.m_input.strokeRange();
+    feed( MousePosition, static_cast<int>( std::lround( m_strokeFrom.x + p.x * range ) ), static_cast<int>( std::lround( m_strokeFrom.y + p.y * range ) ) );
+    if ( m_strokeTime > strokeCurveLength( m_curve ) + 0.1f )
+    {
+        feed( MouseUp, MOUSE_BUTTON_LEFT );
+        m_strokeTime = -1.0f;
+        return true;
+    }
+    return false;
+}
+
 bool InputScript::swingStep( Game &g )
 {
+    if ( g.m_settings.m_swingMode != static_cast<int>( SwingModeE::CLICK ) ) return drawStep( g, 0.0f, 0.0f, -1.0f );
     // The meter is read, the clicks are keys: the first at once, the second at the mark, the third at the line.
     const SwingMeter &m = g.m_meter;
     if ( g.m_screen == ScreenE::AIM )
@@ -225,6 +266,12 @@ void InputScript::step( Game &g )
     else if ( s.m_name == "swing" )
     {
         if ( swingStep( g ) ) next( 2 );
+    }
+    else if ( s.m_name == "draw" )
+    {
+        std::vector<float> v;
+        for ( float x = 0.0f; args >> x; ) v.push_back( x );
+        if ( drawStep( g, !v.empty() ? v[0] : 0.0f, v.size() > 1 ? v[1] : 0.0f, v.size() > 2 ? v[2] : -1.0f ) ) next( 2 );
     }
     else if ( s.m_name == "play" )
     {

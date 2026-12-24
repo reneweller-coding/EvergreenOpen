@@ -321,12 +321,14 @@ void Game::teamTakeBack()
         const int   who = teamTakeBackShared( t, m_plays, m_player );
         teamSelect( who );
         m_play.setWindTime( wind );
+        favouriteTakeBack( who );
         m_best.takeBack( who );
     }
     else
     {
         --m_round.m_mulligans[m_player];
         m_play.takeBack();
+        favouriteTakeBack( m_player );
         m_plays[m_player] = m_play;
         m_best.takeBack( m_player );
     }
@@ -391,6 +393,7 @@ void Game::updateChoice( float dt )
         const int p = c.m_cards[static_cast<size_t>( c.m_pick )].m_player;
         --m_round.m_mulligans[p];
         teamTakeBackBall( t, m_plays, p );
+        favouriteTakeBack( p );
         m_best.takeBack( p );
         m_audio.play( SoundE::MENU_SELECT );
         teamSelect( p );

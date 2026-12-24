@@ -78,6 +78,7 @@ struct HudContextS
         bool    m_finished = false;
     };
     OtherS            m_others[3];             ///< the waiting players' balls (minimap)
+    const struct SwingStageS *m_swing = nullptr;   ///< the favourite shot's charge, the drawn swing (SwingHud.cpp)
     const class Showcase *m_show = nullptr;    ///< the presentation (banners, tags, read-outs, confetti, markers)
     float             m_intro = -1.0f;         ///< the flyover's progress 0..1 (< 0: none)
     bool              m_result = false;        ///< the result screen shows (the ball is still)

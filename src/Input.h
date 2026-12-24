@@ -121,6 +121,9 @@ public:
      */
     void setStroke( bool on, bool left ) { m_stroke = on, m_strokeLeft = left; }
 
+    /** @return pixels the mouse draws back for full power, from where its button went down */
+    float strokeRange() const { return m_mouseRange; }
+
 private:
     BindingsS m_bind = defaultBindings();   ///< see setBindings()
     bool  m_touch = false;    ///< see setTouchMode()
