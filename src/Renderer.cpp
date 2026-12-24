@@ -736,7 +736,7 @@ void Renderer::composite()
     const Vector4 low = { m_light.m_lowTint.x, m_light.m_lowTint.y, m_light.m_lowTint.z, m_light.m_saturation };
     const Vector3 rays = m_post.shafts().id > 0 ? m_post.shaftColor() : Vector3{};
     const Vector2 half = m_post.contactSize();
-    const Vector3 near = { m_post.contact().id > 0 ? g_profile.m_contact * m_light.m_rich : 0.0f, 1.0f / std::max( half.x, 1.0f ), 1.0f / std::max( half.y, 1.0f ) };
+    const Vector3 near = { m_post.contact().id > 0 ? 0.85f * g_profile.m_contact * m_light.m_rich : 0.0f, 1.0f / std::max( half.x, 1.0f ), 1.0f / std::max( half.y, 1.0f ) };
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "lowTint" ), &low, SHADER_UNIFORM_VEC4 );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "highTint" ), &m_light.m_highTint, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "shaftColor" ), &rays, SHADER_UNIFORM_VEC3 );

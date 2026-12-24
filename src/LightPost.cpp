@@ -224,7 +224,7 @@ void LightPost::render( const Texture2D &depth, const Camera3D &camera, const Li
     SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "second" ), &second, SHADER_UNIFORM_FLOAT );
     fill( m_quarterB, m_shaft, m_quarterA.texture );
     m_shaftOut = m_quarterB.texture;
-    m_shaftColor = mixed( light.m_sunColor, { 1.12f, 1.08f, 0.98f }, 0.6f ) * ( 0.30f * k );
+    m_shaftColor = mixed( light.m_sunColor, { 1.12f, 1.08f, 0.98f }, 0.6f ) * ( 0.46f * k );
 }
 
 }   // namespace evergreen

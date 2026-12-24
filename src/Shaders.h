@@ -1105,7 +1105,12 @@ void main()
     vec3 col = fxaa( uv );
     if ( aperture > 0.001 ) col = dof( uv, col );
     if ( contact.x > 0.0 ) col *= mix( 1.0, contactAt( uv ), contact.x );
-    if ( shaftColor.r > 0.0 ) col += shaftColor * texture( shaftTex, uv ).r;
+    if ( shaftColor.r > 0.0 )
+    {
+        // The shafts show before what is dark; the bright sky round the sun keeps its colours.
+        float ray = texture( shaftTex, uv ).r;
+        col += shaftColor * ray * ( 0.4 + 0.6 * smoothstep( 0.1, 0.6, ray ) ) * ( 1.0 - 0.9 * smoothstep( 0.05, 0.75, dot( col, vec3( 0.3, 0.6, 0.1 ) ) ) );
+    }
     col += texture( bloom, uv ).rgb * bloomStrength;
     if ( toneMap > 0.5 ) col = tone( col );
     col *= grade;
@@ -1113,6 +1118,8 @@ void main()
     col = mix( vec3( l ), col, lowTint.w ) * mix( lowTint.rgb, highTint, smoothstep( 0.05, 0.65, l ) );
     vec2 q = uv - 0.5;
     col *= 1.0 - 0.28 * smoothstep( 0.35, 0.85, length( q * vec2( 1.2, 1.0 ) ) );
+    // Half a step of grain: the clear sky's gradient without bands.
+    if ( contact.x > 0.0 ) col += ( fract( 52.9829 * fract( dot( gl_FragCoord.xy, vec2( 0.06711, 0.00584 ) ) ) ) - 0.5 ) / 255.0;
     finalColor = vec4( clamp( col, 0.0, 1.0 ), 1.0 );
 }
 )";
