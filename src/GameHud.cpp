@@ -744,7 +744,8 @@ void shotTag( const HudContextS &h )
     }
     const float size = S( s.tagPerfect() ? 40 : 32 ) * ( 0.6f + 0.4f * in );
     const float tw = ui.width( s.tagText(), size );
-    const float cy = H - S( 214 ) - S( 20 ) * smooth01( age / 0.4f );
+    // With a second word ("Slice") a line higher: that stands between the pill and the meter, not on the paper.
+    const float cy = H - S( s.tagSub().empty() ? 214 : 240 ) - S( 20 ) * smooth01( age / 0.4f );
     const Rectangle r = { W * 0.5f - tw * 0.5f - S( 26 ), cy - size * 0.62f, tw + S( 52 ), size * 1.3f };
     const Color base = s.tagColor();
     pill( r, fade( { 255, 250, 240, 236 }, a ), fade( base, a ) );
@@ -929,13 +930,22 @@ void banner( const HudContextS &h )
         const float tw = std::max( ui.width( text, size ), sub.empty() ? 0.0f : ui.width( sub, S( 26 ) ) );
         // Under the aim read-out also with large text, and under a standing note ("Water: 1 penalty stroke").
         const float y = std::max( { H * 0.24f, S( 190 ), noteShown( h ) ? S( noteTop( h ) + 46.0f + 16.0f ) : 0.0f } );
+        // Never on the flag: beside it, on the side with more room.
+        float cx = W * 0.5f;
+        if ( h.m_pinInView && h.m_pinCamDist < 60.0f )
+        {
+            const Vector2 cloth = GetWorldToScreen( h.m_pin + Vector3{ 0.0f, 2.2f, 0.0f }, h.m_camera );
+            const float   fx = cloth.x - Ui::inset().m_left, fy = cloth.y - Ui::inset().m_top, clear = tw * 0.5f + S( 56 );
+            if ( std::fabs( fx - cx ) < clear && fy < y + S( sub.empty() ? 70 : 100 ) && h.m_pinScreen.y > y )
+                cx = fx >= cx ? std::max( fx - clear, tw * 0.5f + S( 24 ) ) : std::min( fx + clear, W - tw * 0.5f - S( 24 ) );
+        }
         // Two halves that meet in one column: each rounded by itself, they left a bright line in the middle.
-        const int mid = static_cast<int>( W * 0.5f ), half = static_cast<int>( tw * 0.5f + S( 140 ) );
+        const int mid = static_cast<int>( cx ), half = static_cast<int>( tw * 0.5f + S( 140 ) );
         const int top = static_cast<int>( y - S( 8 ) ), high = static_cast<int>( S( sub.empty() ? 76 : 108 ) );
         DrawRectangleGradientH( mid - half, top, half, high, { 0, 0, 0, 0 }, fade( { 20, 30, 24, 110 }, a ) );
         DrawRectangleGradientH( mid, top, half, high, fade( { 20, 30, 24, 110 }, a ), { 0, 0, 0, 0 } );
-        ui.text( text, W * 0.5f, y, size, fade( col, a ), AlignE::CENTER );
-        if ( !sub.empty() ) ui.text( sub, W * 0.5f, y + S( 64 ), S( 26 ), fade( { 255, 255, 255, 240 }, a ), AlignE::CENTER );
+        ui.text( text, cx, y, size, fade( col, a ), AlignE::CENTER );
+        if ( !sub.empty() ) ui.text( sub, cx, y + S( 64 ), S( 26 ), fade( { 255, 255, 255, 240 }, a ), AlignE::CENTER );
         return;
     }
     // A score: a ribbon unrolls, the letters hop in one by one, a soft glow behind.

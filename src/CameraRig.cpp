@@ -589,6 +589,23 @@ Vector3 CameraRig::pathAt( float along ) const
     return Vector3Lerp( m_path[i - 1], m_path[i], ( along - a0 ) / std::max( a1 - a0, 1e-4f ) );
 }
 
+/** @brief Whether something put up on the course (a nesting box on its post, a hut) stands large before a fixed camera.
+ *  @param[in] terrain the hole @param[in] from the camera @param[in] to what it looks at @return it does */
+static bool thingBefore( const Terrain &terrain, Vector3 from, Vector3 to )
+{
+    const Vector2 a = { from.x, from.z }, v = { to.x - from.x, to.z - from.z };
+    const float   len = std::max( Vector2Length( v ), 0.1f );
+    for ( const DecorSpotS &s : terrain.hole().m_decor )
+    {
+        const float half = s.m_kind == "birdhouse" ? 0.4f : s.m_kind == "hut" ? 3.0f : s.m_kind == "vines" || s.m_kind == "wall" ? 2.0f : 0.0f;
+        if ( half <= 0.0f ) continue;
+        const Vector2 d = s.m_pos - a;
+        const float   along = ( d.x * v.x + d.y * v.y ) / len, side = std::fabs( d.x * v.y - d.y * v.x ) / len;
+        if ( along > -half && along < std::min( len, 18.0f ) && side < half + 0.22f * std::max( along, 0.0f ) ) return true;
+    }
+    return false;
+}
+
 void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &terrain )
 {
     const Vector3 up = { 0, 1, 0 };
@@ -609,7 +626,7 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
                 {
                     Vector3 p = in.m_landing + turnY( back * -1.0f, sg * ang * DegToRad ) * dist;
                     p.y = ground( p ) + 3.2f + dist * 0.05f;
-                    if ( !inside( p ) || inTrees( terrain, p ) > 0.0f ) continue;
+                    if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || thingBefore( terrain, p, land ) ) continue;
                     if ( clearView( terrain, p, land ) && clearView( terrain, p, incoming ) )
                     {
                         m_fixed = p;
@@ -636,7 +653,7 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
                     // Higher over water nearby (flat water seen from 1.5 m is only a sliver).
                     p.y = ground( p ) + 1.5f + 2.5f * waterAhead( terrain, p, flat( in.m_origin - p, back ), 70.0f );
                     if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ||
-                         terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f )
+                         terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f || thingBefore( terrain, p, pin ) )
                         continue;
                     if ( clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f ) &&
                          ( pass == 1 || clearView( terrain, p, incoming, 0.3f ) ) )

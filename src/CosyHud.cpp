@@ -130,7 +130,7 @@ void Cosy::miniSlim( Game &g )
     }
     // The bar: the putter's power, the mark for the cup, the power of this moment.
     StripS s;
-    const float most = px( 640 ), x0 = std::max( px( Edge ), h.m_thumbs.x ), x1 = W - std::max( px( Edge ), h.m_thumbs.y ), w = std::min( most, x1 - x0 );
+    const float most = px( 600 ), x0 = std::max( px( Edge ), h.m_thumbs.x ), x1 = W - std::max( px( Edge ), h.m_thumbs.y ), w = std::min( most, x1 - x0 );
     s.m_bar = { h.m_touch ? ( x0 + x1 - w ) * 0.5f : ( W - w ) * 0.5f, H - px( Edge + BarHeight ), w, px( BarHeight ) };
     s.m_x0 = s.m_bar.x + px( 18 ), s.m_w = w - px( 36 ), s.m_y = s.m_bar.y + px( 10 ), s.m_h = px( 17 );
     const BarScaleS   X = { s.m_x0, s.m_w };

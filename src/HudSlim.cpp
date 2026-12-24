@@ -310,7 +310,8 @@ void slimWind( const HudContextS &h )
     auto        wide = [&]( const std::string &t ) { return windW + ( aim ? px( 74 ) + ui.width( t, px( 19 ) ) : 0.0f ); };
     if ( !brief.empty() && wide( text ) > most - least ) text = brief;
     if ( aim && wide( text ) > most - least ) aim = false;   // only the wind: the map, large, takes the room
-    const float want = aim ? W * 0.5f - px( 176 ) : W * 0.5f - windW * 0.5f;
+    // Right of the middle: there the previewed flight has its top while aiming, and the ball its way up.
+    const float want = W * 0.5f + px( 52 );
     const float x = std::max( least, std::min( want, most - std::max( wide( text ), aim ? windW + px( 250 ) : 0.0f ) ) );
     glass( { x, px( Edge ), wide( text ), px( TopHeight ) } );
     windSock( h, { x + px( 25 ), cy }, px( 14 ), speed );
@@ -815,7 +816,12 @@ void slimKeys( const HudContextS &h )
     const BindingsS  &b = h.m_settings->m_bind;
     const float       W = Ui::viewW(), H = Ui::viewH();
     auto              key = [&]( ActionE a )
-    { return h.m_gamepad ? padName( b.m_pad[static_cast<int>( a )] ) : keyName( b.m_key[static_cast<int>( a )] ); };
+    {
+        const int button = b.m_pad[static_cast<int>( a )];
+        if ( h.m_gamepad && button == GAMEPAD_BUTTON_LEFT_THUMB ) return std::string( L( "L-Stick drücken", "Press L stick" ) );
+        if ( h.m_gamepad && button == GAMEPAD_BUTTON_RIGHT_THUMB ) return std::string( L( "R-Stick drücken", "Press R stick" ) );
+        return h.m_gamepad ? padName( button ) : keyName( b.m_key[static_cast<int>( a )] );
+    };
     if ( h.m_canReplay )
     {
         const std::string parts[4] = { key( ActionE::LOOK ), L( "Wiederholung", "Replay" ), key( ActionE::SWING ),
@@ -887,9 +893,9 @@ void slimKeys( const HudContextS &h )
                           TextFormat( L( "Schlag zurück (%d)", "Take back (%d)" ), h.m_mulligansLeft ) } );
     if ( rows.empty() ) return;
     if ( h.m_aiming && h.m_canTakeBack ) alpha = 1.0f;
-    // Over the rows of bubbles, on the side the golfer does not stand on.
+    // Over the row of bubbles (two of them while the meter runs), on the side the golfer does not stand on.
     hud::g_keys = keyCard( ui, rows, h.m_leftHanded ? px( Edge ) : W - px( Edge ),
-                           strip( h ).m_bar.y - px( 2.0f * BubbleRow ), h.m_leftHanded, alpha );
+                           strip( h ).m_bar.y - px( ( h.m_aiming ? 1.0f : 2.0f ) * BubbleRow + 4.0f ), h.m_leftHanded, alpha );
 }
 
 const HudRegistrarS g_hole( "slim:hole", 10, &slimHole );            ///< the hole's line

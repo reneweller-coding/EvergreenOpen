@@ -895,17 +895,18 @@ void moveFx( CritterS &c, float dt )
  * @param[in,out] c         the companion
  * @param[in]     w         the world
  * @param[in]     spot      where it is going to
- * @param[in]     aim       the shot's aim (it comes from beside and behind the golfer)
+ * @param[in]     aim       the shot's aim (it comes from beside, on the far side of the ball)
  * @param[in]     comeFrom  1: a few metres off; more (another player's companion): it runs in from further away, as far as
  *                          there is dry ground for it
  */
 void arrive( CritterS &c, const WorldS &w, Vector3 spot, float aim, float side, float comeFrom = 1.0f )
 {
     const Vector3 F = fwdOf( aim ), R = rightOf( F ) * side;
-    Vector3       from = spot + R * 2.2f - F * 2.0f;
+    // From beside, not from behind: there the camera stands, and it would trot through the display at the picture's foot.
+    Vector3       from = spot + R * 2.9f + F * 0.7f;
     for ( float k = comeFrom; k > 1.0f && w.m_terrain; k -= 0.4f )
     {
-        const Vector3 far = spot + R * ( 2.2f * k ) - F * ( 2.0f * k );
+        const Vector3 far = spot + R * ( 2.9f * k ) + F * ( 0.7f * k );
         if ( dryAt( *w.m_terrain, far.x, far.z ) )
         {
             from = far;

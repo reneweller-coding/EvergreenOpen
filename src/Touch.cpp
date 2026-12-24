@@ -489,7 +489,7 @@ void Touch::draw( const Ui &ui ) const
     {
         const float a = std::clamp( 5.0f - m_modeTime, 0.0f, 1.0f );
         const float s = m_height / 800.0f;
-        ui.text( L( "<   Wischen zum Zielen   >", "<   Swipe to aim   >" ), m_width * 0.5f, m_height * 0.625f, 30.0f * s,
+        ui.text( L( "<   Wischen zum Zielen   >", "<   Swipe to aim   >" ), m_width * 0.5f, m_height * 0.57f, 30.0f * s,
                  { 255, 255, 255, static_cast<unsigned char>( 230.0f * a ) }, AlignE::CENTER );
     }
 }

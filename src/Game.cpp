@@ -451,7 +451,14 @@ void Game::loadHole()
     if ( m_launch.m_start == "approach" )
     {
         const float len = m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along;
-        m_play.placeBall( m_terrain.centreAt( std::max( 0.0f, len - 115.0f ) ) );
+        // Not on a step no ball stays on (the bank before a high tee, Goldbuche 16): on to the flat behind it.
+        float along = std::max( 0.0f, len - 115.0f );
+        for ( int k = 0; k < 20; ++k, along += 1.0f )
+        {
+            const Vector2 a = m_terrain.centreAt( std::max( 0.0f, along - 0.5f ) ), b = m_terrain.centreAt( along + 0.5f );
+            if ( std::fabs( m_terrain.heightAt( b.x, b.y ) - m_terrain.heightAt( a.x, a.y ) ) < 0.6f * std::max( 0.1f, Vector2Distance( a, b ) ) ) break;
+        }
+        m_play.placeBall( m_terrain.centreAt( along ) );
     }
     else if ( m_launch.m_start == "rough" || m_launch.m_start == "edge" )
     {
