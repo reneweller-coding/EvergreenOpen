@@ -294,8 +294,9 @@ save sees its terrace). `terraceReset()` ("Wie es war") puts the player's own ar
 `mini:rounds`, stickers found), `terraceSpent()` from the pieces owned (`terrace_own:<id>`). So what was played before
 counts at once, and no restart and no restored backup can count anything twice. A hole brings three, a par one more, a
 birdie two, a sticker three (a new catch is one: `fish:<id>`), a round of minigolf nine; a piece takes 20 to 35 (the suite
-plays it: 1.1 to 1.4 new pieces a nine-hole round). The holes of the daily round and the weekly cup pass `recordHole()`
-like any other. A team's hole is in nobody's statistics, so `terraceTeamHole()` adds its acorns to a counter of their own
+plays it: 1.1 to 1.4 new pieces a nine-hole round). The daily round is no recorded round: `daysAcorns()` counts every day
+played (`m_best`: `daily:<date>`, `cup_late:<date>`) as one hole with its best score, however many tries it took, also the
+days from before. A team's hole is in nobody's statistics, so `terraceTeamHole()` adds its acorns to a counter of their own
 (`terrace_team`, once a team with somebody at the controls). `terrace_all` opens everything and leaves no trace.
 
 **A new piece:** a number at the end of `TerraceItemE`, a row in `Items[]` (`Terrace.cpp`), a `case` in `terraceShape()`

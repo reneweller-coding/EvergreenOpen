@@ -6,6 +6,7 @@
 #include "Terrace.h"
 
 #include "Companion.h"
+#include "Daily.h"
 #include "Feasts.h"
 #include "Stickers.h"
 #include "Xmas.h"
@@ -13,6 +14,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iterator>
+#include <map>
 #include <set>
 
 namespace evergreen
@@ -141,6 +143,32 @@ int stickersFound( const SettingsS &s )
         for ( const StickerS &k : stickerPage( p ).m_stickers )
             if ( s.m_discovered.count( k.m_id ) > 0 || statOf( s, k.m_id ) > 0.0f ) ids.insert( k.m_id );
     return static_cast<int>( ids.size() );
+}
+
+/**
+ * @return the acorns of the daily rounds: every day played counts as one hole with its best score, however many tries it took,
+ *         those of the weekly cup caught up later too (the bests "daily:<date>", "cup_late:<date>")
+ */
+int daysAcorns( const SettingsS &s )
+{
+    std::map<int, int> best;
+    for ( const std::string prefix : { "daily:", "cup_late:" } )
+        for ( auto it = s.m_best.lower_bound( prefix );
+              it != s.m_best.end() && it->first.compare( 0, prefix.size(), prefix ) == 0; ++it )
+            if ( const int date = parseDate( it->first.substr( prefix.size() ) ); date > 0 && it->second > 0 )
+            {
+                int &b = best[date];
+                b = b > 0 ? std::min( b, it->second ) : it->second;
+            }
+    thread_local std::map<int, int> pars;   // a day's hole takes a shuffle to find out
+    int                             n = 0;
+    for ( const auto &[date, strokes] : best )
+    {
+        auto p = pars.find( date );
+        if ( p == pars.end() ) p = pars.emplace( date, dailyPar( date ) ).first;
+        n += terraceHoleAcorns( p->second, strokes, false );
+    }
+    return n;
 }
 
 std::string atKey( int place )
@@ -309,7 +337,8 @@ int terraceEarned( const SettingsS &s )
     // "birdies" counts every hole under par but the aces, which have a counter of their own (Records.cpp).
     return countOf( s, "holes" ) * AcornsHole + countOf( s, "pars" ) * AcornsPar +
            ( countOf( s, "birdies" ) + countOf( s, "aces" ) ) * AcornsBirdie +
-           countOf( s, "mini:rounds" ) * AcornsMini + stickersFound( s ) * AcornsSticker + countOf( s, "terrace_team" );
+           countOf( s, "mini:rounds" ) * AcornsMini + stickersFound( s ) * AcornsSticker + daysAcorns( s ) +
+           countOf( s, "terrace_team" );
 }
 
 int terraceSpent( const SettingsS &s )

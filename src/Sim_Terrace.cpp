@@ -11,6 +11,7 @@
 #include "ClubhouseFeasts.h"
 #include "ClubhouseXmas.h"
 #include "Companion.h"
+#include "Daily.h"
 #include "MathUtil.h"
 #include "Rng.h"
 #include "Sim.h"
@@ -527,6 +528,22 @@ void acorns( SimLog &log )
         t.m_discovered.insert( "fish:trout" ), t.m_discovered.insert( "fish:trout" );
         log.check( terraceEarned( r ) == catches && terraceEarned( t ) == catches + AcornsSticker,
                    "... also after a restore; a new catch brings %d, the same fish again none", AcornsSticker );
+    }
+    // Each day of the daily round is a hole, once, with its best; a day of the weekly cup caught up later too.
+    {
+        SettingsS d;
+        const int par = dailyPar( 20261221 );
+        dailyRecord( d, 20261221, par + 1 );
+        const int first = terraceEarned( d );
+        dailyRecord( d, 20261221, par + 2 );
+        const int again = terraceEarned( d );
+        dailyRecord( d, 20261221, par );
+        const int better = terraceEarned( d );
+        d.m_best["cup_late:20261221"] = par + 3, d.m_best["cup_late:20261220"] = 9, d.m_best["daily:nonsense"] = 2;
+        log.check( first == AcornsHole && again == first && better == AcornsHole + AcornsPar &&
+                       terraceEarned( d ) == better + AcornsHole,
+                   "a day's hole counts once, with its best try, also caught up later (%d, %d, %d, %d)", first, again,
+                   better, terraceEarned( d ) );
     }
     // One by one, never into debt, never twice.
     bool honest = true;

@@ -70,9 +70,9 @@ bringt einen Wimpel neben das Pokalregal; für den Sticker-Rahmen des ganzen Hef
   folgen der Jahreszeit, im Winter liegt Schnee darauf. *Wie es war* zeigt die Terrasse von früher (und auf Knopfdruck
   wieder die eigene).
 - **Eicheln:** jedes gespielte Loch bringt drei, ein Par eine mehr, ein Birdie zwei, jeder Sticker (auch ein neuer Fang)
-  drei, eine Runde Minigolf neun; Tagesrunden und Teamlöcher zählen wie jedes Loch. Beim Eichhörnchen werden daraus neue
-  Stücke – etwa eines je Neun-Loch-Runde. Elf Stücke sind von Anfang
-  an da, alles früher Gespielte zählt mit. Nichts geht verloren, nichts kostet Geld. *Alle Stücke sofort* öffnet alles.
+  drei, eine Runde Minigolf neun; Teamlöcher zählen wie jedes Loch, von der Tagesrunde jeder Tag einmal mit dem besten
+  Versuch. Beim Eichhörnchen werden daraus neue Stücke – etwa eines je Neun-Loch-Runde. Elf Stücke sind von Anfang an da,
+  alles früher Gespielte zählt mit. Nichts geht verloren, nichts kostet Geld. *Alle Stücke sofort* öffnet alles.
 - **Freundschaft:** jeder Begleiter hat fünf Herzen. Sie wachsen mit jedem gemeinsamen Loch und mit dem Streicheln (einmal
   je Loch) und werden nie weniger. Mit jedem Herz lernt er ein Kunststück – der Dackel Pfötchen, Männchen und Rolle, der
   Igel Kuckuck und Purzelbaum, das Lamm Bocksprünge – und zeigt es in ruhigen Momenten, nach dem Streicheln oder nach
