@@ -1977,6 +1977,8 @@ void Game::draw()
     h.m_paused = m_screen == ScreenE::PAUSE;
     if ( h.m_paused && h.m_touch ) h.m_left = std::max( h.m_left, Touch::menuGutter( screenDpi() ) / Ui::scale() );   // the Back circle is in that corner
     h.m_underHole = ghostShown() || eventDaily() ? 48.0f : 0.0f;
+    // The match's and the tournament's line hang there as well (on a phone beside the panel).
+    if ( !h.m_touch && ( eventKind() == EventKindE::MATCH || eventKind() == EventKindE::TOURNAMENT ) ) h.m_underHole = h.m_playerCount > 1 ? 72.0f : 48.0f;
     teamHudFrame( h );
     if ( !h.m_touch && feastBasketShown() ) h.m_underHole += FeastLineHeight;   // the Easter basket's line, below that
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;

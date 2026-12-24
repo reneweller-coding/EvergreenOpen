@@ -157,8 +157,9 @@ void drawStoryHud( const HudContextS &h )
         else if ( h.m_slim )
             return;   // slimGreeting(): under the hole's line, after the match's or the tournament's own line
         else if ( h.m_aiming && out > 0.0f && toastsPending() == 0 )
-            storyCard( ui, h.m_toastX >= 0.0f ? h.m_toastX : W * 0.5f - width * 0.5f, std::max( h.m_toastY, S( 128 ) ),
-                       false, width, g_say.m_host, rivalName( g_say.m_host ), g_say.m_greeting,
+            // At the right under the map and the weather (with large text beside them), clear of the golfer and the pin; between the buttons on a phone.
+            storyCard( ui, h.m_touch ? ( h.m_toastX >= 0.0f ? h.m_toastX : W * 0.5f - S( 215 ) ) : W - S( 20 + 430 ) - ( H < S( 710 ) ? S( 150 ) : 0.0f ),
+                       h.m_touch ? std::max( h.m_toastY, S( 128 ) ) : H - S( 234 ), !h.m_touch, S( 430 ), g_say.m_host, rivalName( g_say.m_host ), g_say.m_greeting,
                        out * smooth01( age / 0.4f ) );
         return;
     }
