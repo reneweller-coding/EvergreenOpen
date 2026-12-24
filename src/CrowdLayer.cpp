@@ -21,6 +21,7 @@
 #include "Shaders.h"
 #include "Weather.h"
 
+#include <raymath.h>
 #include <rlgl.h>
 
 #include <algorithm>
@@ -43,7 +44,6 @@ constexpr int   PieceCount = static_cast<int>( CrowdPieceE::COUNT );
 
 // The programs and the pieces: made once, kept for the program's life (like the critters').
 Shader          g_shader{}, g_depth{};
-Material        g_material{}, g_depthMaterial{};
 Mesh            g_piece[PieceCount] = {};
 bool            g_tried = false;
 const Renderer *g_for = nullptr;
@@ -57,23 +57,106 @@ void makeShaders()
     const std::string vs = shaderSource( defaultGlsl(), CrowdVs ),
                       fs = shaderSource( defaultGlsl(), crowdFragment( FigureFs ).c_str() ),
                       ds = shaderSource( defaultGlsl(), CrowdDepthFs );
-    auto              make = []( const std::string &v, const std::string &f, Material &m )
+    auto              make = []( const std::string &v, const std::string &f )
     {
         Shader s = LoadShaderFromMemory( v.c_str(), f.c_str() );
         if ( s.id == 0 || s.id == rlGetShaderIdDefault() ) return Shader{};
         s.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib( s, "instanceTransform" );
-        m = LoadMaterialDefault();
-        m.shader = s;
         return s;
     };
-    g_shader = make( vs, fs, g_material );
-    g_depth = make( vs, ds, g_depthMaterial );
+    g_shader = make( vs, fs );
+    g_depth = make( vs, ds );
     if ( g_shader.id > 0 )
         g_locOutline = GetShaderLocation( g_shader, "outline" ), g_locNeck = GetShaderLocation( g_shader, "neckAt" ),
         g_locTime = GetShaderLocation( g_shader, "crowdTime" ), g_locPart = GetShaderLocation( g_shader, "part" );
     if ( g_depth.id > 0 )
         g_locNeckD = GetShaderLocation( g_depth, "neckAt" ), g_locTimeD = GetShaderLocation( g_depth, "crowdTime" );
 }
+
+/** @brief The instances' buffers: a few in turn, so none is written while the GPU still reads it. */
+struct RingS
+{
+    std::array<unsigned, 6> m_id{};       ///< the buffers
+    std::array<size_t, 6>   m_room{};     ///< ... for so many instances
+    size_t                  m_next = 0;   ///< the one to write next
+};
+
+RingS g_ring;   ///< the buffers (kept like the programs)
+
+/** @brief Draws many pieces out of one buffer: one program, one palette, one set of uniforms for all calls. */
+struct InstancesS
+{
+    /**
+     * @brief Fills the next buffer and sets everything up.
+     * @param[in] shader   the program
+     * @param[in] all      the instances of every call
+     * @param[in] palette  the figures' colours
+     */
+    InstancesS( const Shader &shader, const std::vector<float16> &all, const Texture2D &palette )
+        : m_loc( static_cast<unsigned>( shader.locs[SHADER_LOC_MATRIX_MODEL] ) )
+    {
+        const size_t k = g_ring.m_next;
+        g_ring.m_next = ( k + 1 ) % g_ring.m_id.size();
+        if ( g_ring.m_room[k] < all.size() )
+        {
+            if ( g_ring.m_id[k] > 0 ) rlUnloadVertexBuffer( g_ring.m_id[k] );
+            g_ring.m_room[k] = std::max<size_t>( 512, all.size() + all.size() / 2 );
+            g_ring.m_id[k] =
+                rlLoadVertexBuffer( nullptr, static_cast<int>( g_ring.m_room[k] * sizeof( float16 ) ), true );
+        }
+        m_buffer = g_ring.m_id[k];
+        rlUpdateVertexBuffer( m_buffer, all.data(), static_cast<int>( all.size() * sizeof( float16 ) ), 0 );
+        rlEnableShader( shader.id );
+        rlSetUniformMatrix( shader.locs[SHADER_LOC_MATRIX_VIEW], rlGetMatrixModelview() );
+        rlSetUniformMatrix( shader.locs[SHADER_LOC_MATRIX_PROJECTION], rlGetMatrixProjection() );
+        const float white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
+        if ( shader.locs[SHADER_LOC_COLOR_DIFFUSE] != -1 )
+            rlSetUniform( shader.locs[SHADER_LOC_COLOR_DIFFUSE], white, SHADER_UNIFORM_VEC4, 1 );
+        const int slot = 0;
+        rlActiveTextureSlot( slot );
+        rlEnableTexture( palette.id );
+        rlSetUniform( shader.locs[SHADER_LOC_MAP_DIFFUSE], &slot, SHADER_UNIFORM_INT, 1 );
+    }
+
+    ~InstancesS()
+    {
+        rlDisableVertexArray();
+        rlDisableVertexBuffer();
+        rlDisableVertexBufferElement();
+        rlActiveTextureSlot( 0 );
+        rlDisableTexture();
+        rlDisableShader();
+    }
+
+    InstancesS( const InstancesS & ) = delete;
+    InstancesS &operator=( const InstancesS & ) = delete;
+
+    /**
+     * @brief A mesh, several times.
+     * @param[in] mesh   the mesh (with its vertex array)
+     * @param[in] first  its first instance in the buffer
+     * @param[in] count  how many
+     */
+    void draw( const Mesh &mesh, int first, int count ) const
+    {
+        if ( mesh.vertexCount == 0 || !rlEnableVertexArray( mesh.vaoId ) ) return;
+        rlEnableVertexBuffer( m_buffer );
+        for ( unsigned i = 0; i < 4; ++i )
+        {
+            rlEnableVertexAttribute( m_loc + i );
+            rlSetVertexAttribute( m_loc + i, 4, RL_FLOAT, false, static_cast<int>( sizeof( float16 ) ),
+                                  first * static_cast<int>( sizeof( float16 ) ) + static_cast<int>( i * 16 ) );
+            rlSetVertexAttributeDivisor( m_loc + i, 1 );
+        }
+        if ( mesh.indices )
+            rlDrawVertexArrayElementsInstanced( 0, mesh.triangleCount * 3, nullptr, count );
+        else
+            rlDrawVertexArrayInstanced( 0, mesh.vertexCount, count );
+    }
+
+    unsigned m_loc = 0;      ///< the instance attribute's first place
+    unsigned m_buffer = 0;   ///< the instances
+};
 
 /** @return a piece's mesh, built when it is first worn */
 const Mesh &piece( int i )
@@ -107,21 +190,21 @@ float four( float a, float b, float c, float d )
  * @param[in] q     the pose
  * @return the instance
  */
-Matrix packCrowd( Vector3 at, float yaw, float size, float head, int row, float gone, const CrowdPoseS &q )
+float16 packCrowd( Vector3 at, float yaw, float size, float head, int row, float gone, const CrowdPoseS &q )
 {
-    Matrix m;
-    m.m0 = at.x, m.m1 = at.y + q.m_up * size, m.m2 = at.z, m.m3 = yaw + q.m_turn;
-    m.m4 = size, m.m5 = static_cast<float>( row ) + clampf( gone, 0.0f, 1.0f ) * 0.96f;
-    m.m6 = two( q.m_lean.x / 1.2f + 0.5f, q.m_lean.y / 1.2f + 0.5f );
-    m.m7 = two( q.m_headYaw / 4.0f + 0.5f, q.m_headPitch / 4.0f + 0.5f );
-    m.m8 = two( q.m_headRoll / 1.6f + 0.5f, head - 0.5f );
-    m.m9 = two( ( q.m_hand[0].x + 0.8f ) / 1.6f, q.m_hand[0].y / 1.6f );
-    m.m10 = two( ( q.m_hand[0].z + 0.6f ) / 1.6f, ( q.m_hand[1].z + 0.6f ) / 1.6f );
-    m.m11 = two( ( q.m_hand[1].x + 0.8f ) / 1.6f, q.m_hand[1].y / 1.6f );
-    m.m12 = four( q.m_eyes / 1.25f, q.m_eyeShape * 0.5f, q.m_smile * 0.5f + 0.5f, q.m_mouth );
-    m.m13 = four( q.m_brows * 0.5f + 0.5f, q.m_worry * 0.5f + 0.5f, q.m_round, q.m_blush );
-    m.m14 = two( q.m_prop.x / 4.0f + 0.5f, q.m_prop.y / 4.0f + 0.5f );
-    m.m15 = two( q.m_look.x * 0.5f + 0.5f, q.m_look.y * 0.5f + 0.5f );
+    float16 m;
+    m.v[0] = at.x, m.v[1] = at.y + q.m_up * size, m.v[2] = at.z, m.v[3] = yaw + q.m_turn;
+    m.v[4] = size, m.v[5] = static_cast<float>( row ) + clampf( gone, 0.0f, 1.0f ) * 0.96f;
+    m.v[6] = two( q.m_lean.x / 1.2f + 0.5f, q.m_lean.y / 1.2f + 0.5f );
+    m.v[7] = two( q.m_headYaw / 4.0f + 0.5f, q.m_headPitch / 4.0f + 0.5f );
+    m.v[8] = two( q.m_headRoll / 1.6f + 0.5f, head - 0.5f );
+    m.v[9] = two( ( q.m_hand[0].x + 0.8f ) / 1.6f, q.m_hand[0].y / 1.6f );
+    m.v[10] = two( ( q.m_hand[0].z + 0.6f ) / 1.6f, ( q.m_hand[1].z + 0.6f ) / 1.6f );
+    m.v[11] = two( ( q.m_hand[1].x + 0.8f ) / 1.6f, q.m_hand[1].y / 1.6f );
+    m.v[12] = four( q.m_eyes / 1.25f, q.m_eyeShape * 0.5f, q.m_smile * 0.5f + 0.5f, q.m_mouth );
+    m.v[13] = four( q.m_brows * 0.5f + 0.5f, q.m_worry * 0.5f + 0.5f, q.m_round, q.m_blush );
+    m.v[14] = two( q.m_prop.x / 4.0f + 0.5f, q.m_prop.y / 4.0f + 0.5f );
+    m.v[15] = two( q.m_look.x * 0.5f + 0.5f, q.m_look.y * 0.5f + 0.5f );
     return m;
 }
 
@@ -176,15 +259,19 @@ private:
     float                m_nearest = 1e9f;    ///< a rolling ball's least distance to the cup
     bool                 m_heard = false;     ///< the sound knows where they stand (Audio::setGallery())
     bool                 m_gasped = false;    ///< ... they saw it go by
-    mutable std::array<std::vector<Matrix>, static_cast<size_t>( PieceCount )>
+    mutable std::array<std::vector<float16>, static_cast<size_t>( PieceCount )>
         m_lists;   ///< scratch: a piece's instances
     mutable std::array<int, static_cast<size_t>( PieceCount )>
-        m_lined{};   ///< ... how many of them get an outline (the first ones)
+                                 m_lined{};          ///< ... how many of them get an outline (the first ones)
+    mutable std::vector<float16> m_flat;             ///< ... all of them, one after the other
+    mutable std::vector<float16> m_thingList;        ///< the ropes and blankets, the near ones first
+    mutable std::vector<size_t>  m_thingOf;          ///< ... which (index into m_things)
+    mutable size_t               m_thingLined = 0;   ///< ... how many of them get an outline
 
     void dress();
     void listen( const DecorContextS &ctx );
     void cueAll( CrowdCueE cue, float strength, float share = 1.0f );
-    void drawLists( Renderer &r, bool dogs ) const;
+    void drawLists( bool shadow ) const;
 };
 
 void CrowdLayer::unloadHole()
@@ -454,7 +541,7 @@ void CrowdLayer::update( float dt, const DecorContextS &ctx )
                     1.0f );
         }
     }
-    const bool cut = Vector3Distance( lastEye, m_eye ) > 2.5f;   // another camera: no fading, it is as it is
+    const bool    cut = Vector3Distance( lastEye, m_eye ) > 2.5f;   // another camera: no fading, it is as it is
     const Vector3 golfer = { ctx.m_golfer.x, ctx.m_golfer.y + 0.6f, ctx.m_golfer.z };
     const bool    cup = Vector3Distance( m_ball, m_pin ) < 60.0f;
     auto          hides = [&]( Vector3 at, float height )
@@ -496,38 +583,61 @@ void CrowdLayer::update( float dt, const DecorContextS &ctx )
     }
 }
 
-void CrowdLayer::drawLists( Renderer &r, bool dogs ) const
+void CrowdLayer::drawLists( bool shadow ) const
 {
-    const bool    shadow = r.inShadowPass();
-    const Vector3 neck = dogs ? Vector3{ 0.0f, DogNeckY, DogNeckZ } : Vector3{ 0.0f, CrowdNeckY, 0.0f };
+    // All instances in one buffer, filled once a pass; every call only looks at its own stretch of it. (DrawMeshInstanced
+    // makes and frees a buffer and sends every uniform again for each call: three times the time.)
+    m_flat.clear();
+    std::array<int, static_cast<size_t>( PieceCount )> first{};
+    for ( size_t i = 0; i < m_lists.size(); ++i )
+    {
+        first[i] = static_cast<int>( m_flat.size() );
+        m_flat.insert( m_flat.end(), m_lists[i].begin(), m_lists[i].end() );
+    }
+    const int thingsAt = static_cast<int>( m_flat.size() );
+    m_flat.insert( m_flat.end(), m_thingList.begin(), m_thingList.end() );
+    if ( m_flat.empty() ) return;
+    rlDrawRenderBatchActive();
+    InstancesS call( shadow ? g_depth : g_shader, m_flat, m_palette );
+
+    const int  locNeck = shadow ? g_locNeckD : g_locNeck;
+    const auto dogs = static_cast<size_t>( CrowdPieceE::DOG );
+    auto       pieces = [&]( bool lined )
+    {
+        for ( size_t i = 0; i < m_lists.size(); ++i )
+        {
+            if ( i == 0 || i == dogs )
+            {
+                const Vector3 neck =
+                    i == dogs ? Vector3{ 0.0f, DogNeckY, DogNeckZ } : Vector3{ 0.0f, CrowdNeckY, 0.0f };
+                rlSetUniform( locNeck, &neck, SHADER_UNIFORM_VEC3, 1 );
+            }
+            const int n = lined ? m_lined[i] : static_cast<int>( m_lists[i].size() );
+            if ( n > 0 ) call.draw( piece( static_cast<int>( i ) ), first[i], n );
+        }
+    };
+    auto things = [&]( size_t count )
+    {
+        for ( size_t i = 0; i < count; ++i )
+            call.draw( m_things[m_thingOf[i]].m_mesh, thingsAt + static_cast<int>( i ), 1 );
+    };
     if ( shadow )
     {
-        SetShaderValue( g_depth, g_locNeckD, &neck, SHADER_UNIFORM_VEC3 );
-        for ( size_t i = 0; i < m_lists.size(); ++i )
-            if ( !m_lists[i].empty() )
-                DrawMeshInstanced( piece( static_cast<int>( i ) ), g_depthMaterial, m_lists[i].data(),
-                                   static_cast<int>( m_lists[i].size() ) );
+        pieces( false );
         return;
     }
-    SetShaderValue( g_shader, g_locNeck, &neck, SHADER_UNIFORM_VEC3 );
-    const float none = 0.0f, line = 0.0065f;
-    SetShaderValue( g_shader, g_locOutline, &none, SHADER_UNIFORM_FLOAT );
-    for ( size_t i = 0; i < m_lists.size(); ++i )
-        if ( !m_lists[i].empty() )
-            DrawMeshInstanced( piece( static_cast<int>( i ) ), g_material, m_lists[i].data(),
-                               static_cast<int>( m_lists[i].size() ) );
+    const float none = 0.0f, line = 0.0065f, thin = 0.0055f;
+    rlSetUniform( g_locOutline, &none, SHADER_UNIFORM_FLOAT, 1 );
+    pieces( false );
+    things( m_thingList.size() );
     // The outline: the backs, pushed out a little.
-    bool any = false;
-    for ( int n : m_lined ) any = any || n > 0;
-    if ( !any ) return;
-    rlDrawRenderBatchActive();
     rlSetCullFace( RL_CULL_FACE_FRONT );
-    SetShaderValue( g_shader, g_locOutline, &line, SHADER_UNIFORM_FLOAT );
-    for ( size_t i = 0; i < m_lists.size(); ++i )
-        if ( m_lined[i] > 0 )
-            DrawMeshInstanced( piece( static_cast<int>( i ) ), g_material, m_lists[i].data(), m_lined[i] );
+    rlSetUniform( g_locOutline, &line, SHADER_UNIFORM_FLOAT, 1 );
+    pieces( true );
+    rlSetUniform( g_locOutline, &thin, SHADER_UNIFORM_FLOAT, 1 );
+    things( m_thingLined );
     rlSetCullFace( RL_CULL_FACE_BACK );
-    SetShaderValue( g_shader, g_locOutline, &none, SHADER_UNIFORM_FLOAT );
+    rlSetUniform( g_locOutline, &none, SHADER_UNIFORM_FLOAT, 1 );
 }
 
 void CrowdLayer::draw( Renderer &r ) const
@@ -538,8 +648,6 @@ void CrowdLayer::draw( Renderer &r ) const
     if ( g_for != &r ) r.addLitShader( g_shader ), g_for = &r;
     const bool    shadow = r.inShadowPass();
     const Vector3 eye = m_eye;
-    g_material.maps[MATERIAL_MAP_DIFFUSE].texture = m_palette;
-    g_depthMaterial.maps[MATERIAL_MAP_DIFFUSE].texture = m_palette;
     SetShaderValue( shadow ? g_depth : g_shader, shadow ? g_locTimeD : g_locTime, &m_time, SHADER_UNIFORM_FLOAT );
     if ( !shadow )
     {
@@ -549,75 +657,66 @@ void CrowdLayer::draw( Renderer &r ) const
     std::vector<Vector3> glow;
     std::vector<Color>   glowC;
     std::vector<float>   glowR;
-    for ( const bool dogs : { false, true } )
-    {
-        for ( auto &l : m_lists ) l.clear();
-        m_lined.fill( 0 );
-        // The near ones first: the first of a list get the outline.
-        for ( const bool near : { true, false } )
-            for ( const PersonS &p : m_people )
+    for ( auto &l : m_lists ) l.clear();
+    m_lined.fill( 0 );
+    // The near ones first: the first of a list get the outline.
+    for ( const bool near : { true, false } )
+        for ( const PersonS &p : m_people )
+        {
+            if ( p.m_gone >= 0.99f && !shadow ) continue;
+            const float d = Vector3Distance( p.m_who.m_at, eye );
+            if ( ( d < FarLine ) != near ) continue;
+            if ( shadow && d > 45.0f ) continue;
+            const float size = p.m_who.m_size;
+            if ( !r.inView( { p.m_who.m_at.x, p.m_who.m_at.y + 0.6f, p.m_who.m_at.z }, 1.3f ) ) continue;
+            Vector3 at = p.m_who.m_at;
+            if ( p.m_who.m_sits ) at.y -= CrowdSeat * size - 0.02f;
+            const float16 m = packCrowd( at, p.m_who.m_yaw, size,
+                                         p.m_dog           ? 1.0f
+                                         : p.m_who.m_child ? 1.20f
+                                                           : 1.0f,
+                                         p.m_row, shadow ? 0.0f : p.m_gone, p.m_actor.pose() );
+            const size_t  n = d < FarSmall && !shadow ? p.m_pieces.size() : p.m_small;
+            for ( size_t i = 0; i < n; ++i )
             {
-                if ( p.m_dog != dogs || ( p.m_gone >= 0.99f && !shadow ) ) continue;
-                const float d = Vector3Distance( p.m_who.m_at, eye );
-                if ( ( d < FarLine ) != near ) continue;
-                if ( shadow && d > 45.0f ) continue;
-                const float size = p.m_who.m_size;
-                if ( !r.inView( { p.m_who.m_at.x, p.m_who.m_at.y + 0.6f, p.m_who.m_at.z }, 1.3f ) ) continue;
-                Vector3 at = p.m_who.m_at;
-                if ( p.m_who.m_sits ) at.y -= CrowdSeat * size - 0.02f;
-                const Matrix m = packCrowd( at, p.m_who.m_yaw, size,
-                                            p.m_dog           ? 1.0f
-                                            : p.m_who.m_child ? 1.20f
-                                                              : 1.0f,
-                                            p.m_row, shadow ? 0.0f : p.m_gone, p.m_actor.pose() );
-                const size_t n = d < FarSmall && !shadow ? p.m_pieces.size() : p.m_small;
-                for ( size_t i = 0; i < n; ++i )
-                {
-                    m_lists[static_cast<size_t>( p.m_pieces[i] )].push_back( m );
-                    if ( near && !shadow ) ++m_lined[static_cast<size_t>( p.m_pieces[i] )];
-                }
-                if ( !shadow && p.m_gone < 0.5f &&
-                     ( p.m_wear.m_prop == CrowdPropE::LANTERN || p.m_wear.m_prop == CrowdPropE::PAPER ) )
-                {
-                    // A lantern's halo.
-                    const CrowdPoseS &q = p.m_actor.pose();
-                    const bool        paper = p.m_wear.m_prop == CrowdPropE::PAPER;
-                    const float       yaw = p.m_who.m_yaw + q.m_turn, c = std::cos( yaw ), k = std::sin( yaw );
-                    const Vector3     h = { q.m_hand[1].x, q.m_hand[1].y + ( paper ? 0.075f : -0.095f ),
-                                            q.m_hand[1].z + ( paper ? 0.19f : 0.03f ) };
-                    glow.push_back( { at.x + ( h.x * c + h.z * k ) * size, at.y + ( h.y + q.m_up ) * size,
-                                      at.z + ( -h.x * k + h.z * c ) * size } );
-                    Color g = p.m_wear.m_colors[ROLE_PROP];
-                    g.a = m_day.m_dark ? 92 : 30;
-                    glowC.push_back( g ), glowR.push_back( paper ? 0.42f : 0.34f );
-                }
+                m_lists[static_cast<size_t>( p.m_pieces[i] )].push_back( m );
+                if ( near && !shadow ) ++m_lined[static_cast<size_t>( p.m_pieces[i] )];
             }
-        drawLists( r, dogs );
-    }
+            if ( !shadow && p.m_gone < 0.5f &&
+                 ( p.m_wear.m_prop == CrowdPropE::LANTERN || p.m_wear.m_prop == CrowdPropE::PAPER ) )
+            {
+                // A lantern's halo.
+                const CrowdPoseS &q = p.m_actor.pose();
+                const bool        paper = p.m_wear.m_prop == CrowdPropE::PAPER;
+                const float       yaw = p.m_who.m_yaw + q.m_turn, c = std::cos( yaw ), k = std::sin( yaw );
+                const Vector3     h = { q.m_hand[1].x, q.m_hand[1].y + ( paper ? 0.075f : -0.095f ),
+                                        q.m_hand[1].z + ( paper ? 0.19f : 0.03f ) };
+                glow.push_back( { at.x + ( h.x * c + h.z * k ) * size, at.y + ( h.y + q.m_up ) * size,
+                                  at.z + ( -h.x * k + h.z * c ) * size } );
+                Color g = p.m_wear.m_colors[ROLE_PROP];
+                g.a = m_day.m_dark ? 92 : 30;
+                glowC.push_back( g ), glowR.push_back( paper ? 0.42f : 0.34f );
+            }
+        }
     // The ropes and blankets: their own meshes, an instance each.
+    m_thingList.clear(), m_thingOf.clear(), m_thingLined = 0;
     if ( !shadow )
     {
-        CrowdPoseS still;
-        rlDrawRenderBatchActive();
-        for ( const bool outline : { false, true } )
-        {
-            const float line = outline ? 0.0055f : 0.0f;
-            SetShaderValue( g_shader, g_locOutline, &line, SHADER_UNIFORM_FLOAT );
-            if ( outline ) rlSetCullFace( RL_CULL_FACE_FRONT );
-            for ( const ThingS &t : m_things )
+        const CrowdPoseS still;
+        for ( const bool near : { true, false } )
+            for ( size_t i = 0; i < m_things.size(); ++i )
             {
+                const ThingS &t = m_things[i];
+                if ( ( Vector3Distance( t.m_at, eye ) <= FarLine ) != near ) continue;
                 if ( t.m_gone >= 0.99f || !r.inView( t.m_at, t.m_reach + 0.8f ) ) continue;
-                if ( outline && Vector3Distance( t.m_at, eye ) > FarLine ) continue;
-                const Matrix m = packCrowd( t.m_at, 0.0f, 1.0f, 1.0f, t.m_row, t.m_gone, still );
-                DrawMeshInstanced( t.m_mesh, g_material, &m, 1 );
+                m_thingList.push_back( packCrowd( t.m_at, 0.0f, 1.0f, 1.0f, t.m_row, t.m_gone, still ) );
+                m_thingOf.push_back( i );
+                m_thingLined += near ? 1 : 0;
             }
-            if ( outline ) rlSetCullFace( RL_CULL_FACE_BACK );
-        }
-        const float none = 0.0f;
-        SetShaderValue( g_shader, g_locOutline, &none, SHADER_UNIFORM_FLOAT );
-        if ( !glow.empty() )
-            r.drawSoftDots( glow.data(), glowC.data(), glowR.data(), static_cast<int>( glow.size() ), true );
     }
+    drawLists( shadow );
+    if ( !shadow && !glow.empty() )
+        r.drawSoftDots( glow.data(), glowC.data(), glowR.data(), static_cast<int>( glow.size() ), true );
 }
 
 bool CrowdLayer::cameraShot( Vector3 &pos, Vector3 &target ) const

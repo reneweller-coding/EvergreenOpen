@@ -108,6 +108,7 @@ void Menu::push( PageE p )
     m_sel[static_cast<int>( p )] = 0;
     m_scroll[static_cast<int>( p )] = 0;
     if ( p == PageE::TUTORIAL ) m_tutorial = 0;
+    if ( p == PageE::TOUR_FRIENDS ) m_friendOf = -1;   // read anew: something may have been told since
 }
 
 void Menu::pop()
