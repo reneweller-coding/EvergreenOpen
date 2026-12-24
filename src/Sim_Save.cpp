@@ -172,6 +172,41 @@ void playerData( SimLog &log, const fs::path &game )
     log.check( ghosts, "every ghost comes back whole" );
 }
 
+/** @brief Everything 0.7 added to the save goes into a backup and comes back the same, the friends' ghosts too. */
+void newData( SimLog &log, const fs::path &game )
+{
+    std::error_code ec;
+    SettingsS       s;
+    s.m_teamMode = 2, s.m_teamSplit = !s.m_teamSplit, s.m_teamPartner = 3;
+    s.m_feastAuto = 1 - s.m_feastAuto, s.m_feastPick = 2, s.m_birthDay = 24, s.m_birthMonth = 12;
+    s.m_shareName = "J\xc3\xbcrgen", s.m_shareId = 0xABCDE, s.m_bestShots = !s.m_bestShots;
+    s.m_playerChar[0] = 5, s.m_playerChar[1] = 2;
+    s.m_companions["fox"] = 2, s.m_outfits["fox"] = 1;
+    s.m_best["cup_late:20261220"] = 4, s.m_best["cup_par:20261220"] = 4;
+    for ( const char *k : { "friend:start", "friend:2", "petted:2", "feast:newyear", "feast:lantern", "feast:eggs", "xmas:gift", "terrace_all", "terrace_own:gnome", "terrace_on:gnome", "fish_casts", "fish_n_pike" } )
+        s.m_stats[k] = 7.0f;
+    s.m_stats["fish_cm_pike"] = 71.5f;
+    for ( const char *d : { "fish:pike", "sticker:feast_egg", "sticker:team_five", "sticker:cup_first" } ) s.m_discovered.insert( d );
+    auto text = []( const SettingsS &x )
+    {
+        std::ostringstream o;
+        writeSettings( o, x );
+        return o.str();
+    };
+    const std::string friendly = std::string( "EVGHOST\0\x1a", 9 ) + "a friend's round";
+    put( game / "Geister" / "Tilda-lindenhain-9-41.evghost", friendly );
+    put( game / "Geister" / "notes.txt", "not a ghost" );
+    const fs::path file = game / "new.evsave";
+    put( file, savePack( s, game, 1766500000 ) );
+    fs::remove_all( game / "Geister", ec );
+    SettingsS now;
+    fs::path  before;
+    log.check( saveRestore( file, now, game, before ) == SaveErrorE::NONE && text( now ) == text( s ),
+               "the team, the feasts, the terrace, the friendship, the cup, the fish and the sender come back, every line the same" );
+    log.check( get( game / "Geister" / "Tilda-lindenhain-9-41.evghost" ) == friendly && !fs::exists( game / "Geister" / "notes.txt" ),
+               "a friend's ghost comes back whole, another file in the folder is left alone" );
+}
+
 void saveSuite( SimLog &log, unsigned seed )
 {
     (void)seed;
@@ -237,6 +272,7 @@ void saveSuite( SimLog &log, unsigned seed )
                "the restore can be undone" );
 
     playerData( log, root / "player" );
+    newData( log, root / "new" );
 
     // Bad files: nothing changes.
     const std::string settingsBefore = get( game / "settings.ini" );

@@ -5,6 +5,7 @@
  */
 #include "SaveBackup.h"
 
+#include "GhostShare.h"
 #include "Lang.h"
 #include "Platform.h"
 
@@ -29,6 +30,7 @@ const std::vector<SaveRuleS> &saveRules()
     static const std::vector<SaveRuleS> rules = {
         { "settings.ini", "" },   // the settings, progress, albums, stickers, records, statistics, medals, daily rounds
         { "ghosts/", "" },        // the ghosts (Ghost.h: <course>_<length>.ghost, daily.ghost, late.ghost)
+        { "Geister/", ".evghost" },   // the friends' ghosts and one's own to send (GhostShare.h; see placeOf())
         { "photos/", ".png" },    // the photo mode's pictures (the clubhouse's polaroids)
     };
     return rules;
@@ -105,6 +107,18 @@ bool writeAll( const fs::path &file, const std::string &data )
     out.write( data.data(), static_cast<std::streamsize>( data.size() ) );
     out.close();
     return !out.fail();
+}
+
+/**
+ * @return where a name from a backup lives. All in the settings folder, except the friends' ghosts: they are among the
+ *         player's documents (shareFolders()), unless the folder is a test's own
+ */
+fs::path placeOf( const fs::path &folder, const std::string &name )
+{
+    static const std::string friends = "Geister/";
+    if ( name.compare( 0, friends.size(), friends ) == 0 && !settingsDirOverridden() && folder == fromUtf8( dataDir() ) )
+        return shareFolders().front() / fromUtf8( name.substr( friends.size() ) );
+    return folder / fromUtf8( name );
 }
 
 /** @return the table knows the (safe) name */
@@ -234,7 +248,7 @@ std::string savePack( const SettingsS &s, const fs::path &folder, std::int64_t w
         }
         else
         {
-            const fs::path dir = folder / rule.substr( 0, rule.size() - 1 );
+            const fs::path dir = placeOf( folder, rule + "x" ).parent_path();
             for ( fs::recursive_directory_iterator it( dir, ec ), end; !ec && it != end; it.increment( ec ) )
             {
                 std::error_code e2;
@@ -248,7 +262,7 @@ std::string savePack( const SettingsS &s, const fs::path &folder, std::int64_t w
         for ( const std::string &name : names )
         {
             SaveEntryS e{ name, "" };
-            if ( !readAll( folder / fromUtf8( name ), e.m_data, MaxFile ) || total + e.m_data.size() > MaxTotal ) continue;
+            if ( !readAll( placeOf( folder, name ), e.m_data, MaxFile ) || total + e.m_data.size() > MaxTotal ) continue;
             total += e.m_data.size();
             entries.push_back( std::move( e ) );
         }
@@ -421,7 +435,7 @@ SaveErrorE saveRestore( const fs::path &file, SettingsS &s, const fs::path &fold
     for ( const SaveEntryS &e : a.m_entries )
     {
         StepS st;
-        st.m_target = folder / fromUtf8( e.m_name );
+        st.m_target = placeOf( folder, e.m_name );
         st.m_new = st.m_target;
         st.m_new += ".restore-new";
         st.m_old = st.m_target;
@@ -429,6 +443,13 @@ SaveErrorE saveRestore( const fs::path &file, SettingsS &s, const fs::path &fold
         fs::create_directories( st.m_target.parent_path(), ec );
         steps.push_back( st );
         ok = !fs::is_directory( st.m_target, ec ) && writeAll( st.m_new, e.m_name == "settings.ini" ? merged : e.m_data );
+        if ( !ok && st.m_target.parent_path() != ( folder / fromUtf8( e.m_name ) ).parent_path() )
+        {
+            // The documents cannot be written: the friends' ghosts stay away, everything else comes back.
+            fs::remove( st.m_new, ec );
+            steps.pop_back();
+            ok = true;
+        }
         if ( !ok ) break;
     }
     for ( StepS &st : steps )

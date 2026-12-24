@@ -90,8 +90,8 @@ int friendHole( SettingsS &s, int companion );
 int friendPet( SettingsS &s, int companion );
 
 /**
- * @brief What was played before there was friendship counts, once: a share of all the holes for the companion the first
- *        player's golfer has now (the statistics do not know who came along on which hole). Does nothing the second time.
+ * @brief What was played before there was friendship counts, once: a share of all the holes for the companions the four
+ *        players' golfers have now (the statistics do not know who came along on which hole). Does nothing the second time.
  */
 void friendStart( SettingsS &s );
 

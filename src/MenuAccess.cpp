@@ -123,8 +123,8 @@ std::vector<Menu::RowS> Menu::accessRows( const MenuEnvS &env, MenuOutS &out )
                                m_savesStale = true;
                            },
                            false,
-                           L( "Einstellungen, Fortschritt, Stickerheft, Rekorde und Fotos in einer Datei. Grafik und Tastenbelegung bleiben beim Gerät.",
-                              "Settings, progress, sticker book, records and photos in one file. Graphics and key bindings stay with the device." ) );
+                           L( "Einstellungen, Fortschritt, Stickerheft, Rekorde, Geister und Fotos in einer Datei. Grafik und Tastenbelegung bleiben beim Gerät.",
+                              "Settings, progress, sticker book, records, ghosts and photos in one file. Graphics and key bindings stay with the device." ) );
         r[e].m_center = true;
         r[e].m_primary = true;
         {

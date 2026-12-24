@@ -157,10 +157,12 @@ void friendStart( SettingsS &s )
     const int holes = static_cast<int>( std::clamp( statOf( s, "holes" ), 0.0f, 1e6f ) );
     const int credit = std::min( StartMost, holes / 2 );
     if ( credit <= 0 ) return;
-    const int who =
-        companionOf( s, character( std::clamp( s.m_playerChar[0], 0, std::max( 0, characterCount() - 1 ) ) ).m_id );
-    float &p = s.m_stats[key( "", who )];
-    p = std::max( p, static_cast<float>( credit ) );
+    for ( int c : s.m_playerChar )
+    {
+        const int who = companionOf( s, character( std::clamp( c, 0, std::max( 0, characterCount() - 1 ) ) ).m_id );
+        float    &p = s.m_stats[key( "", who )];
+        p = std::max( p, static_cast<float>( credit ) );
+    }
 }
 
 int friendPick( int hearts, int last, float dice, bool dance )

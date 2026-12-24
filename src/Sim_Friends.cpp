@@ -194,6 +194,14 @@ void friendsSuite( SimLog &log, unsigned seed )
                    friendPoints( again, who ) == start + 1,
                "163 holes from before count once (%d points, %d hearts), also when saved, restored and started again",
                start, friendHeartsOf( start ) );
+    bool family = true;   // a hot seat's: every player's companion, and nobody else's
+    for ( int i = 0; i < companionCount(); ++i )
+    {
+        bool theirs = false;
+        for ( int c : old.m_playerChar ) theirs = theirs || companionOf( old, character( c ).m_id ) == i;
+        family = family && friendPoints( old, i ) == ( theirs ? start : 0 );
+    }
+    log.check( family, "... for the companions of all four players' golfers, for no other" );
     SettingsS backup;   // an older save's backup, restored over the present one: its own holes, once
     backup.m_stats["holes"] = 40.0f;
     SettingsS restored = roundTrip( backup );
