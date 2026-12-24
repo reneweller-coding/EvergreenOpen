@@ -186,6 +186,10 @@ struct CaddieStateS
     int               m_next = 0;        ///< an act that follows when the present one ends (0: none)
     float             m_blendT = 0.0f;   ///< a trick was broken off: seconds left of easing out of its pose
     std::vector<NodeS> m_was;            ///< ... that pose
+    bool            m_second = false; ///< a team round: the partner's companion (it follows DecorContextS::m_partner)
+    bool            m_deck = false;   ///< a jetty's planks carry it (fishing on the walk), from m_deckA to m_deckB
+    Vector3         m_deckA{};        ///< ... their start
+    Vector3         m_deckB{};        ///< ... their end
 };
 
 /** @brief One animal. */
@@ -532,6 +536,15 @@ void buildCompanion( ModelS &m, int companion, bool winter = false );
  * @return the companion's head node (the cap is drawn with its transform)
  */
 int buildCompanionCap( ModelS &m, int companion );
+
+/**
+ * @brief The lantern festival (Feasts.h): a bent willow rod on a ribbon round the companion's shoulders; a small paper
+ *        lantern hangs from its tip (drawn upright by the critters' layer, wherever the body leans).
+ * @param[out] rod        rod and ribbon, in the body node's frame (node 0)
+ * @param[in]  companion  the companion
+ * @return the rod's tip in the same frame
+ */
+Vector3 buildCompanionRod( Mesh &rod, int companion );
 
 /** @return a companion's size (the model's scale) */
 float companionScale( int companion );

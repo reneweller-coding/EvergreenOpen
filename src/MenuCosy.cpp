@@ -8,6 +8,7 @@
 #include "Career.h"
 #include "Cosy.h"
 #include "Events.h"
+#include "Fishing.h"
 #include "Lang.h"
 #include "Menu.h"
 #include "MenuUtil.h"
@@ -84,6 +85,12 @@ std::vector<Menu::RowS> Menu::cosyRows( const MenuEnvS &env, MenuOutS &out )
              if ( d == 0 ) push( PageE::DAILY );
          },
          false, drillLine( DrillE::DAILY ) );
+    add( L( "Geister von Freunden", "Friends' ghosts" ), "",
+         [this]( int d )
+         {
+             if ( d == 0 ) openGhosts();
+         },
+         false, L( "Deine beste Runde als Datei verschicken und gegen die Bälle deiner Freunde spielen.", "Send your best round as a file and play against your friends' balls." ) );
     head( L( "Minigolf im Clubgarten", "Minigolf in the clubhouse garden" ) );
     add( L( "Spieler", "Players" ), TextFormat( "%d", std::clamp( st.m_players, 1, 4 ) ), [&st]( int d ) { st.m_players = d == 0 ? std::clamp( st.m_players, 1, 4 ) % 4 + 1 : std::clamp( st.m_players + d, 1, 4 ); }, true,
          L( "Abwechselnd an einem Gerät; die Figuren wie unter „Spielen“ gewählt.", "Taking turns on one device; the golfers as chosen under \"Play\"." ) );
@@ -101,7 +108,8 @@ std::vector<Menu::RowS> Menu::cosyRows( const MenuEnvS &env, MenuOutS &out )
     head( L( "Am Platz", "On the course" ) );
     add( L( "Platz", "Course" ), courseName( course( c ) ), [&st, c]( int d ) { setMenuChoice( st, "cosy:course", nextCourse( st, c, d == 0 ? 1 : d ) ); }, true,
          L( "Wo spaziert und auf Ziele gespielt wird.", "Where you walk and play the target games." ) );
-    add( L( "Spaziergang", "A walk" ), "",
+    const int fish = fishFound( st );
+    add( L( "Spaziergang", "A walk" ), fish > 0 ? TextFormat( L( "Am Wasser: %d von 12", "By the water: %d of 12" ), fish ) : "",
          [&out, c]( int d )
          {
              if ( d != 0 ) return;
@@ -109,8 +117,8 @@ std::vector<Menu::RowS> Menu::cosyRows( const MenuEnvS &env, MenuOutS &out )
              out.m_event = MenuEventE::START_COSY;
          },
          false,
-         L( "Ohne Zählen über den Platz: Tiere beobachten, auf Bänken rasten, Bälle schlagen, wo man mag, Fotos machen.",
-            "Round the course without counting: watch the animals, rest on benches, hit balls wherever you like, take photos." ) );
+         L( "Ohne Zählen über den Platz: Tiere beobachten, auf Bänken rasten, am Wasser angeln, Bälle schlagen, Fotos machen.",
+            "Round the course without counting: watch the animals, rest on benches, fish by the water, hit balls, take photos." ) );
     add( targetTitle( c ), drillRecordText( st, DrillE::TARGET, c ),
          [&st, &out, c]( int d )
          {

@@ -6,6 +6,7 @@
 #include "Scenery.h"
 
 #include "Ball.h"
+#include "Fishing.h"
 #include "MeshBuilder.h"
 #include "Rng.h"
 #include "WaterHint.h"
@@ -2663,6 +2664,7 @@ void Scenery::buildPlants()
     // Reeds along the banks, water lilies on the deeper water.
     MeshBuilder lil;
     int         pads = 0;
+    const std::vector<FishSpotS> fishing = fishPlaces( t );   // the water before a fishing place stays clear (Fishing.h)
     for ( int j = 0; j < t.nz(); j += 2 )
         for ( int i = 0; i < t.nx(); i += 2 )
         {
@@ -2678,7 +2680,8 @@ void Scenery::buildPlants()
             if ( depth > -0.1f && depth < 0.25f && rng.uniform() < std::max( 0.45f * smooth01( ( patch - 0.35f ) / 0.2f ), 0.6f * play * clump ) )
             {
                 const float h = rng.range( 0.9f, 1.6f ) * ( 1.0f + 0.3f * play );
-                place( REED, x + rng.range( -0.5f, 0.5f ), z + rng.range( -0.5f, 0.5f ), h, h * rng.range( 0.4f, 0.6f ), t.heightSample( i, j ) - 0.05f );
+                const float rx = x + rng.range( -0.5f, 0.5f ), rz = z + rng.range( -0.5f, 0.5f ), wide = h * rng.range( 0.4f, 0.6f );
+                if ( !fishLane( fishing, rx, rz ) ) place( REED, rx, rz, h, wide, t.heightSample( i, j ) - 0.05f );
             }
             // (The willows at the river are trees of the Terrain now: real obstacles.)
             if ( m_season == SeasonE::WINTER ) continue;   // no water lilies on a winter pond
@@ -2688,6 +2691,7 @@ void Scenery::buildPlants()
                 {
                     const Vector3 c = { x + rng.range( -1.0f, 1.0f ), l + 0.012f, z + rng.range( -1.0f, 1.0f ) };
                     const float   r = rng.range( 0.22f, 0.45f ), notch = rng.range( 0.0f, 6.28f );
+                    if ( fishLane( fishing, c.x, c.z ) ) continue;
                     const Color   pad = rng.uniform() < 0.5f ? Color{ 70, 124, 52, 255 } : Color{ 92, 140, 58, 255 };
                     for ( int s = 0; s < 12; ++s )
                     {

@@ -170,7 +170,7 @@ std::string ghostKey( const std::string &courseId, const std::string &length );
 
 /**
  * @brief Reads a ghost from the settings folder.
- * @param[in]  key  ghostKey() or "daily"
+ * @param[in]  key  ghostKey(), "daily" or "late" (a day of the week caught up)
  * @param[out] run  the round
  * @return there is one
  */

@@ -30,9 +30,9 @@ void stickersSuite( SimLog &log, unsigned seed )
     achievementsBind( &s );
     setUnlockAll( s, false );
 
-    // The pages: one per course with its landscape's animals, three of moments; every sticker has a name and art.
+    // The pages: one per course with its landscape's animals, those of moments, the catches from the water; every sticker has a name and art.
     const int pages = stickerPageCount();
-    int       coursePages = 0, momentPages = 0;
+    int       coursePages = 0, momentPages = 0, extraPages = 0;   // extra: they do not count for the whole book (Christmas, the team)
     bool      named = true, rewardsMatch = true, idsOk = true;
     std::set<std::string> moments;
     for ( int p = 0; p < pages; ++p )
@@ -47,6 +47,7 @@ void stickersSuite( SimLog &log, unsigned seed )
         else
         {
             ++momentPages;
+            extraPages += pg.m_extra ? 1 : 0;
             // the photo tasks earn nothing in the album; the book's own frame belongs to no page
             rewardsMatch = rewardsMatch && ( pg.m_id == "page:photos" ? pg.m_reward == -1
                                                                       : pg.m_reward > REWARD_GOLDEN_TRAIL && pg.m_reward < REWARD_COUNT && pg.m_reward != REWARD_STICKER_FRAME );
@@ -56,11 +57,12 @@ void stickersSuite( SimLog &log, unsigned seed )
         {
             named = named && !st.m_nameDe.empty() && !st.m_nameEn.empty() && !st.m_howDe.empty() && !st.m_howEn.empty();
             idsOk = idsOk && ( st.m_icon == StickerIconE::CRITTER && pg.m_kind == StickerPageKindE::COURSE ? st.m_kind >= 0 && st.m_id.rfind( "critter:", 0 ) == 0
-                                                                  : st.m_id.rfind( "moment:", 0 ) == 0 && moments.insert( st.m_id ).second );
+                                                                  : st.m_id.rfind( pg.m_id == "page:fish" ? "fish:" : "moment:", 0 ) == 0 && moments.insert( st.m_id ).second );
         }
         log.check( stickerPageIndex( pg.m_id ) == p, "page %s found by its id", pg.m_id.c_str() );
     }
-    log.check( coursePages == courseCount() && momentPages == 5 && stickerBookPages( false ) == pages - 1, "the book: %d course pages, %d moment pages", coursePages, momentPages );
+    log.check( coursePages == courseCount() && momentPages - extraPages == 4 && extraPages >= 2 && stickerBookPages( false ) == pages - extraPages,
+               "the book: %d course pages, %d moment pages, %d of them extra", coursePages, momentPages, extraPages );
     log.check( named && idsOk, "every page and sticker is named in both languages, ids unique (%zu moments)", moments.size() );
     log.check( rewardsMatch, "a course page holds its landscape's animals and earns its album reward; the moment pages earn the new ones" );
 

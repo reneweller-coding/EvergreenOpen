@@ -9,6 +9,9 @@
  * round (SettingsS::m_ghost, "Geist" in the play setup and on the daily page). Every counted round is recorded; the
  * best is kept (Ghost.h has the paths and the file).
  *
+ * A friend's ghost (GhostShare.h, picked on the page "Geister von Freunden") flies in the own one's place, with the
+ * friend's name over the ball; the own best is still recorded and kept.
+ *
  * Game calls the hooks below at a handful of places; outside a round they do nothing (the walk, minigolf, the menus).
  * EVERGREEN_GHOST_TEST=1 records and shows it in --demo runs too (use a scratch --settings-dir).
  *
@@ -17,6 +20,7 @@
 #pragma once
 
 #include "Config.h"
+#include "GhostShare.h"
 #include "Renderer.h"
 #include "Round.h"
 #include "Terrain.h"
@@ -34,6 +38,22 @@ namespace evergreen
  * @param[in] demo    the computer plays
  */
 void ghostRoundStart( const RoundS &round, const SettingsS &s, bool counts, bool demo );
+
+/**
+ * @brief The next round is played against a friend's ghost, if it is that round (its course and length, or its day's
+ *        hole); any other round forgets it.
+ * @param[in] g  the friend's ghost (shareRead() has checked it)
+ */
+void ghostChallenge( const ShareGhostS &g );
+
+/** @return the next round is against a friend's ghost: one player plays it */
+bool ghostChallengeOn();
+
+/**
+ * @param[in] round  the round
+ * @return how it stands against the friend's ghost ("" when there is none)
+ */
+std::string ghostFriendLine( const RoundS &round );
 
 /** @brief No round any more (the menu). */
 void ghostRoundEnd();

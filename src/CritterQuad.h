@@ -104,6 +104,12 @@ void buildQuad( ModelS &m, const QuadP &p, void ( *head )( Sculpt &, const QuadP
 Vector3 quadHeadCentre( const QuadP &p );
 
 /**
+ * @param[in] p  the proportions
+ * @return where the head's joint sits on the body (the body node's frame)
+ */
+Vector3 headJoint( const QuadP &p );
+
+/**
  * @brief Poses the quadruped from the critter's state (call poseRest() first).
  * @param[in,out] c     the critter
  * @param[in]     p     the proportions

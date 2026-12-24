@@ -56,36 +56,96 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Medaillen-Schwellen auf „mittel“ an den Computergolfern gemessen (Könner: Gold in 35–46 % der Runden, Clubspieler
   0–4 %), für „leicht“ und „schwer“ geschätzt. Ob das für Menschen passt, muss sich zeigen.
 
+**Teamspiel (0.7)**
+
+- Nie von einem Menschen gespielt: ob der Partner sich freundlich anfühlt, ob seine Schläge zu lange dauern und ob die
+  Wahl des Balls schnell genug geht, ist offen. Seine Stärke (0,42 / 0,55 / 0,70) liegt nach Rechnung knapp unter den
+  Rivalen; sie ist geschätzt, nicht an Menschen gemessen.
+- Gamepad: die Wahl des Balls und das Zurücknehmen laufen über dieselben Aktionen wie die Tasten, ein Controller war nicht
+  angeschlossen. Touch: per Mausklick (`--touch`) geprüft, nicht mit einem Finger.
+- Das Abklatschen ist für alle Paare der acht Figuren gerechnet und für zehn Paare angesehen. Sehr ungleiche eigene
+  Figuren am Hang jubeln manchmal nur.
+- Freude und Trost des Partners sieht man nur, wenn der Ball in seiner Nähe bleibt (Putts, Chips); bei weiten Schlägen
+  ist die Kamera beim Ball, dann bleiben nur seine Worte unter der Lochtafel.
+- Die Begleiter können beim Gehen kurz durch Schuhe oder Schläger des Partners laufen.
+- Bei sehr kurzen Putts kann der Kopf einer großen Figur oben aus dem Bild ragen.
+- Mit den Touch-Knöpfen steht der Teamname bei einem einzigen Team nicht auf dem Schirm, nur wer dran ist und was folgt.
+
 **Barrierefreiheit**
 
 - „Sehr groß“ bleibt am Touchscreen im HUD und auf Seiten mit Seitenfeld bei „Groß“, weil sonst Text abgeschnitten wird.
 - Linkshänder: Gegner im Lochspiel/Turnier bleiben Rechtshänder, im Spaziergang zählt Spieler 1; Gesichter und
   Abzeichen sind mitgespiegelt.
-- Touch auf einem kleinen Schirm im Format 16:10 (1280x800 bei Telefon-Dichte): der „+“-Kreis liegt auf dem Übungsfeld
-  und der Geist-Zeile, gespiegelt auf der Lochkarte (dort ist kein Platz). Auf 20:9 (2400x1080) ist alles frei.
 
 **Nacht und Fotoaufgaben**
 
 - Fotoaufgaben: Erfüllbarkeit per Sim (`photo`) über alle Löcher; von Hand nie gesucht. Die Verdeckung kennt Boden und
   Bäume, nicht Häuser, Figur oder Deko.
-- Am Telefon lässt sich im Fotomodus nur umschauen (ziehen), nicht gehen oder zoomen.
 
 **Weihnachten**
 
 - Etwa zwölf von 144 Löchern angesehen (Standorte aller Löcher per Sim `xmas`). Links steht der Schneemann manchmal zum
-  Teil hinter Wegweiser oder HUD. Bälle rollen durch Schneemann, Geschenke und Wimpelpfosten (alle neben dem Fairway).
+  Teil hinter Wegweiser oder HUD. (Seit 0.7 prallen Bälle ab, siehe „Feste und Hindernisse“.)
 - Die Datums-Automatik ist nur als Funktion geprüft; wechselt der Tag im laufenden Spiel, gilt es ab dem nächsten Loch.
 - Nach dem Umschalten im Menü erscheint die Terrassen-Deko einen Moment später (sie wird im Hintergrund gebaut).
 
-**Lochspiel am Telefon**
+**Feste und Hindernisse (0.7)**
 
-- „Putt schenken“ hat dort keinen Knopf (Tastatur: Tab, Gamepad: X).
+- Kein Fest wurde von Hand gespielt oder gehört. Raketen, Puff, Eierton und Tusch sind nur gemessen (Spitzen 0,09 bis
+  0,4; das Aufgehen steigt in 30 ms an). Ob das Feuerwerk leise genug und nicht zu leise ist, muss ein Ohr sagen.
+- **Lichtempfindlichkeit:** höchstens zwei Öffnungen je Sekunde, nie bildfüllend, weich an- und abschwellend (Sim
+  `feasts`); keine Messung mit einem Prüfprogramm für Lichtblitze.
+- **Steam Deck:** nicht gemessen, nur am PC: Median je Bild am ersten Abschlag 4,8 bis 5,3 ms mit jedem Fest, 5,0 in 0.6;
+  Finale 3,0 ms gegen 2,6 (RTX 5090, Einzelläufe, Streuung etwa so groß wie der Unterschied).
+- **Datum:** die Automatik lief im Programm an acht gestellten Tagen (`EVERGREEN_FEAST_DAY`), nie an einem echten Festtag.
+  Wechselt der Tag im laufenden Spiel, gilt es ab dem nächsten Loch.
+- **Tagesrunde:** Schneemann, Geschenke und Wimpel stehen dort auch zu Weihnachten nicht mehr (in 0.6 standen sie da, der
+  Ball rollte hindurch), damit jedes Gerät dieselbe Runde hat.
+- **Abprallen** ist im normalen Spiel selten: alles steht mit Absicht neben der Bahn. In 432 Löchern traf der Computer
+  nichts davon; geprüft ist es mit 26 772 gezielten Bällen und einem angesehenen Treffer auf den Schneemann.
+- **Eier:** im Schnitt 2,9 von 8 je Loch beim bloßen Spielen; alle acht findet man fast nur beim Spaziergang. Sie sind
+  jedes Jahr an denselben Stellen versteckt. In der Winter-Tagesrunde liegen sie im Schnee.
+- **Laternenfest** im Minigolf: dort bleibt es Tag, die Laternen leuchten nicht.
+- Angesehen: Terrasse und erster Abschlag bei allen vier Festen, das Finale auf drei Plätzen, sechs Begleiter mit Laterne;
+  nicht jedes Loch (die Plätze aller 144 per Sim). Ganz nah zeigen Umrisse vereinzelt dunkle Pünktchen.
+
+**Wochenpokal, Geister von Freunden, schönste Schläge, Telefon (0.7)**
+
+- *Wochenpokal:* Jahreswechsel, Zeitumstellung, Nachholen und Serie nur per Sim (`cup`) und mit `--daily-date`; keine
+  echte Woche gespielt. Die Grenzen (Silber Par, Gold drei unter Par) sind geschätzt. Wer die Uhr zurückstellt, kann Tage
+  nachholen: Absicht, es schadet niemandem.
+- *Geister verschicken:* Schreiben, Lesen und Gegenspielen über das echte Menü durchgefahren, aber immer im Testordner. In
+  `Dokumente/EvergreenOpen/Geister` wurde nie geschrieben, der Dateimanager nie wirklich geöffnet. Auf Android ist der
+  Weg ungeprüft (dort öffnet sich kein Ordner; neuere Versionen zeigen der App fremde Dateien in `Documents` womöglich
+  nicht). Ein „Teilen“-Menü gibt es nicht. Ändert eine spätere Version die Löcher eines Platzes, passen alte Dateien nicht mehr.
+- *Schönste Schläge:* der Knopf steht nur auf der Scorekarte freier Runden, der Tagesrunde und des Lochspiels; mehrtägige
+  Turniere und Übungen haben ihn nicht. Der Schwung ist der übliche der Figur, nicht der genaue von damals; Wetter und
+  Licht sind die der Runde, Tiere und Mitspieler nicht. Beim Bauen eines Lochs steht eine Karte da (am PC unter einer
+  Sekunde; auf Deck und Telefon nicht gemessen).
+- *Telefon:* Fingerkneifen, Gehen mit einem und Umschauen mit einem zweiten Finger nur per Sim (`touch`), nie auf Glas. Die
+  Geschwindigkeiten sind geschätzt. Der Knopf „Putt schenken“ steht 2,6 s da, bevor der Rivale puttet.
 
 **Aus 0.5, weiter nur per Bild und Sim**
 
 - Begleiter: der Wechsel im Hot Seat und der Winter-Igel nie als Bewegung von nahem gesehen.
 - Kleine Freuden: Einloch-Momente und Überraschungen nur als Einzelbilder.
 - Schwungbalken-Weiten gelten eben und ohne Wind.
+
+**Angeln beim Spaziergang, Gesichter** (0.7, Zweig `angeln`)
+
+- Geangelt haben nur der Computer und Eingabe-Skripte (Tastatur und Finger, versteckte Fenster). Ob das Tempo der Leiste,
+  die Zeit zum Anschlagen (1,5 bis 2,6 s, nach Verpassen länger) und das Feld beim Einholen sich gemütlich
+  anfühlen, hat niemand mit der Hand geprüft. **Gamepad und Vibration** sind im Code, aber ohne Controller gelaufen.
+- Die Geräusche (Auswerfen, Zupfen, Abtauchen, Platschen) sind vorhandene Klänge des Spiels, von niemandem gehört.
+- Aus der Spielkamera angesehen sind 30 der 119 Angelplätze; die übrigen kennt nur die Prüfung `fishing`.
+- Beim Hinsetzen verschwindet der Putter von einem Bild aufs nächste. Der Griff nach der Rute und der Wechsel zum Fang
+  sind in den Bildfolgen glatt, dauern aber nur ein paar Zehntel.
+- Im Fotomodus bleibt der sitzende Angler bei „Pose!“ dem Wasser zugewandt; nur der Begleiter schaut in die Kamera.
+- Bildzeiten nur am PC gemessen (Angeln wie Spaziergang, knapp 4 ms), nicht auf dem Deck oder einem Telefon.
+- Gras der Umgebung wächst an manchen Stegen durch die Planken (schon vorher so).
+- Das Regal im Clubhaus zeigt nur die ersten acht verdienten Belohnungen: wer mehr hat, sieht den Anglerhut dort nicht.
+- Der Rock (Tilda, eigene Figuren) folgt jetzt im Sitzen den Schenkeln; in sehr tiefen Posen steht der Saum seitlich ab.
+- Die neuen Gesichtsausdrücke sind auf Kontaktbögen (1,7 m und 8 m) beurteilt, nicht im Spielverlauf von jemandem.
 
 ## 3. Bekannte Schwächen
 
@@ -94,7 +154,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Vertex-Zusammenführung ist nicht die Ursache. Vermutung: die Menge der Zeichenarbeit. Ob ein echtes Telefon betroffen
   ist, ist offen. Einzelheiten und was noch zu probieren bleibt: `docs/PLATFORMS.md`.
 - **Wasser vom Abschlag:** sehr ferne Teiche im Morgennebel (Silbersee 1) bleiben blass; der Wassertropfen hilft.
-- **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.
+- **Gesichter:** bis etwa 8 m sind die acht jetzt an Augen, Mund, Nase, Bart und Brille zu unterscheiden; Brauen und das
+  ruhige Lächeln bleiben auf 8 m klein, Selmas Augen sind im Ruhezustand fast zu.
 - **Regen- und Tierklänge** sind synthetisch bzw. aus dem lokalen Generator.
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit (nicht gerechnet).
 

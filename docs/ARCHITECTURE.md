@@ -31,7 +31,11 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`), "critters" (`CritterAlbum.cpp`) and "moments" (`Stickers.cpp`) | no |
 | `Daily`, `MenuDaily.cpp` | the daily round ("Tagesrunde"): a date's hole, pin, wind, weather, tee time and season; the day's best and the streak; its page (see "Daily round, ghost, statistics, medals") | no; page: yes |
 | `Ghost`, `GhostPlay` | the ghost ball: recorded ball paths, packing, the files; following the round and drawing it | no; `GhostPlay`: yes |
+| `WeekCup`, `WeekCupShelf.cpp` | the weekly cup ("Wochenpokal"): the week, what a day counts, catching up, the cups won; the cups on their bracket beside the trophy shelf (see "The weekly cup") | no; shelf: yes |
+| `GhostShare`, `MenuGhosts.cpp`, `Documents.cpp` | ghosts as `.evghost` files: writing, reading and checking a stranger's file; the page `PageE::GHOSTS`; opening the folder (see "Ghosts from friends") | no; page: yes |
+| `Highlights`, `HighlightShow` | the round's best shots: collecting, choosing three, planning the cameras; the show behind the scorecard's button (see "The best shots") | no; show: yes |
 | `Stats`, `MenuStats.cpp` | the statistics per course and overall, the medals; their page | no; page: yes |
+| `TeamPlay`, `GameTeam`, `TeamHud`, `MenuTeam.cpp` | playing together ("Spielart"): the rules, the computer partner and the team records; the partner's figure, the high five and the choice of the best ball; the HUD line and the choice's cards; the setup's rows (see "Team rounds") | rules: no |
 | `BallLook` | the ball's looks (twelve colours and patterns) and trails (nine), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
 | `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
 | `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, five of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
@@ -39,7 +43,10 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Terrace`, `TerraceItems`, `TerraceDecor`, `TerraceMates` | the furnished terrace: places, pieces, acorns and choices (window-free); the pieces' shapes; their meshes merged on a worker; the companions in their beds and on the page's stage (see "The furnished terrace") | model no, art yes |
 | `Friends`, `GameFriends.cpp`, `CompanionRig.h`, `Critter_Tricks.cpp` | the friendship's hearts and the companions' tricks: points and table (window-free), what a hole and a pat add, the motions | points no, motions yes |
 | `Xmas`, `XmasDecor`, `XmasProps`, `ClubhouseXmas` | Christmas time: whether it is (date, setting, switch), the courses' decoration (plan without GPU + decor layer), the things' shapes, the terrace (see "Christmas time") | logic and plan no, art yes |
+| `Feasts`, `FeastDecor`, `FeastProps`, `FeastHud`, `Fireworks`, `ClubhouseFeasts`, `MenuFeasts.cpp` | the feasts through the year: dates and rules, what stands on a hole, the shapes, the basket's line, New Year's rockets, the terrace, the options page | rules and plans no, drawing yes |
+| `Obstacles`, `GroundSpots`, `Wobble.h` | the solid things on a hole and the free drop beside them, where such things may stand, how they sway | no |
 | `PhotoFrames` | the photo mode's filters, frames and buttons | yes |
+| `PhotoPad` | the photo mode's fingers: the stick, the zoom buttons, looking around, the pinch (on given fingers) | no; `draw()`: yes |
 | `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
 | `Menu`, `MenuPages`, `MenuUtil.h` | the menu pages (title, main, setup, characters, sticker book/achievements/records, the clubhouse's notice board, options, pause, how-to) | yes |
 | `Autopilot` | computer golfer: plans by simulating candidate shots, swings with skill-dependent errors | no |
@@ -60,6 +67,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
 | `Ui`, `GameHud` | text and panels; the HUD element registry, minimap, the weather pill under it | yes |
 | `Cosy`, `Minigolf*`, `Walk`, `TargetGames`, `MenuCosy` | "Gemütlich spielen": minigolf in the clubhouse garden, the walk, the target games, their menu page (see "Cosy play") | partly |
+| `Fishing`, `WalkFishing`, `GolferFishing`, `FishMesh`, `StickerArtFish` | fishing on the walk: what swims where, the places by the water and the calm game; its picture and panels; the figure's poses; the fish and the tackle; the stickers (see "Fishing") | `Fishing`: no; the others: yes |
 | `Game`, `GamePage.cpp`, `GameSoak.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat (a player with the same character as an earlier one wears another outfit: `playerOutfit()`); `--page` sample screens; `--soak` | yes |
 
 Coordinates: metres, y up. A hole's own frame is the world frame: +z runs from the tee towards the green, +x is the
@@ -110,6 +118,15 @@ const CharacterRegistrarS g_mira( &mira );
 Stats are 0..1, 0.5 average (power 0.5 → driver carry 230 m). `character( i )`, `characterCount()`. The looks go
 through `Golfer::draw( renderer, world, character )`; the characters agent can replace `Golfer`'s insides (proportions,
 cel shading, outfits) behind `Golfer::update( const SwingPoseS &, const CharacterS &, dt )`, `draw`, `ballOffset`.
+
+**Faces** (`FigureShaders.h`, `paintFace()`; the figures' own shapes in `Characters.cpp`; `GolferMoves.cpp`,
+`GolferFishing.cpp` the expressions). The face is painted in the fragment shader from `Golfer::ExprS` (eyes, brows,
+mouth, blush). From further away it is drawn like a caricature: `px` is the head's angle a pixel covers, `away` goes 0
+close up .. 1 at a head of some fifty pixels; no stroke gets thinner than the picture can show, and brows, mouth, nose
+and what they say grow with `away`. `SwingPoseS::m_gaze`/`m_gazeW` is what the eyes follow (model space: the ball in
+flight, a float, a catch); each golfer blinks in a rhythm of their own. **Look at them** with `tools/face_sheet.py EXE
+OUTDIR both` (env `EVERGREEN_FACESHEET=near|far`, `FaceSheet.*`): eight golfers and two custom ones, nine moments, from
+1.7 m and from 8 m, always the same camera, so before and after can be laid side by side.
 
 The custom golfers (`CharacterEditor.*`): a `CustomS` is one choice per `FieldE` (body, face, hair, clothes, habits,
 stats as points: `StatBudget` 22, at most `StatMaxPoints` 10 each, `StatBase` 0.30 + `StatStep` 0.04 a point, so never
@@ -340,6 +357,11 @@ the weathervane, the sticker frame (every page). Other features ask `stickerPage
 `stickerPageComplete( "page:shots" )` for their own rewards (a ball colour, a pattern). The sim suite `stickers` checks
 the pages, finding and sticking, the moments, the rewards and the settings' round trip.
 
+The page "Am Wasser" (`page:fish`, twelve stickers `fish:<id>` from `fishStickers()`; full = `REWARD_ANGLER_HAT`, 16, and
+the ball `BallLookE::KOI`, 14) belongs to the fishing (see "Fishing"); the side of the book shows a fish's record
+(`fishBookLine()`). `StickerPen.h` has the drawing helpers the art files share. Numbers kept for other branches (rewards
+14, 15; ball looks 12, 13) may be missing: the tables skip entries without a name.
+
 **The photo looks** (`PhotoFrames.*`, `Showcase`): in the photo mode 1 / d-pad left-right the filter (warm, pastel,
 evening), 2 / d-pad up-down the frame (polaroid with the course and the date, postcard "Grüße vom Silbersee" /
 "Greetings from Silbersee" with a stamp and a postmark, gilded, stickers; the last two once earned), 3 or P / X the
@@ -363,6 +385,16 @@ original look, so draw code takes `paletteColor()` or `paletteOr( what, ownShade
 from MenuUtil.h, so its content is only as large as fits). Left-handed is per player slot (`m_leftHanded`,
 `Game::leftHanded()`): the golfer stands on the other side and the model matrix is mirrored (`Golfer::draw` flips the
 face culling then). The pages are in `MenuAccess.cpp`.
+
+### Touch
+
+`Touch` (window-free but for `draw()`) fills the same `InputS` as the keys, by mode (`TouchModeE`); `WATCH` is the rival's turn
+in match play, with the button that concedes the putt (`ControlE::CONCEDE`, the keys' `ActionE::SHOT_TYPE`). `layout()` knows
+the HUD's scale and how far the map reaches in (`TouchViewS::m_hud`, `m_map`): where no line fits beside the hole's panel
+(16:9, 16:10), the clubs stand between the line under it and the shot panel; mirrored they stand left of the map. **Who
+makes a HUD panel at the left or right larger adds it to the suite `touch`** (`panels()`), which holds every button
+against every panel on six screens. In the photo mode the layer is off; `PhotoPad` has the fingers then, and one that was
+down when a mode ends grabs nothing in the next.
 
 ### The save backup
 
@@ -422,6 +454,7 @@ the settings suite checks it). Mulligans are wired
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 | `--season N` | the season (0 spring, 1 summer, 2 autumn, 3 winter; see "Seasons"); this run only, the setup's row is `SettingsS::m_season` |
 | `--xmas 0\|1` | Christmas time off/on for this run (see "Christmas time") |
+| `--feast newyear\|easter\|lantern\|birthday\|none` | this feast for this run (see "The feasts"); env `EVERGREEN_FEAST_DAY=2026-12-31`: the calendar's feasts and Christmas of that day, in a hidden run too |
 | `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
 | `--soak`, `--demo-speed N` | test runs: the computer plays one round or event (`EVERGREEN_EVENT=...`) to its end, exit code 0; a screen held for 60 simulated seconds fails with a dump (exit 2), `--quit-after` first: exit 3. `--demo-speed N` runs N fixed steps per drawn frame without vsync |
 
@@ -519,6 +552,9 @@ knocks softer (a sleepy companion, a gentle tap); the UI and paper sounds keep t
 | `VILLAGE_BELL` | a hole-out moment on Rebenhang: the village bell's ding (built in the background, ~45 ms) | synthesized |
 | `SQUIRREL_CHITTER` | the squirrel steals the ball from the tee, and again when it brings it back | generated (2) |
 | `SLEIGH_BELLS` | Christmas time: small harness bells after holing out | recipe |
+| `SNOW_BUMP`, `PARCEL_BUMP` | the ball into a snowman, off a present (strength) | recipe |
+| `FIREWORK_RISE`, `FIREWORK_BURST` | New Year: an airy whistle, a soft far puff with a shimmer; peaks 0.09 and 0.2, 30 ms to rise: never a bang | recipe |
+| `EGG_FOUND`, `TUSCH` | an Easter egg into the basket; the birthday's flourish on the terrace, once a session | recipe |
 
 The other hole-out moments use what is there: sparrows flutter up with `CHIRP`, falling leaves with `LEAVES`.
 
@@ -700,7 +736,8 @@ hole, weather and wind are the same with and without Christmas; suites `daily` a
 - **Courses** (`XmasDecor.*`, a decor layer): `xmasPlan( terrain, level )` works out from the terrain alone what stands
   where (a snowman by every tee with presents or a sled, a line of pennants and lights on the other side, the footbridges'
   rails, the nearest firs in view of the tee and by the green, else lights round trunks). Nothing within 0.8 m of the
-  fairway, 3.3 m of the straight line to the flag, or on a lantern's place (`nightLanternSpots()`); no collision. Suite
+  fairway, 3.3 m of the straight line to the flag, or on a lantern's place (`nightLanternSpots()`); solid since 0.7 (see
+  "Things in the ball's way"), so the set no longer depends on the graphics level. Suite
   `xmas` checks it on all holes. The meshes are made on a worker (`unloadHole()` waits for it, it reads the terrain):
   three merged ones (toon, plain, bulbs unlit), the firs' ornaments instanced with the trees' own transforms (they
   sway along), the glow one batch of soft dots, wider with `m_dusk`. Level = graphics, on phones at most 1.
@@ -711,6 +748,50 @@ hole, weather and wind are the same with and without Christmas; suites `daily` a
 - **Balls, trails, stickers:** candy cane and Christmas stars open at Christmas and stay (`stat:xmas:gift`); bauble and
   snowflakes with the page `page:xmas` (`StickerPageS::m_extra`: it does not count for the whole book).
 - **Close-ups:** `--critter-closeup xmas:snowman|gift|sled|line|bridge|fir|trunk` (`--angle 180`: from the front).
+
+### The feasts
+
+`Feasts.*` holds the rules without a window: `easterSunday()` (Gregorian computus), `feastDate()`, `feastsDecide()` (pure)
+and `feastsBegin()`, called once per loaded hole in the place `xmasBegin()` had: it decides Christmas too. The switch
+`--feast` beats everything; sims, demos and hidden runs know only the switches; else the settings `feast_auto` (0 by the date,
+1 off), `feast_pick` (0 none, else FeastE + 1: this feast now), `feast_birth_day`, `feast_birth_month`. A feast picked by hand
+sets *automatic* Christmas aside where it does not fit (no eggs in the snow) and brings it for New Year's Eve; the key `xmas`
+on "on" or "off" always counts. "As the course" becomes spring at Easter, an autumn evening at the lantern festival (the dusk
+raised to 0.6 from the first hole on); what the player picked stays.
+
+- **What stands on a hole** (`FeastDecor.*`, a decor layer): `feastPlan( terrain, state )` from the terrain alone, the same
+  every time and on every graphics level. `GroundSpots.*` has the rules (off tee, fairway, green, sand, water; 3 m and more
+  off the line to the flag; not on a lantern's place), shared by all feasts. Shapes: `FeastProps.*`.
+- **Easter:** eight eggs (`FeastPlanS::m_eggs`), found by a ball passing within `EggBall` (3.5 m) low over the ground, by the
+  golfer walking to the next ball within `EggStand` (7 m), on the walk within `EggFoot` (1.7 m). They never touch a ball. A
+  club player finds 2.9 of 8 just by playing. `BasketS` counts, `FeastHud.*` shows it for a few seconds.
+- **New Year:** `feastFinaleView()` finds the camera on the last green, `feastFinaleStart()` in `Game` when the round is over;
+  `HOLE_DONE` lasts 17 s then (9 s in a demo) or until a press; the night falls through `weatherRaiseDusk( dusk, night )`
+  (`WeatherNowS::m_deep`); only HUD elements from order 80 on are drawn. `Fireworks.*` plans the rockets from a seed and
+  draws soft dots (additive in the dark), no lights, no full-screen effect; openings are never closer than `FireworkGap`
+  (0.62 s). In a `--script`, `play` leaves the finale running: `until SCORECARD 20`, or `key space`.
+- **Lantern festival:** `buildCompanionRod()` and `swingLantern()`: the companion's lantern on a rod tied round its
+  shoulders (its mouth may hold the flag or a ball), swinging with its steps.
+- **Terrace** (`ClubhouseFeasts.*`): one hook each in `Clubhouse`'s build, update and draw; the places are constants at the
+  top of the file. Party hats: `HeadwearE::PARTY` (40, not in the wardrobe) through `partyDressed()`.
+- **Presents, stickers:** Easter egg (12 eggs), lampion and the trail of sparks (a hole at the feast) open and stay; the page
+  `page:feasts` (`m_extra`) gives `REWARD_FEAST_BASKET` (15).
+- **Close-ups:** `--critter-closeup feast:pig|hare|basket|egg|crook|line|balloons` with the feast on. Suite `feasts`.
+
+### Things in the ball's way
+
+`Obstacles.*`: upright capsules and boxes with round edges (`ObstacleS`) that hang on the `Terrain`
+(`Terrain::setObstacles()`), so the ball, the preview, the power mark and the computer golfer all meet the same ones.
+`Game` sets `feastGroundObstacles()` when a hole is loaded: Christmas's snowmen, presents, sleds and posts, the feasts' pig,
+basket, present with balloons, crooks and posts. The hare leaps aside instead. `obstacleStep()` in `Ball.cpp` runs only when
+the list is not empty: **without a feast every path is bit for bit 0.6's** (suite `feasts`, and `physics`, `roll`, `balance`
+print the same numbers). Balls bounce off softly, tilt off a flat top, and come to rest against a thing only for a moment:
+one that rests within `ReliefAt` (1 m) is dropped free of penalty at least `ReliefTo` (1.35 m) away, not nearer the hole
+(`HolePlay::relieved()`). `Wobble.h`: what was hit sways and settles.
+
+**The daily round** must give every device the same hole whatever is set there: `setFeastGround( false )` takes everything
+solid away (it is not drawn either). Caps, lights in the trees, the terrace, the hare and the eggs stay, the ball never
+touches them. The minigolf's garden has feast things on its edges only, off every lane and without bodies.
 
 ### Water you can see
 
@@ -779,6 +860,44 @@ together with `--demo`. Pages for screenshots: `career`, `tourney`, `match`, `st
 `trainingdone` (the result pages with sample results). Sim suites: `balance` (course x skill table), `career` (the
 rules above).
 
+## Team rounds
+
+"Spielart" in the play setup (`team_mode`: 0 everybody for themselves, 1 alternate shot, 2 best ball; `team_split`: four
+players as two teams of two; `team_partner`: who partners somebody playing alone). Only a free round can be one:
+`teamRoundStart()` is asked by `Game::startRound()` with `free` false for events, the tour, the daily round and the drills.
+
+**The rules** (`src/TeamPlay.*`, no window). A team round is an ordinary `RoundS`. After a stroke the team's `HolePlay` is
+copied to all members, so every member's card says the team's score and the rest of the game (drops, penalties, pick-up,
+holing out, the hole's end) needs no second set of rules; `teamCards()` gives the round with one row per team for the
+scorecard and the winner. `teamShotDone()` returns what comes next (`TeamStepS`: a player, a choice, the hole's end),
+`teamChoose()` takes a ball, `teamTakeBackShared()` / `teamTakeBackBall()` undo. Who begins alternates by hole inside a
+team; a team strikes all its shots of a spot and chooses before the other team plays; between the teams the honour and
+the distance decide. One candidate, or a holed ball, skips the choice.
+
+**The partner** (`teamPilot()`) is an `Autopilot` with the skill 0.42 / 0.55 / 0.70 by difficulty, a little below the
+rivals (0.45 / 0.6 / 0.8). It plays through the same meter as a rival; X hurries it.
+
+**What is kept.** `Game::recording()` (personal records, statistics, achievements, ghost, medals) is false in a team
+round, `Game::keeping()` (album, stickers, team records) is not. Team records are best scores with keys of their own
+(`best:team_alt2:<course>:<length>`), one per way of playing and team size. The keys are lines of `settings.ini`, so the
+save backup has them.
+
+**On the screen** (`src/GameTeam.*`, `src/TeamHud.*`). `Game::ScreenE::CHOICE` is the choice: one still overview from
+behind the rearmost ball (`teamChoiceCamera()`), a tag on each ball, the cards. `teamWatchPlace()` finds the partner's place
+(in the picture, off the line, out of the swing, dry); the second figure is the same `Golfer` with a swapped pose
+(`poseOther()`, `swapPose()`), not a second skeleton. The high five (`ReactionE::HIGH_FIVE`): `teamFivePlan()` works out
+from both figures' arms (`Golfer::armOf()`) how far apart they stand and at what height the palms meet; the arms are then
+solved to that point (`SwingPoseS::m_handAt`, `m_handW`). When no place is found (very unequal custom figures on a slope)
+they only cheer. The partner's companion is a second caddie (`CaddieStateS::m_second`, `DecorContextS::m_partner`).
+The HUD element is `team` (order 14); while the touch buttons need its place, the hole's panel says it (`teamTurnText()`).
+
+Test runs: `EVERGREEN_TEAM=alt|ball[,split]` makes `--demo`, `--soak` and the sample pages team rounds (with
+`--players N`; pages: `EVERGREEN_TEAM_PLAYERS=1..4`); `EVERGREEN_TEAM_FIVE=1` counts the first shot as holed, so that the
+high five comes at once, and logs how far the palms are from their meeting point. Pages: `teamsetup`, `teamhud`,
+`teamchoice` (`EVERGREEN_TEAM_SPOT=green`), `teaminterim`, `teamcard`; the sticker page is `EVERGREEN_STICKER_PAGE=14`.
+Sim suite `team`: the rules of both ways of playing with penalties, take-backs, pick-up and two teams, records, what a
+team round must not touch, the partner's places on every hole, the high five of every pair of figures.
+
 ## Daily round, ghost, statistics, medals
 
 **The daily round** (`Daily.*`, page `PageE::DAILY` from "Gemütlich spielen" and "Training"). `dailyOf( date )` works a
@@ -815,6 +934,38 @@ par, more generous on hard, stricter on easy; looks only. The limits are held ag
 `stats` suite: on medium a good player (+1 on average) wins gold in roughly two rounds of five, a club player (+7)
 silver or bronze. Old saves: the best rounds they hold count by the strictest limits (the difficulty is not known).
 
+**The weekly cup** (`WeekCup.*`, on the daily round's page). A week is seven whole days from its Monday, worked out on day
+numbers, so neither the clocks' change nor the turn of the year matters. A day counts with its fewest strokes, on the day
+(`daily:<date>`, as ever) or caught up later in the same week (`cup_late:<date>`): kept apart, so `dailyStreak()` and the
+day's best never see a day caught up. A day's par is written down with its result (`cup_par:<date>`), so a week in the past keeps its
+cup when a later version draws other holes. Bronze is all seven days, silver level par, gold three under
+(`CupSilverToPar`, `CupGoldToPar`); looks only. A try belongs to the day it was started for (`DrillSessionS::m_daily`), and
+to the cup only if it was started in that week (`cupRecord()`). The page asks `dailyPlace()` for the seven holes (no
+ground needed). The terrace has one line for it, `cupShelfDraw()`: a bracket of its own right of the shelf, because the
+shelf's next free place lies behind the porch post. Suite: `cup`.
+
+**Ghosts from friends** (`GhostShare.*`, page name `ghosts`). `shareExport()` packs a ghost with a name (`share_name`) and a
+random number of 24 bits (`share_id`, made at the first file; it only tells the own files from the others') into one
+file, reads it back and renames it. **A file from outside is untrusted**: the size before reading, every length before
+taking, the checksum, then `shareCheckRun()`: course, length, holes, par, strokes, finite paths near the hole and no
+faster than a ball. No name or key from a file ever becomes a path. What does not pass is listed with its reason.
+`shareFolders()` gives `Documents/EvergreenOpen/Geister`; a test, a hidden run or one with `--settings-dir` gets `Geister`
+in its own folder, never the documents. `ghostChallenge()` (GhostPlay.h) arms the friend's ghost for the next round:
+one player, that stretch; the own ghost is recorded as ever, the friend's is never copied into `ghosts/`. A daily hole
+of another week can be played against a friend; it counts for nothing then. Suite: `share` (damaged, cut, flipped and
+random files among it).
+
+**The best shots** (`Highlights.*`, `HighlightShow.*`, setting `best_shots`). Nothing is recorded for them while playing: when a
+shot has ended, `Highlights::add()` looks once at the frames the instant replay has kept anyway, judges the shot, and keeps a
+nice one's path thinned to 1.5 cm; four of a kind at most, so the memory does not grow with the round (the suite's worst
+case: 0.5 MB). `choose()` takes three, with a penalty for the same kind and the same hole, the best last. Not kept: the
+computer's shots, given putts, tap-ins, lost balls, drills. `highlightPlan()` looks for the cameras in the terrain
+alone: one for a putt or a short chip, one at the strike and one at the landing for the rest, each with room to every
+crown and trunk, over the ground and the water, and with the ball in view. The show takes whole frames of the game
+(`Game::m_best`, like `Cosy`): the card, the hole built behind it (ground and cameras on a worker), the shot, the next one.
+`EVERGREEN_BEST=1` starts it by itself on the scorecard, for demo and soak runs. Suite: `highlights` (real rounds on every
+course: room, order, view).
+
 ### Files in the settings folder
 
 | File or key | Holds |
@@ -823,7 +974,10 @@ silver or bronze. Old saves: the best rounds they hold count by the strictest li
 | `best:daily:<yyyymmdd>=N` | the fewest strokes of a day (the streak follows from these) |
 | `best:long:<course>=N`, `best:medal:<course>=1..3` | the longest shot (dm); bronze, silver, gold |
 | `stat:cs:<course>:<what>=N` | per course: `holes strokes putts fwh fw gir birdies eagles aces`; `stat:eagles` overall |
-| `ghosts/<course>_<3\|9\|9b\|18>.ghost`, `ghosts/daily.ghost` | a ghost each (the daily one holds its date; another day's is ignored and overwritten) |
+| `best:cup_late:<yyyymmdd>=N`, `best:cup_par:<yyyymmdd>=N` | the weekly cup: a day caught up; the par of a day played |
+| `share_name=`, `share_id=` | the name and the number that go with a ghost to a friend |
+| `best_shots=0/1` | the scorecard offers the best shots |
+| `ghosts/<course>_<3\|9\|9b\|18>.ghost`, `ghosts/daily.ghost`, `ghosts/late.ghost` | a ghost each (the daily one and the one of a day caught up hold their date; another day's is ignored and overwritten) |
 
 A ghost file is binary, little endian, at most 128 KB (18 holes of a club player: about 19 KB): `EGGH`, version, date,
 difficulty, key, then per hole its strokes and per shot the points as differences to a straight prediction in 7-bit
@@ -831,8 +985,8 @@ groups, at the end an FNV-1a checksum; the exact layout is in `Ghost.h`. It is w
 not read cleanly are ignored. A backup needs `settings.ini` and the folder `ghosts/`; without the latter only the
 ghosts are lost.
 
-Sim suites: `daily` (dates, draw, streak, ghost), `stats` (counting, old saves, medals). Pages for screenshots: `daily`,
-`stats`, `statscourse`.
+Sim suites: `daily` (dates, draw, streak, ghost), `stats` (counting, old saves, medals), `cup`, `share`, `highlights`. Pages for
+screenshots: `daily`, `ghosts`, `stats`, `statscourse`.
 
 ## Cosy play (Gemütlich spielen)
 
@@ -899,6 +1053,41 @@ just ahead of the feet); F12 the photo mode (as in a round: the pose, the shutte
 `Cosy::photo()`; the same in the minigolf garden); the golfers wear the season's dress (`Cosy::frame()`); the ball
 lying out there wears the player's look; the animals are noticed for the album as ever. Nothing is counted: a ball
 played on the walk shows no stroke count, no score banners or calls (`Game::m_cosyShot`).
+
+### Fishing
+
+"Angeln" on the walk: near water the action key says "ans Wasser setzen und angeln"; a chip with an arrow points to the
+hole's next fishing place within 26 m (a bucket, a rod in its fork).
+
+- **Places** (`Fishing.*`, no window): `fishPlaces()` finds at most three a hole: the ends of jetties (`jettyAt()` in
+  `Decor.*` is where they are drawn), then banks near the line of play: a dry, flat seat a step from the edge, open water
+  for the shortest and the longest cast at one level, room for the companion on either side. `fishSpotNear()` is the
+  same for wherever the golfer stands. `fishLane()` keeps reeds and lily pads out of the water in front (`Scenery.cpp`).
+- **What bites:** the table `Fish[]` (`FishE`, saved by id): water (pond, brook, river, sea), landscape, seasons, times
+  of day, length, weight; what is missing on the page bites 2.5 times as often; the old shoe is always there.
+- **The game** (`fishUpdate()`, a state machine `FishStepE`): READY (a calm bar, any press casts), CAST, WAIT (twitches:
+  a sign with three dots; pressing too early only startles), BITE (the float right under, a "!" with rings, a line in
+  words, a long rumble; it stays 1.5 s and longer, longer still after a miss), REEL (hold and let go inside a wide
+  zone; 5 s outside in one go and it slips off), LAND, SHOW, RELEASE. Every fish goes back, a find into the bucket;
+  nothing is ever taken away. `fishHands()` is the computer's hand (demo, suite).
+- **The picture** (`WalkFishing.*`): members of `Cosy` (state `WalkFishingS`, the phases GO, DOWN, PLAY, UP, BACK). The
+  rod lies in its fork until the hands take it (`FishPoseS::m_take`) and goes back there while they hold a catch
+  (`m_show`); the float hangs from the tip as a pendulum, flies, bobs, drifts with `Terrain::flowAt()`; rings and drops
+  are drawn after the water (`Cosy::m_afterWater`). A left-hander's side is mirrored (`leadSide()`).
+- **The figure** (`GolferFishing.cpp`, `Golfer::solve()`): the torso, the lead hand and the rod mixed from four poses,
+  both hands by IK on the rod or round the catch, held low enough for the face to stay over it (`FishPoseS::m_tall`).
+- **The companion** sits by on the trail side (`CompanionFrameS::m_sitBy`, `m_sitAt`, `m_sitLook`, `m_sitCue`;
+  `fishPetSeat()`), on a jetty it walks along the planks (`m_deck`, `m_deckA`, `m_deckB`: `onDeck()` in
+  `Critter_Caddie.cpp` lifts it onto them) and barks instead of spinning for joy.
+- **Kept:** `disc:fish:<id>`, stats `fish_cm_<id>` (record), `fish_n_<id>` (how often), `fish_casts`: all in
+  `settings.ini`, so the save backup has them.
+- Sim suite `fishing` (about 16 s): every hole's places on foot from the tee, dry, with open water for every cast and a
+  dry spot for the companion; each of the twelve caught in twenty of twenty new books at a place, season and time the
+  game offers; a slow hand (1.3 s to answer, 0.35 s behind the zone); no two presses close together; misses cost
+  nothing; records, page, rewards and the settings' round trip.
+- Test runs (with `EVERGREEN_EVENT=walk`): `EVERGREEN_FISH=N` starts behind the hole's N-th place (with `--demo` the
+  computer fishes; `--demo --soak` ends after two catches), `EVERGREEN_FISH_KIND=pike` lets only that bite and soon,
+  `EVERGREEN_FISH_CAM=side|far|front|back|hands|float` looks from close by without the HUD.
 
 ### Target games
 

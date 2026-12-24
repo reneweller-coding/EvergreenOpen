@@ -12,6 +12,7 @@
 
 #include "Course.h"
 #include "MathUtil.h"
+#include "Obstacles.h"
 #include "Surface.h"
 
 #include <vector>
@@ -168,6 +169,15 @@ public:
      */
     void treesNear( float x, float z, float radius, std::vector<int> &out ) const;
 
+    /** @return the solid things standing on the hole for a while (Obstacles.h; none after build()) */
+    const std::vector<ObstacleS> &obstacles() const { return m_obstacles; }
+
+    /**
+     * @brief Puts solid things on the hole (the game, after build(); every ball worked out on it meets them).
+     * @param[in] list  their bodies
+     */
+    void setObstacles( std::vector<ObstacleS> list ) { m_obstacles = std::move( list ); }
+
     /** @return the hole */
     const HoleSpecS &hole() const { return m_hole; }
 
@@ -293,6 +303,7 @@ private:
     Vector2              m_cmin{};        ///< coarse grid corner
     int                  m_cnx = 0, m_cnz = 0;   ///< coarse grid size
     std::vector<TreeS>   m_trees;         ///< the trees
+    std::vector<ObstacleS> m_obstacles;   ///< the solid things put on it (setObstacles())
     std::vector<std::vector<int>> m_buckets;   ///< trees by 8 m cell
     int                  m_bnx = 0, m_bnz = 0;  ///< bucket grid size
     Vector2              m_range{};       ///< lowest, highest ground

@@ -220,6 +220,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             o.m_dailyDate = next();
         else if ( a == "--xmas" )
             o.m_xmas = nextI();
+        else if ( a == "--feast" )
+            o.m_feast = next();
         else if ( a == "--aim-offset" )
             o.m_aimOffset = nextF();
         else if ( a == "--meter" )
@@ -312,10 +314,17 @@ void readSettings( std::istream &in, SettingsS &s )
             }
         }
         if ( key == "players" ) s.m_players = std::clamp( n, 1, 4 );
+        if ( key == "team_mode" ) s.m_teamMode = std::clamp( n, 0, 2 );
+        if ( key == "team_split" ) s.m_teamSplit = v != 0.0f;
+        if ( key == "team_partner" ) s.m_teamPartner = std::max( 0, n );
         if ( key == "tee_mood" ) s.m_teeMood = std::clamp( n, -1, 4 );
         if ( key == "weather" ) s.m_weather = std::clamp( n, -1, 6 );
         if ( key == "season" ) s.m_season = std::clamp( n, -1, 3 );
         if ( key == "xmas" ) s.m_xmas = std::clamp( n, 0, 2 );
+        if ( key == "feast_auto" ) s.m_feastAuto = std::clamp( n, 0, 1 );
+        if ( key == "feast_pick" ) s.m_feastPick = std::clamp( n, 0, 15 );
+        if ( key == "feast_birth_day" ) s.m_birthDay = std::clamp( n, 0, 31 );
+        if ( key == "feast_birth_month" ) s.m_birthMonth = std::clamp( n, 0, 12 );
         if ( key == "practice" ) s.m_practice = v != 0.0f;
         if ( key == "tutorial_seen" ) s.m_tutorialSeen = v != 0.0f;
         if ( key.compare( 0, 11, "player_char" ) == 0 && key.size() == 12 && key[11] >= '0' && key[11] <= '3' )
@@ -332,6 +341,9 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key.size() == 6 && key.compare( 0, 5, "trail" ) == 0 && key[5] >= '0' && key[5] <= '3' ) s.m_trail[key[5] - '0'] = std::clamp( n, 0, 63 );
         if ( key == "surprises" ) s.m_surprises = v != 0.0f;
         if ( key == "ghost" ) s.m_ghost = v != 0.0f;
+        if ( key == "share_name" ) s.m_shareName = value.substr( 0, 64 );
+        if ( key == "share_id" ) s.m_shareId = std::clamp( n, 0, 0xFFFFFF );
+        if ( key == "best_shots" ) s.m_bestShots = v != 0.0f;
         AssistsS &as = s.m_assists;
         if ( key == "assist_auto_club" ) as.m_autoClub = v != 0.0f;
         if ( key == "assist_auto_type" ) as.m_autoShotType = v != 0.0f;
@@ -410,10 +422,17 @@ void writeSettings( std::ostream &out, const SettingsS &s )
         out << "key_" << i << "=" << s.m_bind.m_key[i] << "\n" << "pad_" << i << "=" << s.m_bind.m_pad[i] << "\n";
     out << "players=" << s.m_players << "\n";
     for ( int i = 0; i < 4; ++i ) out << "player_char" << i << "=" << s.m_playerChar[i] << "\n";
+    out << "team_mode=" << s.m_teamMode << "\n";
+    out << "team_split=" << ( s.m_teamSplit ? 1 : 0 ) << "\n";
+    out << "team_partner=" << s.m_teamPartner << "\n";
     out << "tee_mood=" << s.m_teeMood << "\n";
     out << "weather=" << s.m_weather << "\n";
     out << "season=" << s.m_season << "\n";
     out << "xmas=" << s.m_xmas << "\n";
+    out << "feast_auto=" << s.m_feastAuto << "\n";
+    out << "feast_pick=" << s.m_feastPick << "\n";
+    out << "feast_birth_day=" << s.m_birthDay << "\n";
+    out << "feast_birth_month=" << s.m_birthMonth << "\n";
     out << "practice=" << ( s.m_practice ? 1 : 0 ) << "\n";
     out << "tutorial_seen=" << ( s.m_tutorialSeen ? 1 : 0 ) << "\n";
     out << "assist_gimmies_on=" << ( s.m_assists.m_gimmies ? 1 : 0 ) << "\n";
@@ -428,6 +447,9 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     for ( int i = 0; i < 4; ++i ) out << "ball" << i << "=" << s.m_ball[i] << "\n" << "trail" << i << "=" << s.m_trail[i] << "\n";
     out << "surprises=" << ( s.m_surprises ? 1 : 0 ) << "\n";
     out << "ghost=" << ( s.m_ghost ? 1 : 0 ) << "\n";
+    if ( !s.m_shareName.empty() ) out << "share_name=" << s.m_shareName << "\n";
+    if ( s.m_shareId > 0 ) out << "share_id=" << s.m_shareId << "\n";
+    out << "best_shots=" << ( s.m_bestShots ? 1 : 0 ) << "\n";
     const AssistsS &as = s.m_assists;
     out << "assist_auto_club=" << ( as.m_autoClub ? 1 : 0 ) << "\n";
     out << "assist_auto_type=" << ( as.m_autoShotType ? 1 : 0 ) << "\n";

@@ -94,7 +94,8 @@ const char *const BeardN[] = { "keiner", "none", "kurz", "short", "Vollbart", "f
 const char *const HatN[] = { "keine", "none", "Kappe", "cap", "Schirm", "visor", "Bommelmütze", "bobble hat", "Schiebermütze", "flat cap",
                              "Fischerhut", "bucket hat", "Kappe verkehrt", "cap backwards", "Eichhörnchenmütze", "squirrel-ear hat",
                              "Regenhut", "rain hat", "Möwenkappe", "gull-white cap", "Schafwollmütze", "sheep-wool beanie", "Weinblatt-Strohhut",
-                             "grape-leaf straw hat", "Ohrenschützer", "ear muffs", "Zipfelmütze", "pointed cap" };
+                             "grape-leaf straw hat", "Ohrenschützer", "ear muffs", "Zipfelmütze", "pointed cap", "Anglerhut",
+                             "angler's hat" };
 const char *const TopN[] = { "Polo", "polo", "Pulli", "jumper", "Pullunder", "sweater vest", "Regenjacke", "rain jacket" };
 const char *const PatternN[] = { "einfarbig", "plain", "Streifen", "stripes", "Karo", "argyle", "Vichy", "gingham", "Zopfmuster", "cable knit", "Eicheln", "acorns" };
 const char *const LegN[] = { "lange Hose", "trousers", "kurze Hose", "shorts", "Rock", "skirt", "Knickerbocker", "plus fours" };
@@ -265,6 +266,7 @@ int choiceReward( FieldE f, int v )
         if ( v == static_cast<int>( HeadwearE::SKIPPER ) ) return REWARD_SKIPPER;
         if ( v == static_cast<int>( HeadwearE::WOOLHAT ) ) return REWARD_WOOLHAT;
         if ( v == static_cast<int>( HeadwearE::STRAWHAT ) ) return REWARD_STRAWHAT;
+        if ( v == static_cast<int>( HeadwearE::ANGLER ) ) return REWARD_ANGLER_HAT;
         return -1;
     case FieldE::PATTERN: return v == 5 ? REWARD_ACORNS : -1;
     case FieldE::ACCESSORY: return v == 4 ? REWARD_EDELWEISS : v == 5 ? REWARD_BLOSSOM : -1;
@@ -539,6 +541,7 @@ void customRemove( SettingsS &s, int slot )
         else if ( c > gone ) --c;
     };
     for ( int &c : s.m_playerChar ) fix( c );
+    fix( s.m_teamPartner );
     fix( s.m_character );
     s.m_outfits.erase( "custom" + std::to_string( slot ) );
     customLoadAll( s );
@@ -553,7 +556,7 @@ std::string cleanName( const std::string &name )
         const unsigned char ch = static_cast<unsigned char>( name[i] );
         int                 cp = -1, len = 1;
         if ( ch < 0x80 ) cp = ch;
-        else if ( ( ch & 0xE0 ) == 0xC0 && i + 1 < name.size() ) cp = ( ( ch & 0x1F ) << 6 ) | ( name[i + 1] & 0x3F ), len = 2;
+        else if ( ( ch & 0xE0 ) == 0xC0 && i + 1 < name.size() && ( name[i + 1] & 0xC0 ) == 0x80 ) cp = ( ( ch & 0x1F ) << 6 ) | ( name[i + 1] & 0x3F ), len = 2;
         else len = ( ch & 0xF0 ) == 0xE0 ? 3 : ( ch & 0xF8 ) == 0xF0 ? 4 : 1;
         const bool ok = ( cp >= 'A' && cp <= 'Z' ) || ( cp >= 'a' && cp <= 'z' ) || ( cp >= '0' && cp <= '9' ) || cp == ' ' || cp == '-' || cp == '.' ||
                         ( cp >= 0xC0 && cp <= 0xFF && cp != 0xD7 && cp != 0xF7 );

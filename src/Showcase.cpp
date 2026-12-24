@@ -11,6 +11,7 @@
 #include "MeshBuilder.h"
 #include "Achievements.h"
 #include "PhotoFrames.h"
+#include "Platform.h"
 #include "Ui.h"
 
 #include <rlgl.h>
@@ -51,6 +52,29 @@ float rnd( float lo, float hi )
 float dist2( Vector3 a, Vector3 b )
 {
     return Vector2Distance( { a.x, a.z }, { b.x, b.z } );
+}
+
+/** @return the photo mode's button column */
+std::vector<Rectangle> photoColumn()
+{
+    std::vector<Rectangle> column;
+    for ( int b = 0; b < static_cast<int>( PhotoButtonE::COUNT ); ++b ) column.push_back( photoButton( static_cast<PhotoButtonE>( b ) ) );
+    return column;
+}
+
+/** @return where the photo mode's touch controls are on this screen */
+PhotoPadLayoutS photoPadPlace()
+{
+    return PhotoPad::layout( Ui::viewW(), Ui::viewH(), screenDpi(), Ui::scale(), photoColumn() );
+}
+
+/** @return what the fingers want in the photo mode */
+PhotoPadOutS photoFingers( PhotoPad &pad, float dt )
+{
+    std::vector<PointerS> fingers = touchFingers();
+    const InsetS          in = Ui::inset();
+    for ( PointerS &f : fingers ) f.m_pos = { f.m_pos.x - in.m_left, f.m_pos.y - in.m_top };
+    return pad.process( fingers, photoPadPlace(), screenDpi(), photoColumn(), dt );
 }
 
 bool   g_quiet = false;     ///< hudQuiet()
@@ -332,7 +356,7 @@ float Showcase::shotEnded( OutcomeE o, const HolePlay &play )
 
     // An instant replay of a great shot: holed from off the green, eagle or better, an ace.
     const int  s = play.strokes(), par = play.terrain().hole().m_par;
-    const bool great = o == OutcomeE::HOLED && ( m_facts.m_lie != SurfaceE::PUTTING_GREEN || s - par <= -2 || s == 1 );
+    const bool great = o == OutcomeE::HOLED && !play.gimmie() && ( m_facts.m_lie != SurfaceE::PUTTING_GREEN || s - par <= -2 || s == 1 );
     m_replayGreat = great || m_forceReplay;
     if ( m_replayGreat && m_frames.size() > 10 )
     {
@@ -696,6 +720,11 @@ bool Showcase::photoKey() const
            ( m_photoAtStart && !m_photoHookHeld && !m_photo && m_frames.empty() && !m_photoOpened );
 }
 
+void Showcase::drawPhotoPad( const Ui &ui ) const
+{
+    if ( Ui::touch() ) m_photoPad.draw( ui, photoPadPlace() );
+}
+
 bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terrain &terrain )
 {
     SettingsS *st = achievementsSettings();
@@ -715,13 +744,20 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
         m_photoYaw = std::atan2( d.x, d.z );
         m_photoPitch = std::asin( clampf( d.y, -0.99f, 0.99f ) );
         m_photoFov = 45.0f;
+        m_photoPad.reset();
         return true;
     }
     const bool pad = IsGamepadAvailable( 0 );
     auto axis = [&]( int a ) { return pad ? ( std::fabs( GetGamepadAxisMovement( 0, a ) ) > 0.15f ? GetGamepadAxisMovement( 0, a ) : 0.0f ) : 0.0f; };
     // The buttons (mouse, touch): filter, frame, pose, photo, back.
-    int        clicked = -1;
-    if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
+    int          clicked = -1;
+    PhotoPadOutS fingers;
+    if ( Ui::touch() )
+    {
+        fingers = photoFingers( m_photoPad, dt );
+        clicked = fingers.m_button;
+    }
+    else if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
         for ( int b = 0; b < static_cast<int>( PhotoButtonE::COUNT ); ++b )
             if ( CheckCollisionPointRec( Ui::mouse(), photoButton( static_cast<PhotoButtonE>( b ) ) ) ) clicked = b;
     if ( IsKeyPressed( KEY_ESCAPE ) || IsKeyPressed( KEY_F12 ) || IsKeyPressed( KEY_BACKSPACE ) || clicked == static_cast<int>( PhotoButtonE::BACK ) ||
@@ -761,7 +797,9 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
     m_photoYaw += yaw * 1.2f * dt;
     m_photoPitch += pitch * 0.9f * dt;
     const bool pressed = IsMouseButtonPressed( MOUSE_BUTTON_LEFT );
-    if ( pressed ) m_photoDrag = clicked < 0;
+    if ( pressed ) m_photoDrag = clicked < 0 && !Ui::touch();
+    m_photoYaw -= fingers.m_look.x * m_photoFov / 45.0f;   // through a long lens a finger turns it less
+    m_photoPitch += fingers.m_look.y * m_photoFov / 45.0f;
     if ( !IsMouseButtonDown( MOUSE_BUTTON_LEFT ) ) m_photoDrag = false;
     if ( IsMouseButtonDown( MOUSE_BUTTON_RIGHT ) || ( m_photoDrag && !pressed ) )   // the first frame's delta is the jump to the finger
     {
@@ -775,8 +813,8 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
     const Vector3 right = { -flatF.z, 0.0f, flatF.x };
     // Move: WASD, the left stick; R/F (shoulders) up and down; Shift faster.
     const float speed = ( IsKeyDown( KEY_LEFT_SHIFT ) ? 24.0f : 7.0f ) * dt;
-    const float fb = ( IsKeyDown( KEY_W ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_S ) ? 1.0f : 0.0f ) - axis( GAMEPAD_AXIS_LEFT_Y );
-    const float lr = ( IsKeyDown( KEY_D ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_A ) ? 1.0f : 0.0f ) + axis( GAMEPAD_AXIS_LEFT_X );
+    const float fb = ( IsKeyDown( KEY_W ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_S ) ? 1.0f : 0.0f ) - axis( GAMEPAD_AXIS_LEFT_Y ) + fingers.m_walk.y;
+    const float lr = ( IsKeyDown( KEY_D ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_A ) ? 1.0f : 0.0f ) + axis( GAMEPAD_AXIS_LEFT_X ) + fingers.m_walk.x;
     const float ud = ( IsKeyDown( KEY_R ) ? 1.0f : 0.0f ) - ( IsKeyDown( KEY_F ) ? 1.0f : 0.0f ) +
                      ( pad && IsGamepadButtonDown( 0, GAMEPAD_BUTTON_RIGHT_TRIGGER_1 ) ? 1.0f : 0.0f ) -
                      ( pad && IsGamepadButtonDown( 0, GAMEPAD_BUTTON_LEFT_TRIGGER_1 ) ? 1.0f : 0.0f );
@@ -785,6 +823,7 @@ bool Showcase::photoUpdate( float dt, Vector3 start, Vector3 target, const Terra
     // Zoom: the wheel, +/-, the triggers.
     float zoom = -GetMouseWheelMove() * 3.0f + ( IsKeyDown( KEY_MINUS ) ? 30.0f * dt : 0.0f ) - ( IsKeyDown( KEY_EQUAL ) ? 30.0f * dt : 0.0f );
     if ( pad ) zoom += ( GetGamepadAxisMovement( 0, GAMEPAD_AXIS_LEFT_TRIGGER ) - GetGamepadAxisMovement( 0, GAMEPAD_AXIS_RIGHT_TRIGGER ) ) * 20.0f * dt;
+    if ( fingers.m_zoom != 1.0f ) m_photoFov = 2.0f * std::atan( std::tan( m_photoFov * 0.5f * DegToRad ) * fingers.m_zoom ) * RadToDeg;
     m_photoFov = clampf( m_photoFov + zoom, 12.0f, 75.0f );
     // The depth of field: off, soft, strong.
     if ( IsKeyPressed( KEY_T ) || ( pad && IsGamepadButtonPressed( 0, GAMEPAD_BUTTON_RIGHT_FACE_UP ) ) )

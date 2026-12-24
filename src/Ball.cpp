@@ -128,6 +128,51 @@ void treeContacts( BallS &b, const BallWorldS &w, float dt, bool crowns, std::ve
 }
 
 /**
+ * @brief The things standing on the hole (Obstacles.h; only called where there are some): the ball bounces off softly. One
+ *        that leans on a thing and hardly moves comes to rest there even on a slope; one caught between two of them above
+ *        the ground hops out.
+ * @param[in,out] b        the ball
+ * @param[in]     w        the world
+ * @param[in]     before   where the step began
+ * @param[in]     dt       the step
+ * @param[in]     rolling  it rolls
+ * @param[out]    events   what happened
+ * @return it rests now (rolling only)
+ */
+bool obstacleStep( BallS &b, const BallWorldS &w, Vector3 before, float dt, bool rolling, std::vector<BallEventS> *events )
+{
+    const std::vector<ObstacleS> &list = w.m_terrain->obstacles();
+    const ObstacleHitS            hit = obstacleContact( list, before, b.m_pos, b.m_vel, rolling );
+    if ( hit.m_body >= 0 )
+    {
+        b.m_touch = 0.15f;
+        if ( hit.m_speed > 0.35f )
+        {
+            b.m_spin = b.m_spin * 0.4f;
+            emit( events, BallEventE::OBSTACLE, b.m_pos, hit.m_speed / 20.0f, SurfaceE::ROUGH );
+        }
+    }
+    else
+        b.m_touch = std::max( 0.0f, b.m_touch - dt );
+    const bool still = b.m_touch > 0.0f && Vector3Length( b.m_vel ) < ( rolling ? 0.07f : 0.35f );
+    b.m_lean = still ? b.m_lean + dt : 0.0f;
+    if ( rolling ) return b.m_lean > 0.25f;
+    if ( b.m_lean > 0.4f )
+    {
+        int body = 0;
+        obstacleDistance( list, b.m_pos.x, b.m_pos.z, &body );
+        const Vector2 g = list[static_cast<size_t>( body )].m_group;
+        Vector2       away = { b.m_pos.x - g.x, b.m_pos.z - g.y };
+        const float   a = std::sqrt( away.x * away.x + away.y * away.y );
+        away = a > 0.02f ? Vector2{ away.x / a, away.y / a } : Vector2{ 1.0f, 0.0f };
+        b.m_lean = 0.0f;
+        if ( ++b.m_hops > 4 ) b.m_phase = BallPhaseE::ROLL;   // enough: down to the ground
+        else b.m_vel = { away.x * 0.9f, 1.4f, away.y * 0.9f };
+    }
+    return false;
+}
+
+/**
  * @brief The help at the cup: a slow ball on the green that heads for the hole and would stop just short is braked a
  *        little less, so it tumbles in (or over the edge) instead of dying on the lip.
  * @param[in] b   the ball
@@ -224,6 +269,8 @@ void stepBall( BallS &b, const BallWorldS &w, float dt, std::vector<BallEventS> 
 {
     if ( b.m_phase != BallPhaseE::FLIGHT && b.m_phase != BallPhaseE::ROLL ) return;
     b.m_time += dt;
+    const bool    things = w.m_terrain && !w.m_terrain->obstacles().empty();   // a feast's things (none: nothing below changes)
+    const Vector3 before = b.m_pos;
     if ( w.m_terrain )
     {
         const Vector2 lo = w.m_terrain->gridMin(), hi = w.m_terrain->gridMax();
@@ -264,6 +311,7 @@ void stepBall( BallS &b, const BallWorldS &w, float dt, std::vector<BallEventS> 
         b.m_spin = b.m_spin * std::exp( -SpinDecay * dt );
         b.m_apex = std::max( b.m_apex, b.m_pos.y - b.m_start.y );
         treeContacts( b, w, dt, true, events );
+        if ( things ) obstacleStep( b, w, before, dt, false, events );
 
         // The flagstick.
         if ( w.m_flagstick && w.m_terrain )
@@ -408,6 +456,19 @@ void stepBall( BallS &b, const BallWorldS &w, float dt, std::vector<BallEventS> 
     b.m_pos = b.m_pos + b.m_vel * dt;
     b.m_pos.y = groundAt( w, b.m_pos.x, b.m_pos.z ) + BallRadius;
     treeContacts( b, w, dt, false, events );
+    if ( things )
+    {
+        const bool rests = obstacleStep( b, w, before, dt, true, events );
+        b.m_pos.y = groundAt( w, b.m_pos.x, b.m_pos.z ) + BallRadius;
+        if ( rests )
+        {
+            b.m_vel = { 0, 0, 0 };
+            b.m_spin = { 0, 0, 0 };
+            b.m_phase = BallPhaseE::REST;
+            emit( events, BallEventE::REST, b.m_pos, 0.0f, s );
+            return;
+        }
+    }
     cupContact( b, w, events );
     if ( b.m_time > 60.0f ) b.m_phase = BallPhaseE::REST;
 }

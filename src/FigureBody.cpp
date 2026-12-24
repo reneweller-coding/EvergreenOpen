@@ -238,12 +238,13 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                        tint( skin, 0.97f ), PLAIN, 0.7f, 5, 8 );
         }
         const float   nsz = fc.m_nose, nl = fc.m_noseLong;
+        const float   rosy = 0.13f * clampf( ( nsz - 1.0f ) / 0.5f, 0.0f, 1.0f ) * clampf( ( skin.g - 80.0f ) / 100.0f, 0.0f, 1.0f );   // a big nose is a little rosy
         const Vector3 nose = onFace( hb, 0.0f, FaceNoseV, 0.975f + 0.03f * ( nl - 1.0f ) * nsz );
         const Vector3 nn = Vector3Normalize( nose - hb.m_centre );
         ellipsoid( sb, nose, { 1, 0, 0 }, Vector3Normalize( Vector3CrossProduct( nn, { 1, 0, 0 } ) ), nn, 0.085f * R * nsz, 0.068f * R * nsz, 0.075f * R * nsz * nl, w1( hd ),
-                   Color{ static_cast<unsigned char>( std::min( 255.0f, skin.r * 1.02f ) ), static_cast<unsigned char>( skin.g * 0.94f ),
-                          static_cast<unsigned char>( skin.b * 0.92f ), 255 },
-                   PLAIN, 0.3f, 5, 10 );
+                   Color{ static_cast<unsigned char>( std::min( 255.0f, skin.r * 1.02f ) ), static_cast<unsigned char>( skin.g * ( 0.90f - rosy ) ),
+                          static_cast<unsigned char>( skin.b * ( 0.88f - rosy ) ), 255 },
+                   PLAIN, 0.5f, 6, 12 );
     }
 
     // ---- Hair and beard: soft shells over the ball. ----
@@ -343,7 +344,10 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                 [&]( float ph )
                 {
                     const float c = std::cos( ph );
-                    return c >= 0.0f ? lerpf( lerpf( 0.9f, 1.28f, k ), lerpf( 0.82f, 1.06f, k ), std::pow( c, 0.8f ) ) : lerpf( lerpf( 0.9f, 1.28f, k ), 0.6f, std::pow( -c, 1.0f ) );
+                    if ( c < 0.0f ) return lerpf( lerpf( 0.9f, 1.28f, k ), 0.6f, -c );
+                    // open round the mouth: the smile shows in it
+                    const float a = std::atan2( std::sin( ph ), c ) / 0.30f;
+                    return lerpf( lerpf( 0.9f, 1.28f, k ), lerpf( 0.82f, 1.06f, k ), std::pow( c, 0.8f ) ) - ( 0.05f + 0.10f * k ) * std::exp( -a * a );
                 },
                 [&]( float th, float ph ) { return 1.04f + ( 0.06f + 0.10f * k ) * fwd( ph ) * ( 1.0f - sstep( 0.2f, 1.05f, th ) ) + 0.02f * fwd( ph ); }, w1( hd ), hairC,
                 HAIR, true );
@@ -695,8 +699,9 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                 const float a = 2.0f * Pi * j / segs, pleat = 1.0f + 0.04f * t * std::sin( a * 12.0f );
                 VtxS        v;
                 v.m_p = rs[i].m_c + Vector3{ rs[i].m_rx * pleat * std::sin( a ), 0.0f, rs[i].m_ry * pleat * std::cos( a ) };
-                const float k = 0.55f * t;
-                const float l = k * sstep( -0.2f, 0.7f, std::sin( a ) ), rr = k * sstep( -0.2f, 0.7f, -std::sin( a ) );
+                // The front goes with the thighs (sitting: over the lap), the back hangs from the hips.
+                const float k = lerpf( 0.12f, 0.46f, sstep( -0.5f, 0.5f, std::cos( a ) ) ) * t;
+                const float l = k * sstep( -0.75f, 0.75f, std::sin( a ) ), rr = k - l;
                 v.m_w = w3( B.m_pelvis, B.m_thigh[0], B.m_thigh[1], 1.0f - l - rr, l, rr );
                 v.m_c = rs[i].m_col, v.m_kind = PLAIN;
                 gv.push_back( v );

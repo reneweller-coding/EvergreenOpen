@@ -18,7 +18,9 @@
 #include "Cosy.h"
 #include "Decor.h"
 #include "GameHud.h"
+#include "GameTeam.h"
 #include "Golfer.h"
+#include "HighlightShow.h"
 #include "Input.h"
 #include "Menu.h"
 #include "Renderer.h"
@@ -47,7 +49,8 @@ enum class ScreenE
     RESULT,      ///< a moment after the ball stopped
     HOLE_DONE,   ///< the hole's score
     SCORECARD,   ///< the round's final card
-    PAUSE        ///< paused (the pause menu, or the how-to cards)
+    PAUSE,       ///< paused (the pause menu, or the how-to cards)
+    CHOICE       ///< a team chooses the ball it plays on (GameTeam.cpp)
 };
 
 /** @brief The game. */
@@ -83,6 +86,7 @@ public:
 private:
     friend class InputScript;   ///< --script: the test runs' player reads the screen and the meter (InputScript.h)
     std::string m_scriptShot;   ///< --script: a picture to take at the end of the next drawn frame
+    friend class HighlightShow;   ///< the best shots after a round (HighlightShow.h) use the game's renderer, scenery and golfer
     friend class Cosy;   ///< the cosy modes (minigolf, the walk) drive the game's renderer, scenery, golfer and camera
     SettingsS &m_settings;
     LaunchS    m_launch;
@@ -188,6 +192,8 @@ private:
     void applyFrameRate();
     /** @brief Sets up the next shot. */
     void beginShot();
+    /** @brief The golfer's eyes follow the struck ball (SwingPoseS::m_gaze). */
+    void gazeAtBall();
     /** @brief Recomputes the trajectory preview. */
     void updatePreview();
     /** @brief Keeps the aim camera's focus where the preview lands, except while the marker rises. */
@@ -255,8 +261,10 @@ private:
     bool canTakeBack() const;
     /** @brief The hole's result is in: the card, the records. */
     void advanceAfterHole();
-    /** @return the run writes records and achievements (no demo, no screenshot run, no practice) */
+    /** @return the run writes personal records and achievements (no demo, no screenshot run, no practice, no team round) */
     bool recording() const;
+    /** @return the run writes anything (as recording(), a team round too: it has records and stickers of its own) */
+    bool keeping() const;
     /** @return the character of a player */
     int characterOf( int p ) const;
     /** @return what the menu needs */
@@ -293,7 +301,55 @@ private:
     void friendsPet( int companion );   ///< a pat
     void acornsRound();                 ///< the round's acorns, told at its end
     void acornToast( int n );           ///< ... that note
+
+    // A team round (TeamPlay.h): the turns, the choice, the partner who stands by, the high five (all in GameTeam.cpp).
+    TeamStageS m_team;   ///< what it shows
+    /** @return a player's golfer swings left-handed */
+    bool leftHandedOf( int p ) const;
+    /** @brief The turn goes to a player, whose ball the rules have put in place. */
+    void teamSelect( int p );
+    /** @brief What comes next: a shot, the choice, the hole's end. */
+    void teamGoOn( const TeamStepS &step );
+    /** @brief A shot's result has shown. */
+    void teamEndTurn();
+    /** @brief The last shot is taken back. */
+    void teamTakeBack();
+    /** @brief The choice of the best ball: left/right, confirm, a tap. */
+    void updateChoice( float dt );
+    /** @return the marked ball can be taken back */
+    bool teamChoiceTakesBack() const;
+    /** @brief Finds the choice's camera: all balls ahead of it, the way to the hole behind them. */
+    void teamChoiceCamera();
+    /** @brief A shot is set up: who stands by, and where. */
+    void teamShotBegins();
+    /** @brief ... it has ended: glad or comforting, a high five to come. */
+    void teamShotEnded( OutcomeE o );
+    /** @brief Finds the high five's places and its camera. @return there are some */
+    bool teamPlanFive();
+    /** @return a standing figure's pose with a reaction */
+    SwingPoseS teamPose( ReactionE r, float weight, float clock ) const;
+    /** @brief Poses the partner for this frame. @return the player's own pose */
+    const SwingPoseS &teamFigures( float dt );
+    /** @brief Draws the partner (in the shadow pass too). */
+    void teamDraw();
+    /** @brief The choice's and the high five's camera. @return it is one of them */
+    bool teamCamera( CamInputS &in, CamModeE &mode ) const;
+    /** @brief The photo mode's team picture: the partner poses beside the player. */
+    void teamPhoto( const SwingPoseS &pose );
+    /** @brief The partner's companion. */
+    void teamCompanion( DecorContextS &ctx );
+    /** @return a player's ball is not shown on its own (it is the team's one ball) */
+    bool teamBallHidden( int p ) const;
+    /** @brief What the HUD says of the team; the choice's panel. */
+    void teamHudFrame( HudContextS &h );
+    void teamDrawChoice();
+    /** @brief A hole, the round is over. */
+    void teamHoleFinished();
+    void teamRoundOver();
+    /** @brief A team page for --page (teamsetup, teamcard, teaminterim, teamhud, teamchoice). @return it is one */
+    bool teamSamplePage( const std::string &name );
     Cosy m_cosy;   ///< the cosy modes (Cosy.h), outside the rounds
+    HighlightShow m_best;      ///< the round's best shots (HighlightShow.h), offered on the scorecard
     bool m_cosyShot = false;   ///< a ball played on the walk: no stroke count, no score banners or calls
 };
 

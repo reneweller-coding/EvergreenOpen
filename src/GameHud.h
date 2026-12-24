@@ -68,6 +68,7 @@ struct HudContextS
     int               m_playerCount = 1;       ///< hot-seat players
     std::string       m_note;                  ///< a standing explanation (a penalty: "Wasser: 1 Strafschlag, Drop hier")
     int               m_mulligansLeft = 0;     ///< the player's take-backs left
+    bool              m_watching = false;      ///< a team's computer partner strikes: the keys are for watching
     bool              m_canTakeBack = false;   ///< the last shot can be taken back now
     int               m_ballCount = 0;         ///< the other players' balls (see m_others)
     struct OtherS
@@ -86,6 +87,7 @@ struct HudContextS
     bool              m_photo = false;         ///< the photo mode is on (no HUD)
     bool              m_paused = false;        ///< the pause menu lies over the round
     float             m_left = 20.0f;          ///< the hole panel's left edge (design pixels; paused on a phone: right of the Back circle)
+    std::string       m_turnText;              ///< whose turn it is, in other words than "... ist dran" (a team chooses its ball)
     float             m_underHole = 0.0f;      ///< a line shows under the hole panel (the ghost, the daily round): its height (design pixels), toasts go below
     Vector2           m_pinScreen{};           ///< where the pin's foot shows (HUD pixels; valid when m_pinInView)
     bool              m_pinInView = false;     ///< the pin is in front of the camera and inside the picture
@@ -123,6 +125,15 @@ void drawHud( const HudContextS &h );
 bool clearOfTouch( const HudContextS &h, Rectangle r, float margin );
 
 /**
+ * @brief A player's mark: a dot in the shirt's colour, with the colour-blind palettes a shape of its own.
+ * @param[in] p       its middle (HUD pixels)
+ * @param[in] player  0-based
+ * @param[in] shirt   the shirt's colour
+ * @param[in] scale   1 = as on the minimap
+ */
+void drawPlayerMark( Vector2 p, int player, Color shirt, float scale = 1.0f );
+
+/**
  * @brief The place of the line that belongs to the hole's panel (the ghost, the daily round, a match): under it, or with
  *        the touch layer, whose club buttons are there, beside it (always, so that it does not jump when they go).
  * @param[in] h       the HUD
@@ -133,6 +144,14 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin );
  * @return the rectangle (pixels)
  */
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least );
+
+/**
+ * @param[in] ui   text
+ * @param[in] map  the hole's map
+ * @return how far the map and the weather's name under it reach in from the right edge (pixels): the mirrored club buttons
+ *         stand left of that (Touch::mirror())
+ */
+float mapColumnWidth( const Ui &ui, const Texture2D &map );
 
 /**
  * @brief Makes the minimap's picture of a hole.

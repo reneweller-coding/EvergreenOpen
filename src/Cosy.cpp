@@ -128,6 +128,7 @@ void Cosy::shutdown( Game &g )
     (void)g;
     if ( m_scene ) miniSceneFree( m_scene );
     m_scene = nullptr;
+    fishFree();   // WalkFishing.cpp
     if ( m_planJob.valid() ) m_planJob.wait();
 }
 
@@ -159,6 +160,7 @@ void Cosy::drawWorld( Game &g, const Camera3D &cam, const CharacterS *golfer, co
     content();
     g.m_show.draw3D( r, g.m_terrain );
     g.m_scenery.drawWater( r );
+    if ( m_afterWater ) m_afterWater();   // the fishing's rings and drops
     g.m_show.lens( r, cam );
     r.end();
 }
@@ -230,6 +232,7 @@ void Cosy::companion( Game &g, Vector3 ball, float aim, bool pet, float dt, cons
     f.m_pet = pet;
     if ( pet ) g.friendsPet( f.m_companion );
     f.m_computer = m_demo;
+    if ( m_mode == CosyModeE::WALK ) fishCompanion( g, f );   // somebody fishes: it sits by
     for ( auto &d : g.m_decor ) d->update( dt, ctx );
 }
 
@@ -317,9 +320,11 @@ bool Cosy::photo( Game &g, float dt, const CharacterS &who )
     if ( pose >= 0.0f )
     {
         SwingPoseS p = g.m_pose;
+        const bool fish = p.m_fish.m_on;   // by the water it stays seated: a catch is held into the picture
         p.m_phase = 0.0f;
-        p.m_carry = false, p.m_sit = 0.0f, p.m_putt = true;   // the walk: up from the bench, the putter in hand
-        p.m_react = 1.0f;
+        if ( fish ) p.m_fish.m_joy = 1.0f, p.m_fish.m_tense = p.m_fish.m_wry = p.m_fish.m_wow = 0.0f;
+        else p.m_carry = false, p.m_sit = 0.0f, p.m_putt = true;   // the walk: up from the bench, the putter in hand
+        p.m_react = fish ? 0.0f : 1.0f;
         p.m_reaction = ReactionE::HOP;
         p.m_reactClock = std::fmod( pose, 3.2f );
         g.m_golfer.update( p, who, dt );

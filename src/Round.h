@@ -123,6 +123,8 @@ public:
     bool canTakeBack() const { return m_undoValid && !m_finished && !moving(); }
     /** @brief Takes the last shot back: the ball and the count as they were before it. */
     void takeBack();
+    /** @brief The last shot is settled (a team has chosen its ball, TeamPlay.h): it can no longer be taken back. */
+    void forgetUndo() { m_undoValid = false; }
     /** @return putts so far (strokes played from the green) */
     int putts() const { return m_st.m_putts; }
     /** @return penalty strokes so far */
@@ -143,6 +145,8 @@ public:
     bool gimmie() const { return m_st.m_gimmie; }
     /** @return where the last shot began */
     Vector3 shotOrigin() const { return m_origin; }
+    /** @return the ball came to rest at a thing on the ground and got a free drop beside it (Obstacles.h) */
+    bool relieved() const { return m_relief; }
     /** @return where the last shot first landed */
     Vector3 lastLanding() const { return m_ball.m_landing; }
 
@@ -187,6 +191,7 @@ private:
     bool           m_finished = false;
     bool           m_holed = false;
     bool           m_flagIn = true;
+    bool           m_relief = false;     ///< the ball got a free drop beside a thing on the ground
     float          m_accum = 0.0f;
     Rng            m_rng;
 

@@ -5,7 +5,9 @@
  *        the green (or lights round the trunks where no fir grows). Worked out from the terrain alone, so the sims can
  *        check that nothing ever stands in play or in front of the flag. XmasDecor.cpp draws it as a decor layer.
  *
- * The things have no collision (they stand outside the fairway); the decorated trees are the hole's own, with theirs.
+ * The things on the ground are solid (xmasObstacles(), Obstacles.h): the same ones on every graphics level, so a ball
+ * finds the same hole on every device. In the daily round they are left away (Feasts.h). The decorated trees are the
+ * hole's own, with their own trunks and crowns.
  *
  * @author Rene Weller
  */
@@ -56,5 +58,12 @@ constexpr float XmasPoleHeight = 2.3f;
  * @return what stands where
  */
 XmasPlanS xmasPlan( const Terrain &t, int level );
+
+/**
+ * @brief The bodies of what stands on the ground.
+ * @param[in]     p    the plan
+ * @param[in,out] out  the bodies are added (m_thing: the index into m_things)
+ */
+void xmasObstacles( const XmasPlanS &p, std::vector<ObstacleS> &out );
 
 }   // namespace evergreen

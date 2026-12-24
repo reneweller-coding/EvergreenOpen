@@ -70,6 +70,7 @@ struct DrillSessionS
     int              m_bestStreak = 0;    ///< the session's best streak
     int              m_score = 0;         ///< points
     DailyS           m_daily;             ///< the daily round's hole (m_date 0: another drill)
+    int              m_started = 0;       ///< the daily round: the day it was started (a day of the week caught up: a later one than the hole's)
     Vector3          m_from{};            ///< where the current ball lies before its shot
     float            m_aimYaw = 0.0f;     ///< the line of the drill (tee to target)
     Vector3          m_target{};          ///< the target game's object (on the ground)

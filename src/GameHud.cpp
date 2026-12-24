@@ -11,6 +11,7 @@
 #include "PhotoFrames.h"
 
 #include "Clubs.h"
+#include "Feasts.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
@@ -129,7 +130,9 @@ void holePanel( const HudContextS &h )
         // Whose turn it is: a dot in the golfer's colour and the name.
         DrawCircleV( { x + S( 26 ), S( 136 ) }, S( 9 ), playerMarkColor( h.m_player, h.m_golfer->m_shirt ) );
         DrawCircleLinesV( { x + S( 26 ), S( 136 ) }, S( 9 ), Ink );
-        ui.text( TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), x + S( 44 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
+        const std::string turn = !h.m_turnText.empty() ? h.m_turnText : TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() );
+        const float       tw = ui.width( turn, S( 22 ) );
+        ui.text( turn, x + S( 44 ), S( 123 ), h.m_turnText.empty() || tw < S( 244 ) ? S( 22 ) : S( 22 ) * S( 244 ) / tw, Ink, AlignE::LEFT, false );
     }
 }
 
@@ -576,16 +579,16 @@ void swingMeter( const HudContextS &h )
  * @brief A waiting player's ball on the map: a dot in the shirt's colour; in a colour-blind mode each player has a shape
  *        of their own too (circle, square, triangle, diamond).
  */
-void playerMark( Vector2 p, int player, Color shirt )
+void playerMark( Vector2 p, int player, Color shirt, float scale = 1.0f )
 {
     if ( !colourAid() )
     {
-        DrawCircleV( p, S( 4 ), shirt );
-        DrawCircleLinesV( p, S( 4 ), Ink );
+        DrawCircleV( p, S( 4 ) * scale, shirt );
+        DrawCircleLinesV( p, S( 4 ) * scale, Ink );
         return;
     }
     const Color c = playerMarkColor( player, shirt );
-    const float r = S( 5.5f );
+    const float r = S( 5.5f ) * scale;
     switch ( player )
     {
     case 1:
@@ -947,6 +950,8 @@ void hints( const HudContextS &h )
         t = h.m_gamepad ? L( "Y: Wiederholung · A: weiter", "Y: replay · A: continue" ) : L( "C: Wiederholung · Leertaste: weiter", "C: replay · Space: continue" );
     else if ( !h.m_aiming && !h.m_swinging )
         return;
+    else if ( h.m_watching )
+        t = "";   // how to speed it up stands under the hole panel (TeamHud.cpp)
     else if ( h.m_swinging )
         t = h.m_gamepad ? L( "A: Kraft, dann Treffpunkt", "A: power, then accuracy" ) : L( "Leertaste: Kraft, dann Treffpunkt", "Space: power, then accuracy" );
     else
@@ -955,7 +960,7 @@ void hints( const HudContextS &h )
                         : L( "Pfeile zielen/Schläger · F Fahne · Tab Schlagart · WASD Spin · Q Power · C Blick · F12 Foto · Leertaste Schwung",
                              "Arrows aim/club · F pin · Tab shot type · WASD spin · Q power · C look · F12 photo · Space swing" );
     if ( h.m_aiming && h.m_canTakeBack )
-        t += std::string( "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
+        t += std::string( t.empty() ? "" : "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
                                                      : TextFormat( L( "M Schlag zurück (%d)", "M take back (%d)" ), h.m_mulligansLeft ) );
     // While a shot is set up the line belongs right of the shot panel (which reaches down to the edge) and under the meter:
     // smaller when it is too long, at last in two lines.
@@ -992,12 +997,13 @@ void photoHelp( const HudContextS &h )
     if ( !h.m_show || h.m_show->capturing() ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
-    const std::string t = h.m_touch   ? L( "Fotomodus · Ziehen: umschauen · Karte antippen: nächste Aufgabe", "Photo mode · drag to look around · tap the card for the next task" )
+    const std::string t = h.m_touch   ? L( "Fotomodus · Ziehen: umschauen · zwei Finger: Zoom · Karte antippen: nächste Aufgabe", "Photo mode · drag to look around · two fingers zoom · tap the card for the next task" )
                           : h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · Kreuz Filter/Rahmen · X Pose · R3 nächste Aufgabe · A Foto · B zurück",
                                            "Photo mode · sticks move/look · triggers zoom · Y depth of field · d-pad filter/frame · X pose · R3 next task · A photo · B back" )
                                       : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · 1 Filter · 2 Rahmen · 3 Pose · 4 nächste Aufgabe · Leertaste Foto · F12 zurück",
                                            "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · 1 filter · 2 frame · 3 pose · 4 next task · Space photo · F12 back" );
     drawPhotoButtons( ui, h.m_show->photoFilter(), h.m_show->photoFrame(), h.m_show->photoPose() >= 0.0f );   // PhotoFrames.h (mouse, touch)
+    h.m_show->drawPhotoPad( ui );   // PhotoPad.h (touch)
     photoCardDraw( ui );   // the photo task (PhotoTasks.h)
     const float size = std::min( S( 18 ), S( 18 ) * ( W - S( 60 ) ) / std::max( 1.0f, ui.width( t, S( 18 ) ) ) );
     const float tw = ui.width( t, size );
@@ -1300,6 +1306,19 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
     return true;
 }
 
+float mapColumnWidth( const Ui &ui, const Texture2D &map )
+{
+    if ( map.id == 0 || map.height <= 0 ) return 0.0f;
+    const std::string weather = weatherHud().m_name;
+    return std::max( S( 300 ) * static_cast<float>( map.width ) / static_cast<float>( map.height ) + S( 26 ),
+                     weather.empty() ? 0.0f : ui.width( weather, S( 20 ) ) + S( 42 ) );
+}
+
+void drawPlayerMark( Vector2 p, int player, Color shirt, float scale )
+{
+    playerMark( p, player, shirt, scale );
+}
+
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least )
 {
     // Beside the panel only if it ends before the wind gauge and no button is there.
@@ -1335,9 +1354,10 @@ void drawHud( const HudContextS &h0 )
             h.m_toastY = bc.m_area.y + bc.m_area.height + S( 8 );
     }
     // Paused on a phone the list fills the space under the hole panel: the lines that hang there wait.
-    auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" ); };
+    auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" || id == "team" ); };
+    const int from = feastFinaleTime() >= 0.0f ? 80 : -1000;   // New Year's fireworks: only the banner, the toasts and how to go on
     for ( const ElementS &e : elements() )
-        if ( !waits( e.m_id ) ) e.m_fn( h );
+        if ( !waits( e.m_id ) && e.m_order >= from ) e.m_fn( h );
 }
 
 Image minimapImage( const Terrain &t )

@@ -77,7 +77,7 @@ void settingsPart( SimLog &log )
     SettingsS s;
     log.check( s.m_surprises && ballLookOf( s, 0 ) == 0 && ballTrailOf( s, 0 ) == static_cast<int>( BallTrailE::SOFT ), "defaults: the classic ball, the soft trail, surprises on" );
     bool all = true;
-    for ( int l = 0; l < static_cast<int>( BallLookE::COUNT ); ++l ) all = all && ballLookOpen( l, s );
+    for ( int l = 0; l < static_cast<int>( BallLookE::COUNT ); ++l ) all = all && ( ballLookOpen( l, s ) || !ballLookThere( l ) );
     for ( int t = 0; t < static_cast<int>( BallTrailE::COUNT ); ++t ) all = all && ballTrailOpen( t, s );
     log.check( all, "with \"Alles freigeschaltet\" (the default) every look and trail is open" );
     setUnlockAll( s, false );

@@ -64,7 +64,9 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 },
                   { "daily", PageE::DAILY, 0 },           { "stats", PageE::STATS, 0 },     { "statscourse", PageE::STATS, 0 },
                   { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
-                  { "restore", PageE::OPT_RESTORE, 0 },   { "terrace", PageE::TERRACE, 0 }, { "companions", PageE::COMPANIONS, 0 } };
+                  { "restore", PageE::OPT_RESTORE, 0 },   { "ghosts", PageE::GHOSTS, 0 },
+                  { "feasts", PageE::OPT_FEASTS, 0 },      { "terrace", PageE::TERRACE, 0 },
+                  { "companions", PageE::COMPANIONS, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -243,6 +245,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              true, L( "3 Loch, 9 vorne, 9 hinten oder alle 18.", "3 holes, front 9, back 9 or all 18." ) );
         add( L( "Spieler", "Players" ), TextFormat( "%d", st.m_players ), [&]( int d ) { st.m_players = 1 + cyc( st.m_players - 1, d, 4 ); }, true,
              L( "Bis zu vier Spieler an einem Gerät, reihum.", "Up to four players on one device, taking turns." ) );
+        teamRows( r, st );   // how it is played: each for themselves or as a team (MenuTeam.cpp)
         for ( int p = 0; p < st.m_players; ++p )
         {
             if ( !characterUnlocked( st, st.m_playerChar[p] ) ) st.m_playerChar[p] = p;
@@ -436,12 +439,14 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::TRAINING_DONE: r = eventRows( env, out ); break;
     case PageE::COSY: r = cosyRows( env, out ); break;
     case PageE::DAILY: r = dailyRows( env, out ); break;
+    case PageE::GHOSTS: r = ghostRows( env, out ); break;
     case PageE::STATS: r = statsRows( env ); break;
     case PageE::TERRACE: r = terraceRows( env, out ); break;
     case PageE::COMPANIONS: r = companionRows( env ); break;
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: r = accessRows( env, out ); break;
+    case PageE::OPT_FEASTS: r = feastRows( env, out ); break;
     case PageE::OPTIONS:
     {
         add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
@@ -449,6 +454,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Ton", "Sound" ), "", [this]( int ) { push( PageE::OPT_SOUND ); } );
         add( L( "Steuerung", "Controls" ), "", [this]( int ) { push( PageE::OPT_CONTROLS ); } );
         add( L( "Barrierefreiheit", "Accessibility" ), "", [this]( int ) { push( PageE::OPT_ACCESS ); } );
+        add( L( "Feste & Geburtstag", "Feasts & birthday" ), "", [this]( int ) { push( PageE::OPT_FEASTS ); } );
         if ( !env.m_inRound )   // restoring in the middle of a round would pull the ground from under it
             add( L( "Spielstand sichern", "Back up your game" ), "",
                  [this]( int )
@@ -547,6 +553,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              true, L( "Niedriger ist flüssiger auf schwachen Geräten.", "Lower is smoother on weaker devices." ) );
         add( L( "Überflug am Lochbeginn", "Flyover at each hole" ), onOff( st.m_flyover ), [&]( int ) { st.m_flyover = !st.m_flyover; }, true,
              L( "Die Kamera fliegt vom Grün zurück zum Abschlag.", "The camera flies from the green back to the tee." ) );
+        add( L( "Schönste Schläge", "Best shots" ), onOff( st.m_bestShots ), [&]( int ) { st.m_bestShots = !st.m_bestShots; }, true,
+             L( "Nach der Runde zeigt die Scorekarte auf Wunsch ihre drei schönsten Schläge.", "After a round the scorecard offers its three best shots to watch." ) );
         add( L( "Bildrate", "Frame rate" ), st.m_fpsCap == 30 ? "30" : st.m_fpsCap == 60 ? "60" : L( "automatisch", "automatic" ),
              [&]( int d )
              {
@@ -692,6 +700,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::MAIN: return touchFit( { W - S( 36 ) - S( 450 ), S( 140 ), S( 450 ), std::min( S( MainRows * 48 + 28 ), H - S( 168 ) ) } );   // right: the clubhouse on the left
     case PageE::COSY: return cosyListArea();
     case PageE::DAILY: return dailyListArea();
+    case PageE::GHOSTS: return ghostListArea();
     case PageE::STATS: return statsListArea();
     case PageE::TERRACE:
     case PageE::COMPANIONS: return terraceListArea();
@@ -699,12 +708,13 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
     case PageE::EDITOR: return touchFit( { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) } );   // on the right: the golfer on the left
     case PageE::ALBUM: return touchFit( { x0, S( 100 ), S( 470 ), H - S( 180 ) } );
-    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), std::min( S( 7 * 52 + 28 ), H - S( 170 ) ) } );
+    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), std::min( S( 8 * 52 + 28 ), H - S( 170 ) ) } );
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: return accessListArea();
+    case PageE::OPT_FEASTS: return feastListArea();
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
-    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 7 * 52 + 28 ) } );
+    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 9 * 52 + 28 ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
     case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
     case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), std::min( S( 8 * 52 + 28 ), H - S( 230 ) ) } );   // the heading above stands clear of the wind panel
@@ -754,7 +764,7 @@ float Menu::rowBase() const
 {
     const PageE pg = page();
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS
+                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS || pg == PageE::GHOSTS
                ? S( 44 )
                : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / MainRows ) : S( 52 );   // the main menu's rows fit
 }
@@ -1036,6 +1046,7 @@ MenuOutS Menu::update( const MenuEnvS &env )
             return out;
         }
     }
+    if ( pg == PageE::DAILY && dailyTap() ) out.m_moved = true;   // a field of the week
     std::vector<RowS> rs = rows( env, out );
     if ( !rs.empty() ) listUpdate( env, rs, listArea( env ), rowHeight(), out );
     if ( in.pressed( ActionE::BACK ) && !m_stack.empty() && out.m_event == MenuEventE::NONE )

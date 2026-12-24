@@ -348,6 +348,48 @@ StandS ohWellPose( OhWellE o, float t, const StandS &base )
     return s;
 }
 
+StandS highFivePose( float t, const StandS &base )
+{
+    StandS s = base;
+    BodyS &b = s.m_body;
+    armsDown( s );
+    // Facing the partner: the hand drawn back beside the head, then forward to theirs; both a little up on the way.
+    const float back = smooth01( t / 0.22f ) * ( 1.0f - smooth01( ( t - 0.30f ) / ( FiveMeet - 0.30f ) ) );
+    const float at = smooth01( ( t - 0.30f ) / ( FiveMeet - 0.30f ) ) * ( 1.0f - smooth01( ( t - FivePart ) / 0.35f ) );
+    const float glad = smooth01( ( t - FivePart - 0.10f ) / 0.25f ), end = smooth01( ( t - 2.0f ) / 0.35f );
+    b.m_weight = 0.0f, b.m_heel = 0.0f, b.m_hips = 0.0f, b.m_pelvisY = 0.935f - 0.02f * back;
+    b.m_shoulders = -16.0f * back + 14.0f * at;   // the free shoulder back, then forward
+    b.m_lean = 3.0f - 5.0f * back + 5.0f * at;
+    b.m_headPitch = 5.0f + 3.0f * at, b.m_headRoll = -4.0f * at;
+    // The lead hand with the club stays low, the club behind it (away from the partner).
+    s.m_lead = { 0.14f, -0.38f, 0.02f }, s.m_leadDir = { 0.55f, -0.62f, -0.50f };
+    const Vector3 rest = s.m_trail, up = { -0.24f, 0.20f, -0.06f };
+    s.m_trail = Vector3Lerp( rest, up, std::max( back, smooth01( t / 0.22f ) * ( 1.0f - glad ) ) );
+    s.m_trailF = Vector3Lerp( { 0.0f, -1.0f, 0.1f }, { 0.0f, 1.0f, 0.0f }, smooth01( t / 0.16f ) ), s.m_trailPalm = { 0.0f, 0.0f, 1.0f }, s.m_curl = 0.06f;
+    // Two little hops for joy, the hand a fist before the chest (never before the face), then it comes down.
+    const float   hop = t > 1.02f && t < 1.98f ? std::sin( ( t - 1.02f ) * 2.0f * Pi / 0.48f ) : 0.0f;
+    const Vector3 fist = { -0.10f, -0.17f + 0.05f * hop, 0.20f };
+    s.m_trail = Vector3Lerp( Vector3Lerp( s.m_trail, fist, glad ), rest, end );
+    if ( glad > 0.0f )
+    {
+        s.m_trailF = Vector3Lerp( Vector3Lerp( { 0.0f, 1.0f, 0.0f }, { 0.25f, 0.85f, 0.45f }, glad ), { 0.0f, -1.0f, 0.1f }, end );
+        s.m_trailPalm = Vector3Lerp( Vector3Lerp( { 0.0f, 0.0f, 1.0f }, { 0.75f, 0.0f, -0.65f }, glad ), { 0.8f, 0.0f, 0.1f }, end );
+        s.m_curl = 0.06f + 0.94f * glad * ( 1.0f - end ) + 0.24f * end;
+    }
+    b.m_hop = 0.055f * std::max( 0.0f, hop );
+    s.m_squash = hop < 0.0f ? -0.05f * hop : -0.025f * hop;
+    s.m_mood = 1.0f;
+    return s;
+}
+
+ExprS highFiveFace( float t )
+{
+    // Wide awake and looking forward to it, then happy arcs from the clap on.
+    ExprS e;
+    e.m_smile = 0.9f, e.m_mouthOpen = 0.35f, e.m_blush = 0.5f, e.m_browUp = 0.6f, e.m_lookY = 0.35f;
+    return mixExpr( e, joy(), smooth01( ( t - FiveMeet + 0.08f ) / 0.12f ) );
+}
+
 ExprS celebrateFace( CelebrateE c, float t )
 {
     ExprS e = joy();
@@ -370,22 +412,22 @@ ExprS ohWellFace( OhWellE o, float t )
 {
     // Sad, but sweet about it: the base, then each one's own.
     ExprS e;
-    e.m_open = 0.95f, e.m_browUp = 0.45f, e.m_worry = 0.8f, e.m_smile = 0.3f, e.m_blush = 0.4f;
+    e.m_open = 0.95f, e.m_browUp = 0.45f, e.m_worry = 0.95f, e.m_smile = 0.0f, e.m_blush = 0.4f;
     switch ( o )
     {
     case OhWellE::SIGH:
     {
         const float out = smooth01( ( t - 0.9f ) / 0.5f );
         e.m_open = lerpf( 1.05f, 0.1f, out ), e.m_lookY = 0.5f * ( 1.0f - out ), e.m_round = 0.8f * ( 1.0f - out ), e.m_mouthOpen = 0.2f * ( 1.0f - out );
-        e.m_smile = 0.3f;
+        e.m_smile = -0.35f;
         break;
     }
-    case OhWellE::CHEEK: e.m_lookX = -0.35f, e.m_lookY = 0.3f, e.m_blush = 0.7f, e.m_smile = 0.35f; break;
-    case OhWellE::GLASSES: e.m_browAsym = 0.6f, e.m_worry = 0.3f, e.m_smile = 0.3f, e.m_mouthSide = 0.35f, e.m_lookY = 0.2f; break;
+    case OhWellE::CHEEK: e.m_lookX = -0.35f, e.m_lookY = 0.3f, e.m_blush = 0.7f, e.m_smile = -0.3f; break;
+    case OhWellE::GLASSES: e.m_browAsym = 0.8f, e.m_worry = 0.3f, e.m_smile = 0.25f, e.m_mouthSide = 0.7f, e.m_lookY = 0.2f; break;
     case OhWellE::KICK:
     {
         const float over = smooth01( ( t - 1.5f ) / 0.4f );
-        e.m_smile = lerpf( -0.4f, 0.45f, over ), e.m_mouthSide = 0.35f * ( 1.0f - over ), e.m_lookY = -0.7f * ( 1.0f - over ), e.m_worry = 0.6f;
+        e.m_smile = lerpf( -0.65f, 0.5f, over ), e.m_mouthSide = 0.35f * ( 1.0f - over ), e.m_lookY = -0.7f * ( 1.0f - over ), e.m_worry = 0.6f;
         break;
     }
     case OhWellE::HEAD_SHAKE: e.m_shape = 0.6f, e.m_smile = 0.6f, e.m_worry = 0.45f, e.m_blush = 0.6f; break;
@@ -396,8 +438,8 @@ ExprS ohWellFace( OhWellE o, float t )
         e.m_smile = 0.3f;
         break;
     }
-    case OhWellE::NECK_RUB: e.m_smile = 0.6f, e.m_worry = 0.65f, e.m_mouthSide = 0.35f, e.m_lookX = -0.4f, e.m_lookY = -0.2f, e.m_blush = 0.6f; break;
-    case OhWellE::HANDS_HIPS: e.m_smile = 0.35f, e.m_mouthSide = 0.5f, e.m_browAsym = 0.45f, e.m_worry = 0.3f, e.m_lookY = 0.15f; break;
+    case OhWellE::NECK_RUB: e.m_smile = 0.5f, e.m_worry = 0.75f, e.m_mouthSide = 0.6f, e.m_lookX = -0.4f, e.m_lookY = -0.2f, e.m_blush = 0.6f; break;
+    case OhWellE::HANDS_HIPS: e.m_smile = 0.4f, e.m_mouthSide = 0.85f, e.m_browAsym = 0.7f, e.m_worry = 0.25f, e.m_lookY = 0.15f; break;
     default: break;
     }
     return e;

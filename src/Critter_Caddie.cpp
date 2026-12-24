@@ -14,6 +14,7 @@
 #include "Companion.h"
 #include "CompanionRig.h"
 #include "CritterQuad.h"
+#include "Feasts.h"
 #include "Friends.h"
 #include "Stickers.h"
 #include "Xmas.h"
@@ -420,6 +421,46 @@ int buildCompanionCap( ModelS &m, int companion )
     return duck ? static_cast<int>( D_HEAD ) : static_cast<int>( Q_HEAD );
 }
 
+Vector3 buildCompanionRod( Mesh &rod, int companion )
+{
+    const int  k = std::clamp( companion, 0, companionCount() - 1 );
+    // The back behind the shoulders, the body's half axes there, and the head's middle and height.
+    Vector3 B = DuckBody, head = { 0.0f, DuckBody.y * 0.7f + 0.06f, DuckBody.z * 0.68f + 0.012f };
+    float   top = head.y + 0.05f;
+    if ( isQuad( k ) )
+    {
+        const QuadP &p = quadOf( k );
+        B = p.m_body;
+        head = headJoint( p ) + quadHeadCentre( p );
+        top = head.y + p.m_head.y * 1.05f + ( k == static_cast<int>( CompanionE::FOX_CUB ) ? p.m_earR.y * 0.7f : 0.0f );
+    }
+    const float   z = B.z * 0.18f;
+    const Vector3 a = { 0.0f, B.y * 0.86f, z }, tip = { B.x * 0.6f, top + 0.104f, head.z + 0.05f }, knee = { 0.0f, top + 0.165f, z - 0.004f };
+    MeshBuilder   mb;
+    Vector3       last = a;
+    for ( int i = 1; i <= 14; ++i )
+    {
+        const float   t = i / 14.0f, u = 1.0f - t;
+        const Vector3 p = a * ( u * u ) + knee * ( 2.0f * u * t ) + tip * ( t * t );
+        mb.tube( last, p, lerpf( 0.0036f, 0.0022f, t ), 6, { 150, 108, 66, 255 } );
+        last = p;
+    }
+    blob( mb, tip, { 0.0034f, 0.0034f, 0.0034f }, { 150, 108, 66, 255 }, { 120, 84, 52, 255 }, 6, 4 );
+    // The ribbon round the shoulders, a bow where the rod is tied.
+    const Color red = { 222, 62, 72, 255 };
+    Vector3     r0{};
+    for ( int i = 0; i <= 20; ++i )
+    {
+        const float   t = 2.0f * Pi * i / 20.0f;
+        const Vector3 p = { std::sin( t ) * B.x * 1.05f, std::cos( t ) * B.y * 1.04f, z };
+        if ( i > 0 ) mb.tube( r0, p, 0.0042f, 6, red );
+        r0 = p;
+    }
+    for ( float s : { -1.0f, 1.0f } ) blob( mb, a + Vector3{ s * 0.012f, 0.009f, 0.0f }, { 0.011f, 0.007f, 0.006f }, red, scaleColor( red, 0.8f ), 9, 6 );
+    rod = mb.build();
+    return tip;
+}
+
 float companionScale( int companion )
 {
     static const float s[] = { 1.6f, 1.5f, 1.7f, 2.6f, 1.8f, 1.3f };
@@ -521,6 +562,33 @@ bool dryAt( const Terrain &t, float x, float z )
         if ( s == SurfaceE::WATER || s == SurfaceE::OB || t.waterLevelAt( px, pz ) != Terrain::NoWater ) return false;
     }
     return true;
+}
+
+/** @return the point is over the jetty's planks the companion may walk on (its height: deckLift()) */
+bool onDeck( const CaddieStateS &s, float x, float z )
+{
+    if ( !s.m_deck ) return false;
+    const float dx = s.m_deckB.x - s.m_deckA.x, dz = s.m_deckB.z - s.m_deckA.z, l = std::max( 0.1f, std::hypot( dx, dz ) );
+    const float along = ( ( x - s.m_deckA.x ) * dx + ( z - s.m_deckA.z ) * dz ) / l, side = ( ( x - s.m_deckA.x ) * dz - ( z - s.m_deckA.z ) * dx ) / l;
+    return along > -0.2f && along < l && std::fabs( side ) < 0.46f;
+}
+
+/** @brief Somebody fishes: the goal is the place beside the angler (round behind the back; onto and off a jetty over its start). */
+Vector3 sitByGoal( const CaddieStateS &s, const CompanionFrameS &f, Vector3 from, Vector3 goal )
+{
+    if ( s.m_deck && onDeck( s, from.x, from.z ) != onDeck( s, goal.x, goal.z ) )
+    {
+        const Vector3 d = Vector3Normalize( { s.m_deckB.x - s.m_deckA.x, 0.0f, s.m_deckB.z - s.m_deckA.z } ), start = s.m_deckA - d * 0.35f;
+        if ( std::hypot( start.x - from.x, start.z - from.z ) > 0.25f ) return start;
+    }
+    if ( !f.m_sitBy ) return goal;
+    // the straight way would lead through the angler: first behind the back
+    const Vector3 F = { std::sin( f.m_aim ), 0.0f, std::cos( f.m_aim ) }, a = f.m_golfer - F * 0.15f;
+    const float   dx = goal.x - from.x, dz = goal.z - from.z, l2 = dx * dx + dz * dz;
+    const float   u = l2 > 1e-4f ? clampf( ( ( a.x - from.x ) * dx + ( a.z - from.z ) * dz ) / l2, 0.0f, 1.0f ) : 0.0f;
+    if ( l2 > 0.36f && std::hypot( from.x + dx * u - a.x, from.z + dz * u - a.z ) < 0.42f && ( from.x - a.x ) * F.x + ( from.z - a.z ) * F.z > -0.75f )
+        return a - F * 1.0f + Vector3{ from.x - a.x, 0.0f, from.z - a.z } * 0.4f;
+    return goal;
 }
 
 /** @return the shot is being played (the rules of the place hold) */
@@ -718,7 +786,7 @@ bool stepTowards( CritterS &c, const WorldS &w, Vector3 goal, float dt, float sp
     {
         const float a = c.m_yaw + dev;
         const float nx = c.m_pos.x + std::sin( a ) * step, nz = c.m_pos.z + std::cos( a ) * step;
-        if ( !w.m_terrain || !dryAt( *w.m_terrain, nx, nz ) ) continue;
+        if ( !w.m_terrain || ( !dryAt( *w.m_terrain, nx, nz ) && !onDeck( c.m_caddie, nx, nz ) ) ) continue;
         c.m_pos.x = nx;
         c.m_pos.z = nz;
         if ( dev != 0.0f ) c.m_yaw = turnYaw( c.m_yaw, a, turn, dt );
@@ -1266,6 +1334,11 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         if ( next != CA_NONE && f.m_phase != CompanionPhaseE::SWING && f.m_phase != CompanionPhaseE::FLIGHT && trickRoom( c, t, f, next - CA_TRICK ) ) startAct( s, next, true );
         s.m_next = CA_NONE;
     }
+    // fishing on the walk: a jetty's planks (kept until it is off them), joy and a little call
+    if ( f.m_deck ) s.m_deck = true, s.m_deckA = f.m_deckA, s.m_deckB = f.m_deckB;
+    else if ( s.m_deck && !onDeck( s, c.m_pos.x, c.m_pos.z ) ) s.m_deck = false;
+    if ( f.m_sitBy && f.m_sitCue == 1 ) startAct( s, CA_HAPPY, true );
+    if ( f.m_sitBy && f.m_sitCue == 2 && s.m_act != CA_PET ) startAct( s, CA_BARK, true );
 
     // ---- the round's phase: a new shot set up
     if ( f.m_phase != s.m_phase )
@@ -1322,6 +1395,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         const int trick = friendPick( f.m_hearts, s.m_lastTrick, c.m_rng.uniform(), false );   // petted: it thanks with a trick
         if ( trick >= 0 ) s.m_next = CA_TRICK + trick, s.m_lastTrick = trick;
         if ( xmasActive() ) stickerMoment( "xmas_cap" );   // the sticker page "Weihnachten"
+        if ( feastActive( FeastE::LANTERN ) ) stickerMoment( "feast_walk" );   // the page "Feste"
     }
     s.m_rain = std::max( s.m_rain - dt * 0.01f, f.m_rain );
     const bool still = c.m_gait < 0.15f && s.m_roll < 0.05f;
@@ -1431,6 +1505,15 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         if ( !brings ) g.m_pos = { c.m_pos.x, 0.0f, c.m_pos.z }, g.m_face = c.m_yaw, g.m_stay = true;
         g.m_sit = companionTrickSits( k, trick );
     }
+    if ( f.m_sitBy )
+    {
+        // beside the angler, looking where the float is; petted there too
+        const bool petted = s.m_act == CA_PET || s.m_act == CA_COMFORT;
+        g.m_pos = f.m_sitAt;
+        g.m_face = petted ? yawOf( f.m_golfer.x - g.m_pos.x, f.m_golfer.z - g.m_pos.z ) : f.m_aim;   // out over the water; the head turns to what comes
+        g.m_hurry = false;
+        g.m_sit = !petted;
+    }
     if ( s.m_demo >= 0 && s.m_job != CJ_FLAG && s.m_act != CA_PET && s.m_act != CA_COMFORT && trick < 0 ) g.m_face = s.m_demoYaw;
     if ( f.m_phase == CompanionPhaseE::FLIGHT && !w.m_ballFlying && s.m_job != CJ_ASIDE && s.m_demo < 0 )
         g.m_pos = { c.m_pos.x, 0.0f, c.m_pos.z }, g.m_sit = false;   // a ball rolls: it keeps still and watches
@@ -1439,7 +1522,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
 
     // ---- moving (round the golfer and behind the ball while a shot is played)
     const Vector3 finalGoal = g.m_pos;
-    if ( shotPhase( f.m_phase ) && s.m_demo < 0 ) g.m_pos = routeVia( t, f, c.m_pos, g.m_pos );
+    if ( f.m_sitBy || s.m_deck ) g.m_pos = sitByGoal( s, f, c.m_pos, g.m_pos );
+    else if ( shotPhase( f.m_phase ) && s.m_demo < 0 ) g.m_pos = routeVia( t, f, c.m_pos, g.m_pos );
     if ( g.m_pos.x != finalGoal.x || g.m_pos.z != finalGoal.z ) g.m_hurry = true, g.m_stay = false;
     const float distGoal = dist2( c.m_pos, g.m_pos );
     float       moved = 0.0f;
@@ -1501,6 +1585,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     }
     else if ( s.m_act == CA_PET || s.m_act == CA_COMFORT || trick >= 0 )
         watchPoint( c, headAt( c, headHeight( k ) ), f.m_golfer + Vector3{ 0.0f, 0.45f, 0.0f }, dt, 1.0f, 0.0f );
+    else if ( f.m_sitBy && atRest )
+        watchPoint( c, headAt( c, headHeight( k ) ), f.m_sitLook, dt, 1.1f, 0.0f );
     else if ( w.m_ballFlying && c.m_gait < 0.2f )
         watchPoint( c, headAt( c, headHeight( k ) ), w.m_ball, dt, 1.0f, 1.5f );
     else if ( s.m_job == CJ_FLAG && atRest )
@@ -1567,6 +1653,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     const bool duck = k == static_cast<int>( CompanionE::DUCK );
     if ( duck && s.m_roll > 0.0f ) c.m_lift = 0.5f * smooth01( s.m_roll ) * std::min( 1.0f, distGoal / 1.2f + 0.2f );
     settle( c, w );
+    if ( onDeck( s, c.m_pos.x, c.m_pos.z ) ) c.m_pos.y = std::max( c.m_pos.y, s.m_deckA.y + c.m_lift * c.m_scale );
     c.m_pitch = 0.0f;
 
     // ---- the pose

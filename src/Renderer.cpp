@@ -609,7 +609,11 @@ void Renderer::ensureTargets()
     m_glowB = loadTarget( w / 4, h / 4, false, m_hdr );
     if ( m_glowA.id == 0 ) m_glowA = LoadRenderTexture( w / 4, h / 4 );
     if ( m_glowB.id == 0 ) m_glowB = LoadRenderTexture( w / 4, h / 4 );
-    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB } ) SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
+    for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB } )
+    {
+        SetTextureFilter( t->texture, TEXTURE_FILTER_BILINEAR );
+        SetTextureWrap( t->texture, TEXTURE_WRAP_CLAMP );   // the lens's blur at the edge must not fetch the opposite one
+    }
     m_rtW = w;
     m_rtH = h;
 }
@@ -1143,13 +1147,13 @@ void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, int cou
     drawSoftDots( points, colors, radii.data(), count );
 }
 
-void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count )
+void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count, bool light )
 {
     if ( m_inShadowPass || count <= 0 ) return;
     rlDrawRenderBatchActive();
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
-    BeginBlendMode( BLEND_ALPHA );
+    BeginBlendMode( light ? BLEND_ADDITIVE : BLEND_ALPHA );
     rlSetTexture( m_softDot.id );
     rlBegin( RL_QUADS );
     for ( int i = 0; i < count; ++i )

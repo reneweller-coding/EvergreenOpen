@@ -62,6 +62,7 @@ struct ClubTrophiesS
     bool m_champion = false;    ///< a season of the tour won (the big cup)
     bool m_tourEvent = false;   ///< an event of the tour finished (a little plaque)
     bool m_daily = false;       ///< a daily round played (a rosette)
+    int  m_weekCups = 0;        ///< the weekly cups won (cupsWon(), WeekCup.h)
     std::vector<int> m_rewards; ///< the album rewards earned (AlbumRewardE), in order
     std::vector<int> m_medals;  ///< the medals won, one per course at most (1 bronze .. 3 gold), in the courses' order
 };

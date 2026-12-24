@@ -18,6 +18,10 @@
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
+#include "FaceSheet.h"
+#include "FeastDecor.h"
+#include "FeastHud.h"
+#include "Feasts.h"
 #include "Friends.h"
 #include "GhostPlay.h"
 #include "Lang.h"
@@ -30,6 +34,8 @@
 #include "Season.h"
 #include "Stats.h"
 #include "Stickers.h"
+#include "TeamHud.h"
+#include "TeamPlay.h"
 #include "Steam.h"
 #include "Voice.h"
 #include "WaterHint.h"
@@ -100,7 +106,7 @@ unsigned Game::holeSeed() const
 
 bool Game::computerTurn() const
 {
-    return m_demo || eventPilot( m_round, m_player ) != nullptr;
+    return m_demo || eventPilot( m_round, m_player ) != nullptr || teamPilot( m_round, m_player ) != nullptr;
 }
 
 void Game::init()
@@ -114,6 +120,7 @@ void Game::init()
         m_settings.m_difficulty = std::clamp( m_launch.m_difficulty, 0, 2 );
         m_settings.m_assists = assistsFor( m_settings.m_difficulty );
     }
+    if ( m_launch.background() || !m_launch.m_page.empty() ) shareTestRun();   // GhostShare.h: a test stays out of the player's documents
     achievementsBind( &m_settings );   // before the outfits: an album reward's outfit asks the album
     stickersCheck();                   // the sticker book's moments an older save already earned (Stickers.h)
     customLoadAll( m_settings );       // the custom golfers after the built-in ones (CharacterEditor.h)
@@ -129,6 +136,7 @@ void Game::init()
     }
     if ( m_launch.m_players > 0 ) m_settings.m_players = m_launch.m_players;
     for ( int &c : m_settings.m_playerChar ) c = std::clamp( c, 0, std::max( 0, characterCount() - 1 ) );
+    m_settings.m_teamPartner = std::clamp( m_settings.m_teamPartner, 0, std::max( 0, characterCount() - 1 ) );
     m_settings.m_character = m_settings.m_playerChar[0];
     friendStart( m_settings );   // the companions' friendship: what was played before counts, once (Friends.h)
     for ( int c = 0; c < characterCount(); ++c )   // the outfits (settings "outfit:<id>", --outfit N for this run)
@@ -142,7 +150,7 @@ void Game::init()
     if ( !m_launch.m_demo && !m_launch.m_play )
     {
         // The clubhouse's meshes on a worker (no GL there) while the renderer and the golfers load; its photos too.
-        xmasBegin( m_settings, m_launch );   // Xmas.h: its things are made along with the clubhouse
+        feastsBegin( m_settings, m_launch );   // Feasts.h, Xmas.h: their things are made along with the clubhouse
         m_clubhouse.startBuild();
         m_clubhouse.refreshPhotos();
     }
@@ -218,6 +226,7 @@ void Game::init()
 void Game::shutdown()
 {
     steamShutdown();
+    m_best.shutdown();
     m_cosy.shutdown( *this );   // the garden's meshes
     eventShutdown();   // the tournament field's worker ends before anything it reads goes away
     if ( m_launch.m_bench && !m_frameTimes.empty() )
@@ -274,6 +283,7 @@ void Game::startRound()
     m_round.m_players = m_tutorialRun ? 1 : std::clamp( m_demo ? std::max( 1, m_launch.m_players ) : m_settings.m_players, 1, 4 );
     for ( int p = 0; p < 4; ++p )
         m_round.m_character[p] = std::clamp( m_settings.m_playerChar[p], 0, std::max( 0, characterCount() - 1 ) );
+    if ( ghostChallengeOn() ) m_round.m_players = 1;   // against a friend's ghost (GhostPlay.h)
     m_round.m_practice = m_settings.m_practice || m_tutorialRun;
     m_round.begin( m_settings.m_assists.m_mulligans );
     joysRoundStart( m_launch.background() ? m_launch.m_seed : static_cast<unsigned>( GetTime() * 1000.0 ) );   // the little surprises' dice (MiniEvents.h)
@@ -283,8 +293,12 @@ void Game::startRound()
         m_round.m_hasLook[p] = o != characterOutfit( c );
         if ( m_round.m_hasLook[p] ) m_round.m_look[p] = dressed( character( c ), o );
     }
-    if ( eventSetupRound( m_round, m_settings ) ) m_loadedHole = -1;   // a tournament, a match, a drill
-    ghostRoundStart( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() && !m_tutorialRun, m_demo );
+    const bool event = eventSetupRound( m_round, m_settings );   // a tournament, a match, a drill
+    if ( event ) m_loadedHole = -1;
+    teamRoundStart( m_round, m_settings, !event && !m_tutorialRun && !ghostChallengeOn(), m_demo, m_launch.m_seed );   // together (TeamPlay.h), but not against a friend's ghost
+    m_team = TeamStageS{};
+    ghostRoundStart( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() && !m_tutorialRun && !teamRound().active(), m_demo );
+    m_best.roundStart( m_settings.m_bestShots && !m_tutorialRun );   // the best shots (HighlightShow.h)
     for ( int &n : m_powerLeft ) n = 3;
     m_powerShots = 3;
     m_player = 0;
@@ -307,6 +321,7 @@ MoodE Game::moodFor( const CourseSpecS &c ) const
     const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
     if ( moodEnv ) return static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) );
     if ( const int day = eventMood(); day >= 0 ) return static_cast<MoodE>( std::clamp( day, 0, 3 ) );   // the daily round's
+    if ( const int feast = feastMoodWish( m_screen == ScreenE::TITLE && !m_cosy.active(), m_settings.m_teeMood ); feast >= 0 ) return static_cast<MoodE>( std::clamp( feast, 0, 3 ) );   // Feasts.h
     if ( m_settings.m_teeMood >= 0 ) return static_cast<MoodE>( std::clamp( m_settings.m_teeMood, 0, 3 ) );
     if ( m_screen == ScreenE::TITLE )
     {
@@ -320,6 +335,11 @@ MoodE Game::moodFor( const CourseSpecS &c ) const
 
 bool Game::recording() const
 {
+    return keeping() && !teamRound().active();   // a team's score is nobody's own
+}
+
+bool Game::keeping() const
+{
     return !m_demo && m_launch.m_screenshot.empty() && !m_round.m_practice && !m_tutorialRun;
 }
 
@@ -331,7 +351,7 @@ void Game::beginHolePlayers()
         m_plays[p] = m_play;
         m_plays[p].setStrokeLimit( m_settings.m_assists.m_strokeLimit ? 0 : 60 );
     }
-    m_player = m_round.m_honour[0];
+    m_player = teamRound().active() ? teamHoleStart( teamRound(), m_round.m_current ) : m_round.m_honour[0];
     m_play = m_plays[m_player];
     m_powerShots = m_powerLeft[m_player];
     m_note.clear();
@@ -353,14 +373,20 @@ void Game::loadHole()
 {
     const CourseSpecS &c = course( m_round.m_course );
     if ( c.m_holes.empty() ) return;
+    feastFinaleStop();
+    {
+        // The feasts and Christmas time (Feasts.h) come or go: decorate again. In the daily round nothing of them stands on
+        // the ground. Asked first, because they say what "as the course" means.
+        const bool feasts = feastsBegin( m_settings, m_launch ), ground = setFeastGround( !eventDaily() );
+        if ( feasts || ( ground && ( xmasActive() || !( feastsNow() == FeastStateS{} ) ) ) ) m_loadedHole = -1;
+    }
     // EVERGREEN_MOOD=0..3 overrides the course's mood (to look at the light of every mood).
     const MoodE mood = moodFor( c );
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     // The season (Season.h): the wish (--season, the setup's row) or the course's own look.
     const ThemeE  theme = resolveLook( c.m_look ).m_theme;
-    if ( xmasBegin( m_settings, m_launch ) ) m_loadedHole = -1;   // Christmas time (Xmas.h) comes or goes: decorate again
-    // Christmas time only fills in where nothing is fixed: the daily round keeps its date's season (the same everywhere).
-    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : xmasSeasonWish( eventSeason( m_settings.m_season ) );
+    // A feast only fills in where nothing is fixed: the daily round keeps its date's season (the same everywhere).
+    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : feastSeasonWish( eventSeason( m_settings.m_season ) );
     if ( seasonWish < 0 && m_screen == ScreenE::TITLE ) clubhouseRecall( m_settings, &seasonWish, nullptr );   // the last round's season
     const SeasonE season = resolveSeason( seasonWish, theme );
     if ( season != activeSeason() ) m_loadedHole = -1;   // another season: build the hole again
@@ -370,6 +396,7 @@ void Game::loadHole()
         if ( m_groundJob.valid() ) m_groundJob.get();   // the title hole's ground from init()'s worker
         if ( m_groundHole != idx || m_groundCourse != m_round.m_course ) m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
         m_groundHole = m_groundCourse = -1;
+        m_terrain.setObstacles( feastGroundObstacles( m_terrain, season ) );   // snowmen, presents ...: the ball bounces off (Obstacles.h)
         benchStartup( "terrain" );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
@@ -392,11 +419,13 @@ void Game::loadHole()
     m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : eventWeather( m_settings.m_weather ), m_scenery.look().m_theme, mood, clock,
                                         m_launch.background() ? m_launch.m_seed : 0u );
     m_scenery.setLawnSnow( m_screen == ScreenE::TITLE );   // the clubhouse looks out on a snowed-in course
+    if ( m_screen == ScreenE::TITLE && !m_cosy.active() && feastActive( FeastE::NEW_YEAR ) ) weatherRaiseDusk( 1.0f, 0.75f );   // a darker sky behind the terrace's rockets
+    if ( m_screen != ScreenE::TITLE && !eventDaily() && mood == MoodE::EVENING && feastActive( FeastE::LANTERN ) ) weatherRaiseDusk( 0.6f );   // dark enough for paper lanterns from the first tee on
     if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
     else
     {
         m_clubhouse.hide();
-        if ( recording() ) clubhouseRemember( m_settings, static_cast<int>( season ), static_cast<int>( mood ) );
+        if ( keeping() ) clubhouseRemember( m_settings, static_cast<int>( season ), static_cast<int>( mood ) );
     }
     m_light = lightFor( mood, m_scenery.look() );
     m_play.start( m_terrain, eventHoleSeed( m_launch.m_seed * 31u + static_cast<unsigned>( idx ) * 7u ), eventWindScale( difficultyFor( m_settings.m_difficulty ).m_wind ) );
@@ -467,7 +496,7 @@ void Game::beginShot()
     if ( m_settings.m_assists.m_gimmies && !m_demo && m_screen != ScreenE::TITLE && m_play.gimmeAvailable( 0.5f ) )
     {
         m_play.giveGimmie();
-        achievementUnlock( "gimme" );
+        if ( !teamRound().active() ) achievementUnlock( "gimme" );
         shotEnded( OutcomeE::HOLED );
         return;
     }
@@ -504,6 +533,7 @@ void Game::beginShot()
         m_setup.m_club = suggestClub( d, lie, tee, g, tail );
     m_setup.m_aim = toPin;
     Autopilot *ap = m_demo ? &m_pilot : eventPilot( m_round, m_player );
+    if ( !ap ) ap = teamPilot( m_round, m_player );   // the computer partner
     if ( as.m_autoAim && !ap && m_screen != ScreenE::TITLE && !drillHasTarget() )
     {
         // The auto aim: the line, the club and the shot an error-free computer golfer would play with this character.
@@ -528,10 +558,11 @@ void Game::beginShot()
     if ( ap ) m_aiSwing = ap->swing( m_plan, m_meter.window() );
     if ( ap && drillHasTarget() ) m_aiSwing.m_power = std::min( m_pinPower.m_power, 1.0f );   // ... at the power its mark says
     placeGolfer();
+    teamShotBegins();
     m_screen = ScreenE::AIM;
     m_screenTime = 0.0f;
     if ( m_round.m_players > 1 && !m_demo && !( m_round.m_computer[m_player] && m_play.lie() == SurfaceE::PUTTING_GREEN && eventCanConcede( m_round, m_player, m_play ) ) )
-        say( TextFormat( m_play.onTee() ? L( "%s hat die Ehre", "%s has the honour" ) : L( "%s ist dran", "%s to play" ), golfer().m_name.c_str() ), "",
+        say( TextFormat( m_play.onTee() && !teamRound().active() ? L( "%s hat die Ehre", "%s has the honour" ) : L( "%s ist dran", "%s to play" ), golfer().m_name.c_str() ), "",
              golfer().m_shirt );
     if ( m_tutorialPending && m_play.onTee() )
     {
@@ -631,6 +662,16 @@ void Game::placeGolfer()
     const Vector3 l = feet + f * 0.2f, r = feet - f * 0.2f;
     m_pose.m_groundL = clampf( m_terrain.heightAt( l.x, l.z ) - feet.y, -0.15f, 0.15f );
     m_pose.m_groundR = clampf( m_terrain.heightAt( r.x, r.z ) - feet.y, -0.15f, 0.15f );
+}
+
+void Game::gazeAtBall()
+{
+    // The eyes follow the ball once it is struck (in the model's own space: a left-hander is drawn mirrored).
+    const bool follow = m_screen == ScreenE::FLIGHT && m_play.ball().m_phase != BallPhaseE::HOLED;
+    m_pose.m_gazeW = follow ? 1.0f : 0.0f;
+    if ( !follow ) return;
+    const Vector3 d = m_play.ballPos() - m_golferAt, z = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) }, x = { z.z, 0.0f, -z.x };
+    m_pose.m_gaze = { Vector3DotProduct( d, x ) * ( leftHanded() ? -1.0f : 1.0f ), d.y, Vector3DotProduct( d, z ) };
 }
 
 void Game::updatePreview()
@@ -805,6 +846,11 @@ void Game::shotEnded( OutcomeE o )
         }
         else if ( lie == SurfaceE::BUNKER )
             say( L( "Im Sand", "In the sand" ), L( "Ein schöner Bunkerschlag wartet.", "A nice sand shot awaits." ), Calm );
+        if ( m_play.relieved() )   // it lay against a feast's thing (Obstacles.h)
+        {
+            say( L( "Freier Drop", "Free drop" ), L( "Die Deko steht im Weg – ein Stück daneben, ohne Strafschlag.", "The decoration is in the way – a step aside, no penalty." ), Friendly );
+            m_note = L( "Deko im Weg: freier Drop, kein Strafschlag", "Decoration in the way: free drop, no penalty stroke" );
+        }
         break;
     }
     {
@@ -815,6 +861,7 @@ void Game::shotEnded( OutcomeE o )
         if ( !m_cosyShot ) voiceShotEnded( v );
     }
     m_resultTimer += m_show.shotEnded( o, m_play );
+    teamShotEnded( o );
     if ( m_demo && m_launch.m_scorecard && m_play.finished() ) m_resultTimer = 0.5f;
     m_screen = ScreenE::RESULT;
     m_screenTime = 0.0f;
@@ -834,6 +881,7 @@ void Game::finishHole()
     }
     if ( recording() ) friendsHole();   // the companions that came along
     m_round.updateHonour();
+    if ( teamRound().active() ) teamHoleFinished();
     ++m_round.m_current;
     m_note.clear();
     {
@@ -847,6 +895,13 @@ void Game::finishHole()
     else if ( flags & REC_PUTT ) toastShow( L( "Längster Putt", "Longest putt" ), L( "Neuer Rekord auf diesem Platz.", "A new record on this course." ), { 140, 214, 120, 255 } );
     m_screen = ScreenE::HOLE_DONE;
     m_screenTime = 0.0f;
+    if ( m_round.over() && feastActive( FeastE::NEW_YEAR ) && !eventSkipScorecard() && !m_launch.m_scorecard )
+    {
+        // New Year's Eve: the dusk falls, the camera looks up over the flag, fireworks (FeastDecor.cpp).
+        feastFinaleStart( feastFinaleView( m_terrain, m_golferAt ) );
+        m_camera.snap();
+        say( feastGreeting(), L( "Danke für die schöne Runde.", "Thank you for a lovely round." ), Gold );
+    }
     m_audio.setMusic( MusicE::ROUND );
     if ( m_launch.m_scorecard )
     {
@@ -864,10 +919,12 @@ void Game::advanceAfterHole()
         if ( !m_demo ) m_audio.play( SoundE::FANFARE_ROUND );
         if ( !m_demo )
         {
-            const int w = std::max( 0, roundWinner( m_round ) );
-            voiceRoundEnd( m_round.total( w ) - m_round.parSoFar( w ), static_cast<int>( m_round.m_holes.size() ) );
+            const RoundS cards = teamRound().active() ? teamCards( teamRound(), m_round ) : m_round;
+            const int    w = std::max( 0, roundWinner( cards ) );
+            voiceRoundEnd( cards.total( w ) - cards.parSoFar( w ), static_cast<int>( m_round.m_holes.size() ) );
         }
         ghostRoundDone();   // the best round's ball is kept
+        if ( teamRound().active() ) teamRoundOver();
         eventRoundOver( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() );
         if ( recording() ) acornsRound();   // what the round brought for the terrace
         if ( eventSkipScorecard() )
@@ -908,6 +965,11 @@ void Game::endTurn()
         return;
     default: break;
     }
+    if ( teamRound().active() )
+    {
+        teamEndTurn();
+        return;
+    }
     std::vector<TurnS> turns( static_cast<size_t>( m_round.m_players ) );
     for ( int p = 0; p < m_round.m_players; ++p ) turns[p] = { m_plays[p].finished(), m_plays[p].strokes(), m_plays[p].distanceToPin() };
     const int next = nextToPlay( turns, m_round.m_honour );
@@ -924,15 +986,22 @@ void Game::endTurn()
 
 bool Game::canTakeBack() const
 {
-    return !m_demo && !m_round.m_computer[m_player] && m_round.m_mulligans[m_player] > 0 && m_play.canTakeBack() && ( m_screen == ScreenE::AIM || m_screen == ScreenE::PAUSE || m_screen == ScreenE::RESULT );
+    if ( m_screen == ScreenE::PAUSE && m_paused == ScreenE::CHOICE ) return false;   // the choice has its own (GameTeam.cpp)
+    return !m_demo && ( !m_round.m_computer[m_player] || teamRound().shared() ) && m_round.m_mulligans[m_player] > 0 && m_play.canTakeBack() && ( m_screen == ScreenE::AIM || m_screen == ScreenE::PAUSE || m_screen == ScreenE::RESULT );
 }
 
 void Game::doTakeBack()
 {
     if ( !canTakeBack() ) return;
+    if ( teamRound().active() )
+    {
+        teamTakeBack();
+        return;
+    }
     --m_round.m_mulligans[m_player];
     m_play.takeBack();
     ghostTakeBack( m_player );
+    m_best.takeBack( m_player );
     m_plays[m_player] = m_play;
     m_note.clear();
     m_audio.play( SoundE::MENU_SELECT );
@@ -1009,6 +1078,8 @@ void Game::returnToMenu()
     m_tutorialRun = false;
     m_player = 0;
     ghostRoundEnd();
+    teamRoundEnd();
+    m_team = TeamStageS{};
     m_round = gameMode( m_settings.m_mode ).m_setup( m_settings.m_course );
     m_loadedHole = -1;
     m_screen = ScreenE::TITLE;   // the clubhouse's view (loadHole())
@@ -1065,6 +1136,7 @@ void Game::handleMenu( const MenuOutS &o )
         break;
     case MenuEventE::RESTART_HOLE:
         m_menuUi.close();
+        m_best.holeAgain( m_loadedHole );
         m_screen = ScreenE::INTRO;
         m_loadedHole = -1;
         loadHole();
@@ -1102,8 +1174,12 @@ void Game::frame( float realDt, bool render )
                                     : m_menuUi.rowsTappable()                             ? TouchModeE::MENU_ROWS
                                                                                           : TouchModeE::MENU;
         tv.m_mirror = m_settings.m_touchMirror;
-        tv.m_mode = m_demo ? TouchModeE::OFF : menu ? menuMode : m_screen == ScreenE::AIM ? TouchModeE::AIM
+        const bool rival = !m_cosy.active() && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && computerTurn();
+        tv.m_mode = m_demo || m_show.photo() ? TouchModeE::OFF : menu ? menuMode : rival ? TouchModeE::WATCH : m_screen == ScreenE::AIM ? TouchModeE::AIM
                     : m_screen == ScreenE::SWING ? TouchModeE::SWING : TouchModeE::TAP;
+        tv.m_concede = rival && m_screen == ScreenE::AIM && eventCanConcede( m_round, m_player, m_play );
+        tv.m_hud = Ui::scale();
+        tv.m_map = m_touch.enabled() ? mapColumnWidth( m_ui, m_minimap ) : 0.0f;
         tv.m_putt = m_setup.m_type == ShotTypeE::PUTT;
         tv.m_clubs = !( m_cosy.active() && m_cosy.mode() == CosyModeE::MINIGOLF );   // minigolf has only the putter
         tv.m_powerOn = m_setup.m_powerShot;
@@ -1118,6 +1194,13 @@ void Game::frame( float realDt, bool render )
         // A cosy mode (Cosy.h) takes the whole frame: minigolf in the garden, the walk.
         m_cosy.frame( *this, dt, render );
         if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+        return;
+    }
+    if ( m_best.active() )
+    {
+        m_best.frame( *this, dt, render );   // the round's best shots take the whole frame, too (HighlightShow.h)
+        if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+        if ( m_launch.m_soak ) soakCheck();
         return;
     }
     steamUpdate();
@@ -1153,6 +1236,7 @@ void Game::frame( float realDt, bool render )
                 p.m_react = 1.0f;
                 p.m_reaction = ReactionE::HOP;
                 p.m_reactClock = std::fmod( pose, 3.2f );
+                teamPhoto( p );   // the partner too
                 m_golfer.update( p, golfer(), dt );
             }
             else if ( m_posed ) m_golfer.update( m_pose, golfer(), 0.0f );
@@ -1172,6 +1256,7 @@ void Game::frame( float realDt, bool render )
                 ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;
                 ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
                 companionFrame( ctx );   // the companion knows where it is (it sits by the posing golfer)
+                teamCompanion( ctx );
                 for ( auto &d : m_decor ) d->update( 0.0f, ctx );
             }
             critterPhotoLook( false, cp, 0.0f, false, m_golferAt, m_golferYaw );
@@ -1232,11 +1317,13 @@ void Game::frame( float realDt, bool render )
     case ScreenE::HOLE_DONE:
     {
         const bool skip = m_screenTime > 0.5f && ( m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) );
-        const float wait = m_demo ? 1.2f : m_round.over() ? 1.8f : 6.0f;
+        const bool  finale = feastFinaleTime() >= 0.0f;
+        const float wait = finale ? ( m_demo ? 9.0f : FinaleWait ) : m_demo ? 1.2f : m_round.over() ? 1.8f : 6.0f;
         if ( m_screenTime > wait || ( skip && ( !m_demo || m_screenTime > 1.2f ) ) ) advanceAfterHole();
         break;
     }
     case ScreenE::SCORECARD:
+        if ( m_best.offer( *this ) ) break;   // the button "Die schönsten Schläge" (HighlightShow.h)
         if ( ( m_demo && m_screenTime > 8.0f && !m_launch.m_scorecard ) )
         {
             if ( eventFinished() ) returnToMenu();   // a demo of an event ends on its prize-giving
@@ -1246,6 +1333,7 @@ void Game::frame( float realDt, bool render )
             returnToMenu();
         break;
     case ScreenE::PAUSE: handleMenu( m_menuUi.update( menuEnv() ) ); break;
+    case ScreenE::CHOICE: updateChoice( dt ); break;
     }
 
     // The golfer and the critters move on.
@@ -1271,7 +1359,10 @@ void Game::frame( float realDt, bool render )
         // In play the golfers wear the season's dress over their outfits; on the menus (the characters page, the
         // editor) the outfit as chosen.
         m_golfer.setSeasonDress( m_screen == ScreenE::TITLE && m_lineup.empty() ? -1 : static_cast<int>( activeSeason() ) );
-        m_golfer.update( m_pose, golfer(), dt );
+        gazeAtBall();
+        if ( faceSheetOn() ) faceSheetPose( m_time, m_round.m_character[0], m_pose );   // to look at the faces (FaceSheet.h)
+        const SwingPoseS &pose = teamFigures( dt );   // a team's partner stands by; the high five
+        m_golfer.update( pose, golfer(), dt );
         DecorContextS ctx;
         ctx.m_terrain = &m_terrain;
         ctx.m_ball = &m_play.ball();
@@ -1285,6 +1376,7 @@ void Game::frame( float realDt, bool render )
         ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;   // the tee time too (an evening round)
         ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
         companionFrame( ctx );   // the caddie companion (GameCompanion.cpp)
+        teamCompanion( ctx );    // ... and the partner's
         {
             // What the little joys need to know (MiniEvents.h): they never start during the swing or the flight.
             JoyPlayS jp;
@@ -1303,6 +1395,15 @@ void Game::frame( float realDt, bool render )
             jp.m_golferYaw = m_golferYaw;
             joysSetPlay( jp );
         }
+        feastFinaleUpdate( dt );
+        if ( const float t = feastFinaleTime(); t >= 0.0f )
+        {
+            weatherRaiseDusk( smooth01( t / 2.6f ), 0.9f * smooth01( ( t - 0.6f ) / 3.4f ) );   // the night falls for the fireworks
+            if ( m_screen == ScreenE::SCORECARD && feastFinaleSeen() && recording() ) stickerMoment( "feast_fireworks" );   // its toast stays out of the sky
+        }
+        feastBasket().m_open = m_demo || !computerTurn();   // the Easter eggs are not for a computer rival
+        feastBasket().m_real = recording();
+        feastBasket().m_foot = false;
         if ( !clubhouseShown() ) for ( auto &d : m_decor ) d->update( dt, ctx );   // the terrace: the hole's animals keep still (and unseen)
         if ( m_screen != ScreenE::FLIGHT && m_screen != ScreenE::PAUSE && !m_show.replaying() ) ghostUpdate( dt );
         updateCamera( dt );
@@ -1347,7 +1448,14 @@ void Game::updateAim( float dt )
             say( L( "Geschenkt!", "Conceded!" ), TextFormat( L( "Du schenkst %s den Putt.", "You give %s the putt." ), golfer().m_name.c_str() ), Friendly );
             return;
         }
-        if ( m_screenTime > ( m_in.down( ActionE::SKIP ) ? 0.25f : 1.1f ) && !joysHoldSwing() )
+        if ( m_in.pressed( ActionE::TAKE_BACK ) && canTakeBack() )
+        {
+            doTakeBack();   // a team's one ball: the player's own last shot, the partner is about to play on
+            return;
+        }
+        // A finger needs a moment longer to find the button that concedes the putt.
+        const float wait = m_in.down( ActionE::SKIP ) ? 0.25f : !m_demo && m_touch.enabled() && eventCanConcede( m_round, m_player, m_play ) ? 2.6f : 1.1f;
+        if ( m_screenTime > wait && !joysHoldSwing() )
         {
             m_meter.click();
             m_audio.play( SoundE::METER, 0.0f );
@@ -1514,6 +1622,17 @@ void Game::updateFlight( float dt )
             break;
         }
         case BallEventE::TRUNK: m_audio.play( SoundE::TRUNK, e.m_strength ); break;
+        case BallEventE::OBSTACLE:
+        {
+            // A snowman, a present, a post: its sound, and the layers let it rock.
+            int body = 0;
+            obstacleDistance( m_terrain.obstacles(), e.m_pos.x, e.m_pos.z, &body );
+            const ObstacleKindE kind = m_terrain.obstacles().empty() ? ObstacleKindE::PARCEL : m_terrain.obstacles()[static_cast<size_t>( body )].m_kind;
+            m_audio.play( kind == ObstacleKindE::SNOW ? SoundE::SNOW_BUMP : kind == ObstacleKindE::WOOD ? SoundE::TRUNK : SoundE::PARCEL_BUMP, clampf( 2.0f * e.m_strength, 0.15f, 1.0f ) );
+            DecorEventS d{ DecorEventE::BUMP, e.m_pos, e.m_strength };
+            for ( auto &l : m_decor ) l->onEvent( d );
+            break;
+        }
         case BallEventE::LEAVES: m_audio.play( SoundE::LEAVES, e.m_strength ); break;
         case BallEventE::FLAGSTICK: m_audio.play( SoundE::FLAGSTICK ); break;
         case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ), m_audio.play( SoundE::OOH ), voiceLipOut(); break;
@@ -1548,7 +1667,11 @@ void Game::updateFlight( float dt )
         m_landingCam = true;
     ghostFlight( m_player, dt * speed, m_play.ballPos(), events, o );
     m_show.flight( m_play, events );
-    if ( o != OutcomeE::NONE ) shotEnded( o );
+    if ( o != OutcomeE::NONE )
+    {
+        m_best.shotDone( *this, o );
+        shotEnded( o );
+    }
 }
 
 void Game::updateCamera( float dt )
@@ -1587,12 +1710,14 @@ void Game::updateCamera( float dt )
         in.m_landing = m_terrain.pin();
         break;
     case ScreenE::PAUSE: mode = putt ? CamModeE::PUTT : CamModeE::AIM; break;
+    case ScreenE::CHOICE: mode = CamModeE::AIM; break;
     }
     if ( m_launch.m_closeup && m_screen != ScreenE::TITLE && m_screen != ScreenE::INTRO && m_screen != ScreenE::SCORECARD )
         mode = CamModeE::CLOSEUP;
     if ( !m_launch.m_critterCloseup.empty() && m_screen != ScreenE::TITLE && m_screen != ScreenE::INTRO && m_screen != ScreenE::SCORECARD )
         for ( auto &d : m_decor )
             if ( d->cameraShot( in.m_freePos, in.m_freeTarget ) ) mode = CamModeE::FREE;
+    teamCamera( in, mode );   // the choice of the best ball, the high five
     if ( m_screen == ScreenE::RESULT && m_show.replaying() )
     {
         m_show.replayCamera( in );
@@ -1603,6 +1728,17 @@ void Game::updateCamera( float dt )
         m_show.photoCamera( in );
         mode = CamModeE::FREE;
     }
+    if ( feastFinaleTime() >= 0.0f && ( m_screen == ScreenE::HOLE_DONE || m_screen == ScreenE::SCORECARD ) && !m_show.photo() )
+    {
+        // New Year's fireworks: a still view over the flag, drifting a little.
+        const FinaleStageS &st = feastFinaleStage();
+        const float         t = feastFinaleTime();
+        in.m_freePos = st.m_pos + Vector3{ 0.0f, 0.25f * smooth01( t / 16.0f ), 0.0f };
+        in.m_freeTarget = st.m_target + Vector3{ 0.0f, 2.2f * smooth01( t / 7.0f ) - 1.6f, 0.0f };
+        in.m_freeFov = 50.0f;
+        in.m_freeRate = 0.0f;
+        mode = CamModeE::FREE;
+    }
     if ( clubhouseShown() )
     {
         // The title and the menus: standing on the clubhouse's terrace (Clubhouse.h).
@@ -1610,6 +1746,7 @@ void Game::updateCamera( float dt )
         in.m_freeRate = 0.0f;
         mode = CamModeE::FREE;
     }
+    if ( faceSheetOn() ) faceSheetCamera( m_time, m_golferAt, m_golferYaw, m_golfer.headPoint(), in ), mode = CamModeE::FREE;
     m_camera.update( mode, in, m_terrain, dt );
 }
 
@@ -1619,7 +1756,7 @@ void Game::draw()
     BeginDrawing();
     ClearBackground( BLACK );
     benchMark( BenchMarkE::START );
-    if ( m_holeLoaded ) drawScene();
+    if ( m_holeLoaded && !m_best.worldHidden() ) drawScene();
     if ( m_holeLoaded && clubhouseShown() && m_menuUi.homeShowing() ) m_clubhouse.drawBoard( m_ui, m_camera.camera() );   // the notes and polaroids
     if ( m_holeLoaded && m_show.photo() )   // the photo mode's filter and frame: in the picture (PhotoFrames.h)
     {
@@ -1706,7 +1843,7 @@ void Game::draw()
         for ( int p = 0; p < m_round.m_players && k < 3; ++p )
         {
             if ( p == m_player ) continue;
-            h.m_others[k++] = { m_plays[p].ballPos(), lookOf( p ).m_shirt, m_plays[p].finished() };
+            h.m_others[k++] = { m_plays[p].ballPos(), lookOf( p ).m_shirt, m_plays[p].finished() || teamBallHidden( p ) };
         }
     }
     h.m_show = &m_show;
@@ -1717,23 +1854,30 @@ void Game::draw()
     h.m_paused = m_screen == ScreenE::PAUSE;
     if ( h.m_paused && h.m_touch ) h.m_left = std::max( h.m_left, Touch::menuGutter( screenDpi() ) / Ui::scale() );   // the Back circle is in that corner
     h.m_underHole = ghostShown() || eventDaily() ? 48.0f : 0.0f;
+    teamHudFrame( h );
+    if ( !h.m_touch && feastBasketShown() ) h.m_underHole += FeastLineHeight;   // the Easter basket's line, below that
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
-    if ( play && !m_launch.m_closeup ) drawHud( h );
+    if ( m_best.active() ) m_best.drawOver( *this );
+    if ( play && !m_launch.m_closeup && ( !m_best.active() || h.m_photo ) ) drawHud( h );
+    if ( m_screen == ScreenE::CHOICE && !h.m_photo ) teamDrawChoice();
     if ( m_screen == ScreenE::HOLE_DONE && ( !m_demo || eventKind() != EventKindE::NONE ) && !m_round.over() &&
          !eventDrawBetween( m_ui, m_round, m_screenTime ) )   // a tournament's leaderboard, a match's state
     {
         CardViewS v;
         v.m_title = TextFormat( L( "Nach Loch %d", "After hole %d" ), m_round.holesDone() );
+        teamCardView( m_round, v );
         v.m_hint = m_touch.enabled() ? L( "Tippen: weiter", "Tap: continue" ) : L( "Leertaste: weiter", "Space: continue" );
-        drawScorecard( m_ui, m_round, v );
+        drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
     }
     if ( m_screen == ScreenE::SCORECARD )
     {
         CardViewS v;
         v.m_title = L( "Scorekarte", "Scorecard" );
         v.m_final = true;
+        if ( m_best.offered() ) v.m_button = m_best.buttonText( *this ), v.m_buttonAt = m_best.button();
         v.m_hint = !m_launch.m_page.empty() ? "" : m_touch.enabled() ? L( "Tippen: zurück zum Menü", "Tap: back to the menu" ) : L( "Leertaste: zurück zum Menü", "Space: back to the menu" );
-        drawScorecard( m_ui, m_round, v );
+        teamCardView( m_round, v );
+        drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
     }
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );
     toastsDraw( m_ui, m_screen == ScreenE::TITLE );
@@ -1778,12 +1922,13 @@ void Game::drawOtherBalls( const Camera3D &cam )
 {
     for ( int p = 0; p < m_round.m_players; ++p )
     {
-        if ( p == m_player || m_plays[p].finished() || m_plays[p].ball().m_phase == BallPhaseE::HOLED ) continue;
+        if ( p == m_player || teamBallHidden( p ) || m_plays[p].finished() || m_plays[p].ball().m_phase == BallPhaseE::HOLED ) continue;
         const Color   c = lookOf( p ).m_shirt;
         const Vector3 b = m_plays[p].ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
         ballDraw( m_renderer, ballLookOf( m_settings, p ), { b.x, b.y + ( s - 1.0f ) * BallRadius, b.z }, s, MatrixIdentity() );   // each player's own look
-        m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, withAlpha( playerMarkColor( p, c ), 230 ) );
+        if ( m_screen != ScreenE::CHOICE )   // there each ball has a name on it
+            m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, withAlpha( playerMarkColor( p, c ), 230 ) );
     }
 }
 
@@ -1830,7 +1975,7 @@ void Game::drawScene()
     {
         if ( !lineup )
         {
-            if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() );
+            if ( showGolfer ) m_golfer.draw( m_renderer, gm, golfer() ), teamDraw();
             return;
         }
         const Vector3 side = { std::cos( 0.55f ), 0.0f, -std::sin( 0.55f ) };
@@ -1903,7 +2048,7 @@ void Game::drawScene()
                              { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );
         }
     }
-    if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
+    if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE && !m_best.active() ) drawOtherBalls( cam );
     if ( showGolfer && !charPage && !replay && !m_show.photo() ) ghostDraw( m_renderer, cam, m_terrain, m_play.ballPos(), m_setup.m_type == ShotTypeE::PUTT, m_time );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( m_screen == ScreenE::AIM && m_settings.m_assists.m_guideLine && !m_show.photo() && !m_launch.m_closeup && !computerTurn() ) drawGuideLine();
@@ -1912,7 +2057,8 @@ void Game::drawScene()
     if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_setup.m_type == ShotTypeE::PUTT && m_settings.m_assists.m_slopeGrid )
         drawSlopeGrid();
     // A short, fading trail behind the ball (not near the camera, where it would be a band across the screen).
-    if ( m_trail.size() > 1 && m_screen == ScreenE::FLIGHT && m_setup.m_type != ShotTypeE::PUTT )
+    const bool flying = m_screen == ScreenE::FLIGHT || m_best.active();
+    if ( m_trail.size() > 1 && flying && m_setup.m_type != ShotTypeE::PUTT )
     {
         std::vector<Vector3> tr;
         for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
@@ -1924,7 +2070,7 @@ void Game::drawScene()
         if ( ribbon )
             m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), tw, tc, tg, 0.0f );
     }
-    if ( m_trail.size() > 1 && m_screen == ScreenE::FLIGHT && m_setup.m_type != ShotTypeE::PUTT )
+    if ( m_trail.size() > 1 && flying && m_setup.m_type != ShotTypeE::PUTT )
     {
         const size_t first = m_trail.size() > 70 ? m_trail.size() - 70 : 0;   // the glowing streak in the dark (Night.h)
         nightBallTrail( m_renderer, m_trail.data() + first, static_cast<int>( m_trail.size() - first ),

@@ -21,6 +21,7 @@
 #include "Lang.h"
 #include "Records.h"
 #include "Stickers.h"
+#include "WeekCup.h"
 
 #include <algorithm>
 #include <cmath>
@@ -114,6 +115,10 @@ void Game::preparePage()
     st.m_stats["wins:tournament"] = 2;
     // The daily round: a streak of a few days, today played (the page), an earlier longer one.
     for ( int back : { 0, 1, 2, 3, 6, 7, 8, 9, 10, 11 } ) dailyRecord( st, dateOfDays( daysOfDate( todayDate() ) - back ), 3 + ( back * 5 ) % 4 );
+    // The weekly cup: the two weeks before, whole with what was caught up (EVERGREEN_DAILY_PICK=n: the page n days back).
+    for ( int back = 0; back < 14; ++back )
+        if ( const int date = dateOfDays( daysOfDate( cupMonday( todayDate() ) ) - 1 - back ); cupBest( st, date ) == 0 || back < 5 )
+            st.m_best[( cupBest( st, date ) == 0 ? "cup_late:" : "daily:" ) + std::to_string( date )] = std::max( 2, dailyPar( date ) - ( back < 7 ? back % 2 : back % 3 == 0 ) );
     if ( courseCount() > 3 ) st.m_best["medal:" + course( 3 ).m_id] = 1;
     st.m_stats["last:course"] = 1;
     st.m_stats["last:holes"] = 9;
@@ -157,6 +162,7 @@ void Game::preparePage()
             if ( trick >= 0 ) st.m_stats[std::string( "friend:" ) + companionInfo( mate ).m_id] = static_cast<float>( friendNeeds( FriendHearts ) );
         }
     }
+    if ( teamSamplePage( name ) ) return;   // the team pages (GameTeam.cpp)
 
     int        tab = 0;
     const PageE pg = pageFromName( name, &tab );

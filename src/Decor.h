@@ -35,7 +35,8 @@ enum class DecorEventE : int
     BALL_LANDED,   ///< it first touched the ground (m_pos)
     BALL_REST,     ///< it came to rest (m_pos)
     SPLASH,        ///< it went into the water (m_pos)
-    HOLED          ///< it dropped (m_strokes, m_par: the score)
+    HOLED,         ///< it dropped (m_strokes, m_par: the score)
+    BUMP           ///< it bounced off a thing on the ground (m_pos: the ball, m_strength; Obstacles.h)
 };
 
 /** @brief An event for the layers. */
@@ -63,6 +64,7 @@ struct DecorContextS
     bool           m_evening = false;     ///< the course's mood is evening (fireflies)
     ThemeE         m_theme = ThemeE::PARKLAND;   ///< the course's landscape (which animals and decor)
     CompanionFrameS m_companion;          ///< what the caddie companion should know (Companion.h)
+    CompanionFrameS m_partner;            ///< the same for a team partner's companion (m_on only while one stands by; GameTeam.cpp)
 };
 
 /** @brief A layer of decoration or critters. */
@@ -165,5 +167,24 @@ struct BridgeS
  * @return the bridge there
  */
 BridgeS bridgeAt( const Terrain &terrain, const DecorSpotS &s );
+
+/** @brief A jetty as it is built (decor spots "jetty" and "pond_bank"): planks from the bank straight out over the water. */
+struct JettyS
+{
+    bool    m_ok = false;       ///< there is water in front of the spot
+    Vector2 m_bank{};           ///< its start on the bank
+    Vector2 m_dir{};            ///< along it, out over the water
+    float   m_deck = 0.0f;      ///< the planks' height
+    float   m_level = 0.0f;     ///< the water's level
+    float   m_len = 5.0f;       ///< its length (m)
+    float   m_half = 0.6f;      ///< half its width (m)
+};
+
+/**
+ * @param[in] terrain  the hole
+ * @param[in] s        a decor spot "jetty" or "pond_bank"
+ * @return the jetty there (fishing sits at its end)
+ */
+JettyS jettyAt( const Terrain &terrain, const DecorSpotS &s );
 
 }   // namespace evergreen

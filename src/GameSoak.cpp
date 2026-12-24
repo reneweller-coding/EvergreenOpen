@@ -15,13 +15,14 @@ namespace evergreen
 
 void Game::soakCheck()
 {
-    static const char *names[] = { "TITLE", "INTRO", "AIM", "SWING", "FLIGHT", "RESULT", "HOLE_DONE", "SCORECARD", "PAUSE" };
+    static const char *names[] = { "TITLE", "INTRO", "AIM", "SWING", "FLIGHT", "RESULT", "HOLE_DONE", "SCORECARD", "PAUSE", "CHOICE" };
     const int          s = static_cast<int>( m_screen );
     if ( m_screen != m_soakScreen )
     {
         m_soakScreen = m_screen;
         m_soakSince = m_time;
     }
+    if ( m_screen == ScreenE::SCORECARD && m_best.pending() ) return;   // EVERGREEN_BEST=1: its best shots come first
     // A free round ends on its card; an event goes on from the card to its prize-giving in the menu (the title screen).
     const bool over = ( m_screen == ScreenE::SCORECARD && eventKind() == EventKindE::NONE && !eventFinished() && m_screenTime > 1.0f ) ||
                       ( m_screen == ScreenE::TITLE && m_time > 1.0f );

@@ -10,18 +10,56 @@ in `docs/PLAN.md`, `docs/PLAN_0.5.md` und `docs/PLAN_0.6.md`, der Aufbau des Cod
 
 | Modus | Was |
 |---|---|
-| Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde |
+| Spielen | freie Runde: Platz, 3 Loch / vordere 9 / hintere 9 / 18, 1–4 Spieler reihum an einem Gerät (Hot Seat), Figur und Outfit je Spieler, Schwierigkeit, Tageszeit, Jahreszeit, Wetter, Übungsrunde; mit der **Spielart** auch gemeinsam im Team |
 | Turnier | Zählspiel gegen ein Feld von Computergolfern mit Zwischenstand; Lochspiel 1 gegen 1 gegen einen Rivalen; die **Evergreen Tour** (eine Saison über alle acht Plätze mit Punkten und Siegerehrung) |
 | Training | Driving Range, Putten, Annäherung, Longest Drive, Nearest to the Pin, Tagesrunde |
 | Gemütlich spielen | die **Tagesrunde** (jeden Tag ein anderes Loch), **Minigolf im Clubgarten** (9 Bahnen, 1–4 Spieler), **Spaziergang** über einen Platz ohne Zählen, **Zielspiele** je Platz (Heuballen, Strandkorb, Weinfass …) und Nearest to the Pin |
 | Figuren | acht Figuren, links/rechts wechselt das Outfit, Bestätigen wählt die Figur; dazu bis zu vier **eigene Figuren** (*+ Eigene Figur gestalten*) |
-| Stickerheft & Statistik | das **Stickerheft** (je Platz eine Seite Tiere, drei Seiten besondere Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
+| Stickerheft & Statistik | das **Stickerheft** (je Platz eine Seite Tiere, die Seiten besonderer Momente, die Belohnungen), Erfolge, Rekorde und Statistik |
 | Pinnwand | die Zettel und Fotos der Clubhaus-Pinnwand aus der Nähe |
 | Terrasse einrichten | Möbel, Blumen, Lampen und Körbchen auf die Clubhaus-Terrasse stellen; dazu die Seite *Begleiter & Kunststücke* |
 
 Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
+
+## Neu in 0.7: Wochenpokal, Geister verschicken, schönste Schläge
+
+- **Wochenpokal:** die sieben Tageslöcher einer Woche (Montag bis Sonntag) ergeben zusammen einen kleinen Pokal: Bronze
+  für alle sieben Tage, Silber für Par, Gold ab drei unter Par. Die Seite *Tagesrunde* zeigt die Woche; links/rechts wählt
+  einen Tag, verpasste Tage der laufenden Woche lassen sich nachholen. Gewonnene Pokale stehen neben dem Pokalregal und
+  bleiben. Tagesbestwert und Serie zählen weiter nur, was am Tag selbst gespielt wurde.
+- **Geister verschicken:** *Gemütlich spielen* → *Geister von Freunden*. Deine beste Runde auf einem Platz oder dein Versuch
+  vom Tag wird eine kleine Datei (`.evghost`), die du verschickst, wie du magst. Legt jemand dir eine in den Ordner
+  `Dokumente/EvergreenOpen/Geister`, spielst du gegen ihren Ball – mit Namen am Ball und dem Stand oben links. Kaputte
+  Dateien nennt die Seite beim Namen, sie richten nichts an.
+- **Die schönsten Schläge:** nach der Runde zeigt ein Knopf auf der Scorekarte bis zu drei davon noch einmal – das Ass, den
+  Chip, den langen Putt, die Annäherung, den weiten Abschlag – mit eigenen Kameras. Leertaste oder Tippen: weiter, Esc:
+  fertig, F12: Foto mittendrin. Abschalten unter *Optionen* → *Anzeige*.
+- **Am Telefon:** im Fotomodus gehen (Kreis links unten) und zoomen (Lupen oder zwei Finger), im Lochspiel dem Rivalen den
+  Putt schenken; auf 16:9 und 16:10 liegen die Schlägerknöpfe nicht mehr auf den Anzeigen.
+
+## Neu in 0.7: Gemeinsam spielen
+
+Unter *Spielen* gibt es die Zeile **Spielart**:
+
+- **Jeder für sich:** wie bisher.
+- **Abwechselnd:** ein Ball je Team, die Partner schlagen reihum; wer abschlägt, wechselt von Loch zu Loch.
+- **Bester Ball:** alle im Team schlagen von derselben Stelle, dann wählt das Team, von welchem Ball es weitergeht. Der
+  Vorschlag ist markiert; links/rechts wechselt, die Schlagtaste (A) nimmt ihn, am Touchscreen tippt man auf die Karte
+  und noch einmal zum Nehmen. Liegt ein Ball im Loch, zählt er sofort.
+
+Zu zweit und zu dritt bildet ihr ein Team, zu viert eines oder zwei Zweierteams gegeneinander (Zeile *Teams*: Klee gegen
+Mohn). **Allein** spielt ein Computergolfer als Partner mit (Zeile *Partner*: jede Figur, auch eine eigene). Er spielt
+etwa so gut wie die gewählte Schwierigkeit, eher etwas schwächer; **X** (LB, Finger halten) beschleunigt seinen Schlag.
+
+Der Partner steht dabei, schaut dem Ball nach, freut sich oder tröstet, und nach dem Einlochen klatschen beide ab. Die
+Begleiter von beiden laufen mit. Unter der Lochtafel steht, welches Team dran ist und was zählt; die Scorekarte hat eine
+Zeile je Team. *Schlag zurücknehmen* gilt bei *Abwechselnd* für das ganze Team (gemeinsamer Vorrat).
+
+Teamrunden haben **eigene Rekorde** (je Spielart, Teamgröße, Platz und Länge). Persönliche Rekorde, Statistik, Erfolge,
+Medaillen, Geist und Tagesrunde bleiben unberührt; Tiere und Sticker zählen weiter. Die Stickerheft-Seite *Gemeinsam*
+bringt einen Wimpel neben das Pokalregal; für den Sticker-Rahmen des ganzen Hefts zählt sie nicht.
 
 ## Neu in 0.7: Terrasse einrichten, Freundschaft
 
@@ -84,7 +122,7 @@ schaut neben einem knapp verpassten Putt heraus, ein Schmetterling setzt sich au
 (erstes Birdie, Chip-in …), besondere Runden (Regenbogen, Schneerunde, Abendrunde bis zu den Sternen) und schöne Tage.
 Neue Sticker lösen sich beim Aufschlagen der Seite vom Bogen und werden eingeklebt. Volle Seiten bringen Outfit-Teile,
 Ballfarben und Spuren, die vollen Moment-Seiten einen goldenen Fotorahmen, Wimpelketten und eine Wetterfahne fürs
-Clubhaus, das ganze Heft einen Sticker-Rahmen. Links/rechts blättert, hoch/runter wählt einen Sticker, Tab/X wechselt
+Clubhaus, die Seite *Am Wasser* (Angeln) den Anglerhut und den Ball *Koi*, das ganze Heft einen Sticker-Rahmen. Links/rechts blättert, hoch/runter wählt einen Sticker, Tab/X wechselt
 den Reiter.
 
 **Gemütlich spielen:**
@@ -96,6 +134,11 @@ den Reiter.
 - *Spaziergang:* ein Platz ohne Zählen – WASD/Pfeile (linker Stick, Touch: ziehen) gehen, Q/E (rechter Stick) schauen,
   Umschalt (LB) laufen, Leertaste (A, Tippen) auf einer Bank oder Picknickdecke rasten, den Ball spielen oder einen
   hinlegen und schlagen, Tab (X) nächstes Loch, H (LT) streicheln, F12 (Select) Foto, P (Start) Pause.
+- *Angeln beim Spaziergang:* am Teich, Bach, Fluss oder Meer mit der Leertaste (A, Tippen) ans Wasser setzen; nahe
+  Angelplätze (Eimer und Rute am Ufer oder auf dem Steg) zeigt ein kleiner Pfeil. Auswerfen, warten: erst zupft der
+  Schwimmer, dann taucht er ganz ab – jetzt drücken. Eingeholt wird mit Halten und Loslassen in einem breiten Feld, ohne
+  Hämmern; wer zu früh oder zu spät ist, verliert nichts. Neun Fische und drei Fundstücke je nach Gewässer, Jahreszeit
+  und Tageszeit, mit Länge und Rekord; jeder Fisch darf wieder schwimmen. S (B, „Aufstehen“) beendet es.
 - *Zielspiele:* je Platz ein Ding im Fairway eines Par 4 (Heuballen, Strandkorb, Weinfass, Picknickdecke, Steg,
   Kürbisse, Bienenkörbe, Schäferwagen) mit Ringen für 10, 6, 3 und 1 Punkte, fünf Bälle; dazu Nearest to the Pin auf
   den Par 3 des Platzes.
@@ -103,7 +146,7 @@ den Reiter.
 **Fotomodus:** F12 (Gamepad Select, im Pause-Menü *Fotomodus*) – in der Runde, beim Spaziergang und im Minigolf. Freie
 Kamera, **1** Filter (warm, Pastell, Abend), **2** Rahmen (Polaroid mit Platz und Datum, Postkarte „Grüße vom
 Silbersee“, vergoldet und Sticker-Rahmen, sobald verdient), **3** oder **P** Pose (die Figur dreht sich zur Kamera und
-jubelt, der Begleiter setzt sich dazu, die Tiere schauen in die Kamera), Leertaste speichert (Telefon: Knöpfe am Rand, Ziehen schaut umher). Die Fotos landen im Ordner
+jubelt, der Begleiter setzt sich dazu, die Tiere schauen in die Kamera), Leertaste speichert (Telefon: Knöpfe am Rand, Ziehen schaut umher, der Kreis links geht, Lupen und zwei Finger zoomen). Die Fotos landen im Ordner
 `photos` und auf der Pinnwand im Clubhaus.
 
 **Eigene Figur:** unter *Figuren → + Eigene Figur gestalten* entsteht eine Figur aus denselben Bausteinen wie die acht:
@@ -176,6 +219,26 @@ Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene A
 
 **Ton:** die Pegel der Gruppen sind angeglichen (gemessen, nicht gehört), siehe `docs/AUDIO.md`.
 
+## Neu in 0.7: Feste im Jahreslauf
+
+Vier kleine Feste kommen von selbst (Datum des Geräts). *Optionen → Feste & Geburtstag* schaltet sie ab, holt mit *Jetzt feiern* jedes
+davon an jedem Tag herbei und nimmt den Geburtstag auf (anfangs leer).
+
+| Fest | Wann | Was es gibt |
+|---|---|---|
+| **Silvester** | 30. Dezember bis 1. Januar, mitten in der Weihnachtszeit | nach dem letzten Loch der Runde wird es Nacht und ein leises Feuerwerk steigt auf (Leertaste: weiter zur Scorekarte); abends auch über der Terrasse; Glücksschwein und Klee am Abschlag |
+| **Ostern** | eine Woche vorher bis Ostermontag, jedes Jahr neu gerechnet | acht bemalte Eier auf jedem Loch, gefunden im Vorbeikommen mit dem Ball oder zu Fuß (auch beim Spaziergang), das Körbchen zählt mit; ein Hase am Abschlag |
+| **Laternenfest** | 1. bis 15. November | Papierlaternen an Leinen und Stäben, Dämmerung vom ersten Loch an, der Begleiter trägt seine eigene kleine Laterne |
+| **Geburtstag** | der eingetragene Tag | Torte, Ballons und Partyhüte auf der Terrasse, ein kleiner Tusch, Ballons am Abschlag |
+
+Dazu die Bälle **Osterei** und **Lampion**, die Spur **Funken** (bleiben für immer) und die Stickerheft-Seite *Feste* mit acht
+Stickern und einem Festkörbchen fürs Regal; sie zählt wie *Weihnachten* nicht für den Sticker-Rahmen.
+
+**Der Ball prallt ab:** Schneemänner, Geschenke, Wimpelpfosten und die neuen Festsachen am Boden halten den Ball auf, der
+Schneemann wackelt. Die Vorschau zeigt es vorher, der Computer weiß es auch. Bleibt ein Ball dicht daneben liegen, wird er
+straflos ein Stück weiter abgelegt, nie näher zur Fahne. In der **Tagesrunde** steht davon nichts auf dem Platz: sie ist auf
+jedem Gerät dieselbe, ob dort gefeiert wird oder nicht.
+
 ## Neu in 0.6: Weihnachtszeit
 
 Vom **20. Dezember bis 6. Januar** (Datum des Geräts) ist im Spiel Weihnachten; die Zeile *Spielen → Weihnachtszeit*
@@ -212,6 +275,8 @@ und Tastenbelegung bleiben beim Gerät; vor dem Wiederherstellen wird der bisher
 | Auf die Fahne zielen (oder die geplante Linie) | F | rechten Stick drücken | Fahnen-Knopf oben |
 | Schlag zurücknehmen | M | linken Stick drücken | Pause-Menü |
 | Überspringen / schneller | X (halten) | LB | Finger halten |
+| Dem Rivalen den Putt schenken (Lochspiel) | Tab | X | *Putt schenken* |
+| Die schönsten Schläge (auf der Scorekarte) | C | Y | den Knopf antippen |
 | Begleiter streicheln (zwischen den Schlägen) | H | LT | auf das Tier tippen |
 | Fotomodus | F12 | Select/View | Pause-Menü *Fotomodus* |
 | Pause / zurück | Esc, P | Start / B | Pause-Knopf, Zurück-Taste |
@@ -229,7 +294,7 @@ Windows (Visual Studio 2026):
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
-                                             #   terrace friends
+                                             #   cup share highlights team feasts fishing terrace friends
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.
@@ -259,6 +324,7 @@ im Git.
 | `--play`, `--course N`, `--hole N`, `--holes 3\|9\|9b\|18`, `--no-intro`, `--weather N`, `--season N` (0 Frühling … 3 Winter) | direkt in eine Runde |
 | `--settings-dir PFAD` | anderer Einstellungsordner (auch `EVERGREEN_SETTINGS_DIR`) |
 | `--xmas 0\|1` | Weihnachtszeit aus/an für diesen Lauf (Demos, Prüfungen und versteckte Läufe kennen nur diesen Schalter, nie das Datum) |
+| `--feast newyear\|easter\|lantern\|birthday\|none` | dieses Fest für diesen Lauf (Silvester sieht mit `--xmas 1` aus wie am Kalendertag) |
 | `--sim --check [--suite NAME]` | die Prüfungen ohne Fenster |
 | `--shader-check [--glsl es\|desktop]` | alle Shader übersetzen und binden |
 | `--touch` | die Touch-Steuerung am PC (Maus = Finger) |
@@ -267,7 +333,7 @@ im Git.
 | `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`); `editor`, `editorname`, `lineup` (drei Zufallsfiguren nebeneinander; `EVERGREEN_EDITOR_SEED`, `EVERGREEN_EDITOR_ROW`, `EVERGREEN_EDITOR_ACT`) |
 | `--character N\|customK` | Spieler 1 spielt Figur N oder die eigene Figur K (0..3; ein freier Platz bekommt für diesen Start eine Zufallsfigur) |
 | `--script DATEI\|"BEFEHLE"` | Testlauf mit echten Tasten und Mausklicks im versteckten Fenster: Menüs bedienen, Schläge ausführen, Bilder und Spielstand ablegen (Befehle in `src/InputScript.h`; nur mit eigenem `--settings-dir`) |
-| `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`) |
+| `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`; `EVERGREEN_BEST=1`: die schönsten Schläge laufen auf der Scorekarte von selbst) |
 | `--critter-closeup caddie:<id>` | ein Begleiter aus der Nähe (`EVERGREEN_CADDIE_ACT=walk\|pet\|flag\|trick1…trick5\|…`); `joys:squirrel\|duck\|mole\|butterfly\|holeout` die kleinen Freuden |
 
 Testläufe mit `--screenshot`, `--quit-after` oder `--soak` öffnen ein verstecktes Fenster ohne Fokus und speichern keine
@@ -278,6 +344,7 @@ Einstellungen. Alle Optionen: `docs/ARCHITECTURE.md`.
 - Einstellungen, Rekorde, Album: Windows `%APPDATA%\Evergreen\settings.ini`, Linux/Deck
   `~/.config/evergreen/settings.ini`, Android im internen Speicher der App.
 - Fotos (Fotomodus): Unterordner `photos` im selben Ordner.
+- Geister zum Verschicken und von Freunden: `Dokumente/EvergreenOpen/Geister` (Android: im App-Ordner, siehe die Seite selbst).
 
 ## Grafik und Ton neu erzeugen
 

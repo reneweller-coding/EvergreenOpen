@@ -21,7 +21,7 @@
 #include "Season.h"
 #include "Terrace.h"
 #include "Weather.h"
-#include "Xmas.h"
+#include "Feasts.h"
 
 #include <cmath>
 
@@ -64,8 +64,8 @@ void Cosy::loadGarden( Game &g )
     g.m_terrain.build( miniGardenSpec( c ) );
     const MoodE   mood = g.moodFor( c );
     const ThemeE  theme = resolveLook( c.m_look ).m_theme;
-    xmasBegin( g.m_settings, g.m_launch );   // Christmas time (Xmas.h)
-    const SeasonE season = resolveSeason( xmasSeasonWish( g.m_launch.m_season >= 0 ? g.m_launch.m_season : g.m_settings.m_season ), theme );
+    feastsBegin( g.m_settings, g.m_launch );   // the feasts and Christmas time (Feasts.h)
+    const SeasonE season = resolveSeason( feastSeasonWish( g.m_launch.m_season >= 0 ? g.m_launch.m_season : g.m_settings.m_season ), theme );
     g.m_scenery.setMood( mood );
     g.m_scenery.setLook( resolveLook( c.m_look ) );
     g.m_scenery.setSeason( season, 0, static_cast<int>( std::max<size_t>( 2, c.m_holes.size() ) ) );   // the first hole's place: the clubhouse

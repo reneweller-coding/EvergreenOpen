@@ -10,6 +10,7 @@
 #include "Career.h"
 #include "CritterAlbum.h"
 #include "Decor.h"
+#include "Feasts.h"
 #include "Lang.h"
 #include "MeshBuilder.h"
 #include "MiniEvents.h"
@@ -32,13 +33,32 @@ constexpr int LookCount = static_cast<int>( BallLookE::COUNT );
 constexpr int TrailCount = static_cast<int>( BallTrailE::COUNT );
 
 constexpr int XmasPresent = -2;   ///< opened by Christmas time itself, and kept (xmasGift(), Xmas.h)
+constexpr int SparksPresent = -3;    ///< ... by New Year's Eve (feastGift(), Feasts.h)
+constexpr int EggPresent = -4;       ///< ... by the Easter eggs found
+constexpr int LampionPresent = -5;   ///< ... by the lantern festival
+
+/** @return a feast's present is in the bag (page: one of the codes above) */
+bool presentOpen( int page, const SettingsS &s )
+{
+    switch ( page )
+    {
+    case XmasPresent: return xmasGift( s );
+    case SparksPresent: return feastGift( s, FeastGiftE::SPARKS );
+    case EggPresent: return feastGift( s, FeastGiftE::EASTER_EGG );
+    case LampionPresent: return feastGift( s, FeastGiftE::LAMPION );
+    default: return false;
+    }
+}
+
+constexpr int NoLook = -3;        ///< a number of another branch: not there, never open
 
 /** @brief The album page that opens a look (-1: free). */
-const int LookPage[LookCount] = { -1, -1, -1, -1, -1, REWARD_EARHAT, REWARD_BLOSSOM, REWARD_SKIPPER, REWARD_EDELWEISS, -1, XmasPresent, REWARD_SNOW_GLOBE };
+const int LookPage[LookCount] = { -1, -1, -1, -1, -1, REWARD_EARHAT, REWARD_BLOSSOM, REWARD_SKIPPER, REWARD_EDELWEISS, -1, XmasPresent, REWARD_SNOW_GLOBE,
+                                  EggPresent, LampionPresent, REWARD_ANGLER_HAT };
 
 /** @brief ... and a trail. */
 const int TrailPage[TrailCount] = { -1, -1, REWARD_STRAWHAT, REWARD_ACORNS, REWARD_WOOLHAT, REWARD_SOUWESTER, REWARD_GOLDEN_TRAIL,
-                                    XmasPresent, REWARD_SNOW_GLOBE };
+                                    XmasPresent, REWARD_SNOW_GLOBE, SparksPresent };
 
 Mesh   g_meshes[LookCount] = {};
 bool   g_built = false;
@@ -154,6 +174,53 @@ Color patternAt( int look, Vector3 n )
         if ( Vector3Distance( n, Vector3Normalize( { -0.5f, 0.62f, 0.5f } ) ) < 0.2f ) return { 250, 150, 150, 255 };
         return n.y < -0.75f ? Color{ 160, 18, 34, 255 } : red;
     }
+    case BallLookE::EASTER_EGG:
+    {
+        // painted in bands: turquoise ends, yellow with white dots, a pink middle with a white zigzag
+        const float phi = std::atan2( n.z, n.x ) / ( 2.0f * Pi ) + 0.5f, a = std::fabs( n.y );
+        if ( a > 0.62f ) return a < 0.68f ? Color{ 255, 252, 244, 255 } : Color{ 70, 190, 196, 255 };
+        if ( a > 0.3f )
+        {
+            const float u = phi * 9.0f, k = u - std::floor( u ) - 0.5f, v = ( a - 0.46f ) * 2.6f;
+            return k * k + v * v < 0.06f ? Color{ 255, 252, 244, 255 } : Color{ 255, 206, 74, 255 };
+        }
+        const float w = std::fabs( phi * 8.0f - std::floor( phi * 8.0f ) - 0.5f ) * 2.0f;
+        return std::fabs( n.y - ( w - 0.5f ) * 0.3f ) < 0.07f ? Color{ 255, 252, 244, 255 } : Color{ 238, 92, 140, 255 };
+    }
+    case BallLookE::LAMPION:
+    {
+        // a round paper lantern: warm paper that glows in the middle, its wire ribs, a dark cap above and below
+        const float a = std::fabs( n.y );
+        if ( a > 0.9f ) return { 92, 54, 40, 255 };
+        const float lat = std::asin( clampf( n.y, -1.0f, 1.0f ) ) * 5.2f, k = std::fabs( lat - std::floor( lat ) - 0.5f );
+        const Color paper = mixColor( { 255, 176, 62, 255 }, { 240, 104, 40, 255 }, smooth01( a * 1.25f ) );
+        return k > 0.44f ? mixColor( paper, { 176, 62, 28, 255 }, 0.6f ) : paper;
+    }
+    case BallLookE::KOI:
+    {
+        // seen from above: the head in front with two eyes and a small mouth, patches down the back, scales hinted
+        const Color white = { 254, 249, 242, 255 }, orange = { 240, 100, 42, 255 }, black = { 58, 52, 62, 255 };
+        if ( n.z > 0.35f )
+        {
+            for ( float sd : { 1.0f, -1.0f } )
+            {
+                const float d = Vector3Distance( n, Vector3Normalize( { sd * 0.62f, 0.30f, 0.72f } ) );
+                if ( d < 0.06f ) return { 255, 255, 255, 255 };
+                if ( d < 0.15f ) return black;
+            }
+            if ( std::fabs( n.x ) < 0.20f && std::fabs( n.y + 0.12f - 0.9f * n.x * n.x ) < 0.030f && n.z > 0.8f ) return { 150, 70, 52, 255 };
+        }
+        auto patch = [&]( Vector3 at, float r ) { return Vector3Distance( n, Vector3Normalize( at ) ) + 0.05f * std::sin( n.x * 13.0f + n.z * 9.0f ) < r; };
+        if ( patch( { 0.12f, 0.75f, 0.62f }, 0.36f ) || patch( { -0.30f, 0.85f, -0.30f }, 0.50f ) || patch( { 0.62f, 0.25f, -0.70f }, 0.42f ) || patch( { -0.85f, -0.10f, -0.45f }, 0.30f ) )
+        {
+            // the scales' rims, a shade deeper
+            const float a = std::atan2( n.x, n.y ) * 4.4f, b = std::asin( clampf( n.z, -1.0f, 1.0f ) ) * 5.6f + ( std::fmod( std::floor( a ) + 64.0f, 2.0f ) < 1.0f ? 0.5f : 0.0f );
+            const float fa = a - std::floor( a ) - 0.5f, fb = b - std::floor( b );
+            return n.z < 0.45f && fb < 0.12f + fa * fa * 1.2f ? Color{ 214, 78, 30, 255 } : orange;
+        }
+        if ( patch( { 0.55f, 0.80f, -0.05f }, 0.17f ) || patch( { -0.70f, 0.55f, 0.25f }, 0.13f ) || patch( { 0.10f, 0.55f, -0.85f }, 0.14f ) ) return black;
+        return n.y < -0.7f ? Color{ 244, 230, 220, 255 } : white;
+    }
     default: return { 252, 252, 250, 255 };
     }
 }
@@ -203,6 +270,9 @@ const char *ballLookName( int look )
     case BallLookE::GLOW: return L( "Glühball", "Glow ball" );
     case BallLookE::CANDY_CANE: return L( "Zuckerstange", "Candy cane" );
     case BallLookE::BAUBLE: return L( "Christbaumkugel", "Christmas bauble" );
+    case BallLookE::EASTER_EGG: return L( "Osterei", "Easter egg" );
+    case BallLookE::LAMPION: return L( "Lampion", "Paper lantern" );
+    case BallLookE::KOI: return L( "Koi", "Koi" );
     default: return L( "Klassisch weiß", "Classic white" );
     }
 }
@@ -219,6 +289,7 @@ const char *ballTrailName( int trail )
     case BallTrailE::GOLDEN: return L( "Gold", "Golden" );
     case BallTrailE::XMAS_STARS: return L( "Weihnachtssterne", "Christmas stars" );
     case BallTrailE::SNOWFLAKES: return L( "Schneeflocken", "Snowflakes" );
+    case BallTrailE::SPARKS: return L( "Funken", "Sparks" );
     default: return L( "Sanft weiß", "Soft white" );
     }
 }
@@ -233,11 +304,16 @@ bool ballPageDone( int page )
     return albumRewardEarned( page );
 }
 
+bool ballLookThere( int look )
+{
+    return look >= 0 && look < LookCount && LookPage[look] != NoLook;
+}
+
 bool ballLookOpen( int look, const SettingsS &s )
 {
-    if ( look < 0 || look >= LookCount ) return false;
+    if ( !ballLookThere( look ) ) return false;
     if ( LookPage[look] == -1 || unlockAll( s ) ) return true;
-    if ( LookPage[look] == XmasPresent ) return xmasGift( s );
+    if ( LookPage[look] < -1 ) return presentOpen( LookPage[look], s );
     if ( look == static_cast<int>( BallLookE::SNOWBALL ) && s.m_season == static_cast<int>( SeasonE::WINTER ) ) return true;
     return ballPageDone( LookPage[look] );
 }
@@ -245,7 +321,7 @@ bool ballLookOpen( int look, const SettingsS &s )
 bool ballTrailOpen( int trail, const SettingsS &s )
 {
     if ( trail < 0 || trail >= TrailCount ) return false;
-    if ( TrailPage[trail] == XmasPresent ) return unlockAll( s ) || xmasGift( s );
+    if ( TrailPage[trail] < -1 ) return unlockAll( s ) || presentOpen( TrailPage[trail], s );
     return TrailPage[trail] < 0 || unlockAll( s ) || ballPageDone( TrailPage[trail] );
 }
 
@@ -264,7 +340,11 @@ const char *ballLockHint( bool trail, int which )
     case REWARD_STRAWHAT: return L( "Stickerheft: die Seite Rebenhang füllen.", "Sticker book: fill the Rebenhang page." );
     case REWARD_GOLDEN_TRAIL: return L( "Album: alle Tiere aller Plätze finden.", "Album: find every animal of every course." );
     case REWARD_SNOW_GLOBE: return L( "Stickerheft: die Seite Weihnachten füllen.", "Sticker book: fill the Christmas page." );
+    case REWARD_ANGLER_HAT: return L( "Stickerheft: die Seite Am Wasser füllen (Spaziergang: angeln).", "Sticker book: fill the page By the water (a walk: go fishing)." );
     case XmasPresent: return L( "Ein Geschenk: zur Weihnachtszeit ein Loch spielen.", "A present: play a hole at Christmas time." );
+    case SparksPresent: return L( "Ein Geschenk: an Silvester ein Loch spielen.", "A present: play a hole at New Year's Eve." );
+    case EggPresent: return L( "Zu Ostern zwölf bemalte Eier finden.", "Find twelve painted eggs at Easter." );
+    case LampionPresent: return L( "Ein Geschenk: zum Laternenfest ein Loch spielen.", "A present: play a hole at the lantern festival." );
     default: return "";
     }
 }
@@ -331,6 +411,9 @@ std::vector<Color> ballLookColours( int look )
     case BallLookE::GLOW: return { { 186, 255, 170, 255 }, { 120, 230, 150, 255 } };
     case BallLookE::CANDY_CANE: return { { 214, 34, 46, 255 }, { 254, 252, 246, 255 } };
     case BallLookE::BAUBLE: return { { 190, 24, 40, 255 }, { 244, 198, 84, 255 } };
+    case BallLookE::EASTER_EGG: return { { 238, 92, 140, 255 }, { 255, 206, 74, 255 }, { 70, 190, 196, 255 } };
+    case BallLookE::LAMPION: return { { 255, 160, 56, 255 }, { 240, 104, 40, 255 } };
+    case BallLookE::KOI: return { { 254, 249, 242, 255 }, { 240, 100, 42, 255 } };
     default: return { patternAt( look, { 0.0f, 1.0f, 0.0f } ) };
     }
 }
@@ -467,6 +550,7 @@ bool ballTrailRibbon( int trail, Color &color, float &width, float &grow )
     case BallTrailE::BUBBLES: color = { 214, 236, 255, 100 }, width = 0.04f, grow = 0.003f; return true;
     case BallTrailE::XMAS_STARS: color = { 255, 220, 130, 120 }, width = 0.045f, grow = 0.003f; return true;
     case BallTrailE::SNOWFLAKES: color = { 226, 240, 255, 110 }, width = 0.04f, grow = 0.003f; return true;
+    case BallTrailE::SPARKS: color = { 255, 206, 120, 120 }, width = 0.045f, grow = 0.003f; return true;
     default: color = { 255, 255, 255, 170 }, width = 0.05f, grow = 0.004f; return true;
     }
 }
@@ -503,12 +587,13 @@ public:
         const bool      flying = ctx.m_ball->m_phase == BallPhaseE::FLIGHT && !ctx.m_ball->m_landed && !play.m_putt && play.m_busy;
         const Vector3   b = ctx.m_ball->m_pos;
         const bool      bits = ( trail >= static_cast<int>( BallTrailE::BLOSSOM ) && trail <= static_cast<int>( BallTrailE::BUBBLES ) ) ||
-                          trail == static_cast<int>( BallTrailE::XMAS_STARS ) || trail == static_cast<int>( BallTrailE::SNOWFLAKES );
+                          trail == static_cast<int>( BallTrailE::XMAS_STARS ) || trail == static_cast<int>( BallTrailE::SNOWFLAKES ) ||
+                          trail == static_cast<int>( BallTrailE::SPARKS );
         if ( flying && m_have && bits )
         {
             const float step = Vector3Distance( b, m_last );
             m_carry += step < 20.0f ? step : 0.0f;
-            const float every = trail == static_cast<int>( BallTrailE::BUBBLES ) ? 0.9f : trail >= static_cast<int>( BallTrailE::XMAS_STARS ) ? 1.1f : 0.55f;
+            const float every = trail == static_cast<int>( BallTrailE::BUBBLES ) ? 0.9f : trail == static_cast<int>( BallTrailE::SPARKS ) ? 0.42f : trail >= static_cast<int>( BallTrailE::XMAS_STARS ) ? 1.1f : 0.55f;
             while ( m_carry > every && m_bits.size() < 500 )
             {
                 m_carry -= every;
@@ -533,6 +618,7 @@ public:
             case BallTrailE::BUBBLES: q.m_pos = q.m_pos + Vector3{ sw * 0.12f, 0.32f, std::cos( q.m_age * 1.9f + q.m_phase ) * 0.12f } * dt; break;
             case BallTrailE::XMAS_STARS: q.m_pos = q.m_pos + Vector3{ sw * 0.08f, -0.28f, 0.0f } * dt; break;
             case BallTrailE::SNOWFLAKES: q.m_pos = q.m_pos + Vector3{ sw * 0.3f, -0.55f, std::cos( q.m_age * 1.6f + q.m_phase ) * 0.25f } * dt; break;
+            case BallTrailE::SPARKS: q.m_pos = q.m_pos + Vector3{ std::cos( q.m_phase * 7.0f ) * 0.5f, 0.35f - 1.5f * q.m_age, std::sin( q.m_phase * 7.0f ) * 0.5f } * dt; break;
             default: break;   // the stars stay where they were left
             }
             const float g = m_terrain->heightAt( q.m_pos.x, q.m_pos.z ) + 0.03f;
@@ -569,6 +655,16 @@ public:
                 m_pts.push_back( q.m_pos ), m_cols.push_back( { c.r, c.g, c.b, static_cast<unsigned char>( c.a * fade ) } ), m_rads.push_back( q.m_size * grow );
                 const Vector3 hi = q.m_pos + Vector3{ -0.3f, 0.35f, 0.0f } * ( q.m_size * grow );
                 m_pts.push_back( hi ), m_cols.push_back( { 255, 255, 255, static_cast<unsigned char>( 230.0f * fade ) } ), m_rads.push_back( q.m_size * 0.3f * grow );
+                continue;
+            }
+            if ( q.m_kind == static_cast<int>( BallTrailE::SPARKS ) )
+            {
+                // a spark: white-hot at first, golden, then a red ember that shrinks away; a faint glow round it
+                const float k = clampf( f * 1.5f, 0.0f, 1.0f );
+                c = k < 0.4f ? mixColor( { 255, 250, 224, 255 }, { 255, 206, 96, 255 }, k / 0.4f ) : mixColor( { 255, 206, 96, 255 }, { 226, 92, 44, 255 }, ( k - 0.4f ) / 0.6f );
+                const float s = q.m_size * grow * ( 1.0f - 0.55f * f );
+                m_pts.push_back( q.m_pos ), m_cols.push_back( { c.r, c.g, c.b, static_cast<unsigned char>( 60.0f * fade ) } ), m_rads.push_back( s * 2.6f );
+                m_pts.push_back( q.m_pos ), m_cols.push_back( { c.r, c.g, c.b, static_cast<unsigned char>( 250.0f * fade ) } ), m_rads.push_back( s );
                 continue;
             }
             if ( q.m_kind >= static_cast<int>( BallTrailE::XMAS_STARS ) )
@@ -637,6 +733,9 @@ private:
         case BallTrailE::SNOWFLAKES:
             q.m_color = u < 0.6f ? Color{ 255, 255, 255, 235 } : Color{ 196, 224, 255, 235 };
             q.m_size = m_rng.range( 0.05f, 0.08f ), q.m_life = m_rng.range( 1.7f, 2.5f );
+            break;
+        case BallTrailE::SPARKS:
+            q.m_size = m_rng.range( 0.026f, 0.044f ), q.m_life = m_rng.range( 0.7f, 1.3f );
             break;
         default:
             q.m_color = u < 0.5f ? Color{ 200, 230, 255, 90 } : Color{ 236, 214, 255, 90 };

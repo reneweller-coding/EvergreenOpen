@@ -50,6 +50,9 @@ struct BallS
     bool       m_inCrown = false;           ///< inside a tree's crown now
     bool       m_lip = false;               ///< over the cup's lip now
     Vector3    m_splash{};                  ///< where it went into the water
+    float      m_touch = 0.0f;              ///< leaning on an obstacle (Obstacles.h): how long that still counts (s)
+    float      m_lean = 0.0f;               ///< ... and how long it has hardly moved there (s)
+    int        m_hops = 0;                  ///< hops out from between two obstacles
 };
 
 /** @brief Something the ball did (sounds, the camera, the critters). */
@@ -64,7 +67,8 @@ enum class BallEventE : int
     HOLED,       ///< dropped into the cup
     SPLASH,      ///< went into the water
     REST,        ///< came to rest
-    OUT          ///< left the grid
+    OUT,         ///< left the grid
+    OBSTACLE     ///< bounced off a thing on the ground (Obstacles.h)
 };
 
 /** @brief One event. */

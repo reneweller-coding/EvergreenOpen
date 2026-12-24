@@ -11,8 +11,11 @@
 #include "CompanionRig.h"
 
 #include "CritterShaders.h"
+#include "FeastProps.h"
+#include "Feasts.h"
 #include "Lang.h"
 #include "Season.h"
+#include "Weather.h"
 #include "Shaders.h"
 #include "Xmas.h"
 
@@ -1218,6 +1221,12 @@ public:
         for ( ModelS &m : m_mates ) m.release();
         m_winterHog.release();
         for ( ModelS &m : m_caps ) m.release();
+        for ( Mesh *set : { m_rod, m_paper, m_paperLit } )
+            for ( int i = 0; i < static_cast<int>( CompanionE::COUNT ); ++i )
+            {
+                if ( set[i].vertexCount > 0 ) UnloadMesh( set[i] );
+                set[i] = Mesh{};
+            }
         m_fx.release();
         if ( m_disc.vertexCount > 0 ) UnloadMesh( m_disc );
     }
@@ -1270,6 +1279,7 @@ public:
         m_w.m_cheer = std::max( 0.0f, m_w.m_cheer - dt );
         m_w.m_sad = std::max( 0.0f, m_w.m_sad - dt );
         m_w.m_since += dt;
+        updateMate( ctx );
         if ( g_photoLook.m_on ) photoCritters().clear();
         for ( CritterS &c : m_c )
         {
@@ -1279,7 +1289,7 @@ public:
                 if ( ( c.m_companion >= 0 || c.m_kind == CritterKindE::DACHSHUND ) && g_photoLook.m_posing )
                 {
                     const Vector3 side = { std::cos( g_photoLook.m_golferYaw ), 0.0f, -std::sin( g_photoLook.m_golferYaw ) };
-                    c.m_pos = g_photoLook.m_golfer + side * 0.75f;
+                    c.m_pos = g_photoLook.m_golfer + side * ( c.m_caddie.m_second ? -1.65f : 0.75f );   // the partner stands between
                     c.m_pos.y = m_w.ground( c.m_pos.x, c.m_pos.z );
                     c.m_yaw = yawOf( g_photoLook.m_camera.x - c.m_pos.x, g_photoLook.m_camera.z - c.m_pos.z );
                     c.m_sit = 1.0f;
@@ -1314,7 +1324,8 @@ public:
             else if ( e.m_strokes > e.m_par ) m_w.m_sad = 5.0f;
         }
         for ( CritterS &c : m_c )
-            if ( c.m_companion >= 0 ) companionEvent( c, e, m_w, m_frame );
+            if ( c.m_caddie.m_second && e.m_kind != DecorEventE::HOLED && e.m_kind != DecorEventE::SPLASH ) continue;   // it stays with its golfer
+            else if ( c.m_companion >= 0 ) companionEvent( c, e, m_w, m_frame );
             else kindOps( c.m_kind ).m_event( c, e, m_w );
     }
 
@@ -1367,6 +1378,26 @@ public:
                 if ( head < n && on[head] ) m_toon.add( m_caps[c.m_companion].m_meshes[0], world[head], 0, outline );
             }
             if ( c.m_companion >= 0 && c.m_carry > 0 && !shadow ) companionDrawCarried( m_toon, m_fx, c, world[companionHeadNode( c.m_companion )], size );   // a flower in its mouth
+            if ( c.m_companion >= 0 && c.m_companion < companionCount() && feastActive( FeastE::LANTERN ) && m_rod[c.m_companion].vertexCount > 0 )
+            {
+                // The lantern festival: the rod leans with the body, its little lantern hangs straight down and swings.
+                const int     k = c.m_companion;
+                const float   dusk = clampf( weatherNow().m_dusk, 0.0f, 1.0f ), small = CompanionLantern * size;
+                const bool    lit = dusk > 0.1f && !shadow;
+                const Vector3 hook = Vector3Transform( m_rodTip[k], world[0] );
+                const Matrix  hang = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( small, small, small ), MatrixRotateX( m_swing.x ) ), MatrixMultiply( MatrixRotateZ( m_swing.y ), MatrixRotateY( c.m_yaw ) ) ),
+                                                     MatrixTranslate( hook.x, hook.y, hook.z ) );
+                r.draw( m_rod[k], LitModeE::PLAIN, world[0] );
+                r.draw( lit ? m_paperLit[k] : m_paper[k], lit ? LitModeE::UNLIT : LitModeE::PLAIN, hang );
+                if ( lit && !r.inReflection() )
+                {
+                    const Vector3 at[2] = { Vector3Transform( { 0.0f, -LanternDrop, 0.0f }, hang ), c.m_pos + Vector3{ 0.0f, 0.12f, 0.0f } };
+                    Color         tint[2] = { feastLanternGlow( k % PaperLanterns ), feastLanternGlow( k % PaperLanterns ) };
+                    tint[0].a = static_cast<unsigned char>( 95.0f * dusk ), tint[1].a = static_cast<unsigned char>( 26.0f * dusk );
+                    const float rad[2] = { 1.05f * small, 0.55f };
+                    m_lights.push_back( { at[0], tint[0], rad[0] } ), m_lights.push_back( { at[1], tint[1], rad[1] } );
+                }
+            }
             // the contact shadow: a soft dark disc under the feet, smaller and fainter in the air
             if ( !shadow && c.m_model->m_shadow > 0.0f && m_disc.vertexCount > 0 && d < 80.0f )
             {
@@ -1390,6 +1421,8 @@ public:
         m_toon.flush( r );
         for ( const ShadowS &s : m_shadows ) r.draw( m_disc, LitModeE::DECAL, s.m_at, s.m_tint );
         m_shadows.clear();
+        for ( const LightS &l : m_lights ) r.drawSoftDots( &l.m_at, &l.m_tint, &l.m_radius, 1 );   // two at most: the companion's lantern
+        m_lights.clear();
     }
 
     bool cameraShot( Vector3 &pos, Vector3 &target ) const override
@@ -1419,6 +1452,22 @@ private:
     bool           m_hogXmas = false;   ///< ... made for Christmas time (without the knitted cap)
     ModelS         m_caps[static_cast<int>( CompanionE::COUNT )];      ///< Christmas time's pointed caps (built when first needed)
     int            m_capNode[static_cast<int>( CompanionE::COUNT )]{}; ///< the head node each sits on
+    /** @brief A soft light of this frame. */
+    struct LightS
+    {
+        Vector3 m_at;       ///< where
+        Color   m_tint;     ///< colour and strength
+        float   m_radius;   ///< how wide
+    };
+    static constexpr float CompanionLantern = 0.245f;                  ///< the lantern's size in the companion's own units
+    Mesh           m_rod[static_cast<int>( CompanionE::COUNT )]{};     ///< the lantern festival's rods (built when first needed)
+    Mesh           m_paper[static_cast<int>( CompanionE::COUNT )]{};   ///< ... their lanterns by day
+    Mesh           m_paperLit[static_cast<int>( CompanionE::COUNT )]{};   ///< ... and aglow
+    Vector3        m_rodTip[static_cast<int>( CompanionE::COUNT )]{};  ///< where they hang
+    Vector2        m_swing{}, m_swingV{};   ///< the lantern's swing (rad, rad/s)
+    Vector3        m_swingAt{};             ///< the companion's place a frame ago
+    float          m_swingSpeed = 0.0f;     ///< its speed then
+    mutable std::vector<LightS> m_lights;   ///< the lights of this frame
     ModelS         m_fx;            ///< the companion's heart and drop
     CompanionFrameS m_frame;        ///< what the game told the companion last
     CompanionFrameS m_demo;         ///< --critter-closeup caddie:<id>: the close-up's frame
@@ -1617,21 +1666,77 @@ private:
         const bool winterHog = activeSeason() == SeasonE::WINTER && k == static_cast<int>( CompanionE::HEDGEHOG );   // the hedgehog's winter dress
         if ( winterHog && m_hogXmas != xmasActive() ) m_winterHog.release(), m_winterHog = ModelS{}, m_hogXmas = xmasActive();
         if ( xmasActive() && m_caps[k].m_nodes.empty() ) m_capNode[k] = buildCompanionCap( m_caps[k], k );
+        if ( feastActive( FeastE::LANTERN ) && m_rod[k].vertexCount == 0 )
+        {
+            m_rodTip[k] = buildCompanionRod( m_rod[k], k );
+            MeshBuilder day, lit;
+            feastLantern( day, k % PaperLanterns, false );
+            feastLantern( lit, k % PaperLanterns, true );
+            m_paper[k] = day.build(), m_paperLit[k] = lit.build();
+        }
         ModelS    &m = winterHog ? m_winterHog : m_mates[k];
         if ( m.m_nodes.empty() ) buildCompanion( m, k, winterHog );
         if ( m_fx.m_nodes.empty() ) buildCaddieFx( m_fx );
         c.m_model = &m;
         c.m_pop = 1.0f, c.m_hop = 0.0f;
+        const bool second = c.m_caddie.m_second;
         companionStart( c, k, m_w, f, comeFrom );
+        c.m_caddie.m_second = second;
         c.m_seen = k != 0;   // only the dachshund is an album find as the caddie (the others are found in the wild)
+    }
+
+    /**
+     * @brief A team round: the partner's companion is there too, as a second caddie at the list's end. When the turn goes
+     *        to the partner the two change roles, so that each stays with its golfer.
+     */
+    void updateMate( const DecorContextS &ctx )
+    {
+        const CompanionFrameS &f = ctx.m_companion, &g = ctx.m_partner;
+        int first = -1, second = -1;
+        for ( size_t i = 0; i < m_c.size(); ++i )
+            if ( m_c[i].m_companion >= 0 ) ( m_c[i].m_caddie.m_second ? second : first ) = static_cast<int>( i );
+        if ( first < 0 || m_demo.m_on ) return;
+        if ( !g.m_on || !f.m_on )
+        {
+            if ( second >= 0 ) m_c.erase( m_c.begin() + second );
+            return;
+        }
+        if ( second < 0 )
+        {
+            CritterS c = m_c[static_cast<size_t>( first )];
+            c.m_caddie = CaddieStateS{};
+            c.m_caddie.m_second = true;
+            becomeCompanion( c, g.m_companion, g, 1.8f );
+            c.m_caddie.m_inT = 0.0f, c.m_pop = 0.0f;
+            m_c.push_back( c );
+            return;
+        }
+        CritterS &a = m_c[static_cast<size_t>( first )], &b = m_c[static_cast<size_t>( second )];
+        bool      swap = a.m_companion != b.m_companion && a.m_companion == g.m_companion && b.m_companion == f.m_companion;
+        if ( a.m_companion == b.m_companion )   // two of a kind: each to the nearer golfer
+            swap = dist2( a.m_pos, g.m_golfer ) + dist2( b.m_pos, f.m_golfer ) + 1.5f < dist2( a.m_pos, f.m_golfer ) + dist2( b.m_pos, g.m_golfer );
+        if ( swap ) std::swap( a.m_caddie.m_second, b.m_caddie.m_second );
+    }
+
+    /** @brief The companion's lantern swings: it lags behind when the companion sets off, and dangles with its steps. */
+    void swingLantern( const CritterS &c, float dt )
+    {
+        const float h = clampf( dt, 0.001f, 0.033f ), run = std::hypot( c.m_pos.x - m_swingAt.x, c.m_pos.z - m_swingAt.z );
+        const float speed = run > 1.0f ? 0.0f : std::min( run / h, 6.0f );   // a jump is no run
+        const float push = clampf( ( speed - m_swingSpeed ) / h, -14.0f, 14.0f ), step = std::min( speed, 1.5f );
+        m_swingV.x += ( 1.9f * push - 46.0f * m_swing.x - 2.6f * m_swingV.x + 5.0f * step * std::sin( c.m_age * 7.0f ) + 0.5f * std::sin( c.m_age * 1.7f ) ) * h;
+        m_swingV.y += ( -46.0f * m_swing.y - 2.6f * m_swingV.y + 6.0f * step * std::sin( c.m_age * 6.2f + 1.0f ) + 0.9f * std::sin( c.m_age * 1.3f ) ) * h;
+        m_swing.x = clampf( m_swing.x + m_swingV.x * h, -0.8f, 0.8f ), m_swing.y = clampf( m_swing.y + m_swingV.y * h, -0.6f, 0.6f );
+        m_swingAt = c.m_pos, m_swingSpeed = speed;
     }
 
     /** @brief The caddie's frame: the companion the player chose (another player: another companion). */
     void updateCaddie( CritterS &c, float dt, const DecorContextS &ctx )
     {
-        CompanionFrameS f = m_demo.m_on ? m_demo : ctx.m_companion;
+        const bool      second = c.m_caddie.m_second;
+        CompanionFrameS f = m_demo.m_on ? m_demo : second ? ctx.m_partner : ctx.m_companion;
         f.m_winter = activeSeason() == SeasonE::WINTER;
-        m_frame = f;
+        if ( !second ) m_frame = f;
         CaddieStateS &s = c.m_caddie;
         if ( !m_demo.m_on && f.m_on && s.m_swapT < 0.0f && f.m_companion != c.m_companion )
         {
@@ -1651,6 +1756,7 @@ private:
             }
         }
         companionUpdate( c, std::min( dt, 0.05f ), m_w, f );
+        if ( feastActive( FeastE::LANTERN ) ) swingLantern( c, dt );
         if ( c.m_caddie.m_swapT >= 0.0f )
         {
             // hopping out: a little crouch, then up and away, shrinking to nothing
@@ -1670,11 +1776,11 @@ private:
         if ( std::getenv( "EVERGREEN_CADDIE_LOG" ) && ( logT += dt ) > 0.5f )
         {
             logT = 0.0f;
-            TraceLog( LOG_INFO, "CADDIE %d at %.2f %.2f job %d act %d phase %d spot %.2f %.2f ball %.2f %.2f pin %.2f %.2f golfer %.2f %.2f putt %d green %d",
-                      c.m_companion, c.m_pos.x, c.m_pos.z, c.m_caddie.m_job, c.m_caddie.m_act, static_cast<int>( f.m_phase ), c.m_caddie.m_spot.x,
+            TraceLog( LOG_INFO, "CADDIE %d%s at %.2f %.2f job %d act %d phase %d spot %.2f %.2f ball %.2f %.2f pin %.2f %.2f golfer %.2f %.2f putt %d green %d",
+                      c.m_companion, second ? " (partner)" : "", c.m_pos.x, c.m_pos.z, c.m_caddie.m_job, c.m_caddie.m_act, static_cast<int>( f.m_phase ), c.m_caddie.m_spot.x,
                       c.m_caddie.m_spot.z, f.m_ball.x, f.m_ball.z, f.m_pin.x, f.m_pin.z, f.m_golfer.x, f.m_golfer.z, f.m_putt, f.m_onGreen );
         }
-        companionSetPlace( c.m_visible, { c.m_pos.x, c.m_pos.y + 0.15f * c.m_scale, c.m_pos.z }, 0.25f * c.m_scale );
+        if ( !second ) companionSetPlace( c.m_visible, { c.m_pos.x, c.m_pos.y + 0.15f * c.m_scale, c.m_pos.z }, 0.25f * c.m_scale );
     }
 
     /** @brief The companion's hearts and drops (popping in, shrinking away, turned to the camera). */

@@ -7,6 +7,7 @@
 #include "StickerArt.h"
 
 #include "Critters.h"
+#include "StickerPen.h"
 #include "Ui.h"
 
 #include <algorithm>
@@ -17,82 +18,6 @@ namespace evergreen
 
 namespace
 {
-
-/** @brief Draws in the badge's frame: x right, y down, the badge's radius 1. */
-struct PenS
-{
-    Vector2 m_c{};
-    float   m_r = 1.0f;
-    float   m_cos = 1.0f, m_sin = 0.0f;
-    float   m_alpha = 1.0f;
-
-    /** @return a point of the frame on the screen */
-    Vector2 p( float x, float y ) const
-    {
-        return { m_c.x + ( x * m_cos - y * m_sin ) * m_r, m_c.y + ( x * m_sin + y * m_cos ) * m_r };
-    }
-
-    /** @return a colour with the sticker's alpha */
-    Color c( Color k ) const
-    {
-        k.a = static_cast<unsigned char>( k.a * m_alpha );
-        return k;
-    }
-
-    /** @brief A filled triangle (either winding). */
-    void tri( Vector2 a, Vector2 b, Vector2 d, Color k ) const
-    {
-        const float cross = ( b.x - a.x ) * ( d.y - a.y ) - ( b.y - a.y ) * ( d.x - a.x );
-        if ( cross > 0.0f ) DrawTriangle( a, d, b, c( k ) );
-        else DrawTriangle( a, b, d, c( k ) );
-    }
-
-    /** @brief A triangle in the frame. */
-    void tri( float x1, float y1, float x2, float y2, float x3, float y3, Color k ) const { tri( p( x1, y1 ), p( x2, y2 ), p( x3, y3 ), k ); }
-
-    /** @brief A filled ellipse turned by ang within the frame. */
-    void ell( float x, float y, float rx, float ry, Color k, float ang = 0.0f, int seg = 22 ) const
-    {
-        const Vector2 m = p( x, y );
-        const float   ca = std::cos( ang ), sa = std::sin( ang );
-        Vector2       prev{};
-        for ( int i = 0; i <= seg; ++i )
-        {
-            const float   a = 2.0f * Pi * i / seg;
-            const float   ex = std::cos( a ) * rx, ey = std::sin( a ) * ry;
-            const Vector2 q = p( x + ex * ca - ey * sa, y + ex * sa + ey * ca );
-            if ( i > 0 ) tri( m, prev, q, k );
-            prev = q;
-        }
-    }
-
-    /** @brief A circle. */
-    void circ( float x, float y, float r, Color k ) const { DrawCircleV( p( x, y ), r * m_r, c( k ) ); }
-
-    /** @brief A line. */
-    void line( float x1, float y1, float x2, float y2, float w, Color k ) const { DrawLineEx( p( x1, y1 ), p( x2, y2 ), w * m_r, c( k ) ); }
-
-    /** @brief An arc (a0 .. a1, rad, 0 = right, y down). */
-    void arc( float x, float y, float r, float a0, float a1, float w, Color k, int seg = 14 ) const
-    {
-        for ( int i = 0; i < seg; ++i )
-        {
-            const float u0 = a0 + ( a1 - a0 ) * i / seg, u1 = a0 + ( a1 - a0 ) * ( i + 1 ) / seg;
-            line( x + std::cos( u0 ) * r, y + std::sin( u0 ) * r, x + std::cos( u1 ) * r, y + std::sin( u1 ) * r, w, k );
-            circ( x + std::cos( u1 ) * r, y + std::sin( u1 ) * r, w * 0.5f, k );
-        }
-    }
-
-    /** @brief A quad (any winding). */
-    void quad( float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, Color k ) const
-    {
-        tri( x1, y1, x2, y2, x3, y3, k );
-        tri( x1, y1, x3, y3, x4, y4, k );
-    }
-
-    /** @brief A box, axis-aligned in the frame. */
-    void box( float x, float y, float w, float h, Color k ) const { quad( x, y, x + w, y, x + w, y + h, x, y + h, k ); }
-};
 
 const Color Ink = { 52, 40, 34, 255 };
 const Color White = { 255, 255, 255, 255 };
@@ -777,6 +702,197 @@ void momentIcon( const Ui &ui, const PenS &p, StickerIconE icon, float t )
         p.ell( 0.0f, 0.02f, 0.44f, 0.1f, { 250, 240, 220, 255 } );
         p.circ( 0.44f, -0.48f, 0.1f, { 250, 240, 220, 255 } );
         break;
+    case StickerIconE::TEAM_FIVE:
+    {
+        // Two mittens that meet, a burst of little rays over them.
+        const Color a = { 230, 104, 92, 255 }, b = { 88, 152, 214, 255 }, skin = { 250, 214, 186, 255 };
+        for ( int i = 0; i < 5; ++i )
+        {
+            const float u = Pi * ( 1.14f + 0.18f * i );
+            p.line( std::cos( u ) * 0.5f, -0.06f + std::sin( u ) * 0.5f, std::cos( u ) * 0.66f, -0.06f + std::sin( u ) * 0.66f, 0.05f, gold );
+        }
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Color sleeve = s < 0.0f ? a : b;
+            p.line( s * 0.56f, 0.52f, s * 0.24f, 0.2f, 0.2f, sleeve );
+            p.ell( s * 0.13f, -0.06f, 0.13f, 0.27f, skin, s * -0.12f );   // the mitten
+            p.ell( s * 0.27f, 0.06f, 0.07f, 0.14f, skin, s * 0.6f );      // its thumb
+            p.line( s * 0.17f, 0.23f, s * 0.31f, 0.13f, 0.07f, White );   // the cuff
+        }
+        p.line( 0.0f, -0.28f, 0.0f, 0.16f, 0.025f, { 214, 164, 136, 255 } );
+        break;
+    }
+    case StickerIconE::TEAM_ALTERNATE:
+    {
+        const Color a = { 230, 104, 92, 255 }, b = { 88, 152, 214, 255 };
+        p.arc( 0.0f, 0.0f, 0.44f, Pi * 1.08f, Pi * 1.8f, 0.1f, a, 12 );
+        p.tri( 0.5f, -0.02f, 0.2f, -0.22f, 0.5f, -0.36f, a );
+        p.arc( 0.0f, 0.0f, 0.44f, Pi * 0.08f, Pi * 0.8f, 0.1f, b, 12 );
+        p.tri( -0.5f, 0.02f, -0.2f, 0.22f, -0.5f, 0.36f, b );
+        ball( p, 0.0f, 0.0f, 0.2f );
+        break;
+    }
+    case StickerIconE::TEAM_BEST:
+        p.ell( 0.0f, 0.36f, 0.6f, 0.16f, { 96, 170, 84, 255 } );
+        ball( p, -0.38f, 0.24f, 0.15f );
+        ball( p, 0.38f, 0.24f, 0.15f );
+        ball( p, 0.0f, 0.12f, 0.24f );
+        p.quad( -0.2f, -0.16f, 0.2f, -0.16f, 0.2f, -0.28f, -0.2f, -0.28f, gold );
+        for ( int i = 0; i < 3; ++i ) p.tri( -0.2f + 0.133f * i, -0.26f, -0.067f + 0.133f * i, -0.26f, -0.24f + 0.24f * i, -0.5f - ( i == 1 ? 0.05f : 0.0f ), gold );
+        for ( int i = 0; i < 3; ++i ) p.circ( -0.24f + 0.24f * i, -0.5f - ( i == 1 ? 0.05f : 0.0f ), 0.045f, { 220, 80, 90, 255 } );
+        break;
+    case StickerIconE::TEAM_BIRDIE:
+        p.line( -0.62f, 0.34f, 0.62f, 0.26f, 0.08f, { 138, 98, 66, 255 } );
+        p.ell( 0.5f, 0.12f, 0.13f, 0.07f, { 118, 184, 96, 255 }, -0.6f );
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Color c = s < 0.0f ? Color{ 238, 128, 112, 255 } : Color{ 112, 172, 228, 255 };
+            p.ell( s * 0.21f, 0.06f, 0.21f, 0.24f, c );
+            p.ell( s * 0.18f, 0.14f, 0.12f, 0.13f, { 252, 238, 214, 255 } );
+            p.ell( s * 0.34f, 0.1f, 0.08f, 0.15f, scaleColor( c, 0.84f ), s * 0.3f );
+            p.circ( s * 0.15f, -0.04f, 0.035f, Ink );
+            p.tri( s * 0.06f, -0.02f, s * -0.02f, 0.03f, s * 0.07f, 0.06f, { 246, 180, 60, 255 } );
+        }
+        p.circ( -0.035f, -0.36f, 0.06f, { 232, 84, 110, 255 } );   // a little heart
+        p.circ( 0.035f, -0.36f, 0.06f, { 232, 84, 110, 255 } );
+        p.tri( -0.092f, -0.34f, 0.092f, -0.34f, 0.0f, -0.23f, { 232, 84, 110, 255 } );
+        break;
+    case StickerIconE::TEAM_BOTH:
+        p.ell( 0.0f, 0.44f, 0.5f, 0.13f, { 96, 170, 84, 255 } );
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Color c = s < 0.0f ? Color{ 230, 104, 92, 255 } : Color{ 88, 152, 214, 255 };
+            p.line( s * 0.24f, 0.44f, s * -0.12f, -0.46f, 0.05f, { 245, 245, 240, 255 } );
+            p.tri( s * -0.12f, -0.46f, s * -0.52f, -0.42f, s * -0.02f, -0.2f, c );
+        }
+        ball( p, 0.0f, 0.38f, 0.1f );
+        break;
+    case StickerIconE::TEAM_RESCUE:
+        for ( int i = 0; i < 3; ++i ) p.arc( -0.4f + 0.4f * i, 0.46f, 0.2f, Pi * 1.1f, Pi * 1.9f, 0.06f, { 96, 168, 222, 255 }, 8 );
+        for ( int i = 0; i < 8; ++i )
+            p.arc( 0.0f, -0.04f, 0.4f, Pi * 0.25f * i - 0.04f, Pi * 0.25f * ( i + 1 ) + 0.04f, 0.2f, i % 2 ? White : Color{ 232, 92, 80, 255 }, 6 );
+        ball( p, 0.0f, -0.04f, 0.2f );
+        break;
+    case StickerIconE::FEAST_FIREWORK:
+    {
+        p.circ( 0.0f, 0.0f, 0.62f, { 44, 52, 96, 255 } );
+        const Color rays[3] = { { 255, 142, 150, 255 }, { 255, 220, 120, 255 }, { 150, 214, 255, 255 } };
+        for ( int i = 0; i < 12; ++i )
+        {
+            const float a = 2.0f * Pi * i / 12.0f, c = std::cos( a ), s = std::sin( a );
+            p.line( c * 0.12f, -0.12f + s * 0.12f, c * 0.32f, -0.12f + s * 0.32f, 0.03f, rays[i % 3] );
+            p.circ( c * 0.4f, -0.12f + s * 0.4f, 0.034f, rays[i % 3] );
+        }
+        p.circ( 0.0f, -0.12f, 0.06f, White );
+        p.ell( -0.18f, 0.5f, 0.36f, 0.13f, { 40, 84, 66, 255 } );
+        p.ell( 0.2f, 0.5f, 0.32f, 0.11f, { 52, 104, 76, 255 } );
+        p.line( 0.2f, 0.46f, 0.2f, 0.2f, 0.022f, White );
+        p.tri( 0.2f, 0.2f, 0.36f, 0.26f, 0.2f, 0.32f, { 230, 80, 84, 255 } );
+        break;
+    }
+    case StickerIconE::FEAST_PIG:
+    {
+        const Color pink = { 252, 178, 184, 255 }, deep = { 238, 138, 152, 255 };
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            p.tri( s * 0.2f, -0.34f, s * 0.5f, -0.5f, s * 0.44f, -0.12f, pink );
+            p.tri( s * 0.28f, -0.32f, s * 0.46f, -0.42f, s * 0.42f, -0.18f, deep );
+        }
+        p.ell( 0.0f, 0.02f, 0.48f, 0.42f, pink );
+        p.ell( 0.0f, 0.12f, 0.19f, 0.14f, deep );
+        for ( float s : { -1.0f, 1.0f } ) p.ell( s * 0.07f, 0.12f, 0.03f, 0.05f, { 186, 86, 104, 255 } );
+        eyes( p, 0.22f, -0.1f, 0.06f, t );
+        cheeks( p, 0.34f, 0.08f, 0.07f );
+        // the clover beside its snout
+        for ( int i = 0; i < 4; ++i ) p.circ( 0.3f + 0.1f * std::sin( 0.785f + 1.571f * i ), 0.42f + 0.1f * std::cos( 0.785f + 1.571f * i ), 0.095f, { 74, 172, 84, 255 } );
+        p.line( 0.3f, 0.42f, 0.42f, 0.66f, 0.03f, { 56, 138, 66, 255 } );
+        break;
+    }
+    case StickerIconE::FEAST_EGG:
+    case StickerIconE::FEAST_BASKET:
+    {
+        auto egg = [&]( float x, float y, float r, Color a, Color b )
+        {
+            p.ell( x, y, r * 0.78f, r, a );
+            p.box( x - r * 0.74f, y - r * 0.12f, r * 1.48f, r * 0.24f, White );
+            for ( int i = -1; i <= 1; ++i ) p.circ( x + i * r * 0.4f, y, r * 0.09f, b );
+            for ( int i = 0; i < 2; ++i ) p.circ( x + ( i ? 0.26f : -0.26f ) * r, y + r * 0.5f, r * 0.1f, b ), p.circ( x + ( i ? 0.22f : -0.22f ) * r, y - r * 0.5f, r * 0.1f, b );
+        };
+        if ( icon == StickerIconE::FEAST_EGG )
+        {
+            egg( 0.0f, -0.02f, 0.5f, { 238, 92, 132, 255 }, { 255, 214, 96, 255 } );
+            for ( int i = 0; i < 7; ++i ) p.tri( -0.5f + 0.15f * i, 0.6f, -0.36f + 0.15f * i, 0.6f, -0.48f + 0.17f * i, 0.3f - 0.05f * ( i % 2 ), i % 2 ? Color{ 118, 186, 84, 255 } : Color{ 94, 160, 68, 255 } );
+            break;
+        }
+        p.arc( 0.0f, 0.0f, 0.44f, Pi, 2.0f * Pi, 0.06f, { 160, 108, 60, 255 }, 16 );
+        egg( -0.24f, -0.02f, 0.24f, { 238, 92, 132, 255 }, { 255, 214, 96, 255 } );
+        egg( 0.24f, -0.02f, 0.24f, { 84, 176, 218, 255 }, White );
+        egg( 0.0f, -0.1f, 0.26f, { 252, 202, 74, 255 }, { 226, 82, 82, 255 } );
+        p.quad( -0.5f, 0.06f, 0.5f, 0.06f, 0.36f, 0.56f, -0.36f, 0.56f, { 196, 142, 82, 255 } );
+        for ( int i = 0; i < 4; ++i ) p.box( -0.4f + 0.22f * i, 0.18f + 0.12f * ( i % 2 ), 0.14f, 0.05f, { 160, 108, 60, 255 } ), p.box( -0.32f + 0.2f * i, 0.42f - 0.1f * ( i % 2 ), 0.12f, 0.05f, { 160, 108, 60, 255 } );
+        p.box( -0.52f, 0.02f, 1.04f, 0.09f, { 172, 120, 68, 255 } );
+        break;
+    }
+    case StickerIconE::FEAST_HARE:
+    {
+        const Color fur = { 194, 146, 102, 255 }, pale = { 252, 238, 216, 255 };
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            p.ell( s * 0.17f, -0.44f, 0.11f, 0.33f, fur, s * 0.2f );
+            p.ell( s * 0.17f, -0.42f, 0.055f, 0.23f, { 250, 192, 184, 255 }, s * 0.2f );
+        }
+        p.ell( 0.0f, 0.16f, 0.4f, 0.36f, fur );
+        for ( float s : { -1.0f, 1.0f } ) p.ell( s * 0.09f, 0.29f, 0.13f, 0.11f, pale );
+        p.ell( 0.0f, 0.2f, 0.055f, 0.04f, { 226, 120, 130, 255 } );
+        p.box( -0.045f, 0.36f, 0.09f, 0.1f, White );
+        eyes( p, 0.17f, 0.08f, 0.06f, t );
+        cheeks( p, 0.29f, 0.22f, 0.06f );
+        break;
+    }
+    case StickerIconE::FEAST_LANTERN:
+    case StickerIconE::FEAST_WALK:
+    {
+        const bool  walk = icon == StickerIconE::FEAST_WALK;
+        const float x = walk ? 0.32f : 0.0f, y = walk ? 0.0f : 0.02f, r = walk ? 0.24f : 0.38f;
+        p.circ( 0.0f, 0.0f, 0.62f, { 52, 60, 108, 255 } );
+        for ( int i = 0; i < 5; ++i ) p.circ( -0.42f + 0.21f * i, -0.42f + 0.07f * ( i % 2 ), 0.02f, { 255, 244, 200, 255 } );
+        p.circ( x, y, r * 1.42f, { 255, 196, 96, 70 } );
+        p.line( x, y - r, x, y - r * 1.55f, 0.025f, { 90, 62, 44, 255 } );
+        p.ell( x, y, r, r * 0.94f, { 252, 158, 58, 255 } );
+        p.ell( x, y, r * 0.62f, r * 0.94f, { 255, 190, 92, 255 } );
+        p.ell( x, y, r * 0.24f, r * 0.94f, { 255, 222, 146, 255 } );
+        for ( float s : { -1.0f, 1.0f } ) p.box( x - r * 0.4f, y + s * r * 0.92f - 0.03f, r * 0.8f, 0.06f, { 96, 60, 42, 255 } );
+        if ( walk )
+        {
+            // the companion looks up at it
+            p.ell( -0.2f, 0.2f, 0.3f, 0.27f, { 178, 122, 82, 255 } );
+            for ( float s : { -1.0f, 1.0f } ) p.ell( -0.2f + s * 0.29f, 0.2f, 0.08f, 0.2f, { 130, 86, 58, 255 }, s * -0.15f );
+            p.ell( -0.18f, 0.31f, 0.15f, 0.11f, { 240, 216, 186, 255 } );
+            p.ell( -0.17f, 0.26f, 0.05f, 0.04f, Ink );
+            for ( float s : { -1.0f, 1.0f } ) p.circ( -0.18f + s * 0.11f, 0.13f, 0.045f, Ink ), p.circ( -0.165f + s * 0.11f, 0.115f, 0.016f, White );
+        }
+        break;
+    }
+    case StickerIconE::FEAST_CAKE:
+    {
+        const Color candles[3] = { { 236, 88, 100, 255 }, { 96, 176, 230, 255 }, { 255, 206, 84, 255 } };
+        for ( int i = 0; i < 3; ++i )
+        {
+            const float x = -0.2f + 0.2f * i;
+            p.box( x - 0.03f, -0.4f, 0.06f, 0.26f, candles[i] );
+            p.ell( x, -0.49f, 0.045f, 0.08f, { 255, 190, 70, 255 } );
+            p.ell( x, -0.47f, 0.022f, 0.045f, { 255, 244, 190, 255 } );
+        }
+        p.box( -0.32f, -0.16f, 0.64f, 0.26f, { 250, 172, 194, 255 } );
+        p.box( -0.46f, 0.1f, 0.92f, 0.34f, { 238, 192, 126, 255 } );
+        for ( int i = 0; i < 4; ++i ) p.circ( -0.24f + 0.16f * i, -0.12f + 0.03f * ( i % 2 ), 0.09f, White );
+        for ( int i = 0; i < 5; ++i ) p.circ( -0.36f + 0.18f * i, 0.15f + 0.03f * ( i % 2 ), 0.105f, White );
+        p.box( -0.32f, -0.2f, 0.64f, 0.06f, White );
+        p.box( -0.46f, 0.07f, 0.92f, 0.06f, White );
+        for ( int i = 0; i < 4; ++i ) p.circ( -0.33f + 0.22f * i, 0.05f, 0.055f, { 226, 54, 62, 255 } );
+        p.ell( 0.0f, 0.47f, 0.56f, 0.07f, { 226, 222, 214, 255 } );
+        break;
+    }
     default: p.circ( 0.0f, 0.0f, 0.4f, gold ); break;
     }
 }
@@ -785,6 +901,7 @@ void momentIcon( const Ui &ui, const PenS &p, StickerIconE icon, float t )
 
 Color stickerColor( const StickerS &s )
 {
+    if ( s.m_icon == StickerIconE::FISH ) return fishStickerColor( s.m_kind );
     static const Color pastel[8] = { { 255, 226, 214, 255 }, { 214, 236, 252, 255 }, { 220, 244, 214, 255 }, { 252, 240, 200, 255 },
                                      { 238, 222, 250, 255 }, { 210, 244, 238, 255 }, { 252, 220, 236, 255 }, { 236, 236, 214, 255 } };
     unsigned h = 2166136261u;
@@ -812,6 +929,7 @@ void drawSticker( const Ui &ui, const StickerS &s, const StickerLookS &l )
     PenS art = p;
     art.m_r = l.m_radius * 0.95f;
     if ( s.m_icon == StickerIconE::CRITTER ) critterFace( art, static_cast<CritterKindE>( s.m_kind ), l.m_time );
+    else if ( s.m_icon == StickerIconE::FISH ) fishSticker( art, s.m_kind, l.m_time );   // StickerArtFish.cpp
     else momentIcon( ui, art, s.m_icon, l.m_time );
     // Peeled back: the lower right edge folds over, its back the backing's silver-white.
     if ( l.m_peel > 0.01f )
