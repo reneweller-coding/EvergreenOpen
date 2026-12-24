@@ -227,7 +227,7 @@ TileS barkTile( int n, Rng &rng, bool birch )
             {
                 r = 0.60f + 0.08f * ( valueNoise( cx * 2.0f + turn, cy * 2.0f + v * 22.0f ) - 0.5f );
                 const float mark = valueNoise( cx * 1.6f + 9.0f + turn, cy * 1.6f + v * 26.0f );
-                r = lerpf( r, 0.06f, smooth01( ( mark - 0.74f ) / 0.05f ) );
+                r = lerpf( r, 0.06f, smooth01( ( mark - 0.63f ) / 0.05f ) );
             }
             else
             {
@@ -499,8 +499,19 @@ private:
     {
         const Vector3 c = m_spec.m_crown;
         const bool    near = m_detail == FoliageDetailE::NEAR_VIEW, shadow = m_detail == FoliageDetailE::SHADOW;
-        const Color   white = { 240, 236, 226, 255 };
+        const Color   white = { 255, 246, 228, 255 }, black = { 58, 52, 50, 255 };
         const int     sides = near ? 8 : 5;
+        // The dark rings: built, not painted, so they stay clear from far away.
+        auto ring = [&]( float y, float half )
+        {
+            const float t = ( y - 0.05f ) / 0.45f, r = lerpf( 0.021f, 0.015f, t ) * 1.05f;
+            limb( { 0.008f * t, y - half, 0 }, { 0.008f * t, y + half, 0 }, r, r, sides, black, TILE_BIRCH_BARK, 0.0f,
+                  0.1f, 1.0f, 1.0f );
+        };
+        if ( !shadow )
+        {
+            ring( 0.10f, 0.0035f ), ring( 0.185f, 0.0030f ), ring( 0.255f, 0.0040f ), ring( 0.35f, 0.0030f );
+        }
         limb( { 0, -0.01f, 0 }, { 0, 0.05f, 0 }, 0.030f, 0.021f, sides, { 150, 142, 130, 255 }, TILE_BIRCH_BARK, 0.0f,
               0.1f, 0.7f, 1.0f );
         limb( { 0, 0.05f, 0 }, { 0.008f, 0.5f, 0.0f }, 0.021f, 0.015f, sides, white, TILE_BIRCH_BARK, 0.05f, 0.75f,
