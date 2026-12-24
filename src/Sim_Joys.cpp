@@ -84,6 +84,12 @@ void settingsPart( SimLog &log )
     log.check( ballLookOpen( static_cast<int>( BallLookE::ROSE ), s ) && ballTrailOpen( static_cast<int>( BallTrailE::NONE ), s ) &&
                    ballTrailOpen( static_cast<int>( BallTrailE::SOFT ), s ),
                "the free looks and trails stay open when unlocking by playing" );
+    const int ribbon = static_cast<int>( BallTrailE::RIBBON );
+    s.m_stats["favourites"] = 9.0f;
+    const bool shut = !ballTrailOpen( ribbon, s ) && *ballLockHint( true, ribbon );
+    s.m_stats["favourites"] = 10.0f;
+    log.check( ribbon == 10 && shut && ballTrailOpen( ribbon, s ), "the satin ribbon opens with ten favourite shots" );
+    s.m_stats.erase( "favourites" );
     const bool ladyLocked = !ballPageDone( REWARD_EARHAT );
     s.m_ball[1] = static_cast<int>( BallLookE::LADYBIRD );
     log.check( !ladyLocked || ballLookOf( s, 1 ) == 0, "a locked look falls back to the classic ball" );

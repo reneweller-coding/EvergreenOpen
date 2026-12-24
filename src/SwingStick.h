@@ -161,7 +161,7 @@ private:
     float                     m_tempoTime = 0.0f;
 };
 
-/** @brief A movement written down, for the checks and for test runs without a hand (EVERGREEN_STROKE). */
+/** @brief A movement written down, for the checks and for test runs without a hand (--script draw). */
 struct StrokeCurveS
 {
     float m_power = 0.7f;      ///< drawn back so far

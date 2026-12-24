@@ -199,6 +199,7 @@ struct SfxRequestS
 {
     SoundE m_sound;   ///< which
     bool   m_play;    ///< play it when built (else only keep it for later)
+    float  m_gain = 1.0f;   ///< how loud (the strike's own layers, Impact.h; the others are always whole)
 };
 
 /** @brief Builds the slow sounds (jingles, applause ...) off the game thread, keeps the ambience's events coming and feeds the voice. */
@@ -706,7 +707,7 @@ void sfxLoop()
         {
             ShotS v;
             v.m_data = data;
-            v.m_gain = soundGain( req.m_sound );
+            v.m_gain = soundGain( req.m_sound ) * req.m_gain;
             std::lock_guard<std::mutex> lock( g_shared.m_lock );
             g_shared.m_new.push_back( std::move( v ) );
         }
@@ -923,7 +924,8 @@ void Audio::play( SoundE s, float strength )
     {
         {
             std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
-            g_sfxWorker.m_queue.push_back( { s, true } );
+            const bool layer = s == SoundE::PUTT_PURE || s == SoundE::HOLE_GLOW;
+            g_sfxWorker.m_queue.push_back( { s, true, layer ? strength : 1.0f } );
         }
         g_sfxWorker.m_cv.notify_one();
         return;

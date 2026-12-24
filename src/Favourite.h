@@ -56,6 +56,37 @@ enum class FavouriteE : int
 /** @brief How many clean strikes fill it. */
 constexpr int FavouriteFull = 3;
 
+/** @brief A player's way to it: clean strikes since the last one. */
+struct FavouriteChargeS
+{
+    int m_now = 0;      ///< clean strikes, FavouriteFull at most
+    int m_before = 0;   ///< ... before the last shot
+
+    /** @return it is ready */
+    bool full() const { return m_now >= FavouriteFull; }
+
+    /**
+     * @brief A shot was struck.
+     * @param[in] used   it was the favourite: the charge is spent (whatever came of it)
+     * @param[in] clean  it was clean (favouriteClean())
+     * @return one more counts
+     */
+    bool strike( bool used, bool clean )
+    {
+        m_before = m_now;
+        if ( used ) m_now = 0;
+        else if ( clean && !full() )
+        {
+            ++m_now;
+            return true;
+        }
+        return false;
+    }
+
+    /** @brief The last shot was taken back: as it was before it. */
+    void takeBack() { m_now = m_before; }
+};
+
 /** @brief What a favourite does to an ordinary full swing (or a putt). */
 struct FavouriteShapeS
 {

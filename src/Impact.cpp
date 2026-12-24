@@ -105,28 +105,34 @@ public:
                 c.a = static_cast<unsigned char>( static_cast<float>( c.a ) * ( 1.0f - f ) );
                 r.drawGroundRing( q.m_at, lerpf( q.m_from, q.m_to, out ), q.m_width * ( 1.0f - 0.5f * f ), c, [this]( float x, float z ) { return m_terrain->heightAt( x, z ) + 0.01f; } );
             }
-        for ( const bool light : { false, true } )
+        m_pts.clear(), m_cols.clear(), m_rads.clear();
+        for ( const BitS &b : g_bits )
         {
-            m_pts.clear(), m_cols.clear(), m_rads.clear();
-            for ( const BitS &b : g_bits )
+            const float f = b.m_age / b.m_life, near = 1.0f + 0.03f * Vector3Distance( r.cameraPosition(), b.m_pos );
+            const float fade = clampf( ( 1.0f - f ) * ( b.m_light ? 1.6f : 3.0f ), 0.0f, 1.0f );
+            auto        dot = [&]( Vector3 at, Color c, float strength, float size )
             {
-                if ( b.m_light != light ) continue;
-                const float f = b.m_age / b.m_life;
-                Color       c = b.m_color;
-                c.a = static_cast<unsigned char>( static_cast<float>( c.a ) * clampf( ( 1.0f - f ) * ( light ? 1.6f : 3.0f ), 0.0f, 1.0f ) );
-                // A quick spark is drawn as a few dots along its way: a streak that shortens as it slows.
-                const int tail = light ? 4 : 1;
-                for ( int k = 0; k < tail; ++k )
-                {
-                    Color t = c;
-                    t.a = static_cast<unsigned char>( static_cast<float>( c.a ) * ( 1.0f - 0.22f * static_cast<float>( k ) ) );
-                    m_pts.push_back( b.m_pos - b.m_vel * ( 0.006f * static_cast<float>( k ) ) );
-                    m_cols.push_back( t );
-                    m_rads.push_back( b.m_size * ( 1.0f + 0.03f * Vector3Distance( r.cameraPosition(), b.m_pos ) ) * ( light ? 1.0f - 0.5f * f - 0.14f * static_cast<float>( k ) : 1.0f ) );
-                }
+                c.a = static_cast<unsigned char>( static_cast<float>( c.a ) * fade * strength );
+                m_pts.push_back( at ), m_cols.push_back( c ), m_rads.push_back( b.m_size * near * size );
+            };
+            if ( !b.m_light )
+            {
+                dot( b.m_pos, b.m_color, 1.0f, 1.0f );
+                continue;
             }
-            if ( !m_pts.empty() ) r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ), light );
+            // A quick spark is a streak along its way that shortens as it slows: a glowing rim, a bright core. Laid over the
+            // picture, not added to it: added light turns yellow-green on grass.
+            constexpr int Tail = 7;
+            const float   thin = 1.0f - 0.5f * f;
+            for ( const bool core : { false, true } )
+                for ( int k = Tail - 1; k >= 0; --k )
+                {
+                    const float u = static_cast<float>( k ) / static_cast<float>( Tail );
+                    dot( b.m_pos - b.m_vel * ( 0.022f * u ), core ? mixColor( { 255, 255, 246, 255 }, b.m_color, u ) : b.m_color, core ? 1.0f - 0.8f * u : 0.55f * ( 1.0f - u ),
+                         thin * ( core ? 0.62f : 1.35f ) * ( 1.0f - 0.65f * u ) );
+                }
         }
+        if ( !m_pts.empty() ) r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ) );
     }
 
 private:
@@ -175,8 +181,8 @@ StrikeFeelS strikeFeel( const StrikeFactsS &f, ImpactLevelE level )
         switch ( o.m_kind )
         {
         case StrikeE::PERFECT:
-            layer( SoundE::IMPACT_THUMP, k * ( wood ? 1.0f : 0.85f ) );
-            if ( !sand ) layer( SoundE::IMPACT_SNAP, k * ( wood ? 1.0f : 0.7f ) );
+            layer( SoundE::IMPACT_THUMP, k * 0.85f );
+            if ( !sand ) layer( SoundE::IMPACT_SNAP, k * ( wood ? 0.9f : 0.7f ) );
             o.m_hold = 0.045f + 0.03f * p;
             o.m_nudge = 0.0014f + 0.0016f * p;
             o.m_rumble = { 0.45f + 0.2f * p, 0.35f, 0.13f };
@@ -226,8 +232,8 @@ StrikeFeelS strikeFeel( const StrikeFactsS &f, ImpactLevelE level )
 
 float impactPush( float since )
 {
-    // t e^(1 - t): the top after 35 ms, under a twentieth after 0.2 s.
-    const float t = since / 0.035f;
+    // t e^(1 - t): the top after 33 ms, under a twentieth after 0.2 s.
+    const float t = since / 0.033f;
     return t <= 0.0f || since > 0.3f ? 0.0f : t * std::exp( 1.0f - t );
 }
 
@@ -240,7 +246,7 @@ void impactShow( const StrikeFeelS &f, Vector3 at, float aim, SurfaceE lie )
         // A fan along the shot, low and quick; the thin one's few are cold.
         const float   a = g_rng.range( -1.0f, 1.0f ) * ( perfect ? 0.75f : 0.5f ), s = g_rng.range( 1.6f, perfect ? 6.5f : 4.0f );
         const Vector3 v = ( ahead * std::cos( a ) + left * std::sin( a ) ) * s + Vector3{ 0.0f, g_rng.range( 0.4f, 2.6f ), 0.0f };
-        const Color   c = f.m_kind == StrikeE::THIN ? Color{ 214, 228, 246, 220 } : i % 3 == 0 ? Color{ 255, 250, 226, 255 } : Color{ 255, 206, 96, 245 };
+        const Color   c = f.m_kind == StrikeE::THIN ? Color{ 214, 228, 246, 220 } : i % 3 == 0 ? Color{ 255, 226, 140, 255 } : Color{ 255, 176, 52, 250 };
         spawn( at + Vector3{ 0.0f, 0.03f, 0.0f }, v, c, g_rng.range( 0.18f, perfect ? 0.46f : 0.32f ), g_rng.range( 0.012f, 0.024f ), 5.0f, 4.0f, true );
     }
     const bool sand = lie == SurfaceE::BUNKER;
@@ -283,6 +289,52 @@ void impactHoleOut( Vector3 cup, bool joy, ImpactLevelE level )
         spawn( cup + Vector3{ std::cos( a ) * 0.04f, 0.02f, std::sin( a ) * 0.04f }, { std::cos( a ) * s, g_rng.range( 1.4f, joy ? 3.6f : 2.4f ), std::sin( a ) * s },
                i % 4 == 0 ? Color{ 255, 252, 236, 255 } : c, g_rng.range( 0.45f, 0.9f ), g_rng.range( 0.011f, 0.02f ), 4.6f, 0.8f, true );
     }
+}
+
+void flightTrail( Renderer &r, const std::vector<Vector3> &path, float frame, const FlightTrailS &look )
+{
+    static std::vector<Vector3> pts, strand;   // scratch
+    const int                   most = std::clamp( static_cast<int>( FlightTrailTime / std::max( frame, 1e-3f ) + 0.5f ), 12, 118 );
+    const int                   all = static_cast<int>( path.size() );
+    pts.clear();
+    for ( int i = std::max( 0, all - most ); i < all; ++i )
+        if ( Vector3Distance( path[static_cast<size_t>( i )], r.cameraPosition() ) > 12.0f ) pts.push_back( path[static_cast<size_t>( i )] );
+    const int n = static_cast<int>( pts.size() );
+    if ( n < 2 ) return;
+    auto alpha = [&]( float k )
+    {
+        Color c = look.m_color;
+        c.a = static_cast<unsigned char>( static_cast<float>( c.a ) * k );
+        return c;
+    };
+    if ( look.m_twined )
+    {
+        // Two strands about the ball's path. The turn hangs on the place in the world, so the ribbon once laid stays still.
+        static constexpr Color other = { 255, 226, 176, 235 };
+        for ( int s = 0; s < 2; ++s )
+        {
+            strand.clear();
+            for ( int i = 0; i < n; ++i )
+            {
+                const Vector3 a = pts[static_cast<size_t>( std::max( i - 1, 0 ) )], b = pts[static_cast<size_t>( std::min( i + 1, n - 1 ) )], p = pts[static_cast<size_t>( i )];
+                const Vector3 t = Vector3Normalize( b - a );
+                Vector3       side = Vector3CrossProduct( t, { 0, 1, 0 } );
+                side = Vector3Length( side ) < 1e-3f ? Vector3{ 1, 0, 0 } : Vector3Normalize( side );
+                const Vector3 up = Vector3CrossProduct( side, t );
+                const float   d = Vector3Distance( r.cameraPosition(), p ), wide = ( 0.05f + 0.0052f * d ) * clampf( static_cast<float>( n - 1 - i ) / 6.0f, 0.0f, 1.0f );
+                const float   turn = std::hypot( p.x - look.m_from.x, p.z - look.m_from.z ) * 0.42f + Pi * static_cast<float>( s );
+                strand.push_back( p + ( side * std::sin( turn ) + up * std::cos( turn ) ) * wide );
+            }
+            const Color c = s == 0 ? look.m_color : other;
+            r.drawRibbon( strand.data(), n, look.m_width, c, look.m_grow, 0.0f );
+        }
+        return;
+    }
+    // The halo over all of it, the core over its younger part, a glint right behind the ball.
+    r.drawRibbon( pts.data(), n, look.m_width * 2.8f, alpha( 0.26f ), look.m_grow * 2.6f, 0.0f );
+    r.drawRibbon( pts.data(), n, look.m_width, alpha( 0.8f ), look.m_grow * 0.8f, 0.0f );
+    const int core = std::max( 2, n * 2 / 5 );
+    r.drawRibbon( pts.data() + ( n - core ), core, look.m_width * 0.4f, Color{ 255, 255, 255, static_cast<unsigned char>( look.m_color.a ) }, look.m_grow * 0.36f, 0.0f );
 }
 
 }   // namespace evergreen

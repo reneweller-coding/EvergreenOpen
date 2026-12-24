@@ -771,6 +771,7 @@ void Game::strike()
         f.m_type = m_setup.m_type;
         f.m_swing = r;
         f.m_leftHanded = leftHanded();
+        f.m_glitter = m_settings.m_swingImpact == static_cast<int>( ImpactLevelE::OFF );
         f.m_stroke = m_play.strokes();
         f.m_par = m_terrain.hole().m_par;
         f.m_toPin = Vector2Distance( { f.m_origin.x, f.m_origin.z }, { m_terrain.pin().x, m_terrain.pin().z } );
@@ -2089,15 +2090,13 @@ void Game::drawScene()
     const bool flying = m_screen == ScreenE::FLIGHT || m_best.active();
     if ( m_trail.size() > 1 && flying && m_setup.m_type != ShotTypeE::PUTT )
     {
-        std::vector<Vector3> tr;
-        for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
-            if ( Vector3Distance( m_trail[i], cam.position ) > 12.0f ) tr.push_back( m_trail[i] );
-        Color tc;
-        float tw = 0.0f, tg = 0.0f;
-        bool  ribbon = ballTrailRibbon( ballTrailOf( m_settings, m_player ), tc, tw, tg );   // the player's trail (BallLook.h; the golden one is the album's reward)
-        if ( ribbon && colourAid() ) tc = withAlpha( paletteColor( PaletteE::TRAIL ), std::max( static_cast<int>( tc.a ), 215 ) ), tw *= 1.3f;
-        if ( ribbon )
-            m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), tw, tc, tg, 0.0f );
+        const int    kind = ballTrailOf( m_settings, m_player );   // the player's trail (BallLook.h; the golden one is the album's reward)
+        FlightTrailS look;
+        look.m_twined = kind == static_cast<int>( BallTrailE::RIBBON );
+        look.m_from = m_play.shotOrigin();
+        const bool ribbon = ballTrailRibbon( kind, look.m_color, look.m_width, look.m_grow );
+        if ( ribbon && colourAid() ) look.m_color = withAlpha( paletteColor( PaletteE::TRAIL ), std::max( static_cast<int>( look.m_color.a ), 215 ) ), look.m_width *= 1.3f;
+        if ( ribbon ) flightTrail( m_renderer, m_trail, m_swing.m_frame, look );
     }
     if ( m_trail.size() > 1 && flying && m_setup.m_type != ShotTypeE::PUTT )
     {

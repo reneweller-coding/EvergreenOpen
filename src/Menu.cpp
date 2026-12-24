@@ -659,7 +659,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                 m_notice = L( "Standard-Belegung wiederhergestellt.", "Default bindings restored." );
                             } );
         r[rd].m_center = true;
-        r[rd].m_hint = L( "Fest: W A S D Treffpunkt, F11 Vollbild, F12 Foto, Esc/Eingabe im Menü, Maus.", "Fixed: W A S D impact point, F11 fullscreen, F12 photo, Esc/Enter in menus, mouse." );
+        r[rd].m_hint = st.m_swingMode == 0 ? L( "Fest: W A S D Treffpunkt, F11 Vollbild, F12 Foto, Esc/Eingabe im Menü, Maus.", "Fixed: W A S D impact point, F11 fullscreen, F12 photo, Esc/Enter in menus, mouse." )
+                                            : L( "Fest: W A S D oder Zeitraffer-Taste + Stick Treffpunkt, F11 Vollbild, F12 Foto.", "Fixed: W A S D or the fast-forward button + stick impact point, F11 fullscreen, F12 photo." );
         back();
         break;
     }

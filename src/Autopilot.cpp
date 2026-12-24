@@ -6,6 +6,7 @@
 #include "Autopilot.h"
 
 #include "Clubs.h"
+#include "Favourite.h"
 #include "Lang.h"
 
 #include <algorithm>
@@ -201,6 +202,94 @@ float Autopilot::evaluate( const HolePlay &play, const CharacterS &golfer, const
     return v;
 }
 
+float Autopilot::forgiven( const HolePlay &play, const CharacterS &golfer, const ShotPlanS &c ) const
+{
+    ShotSetupS     s = c.m_setup;
+    const SurfaceE lie = play.lie();
+    const float    aim = s.m_aim, miss = 1.0f - m_skill;
+    const bool     putt = s.m_type == ShotTypeE::PUTT;
+    // Spread as angles: the putt's line, else about a degree per meter window and the curve with it.
+    const float spread = putt ? ( 0.9f + 2.0f * miss ) * DegToRad
+                              : std::max( 1.2f, 1.8f * directionSigma( s, lie ) + 0.6f ) * DegToRad;
+    const float ps = std::max( putt ? 0.05f : 0.03f, powerSigma( s, lie, c.m_power ) );
+    float       sum = c.m_value;
+    for ( float k : { -1.0f, 1.0f } )
+    {
+        s.m_aim = aim + k * spread;
+        sum += evaluate( play, golfer, s, c.m_power, nullptr );
+    }
+    s.m_aim = aim;
+    for ( float k : { -1.0f, 1.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
+    if ( putt ) return sum;
+    // Full shots: the wider misses too (a ravine or a pond just short or long of the target).
+    for ( float k : { -2.0f, 2.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
+    s.m_aim = aim + 2.0f * spread;
+    sum += evaluate( play, golfer, s, c.m_power, nullptr );
+    s.m_aim = aim - 2.0f * spread;
+    sum += evaluate( play, golfer, s, c.m_power, nullptr );
+    return sum * ( 5.0f / 9.0f );   // comparable with the putts' five samples
+}
+
+void Autopilot::considerFavourite( const HolePlay &play, const CharacterS &golfer, ShotPlanS &best, float bestV ) const
+{
+    const FavouriteE f = golfer.m_favourite;
+    if ( f == FavouriteE::NONE || m_charge < FavouriteFull ) return;
+    const SurfaceE lie = play.lie();
+    const float    d = play.distanceToPin();
+    if ( f == FavouriteE::CALM_PUTT )
+    {
+        // The same line, a calmer hand: for the putts that matter, not for the tap-ins and not for a lag from afar.
+        if ( best.m_setup.m_type == ShotTypeE::PUTT && favouriteFits( f, best.m_setup.m_club, lie, play.onTee(), d ) && d > 3.0f && d < 9.0f )
+            best.m_setup.m_favourite = f;
+        return;
+    }
+    if ( best.m_setup.m_type == ShotTypeE::PUTT ) return;
+    const int chosen = favouriteClub( f, best.m_setup.m_club, lie, play.onTee(), d );
+    if ( chosen < 0 ) return;
+    const Vector3 ball = play.ballPos(), pin = play.terrain().pin();
+    const float   toPin = yawTo( ball, { pin.x, pin.z } ), along = play.terrain().alongOf( { ball.x, ball.z } );
+    ShotPlanS     own;
+    float         ownV = 1e9f;
+    std::vector<ShotPlanS> cands;
+    for ( int c : { chosen - 1, chosen } )
+    {
+        if ( c < 0 || !favouriteFits( f, c, lie, play.onTee(), d ) ) continue;
+        ShotSetupS s;
+        s.m_club = c;
+        s.m_favourite = f;
+        const float carry = nominalCarry( s, golfer, lie );
+        const float centre = carry * 1.05f >= d ? toPin : yawTo( ball, play.terrain().centreAt( along + carry * 1.02f ) );
+        // The stinger and the big drive run on, the others are flown near the pin.
+        std::vector<float> powers = { 1.0f };
+        if ( carry > d * 0.8f )
+            for ( powers.clear(); float k : { 0.98f, 0.93f, 0.86f, 0.78f } ) powers.push_back( clampf( d * k / carry, 0.2f, 1.0f ) );
+        for ( int side : { 1, -1 } )
+        {
+            if ( side < 0 && f != FavouriteE::BEND ) break;
+            s.m_side = f == FavouriteE::BEND ? side : 0;
+            for ( float p : powers )
+            {
+                s.m_aim = centre;
+                s.m_lead = favouriteLead( play.world(), ball, s, golfer, lie, p );   // the same for the fan's few degrees
+                for ( float a = -12.0f; a <= 12.0f; a += 3.0f )
+                {
+                    s.m_aim = centre + a * DegToRad;
+                    ShotPlanS q;
+                    evaluate( play, golfer, s, p, &q );
+                    q.m_value += 0.002f * std::fabs( a );
+                    cands.push_back( q );
+                }
+            }
+        }
+    }
+    std::sort( cands.begin(), cands.end(), []( const ShotPlanS &a, const ShotPlanS &b ) { return a.m_value < b.m_value; } );
+    for ( size_t i = 0; i < std::min<size_t>( 4, cands.size() ); ++i )
+        if ( const float v = forgiven( play, golfer, cands[i] ); v < ownV ) ownV = v, own = cands[i];
+    // Sparingly: only where it is worth a tenth of a stroke. The lob hardly ever is the clever shot, it is the beautiful one: played
+    // where it costs next to nothing.
+    if ( ownV < bestV - 5.0f * ( f == FavouriteE::FLOP ? -0.06f : 0.1f ) ) best = own;
+}
+
 ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
 {
     const Terrain &t = play.terrain();
@@ -335,37 +424,14 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
     for ( size_t i = 0; i < std::min<size_t>( 8, cands.size() ); ++i )
     {
         const ShotPlanS &c = cands[i];
-        ShotSetupS       s = c.m_setup;
-        const float      aim = s.m_aim;
-        const bool       putt = s.m_type == ShotTypeE::PUTT;
-        // Spread as angles: the putt's line, else about a degree per meter window and the curve with it.
-        const float spread = putt ? ( 0.9f + 2.0f * miss ) * DegToRad
-                                  : std::max( 1.2f, 1.8f * directionSigma( s, lie ) + 0.6f ) * DegToRad;
-        const float ps = std::max( putt ? 0.05f : 0.03f, powerSigma( s, lie, c.m_power ) );
-        float       sum = c.m_value;
-        for ( float k : { -1.0f, 1.0f } )
-        {
-            s.m_aim = aim + k * spread;
-            sum += evaluate( play, golfer, s, c.m_power, nullptr );
-        }
-        s.m_aim = aim;
-        for ( float k : { -1.0f, 1.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
-        if ( !putt )
-        {
-            // Full shots: the wider misses too (a ravine or a pond just short or long of the target).
-            for ( float k : { -2.0f, 2.0f } ) sum += evaluate( play, golfer, s, clampf( c.m_power * ( 1.0f + k * ps ), 0.02f, 1.0f ), nullptr );
-            s.m_aim = aim + 2.0f * spread;
-            sum += evaluate( play, golfer, s, c.m_power, nullptr );
-            s.m_aim = aim - 2.0f * spread;
-            sum += evaluate( play, golfer, s, c.m_power, nullptr );
-            sum *= 5.0f / 9.0f;   // comparable with the putts' five samples
-        }
+        const float      sum = forgiven( play, golfer, c );
         if ( sum < bestV )
         {
             bestV = sum;
             best = c;
         }
     }
+    considerFavourite( play, golfer, best, bestV );
     // On the green: the read. Some of the break is missed, the line is a little off.
     if ( best.m_setup.m_type == ShotTypeE::PUTT && m_skill < 0.999f )
     {
@@ -373,7 +439,10 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
         const float brk = best.m_setup.m_aim - toPin;
         const float read = 1.0f + ( -0.12f * miss + m_rng.normal() * ( 0.08f + 0.4f * miss ) ) * scale;
         const float line = m_rng.normal() * ( 0.9f + 2.0f * miss ) * scale * DegToRad;
-        best.m_setup.m_aim = toPin + brk * read + line;
+        // The calm putt sees the whole line and forgives half of an unsteady hand.
+        const float calm = best.m_setup.m_favourite == FavouriteE::CALM_PUTT ? favouriteShape( FavouriteE::CALM_PUTT ).m_error : 1.0f;
+        best.m_setup.m_aim = toPin + brk * ( 1.0f + ( read - 1.0f ) * calm ) + line * calm;
+        m_lastLine = std::fabs( line ) * RAD2DEG;
     }
     return best;
 }
@@ -411,13 +480,18 @@ SwingResultS Autopilot::swing( const ShotPlanS &plan, float window )
                 error = ( m_rng.uniform() < 0.5f ? -1.0f : 1.0f ) * m_rng.range( 1.8f, 2.8f );
         }
     }
+    // The favourite shot: its window is wider or narrower, the hand is the same. A clean strike counts for the next one: for a
+    // putt, whose line is in the read, that and the pace.
+    if ( s.m_favourite != FavouriteE::NONE ) error /= favouriteShape( s.m_favourite ).m_window;
     r.m_power = clampf( power, 0.02f, 1.0f );
     r.m_error = clampf( error, -3.0f, 3.0f );
+    if ( s.m_favourite != FavouriteE::NONE ) m_charge = 0;
+    else if ( favouriteClean( r, putt, m_lastDist, putt, plan.m_power ) && !( putt && m_lastLine > 0.8f ) ) m_charge = std::min( m_charge + 1, FavouriteFull );
     r.m_perfect = std::fabs( r.m_error ) < 0.25f;
     return r;
 }
 
-PilotHoleS pilotPlayHole( const Terrain &t, Autopilot &pilot, const CharacterS &golfer, unsigned seed, float windScale, int limit )
+PilotHoleS pilotPlayHole( const Terrain &t, Autopilot &pilot, const CharacterS &golfer, unsigned seed, float windScale, int limit, int *favourites )
 {
     PilotHoleS out;
     HolePlay   play;
@@ -431,6 +505,7 @@ PilotHoleS pilotPlayHole( const Terrain &t, Autopilot &pilot, const CharacterS &
         const SwingResultS sw = pilot.swing( plan, meterWindow( plan.m_setup, golfer, play.lie(), diff ) );
         play.hit( computeLaunch( plan.m_setup, sw, golfer, play.lie() ) );
         ++out.m_shots;
+        if ( favourites && plan.m_setup.m_favourite != FavouriteE::NONE ) ++*favourites;
         OutcomeE o = OutcomeE::NONE;
         for ( int i = 0; i < 60 * 70 && o == OutcomeE::NONE; ++i ) o = play.update( 1.0f / 60.0f, nullptr );
         if ( o == OutcomeE::NONE )

@@ -10,6 +10,7 @@
 #include "Characters.h"
 #include "Course.h"
 #include "CritterAlbum.h"
+#include "Favourite.h"
 #include "Feasts.h"
 #include "Lang.h"
 #include "MenuUtil.h"
@@ -197,6 +198,19 @@ void Menu::drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) cons
         bar( r.x + S( 150 ), y + S( 6 ), r.width - S( 180 ), S( 16 ), s.m_v, s.m_c );
         y += S( 44 );
     }
+    // The favourite shot (Favourite.h): its name and one sentence.
+    if ( g.m_favourite != FavouriteE::NONE )
+    {
+        DrawPoly( { r.x + S( 34 ), y + S( 13 ) }, 5, S( 9 ), -90.0f, Sun );
+        ui.text( favouriteName( g.m_favourite ), r.x + S( 50 ), y, S( 22 ), Ink, AlignE::LEFT, false );
+        y += S( 29 );
+        for ( const std::string &l : wrap( ui, favouriteLine( g.m_favourite ), S( 18 ), r.width - S( 76 ) ) )
+        {
+            ui.text( l, r.x + S( 50 ), y, S( 18 ), Soft, AlignE::LEFT, false );
+            y += S( 23 );
+        }
+        y += S( 9 );
+    }
     // An album reward's outfit is marked (the reward from a course's animals, CritterAlbum.h).
     const int reward = outfitReward( index, characterOutfit( index ) );
     if ( reward >= 0 )
@@ -337,13 +351,29 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
           "On the green wandering dots show the slope: they roll downhill. One click for power, one for accuracy. Have fun!",
           "Auf dem Grün zeigen wandernde Punkte das Gefälle: sie rollen bergab. Ein Klick für die Kraft, einer für die Präzision. Viel Spaß!",
           "On the green wandering dots show the slope: they roll downhill. One click for power, one for accuracy. Have fun!" } };
-    const Card &c = cards[std::clamp( m_tutorial, 0, 3 )];
+    // With "Schwung: ziehen" chosen the third and the fourth card tell of the drawn swing (SwingStick.h).
+    static const Card drawn[2] = {
+        { "3 · Ziehen", "3 · Draw",
+          "Maustaste halten und zurückziehen, bis die Marke stimmt, dann ruhig nach vorn durchschwingen. Langsam zurückführen bricht ab.",
+          "Hold the mouse button and draw back to the mark, then swing calmly forward and through. Leading it back slowly cancels.",
+          "Rechten Stick zurückziehen, bis die Marke stimmt, dann ruhig nach vorn durchschwingen. Langsam zurückführen bricht ab.",
+          "Draw the right stick back to the mark, then swing calmly forward and through. Leading it back slowly cancels." },
+        { "4 · Putten", "4 · Putting",
+          "Auf dem Grün zeigen wandernde Punkte das Gefälle: sie rollen bergab. Der Putt geht genauso: zurückziehen, ruhig durch. Viel Spaß!",
+          "On the green wandering dots show the slope: they roll downhill. A putt is drawn the same way: back, and calmly through. Have fun!",
+          "Auf dem Grün zeigen wandernde Punkte das Gefälle: sie rollen bergab. Der Putt geht genauso: zurückziehen, ruhig durch. Viel Spaß!",
+          "On the green wandering dots show the slope: they roll downhill. A putt is drawn the same way: back, and calmly through. Have fun!" } };
+    const int   number = std::clamp( m_tutorial, 0, 3 );
+    const Card &c = number >= 2 && env.m_settings->m_swingMode != 0 ? drawn[number - 2] : cards[number];
     const float pw = std::min( S( 900 ), W - S( 60 ) ), ph = S( 220 ), px = W * 0.5f - pw * 0.5f, py = H * 0.28f;
     ui.panel( { px, py, pw, ph }, Paper );
     ui.text( L( c.m_titleDe, c.m_titleEn ), px + S( 30 ), py + S( 18 ), S( 36 ), Ink, AlignE::LEFT, false );
     ui.text( TextFormat( "%d / 4", m_tutorial + 1 ), px + pw - S( 30 ), py + S( 24 ), S( 22 ), Soft, AlignE::RIGHT, false );
     float y = py + S( 70 );
-    for ( const std::string &l : wrap( ui, pad ? L( c.m_padDe, c.m_padEn ) : L( c.m_de, c.m_en ), S( 23 ), pw - S( 60 ) ) )
+    const bool  finger = env.m_touch && number == 2 && env.m_settings->m_swingMode != 0;
+    const char *draw = L( "Finger auf den Schwung-Knopf, nach unten ziehen, bis die Marke stimmt, dann ruhig nach oben durch. Langsam zurückführen bricht ab.",
+                          "Finger on the swing button, draw down to the mark, then calmly up and through. Leading it back slowly cancels." );
+    for ( const std::string &l : wrap( ui, finger ? draw : pad ? L( c.m_padDe, c.m_padEn ) : L( c.m_de, c.m_en ), S( 23 ), pw - S( 60 ) ) )
     {
         ui.text( l, px + S( 30 ), y, S( 23 ), Soft, AlignE::LEFT, false );
         y += S( 31 );

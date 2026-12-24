@@ -5,22 +5,35 @@
  *        by accident; the favourite shots (Favourite.h) fly as they are shown.
  * @author Rene Weller
  */
+#include "Autopilot.h"
 #include "Ball.h"
+#include "CharacterEditor.h"
 #include "Characters.h"
 #include "Clubs.h"
+#include "Config.h"
+#include "Course.h"
 #include "Favourite.h"
+#include "Impact.h"
 #include "MathUtil.h"
 #include "Rng.h"
+#include "Round.h"
 #include "Shot.h"
 #include "Sim.h"
 #include "SwingStick.h"
+#include "Terrain.h"
+#include "Touch.h"
 #include "Weather.h"
 #include "Wind.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <functional>
+#include <sstream>
+#include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -659,10 +672,259 @@ void favouriteChecks( SimLog &log )
                "the big drive's window is narrower, the safe one's wider" );
 }
 
+/** @brief The charge: three clean strikes, spent by the shot, given back with a shot taken back. */
+void chargeChecks( SimLog &log )
+{
+    FavouriteChargeS c;
+    int              counted = 0;
+    for ( const bool clean : { true, false, true } ) counted += c.strike( false, clean );
+    const bool two = counted == 2 && !c.full();
+    counted += c.strike( false, true );
+    const bool three = counted == 3 && c.full();
+    const bool kept = !c.strike( false, true ) && c.full();   // it waits, it does not pile up
+    c.strike( true, true );
+    const bool spent = c.m_now == 0;
+    c.takeBack();
+    log.check( two && three && kept && spent && c.full(), "three clean strikes fill it, the shot spends it, a take-back gives it back" );
+    SwingResultS r;
+    r.m_error = -0.5f;
+    const bool good = favouriteClean( r, false, 100.0f, false, 0.8f ) && !favouriteClean( r, true, 1.0f, false, 0.8f );
+    r.m_error = 0.6f;
+    const bool wide = !favouriteClean( r, false, 100.0f, false, 0.8f );
+    r.m_error = 0.0f, r.m_power = 0.7f;
+    const bool two2 = !favouriteClean( r, false, 100.0f, true, 0.8f ) && favouriteClean( r, false, 100.0f, true, 0.72f );
+    r.m_missed = true;
+    log.check( good && wide && two2 && !favouriteClean( r, false, 100.0f, false, 0.7f ),
+               "clean: \"Gut!\" or better, no tap-in; with two clicks the power decides" );
+    // Every figure has one of its own, no two the same; the average golfer of the balance table has none.
+    bool used[static_cast<int>( FavouriteE::COUNT )] = {};
+    int  own = 0;
+    for ( int i = 0; i < std::min( characterCount(), 8 ); ++i )
+    {
+        const int f = static_cast<int>( character( i ).m_favourite );
+        own += f > 0 && !used[f];
+        used[f] = true;
+    }
+    log.check( own == 8 && averageCharacter().m_favourite == FavouriteE::NONE, "eight figures, eight shots; the average golfer has none" );
+}
+
+/** @brief Computer golfers with and without their favourites: how often, and what it is worth. */
+void pilotChecks( SimLog &log, unsigned seed )
+{
+    const char *e = std::getenv( "EVERGREEN_SWING_ROUNDS" );   // more rounds to measure with
+    const char *who = std::getenv( "EVERGREEN_SWING_FIGURE" );   // ... of this figure only
+    const int   rounds = std::clamp( e ? std::atoi( e ) : 1, 1, 200 ), courses = e ? courseCount() : 1, only = who ? std::atoi( who ) : -1;
+    struct SumS
+    {
+        int m_with = 0, m_without = 0, m_used = 0;
+    };
+    std::vector<SumS> sums( static_cast<size_t>( 8 * rounds * courses ) );
+    std::atomic<int>  next{ 0 };
+    for ( int i = 0; i < 8; ++i ) (void)character( i );
+    (void)club( 0 );
+    // Every thread takes a course and a round: all eight figures on its holes.
+    auto work = [&]()
+    {
+        for ( int j = next++; j < rounds * courses; j = next++ )
+        {
+            const int              c = j % courses;
+            std::vector<Autopilot> pilots;
+            for ( int k = 0; k < 16; ++k )
+                pilots.emplace_back( skillOf( ( j / courses + k / 2 ) % 2 ? SkillLevelE::GOOD : SkillLevelE::CLUB ), seed * 31u + static_cast<unsigned>( j ) * 7919u + static_cast<unsigned>( k / 2 ) * 131u );
+            for ( size_t h = 0; h < course( c ).m_holes.size(); h += e ? 1 : 2 )   // nine holes are enough for the everyday check
+            {
+                Terrain t;
+                t.build( course( c ).m_holes[h] );
+                for ( int k = 0; k < 16; ++k )
+                {
+                    if ( only >= 0 && k / 2 != only ) continue;
+                    CharacterS golfer = character( k / 2 );
+                    if ( k % 2 ) golfer.m_favourite = FavouriteE::NONE;
+                    int              used = 0;
+                    const PilotHoleS p = pilotPlayHole( t, pilots[static_cast<size_t>( k )], golfer, seed + static_cast<unsigned>( j ) * 977u + static_cast<unsigned>( h ) * 31u, 1.0f, 0, &used );
+                    SumS &s = sums[static_cast<size_t>( j * 8 + k / 2 )];
+                    ( k % 2 ? s.m_without : s.m_with ) += p.m_score.m_strokes;
+                    s.m_used += used;
+                }
+            }
+        }
+    };
+    std::vector<std::thread> pool;
+    for ( int i = 0; i < 4; ++i ) pool.emplace_back( work );
+    for ( std::thread &t : pool ) t.join();
+    float used = 0.0f, worth = 0.0f, most = 0.0f;
+    for ( int k = 0; k < 8; ++k )
+    {
+        SumS s;
+        for ( int j = 0; j < rounds * courses; ++j )
+        {
+            const SumS &q = sums[static_cast<size_t>( j * 8 + k )];
+            s.m_with += q.m_with, s.m_without += q.m_without, s.m_used += q.m_used;
+        }
+        const float n = static_cast<float>( rounds * courses ) / ( e ? 1.0f : 2.0f ), u = static_cast<float>( s.m_used ) / n;
+        log.info( "%-10s %-24s %.1f a round, %+.2f strokes", character( k ).m_name.c_str(), favouriteName( character( k ).m_favourite ), u, static_cast<float>( s.m_with - s.m_without ) / n );
+        used += u / 8.0f, most = std::max( most, u ), worth += static_cast<float>( s.m_with - s.m_without ) / n / 8.0f;
+    }
+    if ( only >= 0 ) return;
+    log.check( used >= 0.3f && used <= 4.0f && most <= ( e ? 6.0f : 10.0f ), "computer golfers use it sparingly: %.1f a round, at most %.1f", used, most );
+    log.check( std::fabs( worth ) < ( e ? 1.5f : 6.0f ), "it is worth %+.2f strokes a round (a power shot is played three times)", worth );
+}
+
+/** @brief The strike's feel: how long the hold is, and that the flight does not notice it. */
+void impactChecks( SimLog &log )
+{
+    // The table: every kind is different, nothing is longer than it may be, a computer's shot and "off" do nothing.
+    float longest = 0.0f, nudge = 0.0f;
+    int   bad = 0;
+    for ( int k = 0; k < 6; ++k )
+        for ( const float p : { 0.05f, 0.5f, 1.0f } )
+            for ( const ClubKindE c : { ClubKindE::WOOD, ClubKindE::IRON, ClubKindE::WEDGE, ClubKindE::PUTTER } )
+                for ( const SurfaceE lie : { SurfaceE::TEE, SurfaceE::ROUGH, SurfaceE::BUNKER, SurfaceE::PUTTING_GREEN } )
+                {
+                    static const float errors[6] = { 0.1f, 0.4f, 0.8f, -1.6f, 1.6f, 0.0f };
+                    StrikeFactsS       f;
+                    f.m_swing.m_error = errors[k], f.m_swing.m_perfect = k == 0, f.m_swing.m_missed = k == 5, f.m_swing.m_power = p;
+                    f.m_club = c, f.m_putt = c == ClubKindE::PUTTER, f.m_lie = lie;
+                    const StrikeFeelS full = strikeFeel( f, ImpactLevelE::FULL ), soft = strikeFeel( f, ImpactLevelE::GENTLE ), off = strikeFeel( f, ImpactLevelE::OFF );
+                    longest = std::max( longest, full.m_hold ), nudge = std::max( nudge, full.m_nudge );
+                    bad += static_cast<int>( full.m_kind ) != k || ( f.m_putt && full.m_hold > 0.0f );
+                    bad += soft.m_hold > 0.0f || soft.m_nudge > 0.0f || soft.m_sparks > full.m_sparks || soft.m_rumble.m_low > full.m_rumble.m_low;
+                    bad += off.m_hold > 0.0f || off.m_nudge > 0.0f || off.m_sparks > 0 || off.m_turf > 0 || off.m_ring || off.m_body != 1.0f || off.m_layers[0].m_sound != SoundE::COUNT ||
+                           ( off.m_rumble.m_time > 0.0f ) != ( k == 0 );
+                    f.m_computer = true;
+                    const StrikeFeelS other = strikeFeel( f, ImpactLevelE::FULL );
+                    bad += other.m_hold > 0.0f || other.m_nudge > 0.0f || other.m_rumble.m_time > 0.0f;
+                }
+    log.check( bad == 0 && longest > 0.05f && longest <= ImpactHoldMost && nudge < 0.0035f,
+               "the strike's table: the hold %.0f ms at most, the nudge %.2f degrees, none for putts and computer golfers; \"off\" is the plain sound",
+               longest * 1000.0f, nudge * RAD2DEG );
+    log.check( impactPush( 0.0f ) == 0.0f && std::fabs( impactPush( 0.033f ) - 1.0f ) < 1e-4f && impactPush( 0.2f ) < 0.05f && impactPush( 0.4f ) == 0.0f, "the nudge comes to rest within a fifth of a second" );
+    // The hold: whole frames, never more than its length; the flight after it is the same bit for bit, the wind's clock too.
+    Terrain t;
+    t.build( course( 0 ).m_holes[0] );
+    for ( const float rate : { 30.0f, 60.0f, 144.0f } )
+    {
+        const float dt = 1.0f / rate;
+        HolePlay    plain, held;
+        plain.start( t, 77u, 1.0f );
+        held.start( t, 77u, 1.0f );
+        ShotSetupS s;
+        s.m_club = 0;
+        SwingResultS r;
+        r.m_power = 0.93f, r.m_error = 0.1f, r.m_perfect = true;
+        const BallLaunchS l = computeLaunch( s, r, averageCharacter(), SurfaceE::TEE );
+        plain.hit( l );
+        held.hit( l );
+        HoldS h;
+        h.start( longest );
+        int  waited = 0, frames = 0, differ = 0;
+        bool over = false;
+        while ( h.frame( dt ) ) ++waited;
+        while ( !over && frames < 60 * 144 )
+        {
+            const bool again = h.frame( dt );   // it is over: never a second time
+            const OutcomeE a = plain.update( dt, nullptr ), b = held.update( dt, nullptr );
+            differ += again || a != b || !same( plain.ballPos().x, held.ballPos().x ) || !same( plain.ballPos().y, held.ballPos().y ) || !same( plain.ballPos().z, held.ballPos().z ) ||
+                      !same( plain.windTime(), held.windTime() );
+            over = a != OutcomeE::NONE;
+            ++frames;
+        }
+        log.check( over && differ == 0 && waited > 0 && static_cast<float>( waited ) * dt <= ImpactHoldMost + 1e-4f,
+                   "%3.0f frames a second: held %d frames (%.0f ms), then the same %d frames of flight and roll, bit for bit", rate, waited, static_cast<float>( waited ) * dt * 1000.0f, frames );
+    }
+}
+
+/** @brief What is kept: the options, the key, a custom golfer's shot. */
+void keptChecks( SimLog &log )
+{
+    SettingsS s, back;
+    const bool plain = s.m_swingMode == 0 && s.m_swingImpact == 0;
+    s.m_swingMode = 2, s.m_swingImpact = 1;
+    std::stringstream io;
+    writeSettings( io, s );
+    readSettings( io, back );
+    log.check( plain && back.m_swingMode == 2 && back.m_swingImpact == 1, "swing_mode and swing_impact are kept; clicks and the full strike are the defaults" );
+    // Settings of 0.7: they do not know the new action; whoever put its key on something else keeps that.
+    const int fav = static_cast<int>( ActionE::FAVOURITE ), key = s.m_bind.m_key[fav];
+    for ( const bool taken : { false, true } )
+    {
+        std::stringstream whole, old;
+        SettingsS         t, u;
+        if ( taken ) t.m_bind.m_key[0] = key;
+        writeSettings( whole, t );
+        for ( std::string line; std::getline( whole, line ); )
+            if ( line.rfind( "swing_", 0 ) != 0 && line.rfind( "key_" + std::to_string( fav ) + "=", 0 ) != 0 && line.rfind( "pad_" + std::to_string( fav ) + "=", 0 ) != 0 ) old << line << "\n";
+        readSettings( old, u );
+        log.check( u.m_swingMode == 0 && u.m_bind.m_key[fav] == ( taken ? 0 : key ) && u.m_bind.m_key[0] == t.m_bind.m_key[0],
+                   taken ? "settings of 0.7 with its key in use: the favourite's key stays empty" : "settings of 0.7: the favourite's key is its default" );
+    }
+    int wrong = 0;
+    for ( unsigned k = 0; k < 200; ++k )
+    {
+        CustomS c = randomCustom( k ), d, e;
+        c.m_v[static_cast<int>( FieldE::FAVOURITE )] = static_cast<int>( k % 8u );
+        const std::string text = customToText( c );
+        wrong += !customFromText( text, d ) || buildCustom( d, "draft" ).m_favourite != static_cast<FavouriteE>( k % 8u + 1u );
+        // Kept by 0.7: without the last field.
+        wrong += !customFromText( text.substr( 0, text.rfind( '.' ) ), e ) || buildCustom( e, "draft" ).m_favourite == FavouriteE::NONE;
+        d.m_v[static_cast<int>( FieldE::FAVOURITE )] = e.m_v[static_cast<int>( FieldE::FAVOURITE )] = 0;
+        wrong += customToText( d ) != customToText( e );   // the rest is untouched
+    }
+    log.check( wrong == 0, "custom golfers keep their shot; those of 0.7 get one that suits them and are otherwise the same (%d wrong)", wrong );
+}
+
+/** @brief A finger on the swing button, through Touch as the game asks it: from aiming into the swing. */
+void touchChecks( SimLog &log )
+{
+    const float   W = 1920.0f, H = 1200.0f, dpi = 300.0f;
+    const Vector4 safe = { 0, 0, 0, 0 };
+    for ( const float fps : { 30.0f, 60.0f, 144.0f } )
+    {
+        for ( const bool give : { false, true } )
+        {
+            Touch       t;
+            SwingStroke stroke;
+            TouchViewS  view;
+            view.m_mode = TouchModeE::AIM;
+            view.m_stroke = true;
+            int          struck = 0, cancelled = 0, clicks = 0;
+            float        turned = 0.0f, power = 0.0f, error = 9.0f;
+            StrokeCurveS c;
+            c.m_power = 0.7f, c.m_back = 0.7f, c.m_hold = 0.3f, c.m_through = 0.34f;
+            Vector2     from = {};
+            float       range = 1.0f;
+            const float end = strokeCurveLength( c );
+            for ( float now = -0.2f; now < end + 0.4f; now += 1.0f / fps )
+            {
+                InputS                in;
+                std::vector<PointerS> fingers;
+                // Given up: led back over a second and a half instead of swung.
+                const float   back = now - c.m_back - c.m_hold;
+                const Vector2 p = give && back > 0.0f ? Vector2{ 0.0f, c.m_power * std::max( 0.0f, 1.0f - back / 1.5f ) } : strokeCurveAt( c, std::clamp( now, 0.0f, end ) );
+                if ( now >= 0.0f && now < end + 0.1f ) fingers.push_back( { 3, { from.x + p.x * range, from.y + p.y * range } } );
+                t.process( in, 1.0f / fps, view, fingers, W, H, dpi, safe );
+                if ( now < 0.0f )
+                    for ( const TouchControlS &b : t.controls() )
+                        if ( b.m_id == ControlE::SWING ) from = b.m_centre;
+                range = t.strokeRange();
+                clicks += in.pressed( ActionE::SWING ), turned += std::fabs( in.m_aim ) + std::fabs( in.m_impact.x ) + std::fabs( in.m_impact.y );
+                const SwingStroke::EventE ev = stroke.update( in.m_stroke, 1.0f / fps, 1.0f );
+                if ( ev == SwingStroke::EventE::STARTED ) view.m_mode = TouchModeE::SWING;   // as Game does: the buttons change under the finger
+                if ( ev == SwingStroke::EventE::CANCELLED ) ++cancelled, view.m_mode = TouchModeE::AIM;
+                if ( ev == SwingStroke::EventE::STRUCK ) ++struck, power = stroke.power(), error = stroke.error();
+            }
+            if ( give )
+                log.check( struck == 0 && cancelled == 1 && clicks == 0 && turned == 0.0f, "%3.0f frames a second: a finger led back slowly plays nothing", fps );
+            else
+                log.check( struck == 1 && cancelled == 0 && clicks == 0 && turned == 0.0f && std::fabs( power - 0.7f ) < 0.012f && std::fabs( error ) < 0.3f,
+                           "%3.0f frames a second: a finger from the swing button strikes once (power %.3f, error %.2f), clicks nothing and turns nothing", fps, power, error );
+        }
+    }
+}
+
 /** @brief The suite. */
 void swingSuite( SimLog &log, unsigned seed )
 {
-
     Rng rng( seed ^ 0x5u );
     launchChecks( log, rng );
     rateChecks( log, rng );
@@ -670,6 +932,11 @@ void swingSuite( SimLog &log, unsigned seed )
     fairChecks( log, rng );
     meterChecks( log );
     favouriteChecks( log );
+    chargeChecks( log );
+    impactChecks( log );
+    keptChecks( log );
+    touchChecks( log );
+    pilotChecks( log, seed );
 }
 
 const SimSuiteRegistrarS g_swing( "swing", &swingSuite );   ///< built-in

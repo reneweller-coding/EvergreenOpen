@@ -79,7 +79,7 @@ void favouriteSlip( const HudContextS &h )
     const bool       on = h.m_setup->m_favourite != FavouriteE::NONE, computer = computerPlays( h );
     if ( f == FavouriteE::NONE || ( computer && !on ) || ( h.m_swinging && !on ) ) return;
     const SwingStageS &s = *h.m_swing;
-    const int          have = computer ? FavouriteFull : std::clamp( s.m_charge[std::clamp( h.m_player, 0, 3 )], 0, FavouriteFull );
+    const int          have = computer ? FavouriteFull : std::clamp( s.m_charge[std::clamp( h.m_player, 0, 3 )].m_now, 0, FavouriteFull );
     const bool         full = have >= FavouriteFull, ready = full && s.m_can && !on;
     std::string        name = favouriteName( f ), under;
     if ( on )
@@ -183,7 +183,9 @@ void strokeSlip( const HudContextS &h )
     const float room = r.x + r.width - S( 10 ) - tx;
     if ( !words )
     {
-        const char *lines[4] = { L( "Zurückziehen bis", "Draw back to" ), L( "zur Marke, dann", "the mark, then" ), L( "ruhig durch.", "calmly through." ), L( "Langsam vor: Abbruch", "Slowly forward: cancel" ) };
+        const bool  lefty = h.m_settings->m_swingMode == static_cast<int>( SwingModeE::DRAW_LEFT );
+        const char *what = !h.m_gamepad ? L( "Maus halten, ziehen", "Hold the mouse, draw" ) : lefty ? L( "Linken Stick ziehen", "Draw the left stick" ) : L( "Rechten Stick ziehen", "Draw the right stick" );
+        const char *lines[4] = { h.m_touch && !h.m_gamepad ? L( "Den Knopf ziehen", "Draw the button" ) : what, L( "bis zur Marke, dann", "to the mark, then" ), L( "ruhig durch.", "calmly through." ), L( "Langsam vor: Abbruch", "Slowly forward: cancel" ) };
         for ( int i = 0; i < 4; ++i )
         {
             const float size = std::min( S( i < 3 ? 19 : 17 ), S( i < 3 ? 19 : 17 ) * room / std::max( ui.width( lines[i], S( i < 3 ? 19 : 17 ) ), 1.0f ) );

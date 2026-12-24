@@ -25,6 +25,8 @@
 
 #include <raylib.h>
 
+#include <vector>
+
 namespace evergreen
 {
 
@@ -147,5 +149,27 @@ void impactShow( const StrikeFeelS &f, Vector3 at, float aim, SurfaceE lie );
  * @param[in] level  the option
  */
 void impactHoleOut( Vector3 cup, bool joy, ImpactLevelE level );
+
+/** @brief How the ball's trail looks (ballTrailRibbon(), BallLook.h). */
+struct FlightTrailS
+{
+    Color m_color = WHITE;    ///< with its strength
+    float m_width = 0.05f;    ///< width (m)
+    float m_grow = 0.004f;    ///< more per metre from the camera
+    bool  m_twined = false;   ///< two strands that wind about each other (BallTrailE::RIBBON)
+    Vector3 m_from{};         ///< where the shot began: the strands' turns are counted from there
+};
+
+constexpr float FlightTrailTime = 0.75f;   ///< the trail's length (s of flight), whatever the frame rate
+
+/**
+ * @brief The trail behind the ball: a wide breath of light, and in its younger part a fine bright core, both fading to
+ *        the far end. Nothing within 12 m of the camera (it would be a band across the picture).
+ * @param[in] r      renderer
+ * @param[in] path   the ball's places, one a frame, the newest last
+ * @param[in] frame  a frame's length (s)
+ * @param[in] look   the player's trail
+ */
+void flightTrail( class Renderer &r, const std::vector<Vector3> &path, float frame, const FlightTrailS &look );
 
 }   // namespace evergreen

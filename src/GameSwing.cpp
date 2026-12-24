@@ -55,7 +55,7 @@ void Game::favouriteCheck()
             m_setup.m_favourite = FavouriteE::NONE, m_setup.m_side = 0;
     }
     if ( !computerTurn() ) m_setup.m_lead = 0.0f;
-    m_swing.m_can = !computerTurn() && golfer().m_favourite != FavouriteE::NONE && m_swing.m_charge[place( m_player )] >= FavouriteFull && favouriteClubHere() >= 0;
+    m_swing.m_can = !computerTurn() && golfer().m_favourite != FavouriteE::NONE && m_swing.m_charge[place( m_player )].full() && favouriteClubHere() >= 0;
 }
 
 void Game::favouriteAim()
@@ -151,25 +151,17 @@ void Game::favouriteKeys()
 void Game::favouriteStruck( const SwingResultS &r )
 {
     if ( computerTurn() ) return;   // a computer golfer keeps its own count (Autopilot.h)
-    int &n = m_swing.m_charge[place( m_player )];
-    m_swing.m_before[place( m_player )] = n;
-    if ( m_setup.m_favourite != FavouriteE::NONE )
-    {
-        n = 0;
-        if ( recording() ) m_settings.count( "favourites" );
-        return;
-    }
+    const bool  used = m_setup.m_favourite != FavouriteE::NONE;
     const float mark = m_pinPower.m_reach ? m_pinPower.m_power : 1.0f;
-    if ( golfer().m_favourite == FavouriteE::NONE || n >= FavouriteFull ||
-         !favouriteClean( r, m_setup.m_type == ShotTypeE::PUTT, m_play.distanceToPin(), m_settings.m_assists.m_twoClick, mark ) )
-        return;
-    ++n;
-    m_swing.m_since = 0.0f;
+    const bool  clean = golfer().m_favourite != FavouriteE::NONE &&
+                       favouriteClean( r, m_setup.m_type == ShotTypeE::PUTT, m_play.distanceToPin(), m_settings.m_assists.m_twoClick, mark );
+    if ( m_swing.m_charge[place( m_player )].strike( used, clean ) ) m_swing.m_since = 0.0f;
+    if ( used && recording() ) m_settings.count( "favourites" );
 }
 
 void Game::favouriteTakeBack( int player )
 {
-    m_swing.m_charge[place( player )] = m_swing.m_before[place( player )];
+    m_swing.m_charge[place( player )].takeBack();
 }
 
 // ---- the drawn swing ----

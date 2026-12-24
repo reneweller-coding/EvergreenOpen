@@ -60,6 +60,7 @@ enum class BallTrailE : int
     XMAS_STARS, ///< golden four-pointed Christmas stars, sinking slowly (Christmas time's present)
     SNOWFLAKES, ///< six-armed snowflakes, drifting down (the page "Weihnachten")
     SPARKS = 9, ///< golden sparks that glow and go out (a hole at New Year's Eve)
+    RIBBON = 10,///< a satin ribbon of two strands that wind about each other (ten favourite shots, Favourite.h)
     COUNT       ///< how many
 };
 

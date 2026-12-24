@@ -19,8 +19,7 @@ namespace evergreen
 struct SwingStageS
 {
     // The favourite shot.
-    int       m_charge[4] = {};          ///< each player's clean strikes since the last one (FavouriteFull: it is ready)
-    int       m_before[4] = {};          ///< ... before the last shot (a shot taken back gives it back)
+    FavouriteChargeS m_charge[4];        ///< each player's clean strikes since the last one
     float     m_since = 99.0f;           ///< seconds since a clean strike counted (its dot swells)
     bool      m_can = false;             ///< it can be chosen from here now
     int       m_clubBefore = -1;         ///< the club before it was chosen
