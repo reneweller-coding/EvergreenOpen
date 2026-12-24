@@ -165,6 +165,33 @@ BridgeS bridgeAt( const Terrain &t, const DecorSpotS &s )
     return b;
 }
 
+JettyS jettyAt( const Terrain &t, const DecorSpotS &s )
+{
+    JettyS  j;
+    Vector2 dir;
+    if ( !acrossWater( t, s.m_pos, dir, 20.0f ) ) return j;
+    // start on the bank where the water begins
+    Vector2 b = s.m_pos;
+    for ( float u = 0.0f; u < 20.0f; u += 0.25f )
+        if ( wet( t, s.m_pos.x + dir.x * u, s.m_pos.y + dir.y * u ) )
+        {
+            b = { s.m_pos.x + dir.x * ( u - 1.4f ), s.m_pos.y + dir.y * ( u - 1.4f ) };
+            break;
+        }
+    j.m_level = t.heightAt( b.x, b.y );
+    for ( float u = 1.5f; u < 8.0f; u += 0.5f )
+        if ( const float l = t.waterLevelAt( b.x + dir.x * u, b.y + dir.y * u ); l != Terrain::NoWater )
+        {
+            j.m_level = l;
+            break;
+        }
+    j.m_ok = true;
+    j.m_bank = b;
+    j.m_dir = dir;
+    j.m_deck = std::max( j.m_level + 0.28f, t.heightAt( b.x, b.y ) + 0.08f );
+    return j;
+}
+
 namespace
 {
 
@@ -404,20 +431,12 @@ private:
     /** @brief A little jetty from the bank out over the pond. */
     void jetty( const Terrain &t, MeshBuilder &soft, MeshBuilder &hard, const DecorSpotS &s ) const
     {
-        Vector2 dir;
-        if ( !acrossWater( t, s.m_pos, dir, 20.0f ) ) return;
-        // start on the bank where the water begins
-        Vector2 b = s.m_pos;
-        for ( float u = 0.0f; u < 20.0f; u += 0.25f )
-            if ( wet( t, s.m_pos.x + dir.x * u, s.m_pos.y + dir.y * u ) )
-            {
-                b = { s.m_pos.x + dir.x * ( u - 1.4f ), s.m_pos.y + dir.y * ( u - 1.4f ) };
-                break;
-            }
-        const float   level = [&] { for ( float u = 1.5f; u < 8.0f; u += 0.5f ) { const float l = t.waterLevelAt( b.x + dir.x * u, b.y + dir.y * u ); if ( l != Terrain::NoWater ) return l; } return t.heightAt( b.x, b.y ); }();
-        const float   deck = std::max( level + 0.28f, t.heightAt( b.x, b.y ) + 0.08f );
+        const JettyS j = jettyAt( t, s );
+        if ( !j.m_ok ) return;
+        const Vector2 b = j.m_bank, dir = j.m_dir;
+        const float   level = j.m_level, deck = j.m_deck;
         const Vector3 f = { dir.x, 0.0f, dir.y }, side = { dir.y, 0.0f, -dir.x }, up = { 0, 1, 0 };
-        const float   len = 5.0f;
+        const float   len = j.m_len;
         m_things.push_back( { "jetty", { b.x + dir.x * 2.5f, deck, b.y + dir.y * 2.5f }, 2.0f } );
         int           i = 0;
         for ( float k = 0.0f; k < len; k += 0.3f, ++i ) plank( hard, Vector3{ b.x, deck, b.y } + f * k, f * 0.13f, up * 0.035f, side * 0.6f, i % 2 ? Wood : WoodLight );

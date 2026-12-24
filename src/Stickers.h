@@ -74,6 +74,7 @@ enum class StickerIconE : int
     XMAS_TREE,        ///< a decorated fir with a flag on top
     XMAS_CANDY,       ///< the candy-cane ball and a candy cane
     XMAS_CAP,         ///< a pointed cap over two eyes
+    FISH,             ///< a catch from the water (m_kind: FishE)
     COUNT             ///< how many
 };
 
@@ -86,7 +87,7 @@ struct StickerS
     std::string  m_howDe;           ///< how it is found / what it shows (German)
     std::string  m_howEn;           ///< ... (English)
     StickerIconE m_icon = StickerIconE::CRITTER;   ///< how it is drawn
-    int          m_kind = -1;       ///< CRITTER: the critter kind (CritterKindE)
+    int          m_kind = -1;       ///< CRITTER: the critter kind (CritterKindE); FISH: which (FishE)
 };
 
 /** @brief One page of the book. */

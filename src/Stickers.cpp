@@ -10,6 +10,7 @@
 #include "Course.h"
 #include "CritterAlbum.h"
 #include "Critters.h"
+#include "Fishing.h"
 #include "Lang.h"
 
 #include <algorithm>
@@ -88,7 +89,8 @@ const struct
                     { "page:rounds", "Besondere Runden", "Special rounds", REWARD_BUNTING, { 238, 244, 236, 255 } },
                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } },
                     { "page:photos", "Fotoaufgaben", "Photo tasks", -1, { 236, 240, 248, 255 } },
-                    { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true } };
+                    { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true },
+                    { "page:fish", "Am Wasser", "By the water", REWARD_ANGLER_HAT, { 230, 242, 244, 255 } } };
 constexpr int MomentPageCount = static_cast<int>( sizeof( MomentPages ) / sizeof( MomentPages[0] ) );
 
 /** @return a landscape's page tint */
@@ -162,6 +164,7 @@ const std::vector<StickerPageS> &pages()
             s.m_kind = m.m_kind;
             p.m_stickers.push_back( s );
         }
+        if ( p.m_id == "page:fish" ) fishStickers( p.m_stickers );   // Fishing.cpp
         book.push_back( p );
     }
     return book;

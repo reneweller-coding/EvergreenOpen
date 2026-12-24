@@ -94,7 +94,8 @@ const char *const BeardN[] = { "keiner", "none", "kurz", "short", "Vollbart", "f
 const char *const HatN[] = { "keine", "none", "Kappe", "cap", "Schirm", "visor", "Bommelmütze", "bobble hat", "Schiebermütze", "flat cap",
                              "Fischerhut", "bucket hat", "Kappe verkehrt", "cap backwards", "Eichhörnchenmütze", "squirrel-ear hat",
                              "Regenhut", "rain hat", "Möwenkappe", "gull-white cap", "Schafwollmütze", "sheep-wool beanie", "Weinblatt-Strohhut",
-                             "grape-leaf straw hat", "Ohrenschützer", "ear muffs", "Zipfelmütze", "pointed cap" };
+                             "grape-leaf straw hat", "Ohrenschützer", "ear muffs", "Zipfelmütze", "pointed cap", "Anglerhut",
+                             "angler's hat" };
 const char *const TopN[] = { "Polo", "polo", "Pulli", "jumper", "Pullunder", "sweater vest", "Regenjacke", "rain jacket" };
 const char *const PatternN[] = { "einfarbig", "plain", "Streifen", "stripes", "Karo", "argyle", "Vichy", "gingham", "Zopfmuster", "cable knit", "Eicheln", "acorns" };
 const char *const LegN[] = { "lange Hose", "trousers", "kurze Hose", "shorts", "Rock", "skirt", "Knickerbocker", "plus fours" };
@@ -265,6 +266,7 @@ int choiceReward( FieldE f, int v )
         if ( v == static_cast<int>( HeadwearE::SKIPPER ) ) return REWARD_SKIPPER;
         if ( v == static_cast<int>( HeadwearE::WOOLHAT ) ) return REWARD_WOOLHAT;
         if ( v == static_cast<int>( HeadwearE::STRAWHAT ) ) return REWARD_STRAWHAT;
+        if ( v == static_cast<int>( HeadwearE::ANGLER ) ) return REWARD_ANGLER_HAT;
         return -1;
     case FieldE::PATTERN: return v == 5 ? REWARD_ACORNS : -1;
     case FieldE::ACCESSORY: return v == 4 ? REWARD_EDELWEISS : v == 5 ? REWARD_BLOSSOM : -1;

@@ -17,6 +17,7 @@
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Platform.h"
+#include "WalkFishing.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -126,6 +127,7 @@ void Cosy::walkLoadHole( Game &g, int hole )
     m_stepTime = 0.0f;
     g.m_golferAt = m_at;
     g.m_camera.snap();
+    fishLoadHole( g );   // the hole's places by the water (WalkFishing.cpp)
     g.m_screen = ScreenE::RESULT;   // the touch layer: taps
 }
 
@@ -146,6 +148,7 @@ void Cosy::walkMove( Game &g, float dt )
         Vector2        goal = c + sideV * ( 6.0f + 3.0f * std::sin( m_clock * 0.15f ) );
         const DecorSpotS *bench = m_clock < 18.0f ? seatNear( t, m_at, 30.0f ) : nullptr;
         if ( bench ) goal = bench->m_pos;
+        if ( fishDemoWants() ) goal = { m_fish->m_here.m_from.x, m_fish->m_here.m_from.z };
         const float    want = std::atan2( goal.x - m_at.x, goal.y - m_at.z );
         const float    rel = std::remainder( want - m_camYaw, 2.0f * Pi );
         fwd = std::cos( rel ), side = -std::sin( rel );
@@ -214,8 +217,8 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     // fails a step (or a shot's screen) held for a minute.
     if ( m_demo && g.m_launch.m_soak )
     {
-        soak( g, static_cast<int>( m_walkStep ) * 100 + ( m_walkStep == WalkStepE::SHOT ? static_cast<int>( g.m_screen ) : 0 ),
-              m_walkShots >= 1 && m_walkStep == WalkStepE::WALK && m_stepTime > 4.0f );
+        soak( g, static_cast<int>( m_walkStep ) * 100 + ( m_walkStep == WalkStepE::SHOT ? static_cast<int>( g.m_screen ) : fishSoakStep() ),
+              ( m_walkShots >= 1 || fishSoakDone() ) && m_walkStep == WalkStepE::WALK && m_stepTime > 4.0f );
         if ( g.m_quit ) return;
     }
     if ( m_walkStep == WalkStepE::SHOT )
@@ -309,6 +312,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     const Terrain &t = g.m_terrain;
     const DecorSpotS *seat = seatNear( t, m_at, SitReach );
     const bool ballNear = m_ballOut && Vector2Distance( { g.m_play.ballPos().x, g.m_play.ballPos().z }, { m_at.x, m_at.z } ) < PlayReach;
+    const bool water = m_walkStep == WalkStepE::WALK && !seat && !ballNear && fishNear( g );
     bool action = in.pressed( ActionE::SWING );
     if ( g.m_touch.enabled() && IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) && m_touchTime < 0.25f ) action = true;   // a short tap
     if ( m_demo )
@@ -317,7 +321,8 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
         action = false;
         if ( m_walkStep == WalkStepE::WALK && seat && m_stepTime > 3.0f && m_clock < 40.0f && m_sit == 0.0f ) action = true;
         if ( m_walkStep == WalkStepE::SIT && m_stepTime > 5.0f ) action = true;
-        if ( m_walkStep == WalkStepE::WALK && m_clock > 26.0f && m_stepTime > 6.0f && !seat ) action = true;
+        if ( m_walkStep == WalkStepE::WALK && m_clock > 26.0f && m_stepTime > 6.0f && !seat && !water ) action = true;
+        if ( fishDemoWants() && m_walkStep == WalkStepE::WALK ) action = water && m_stepTime > 1.5f;
     }
     switch ( m_walkStep )
     {
@@ -355,6 +360,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
             m_camYaw = m_seatYaw + Pi + 0.6f;   // the camera comes round to the front, a little to the side
             say( bench ? L( "Eine kleine Pause", "A little rest" ) : L( "Picknick!", "A picnic!" ), L( "Schau dich in Ruhe um.", "Take your time and look around." ) );
         }
+        else if ( action && water ) fishSit( g );
         else if ( action )
         {
             // Play the ball lying near, or drop one in front of the feet.
@@ -400,6 +406,17 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
         }
         break;
     }
+    case WalkStepE::FISH:
+        pet = in.pressed( ActionE::PET );
+        if ( !m_demo && in.pressed( ActionE::PAUSE ) )
+        {
+            m_walkPaused = m_walkStep;
+            m_walkStep = WalkStepE::PAUSE;
+            m_pauseSel = 0;
+            break;
+        }
+        fishFrame( g, dt, in.pressed( ActionE::SWING ) );
+        break;
     case WalkStepE::PAUSE:
     {
         static const char *const de[4] = { "Weiter", "Fotomodus", "Nächstes Loch", "Zurück zum Menü" };
@@ -434,8 +451,11 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     pose.m_clubLength = pc.m_length;
     pose.m_clubLie = pc.m_lie;
     pose.m_clubKind = 3;
+    const bool fishing = m_walkStep == WalkStepE::FISH;
+    if ( fishing ) fishPose( g, pose, dt );
     g.m_pose = pose;
     g.m_golfer.update( pose, g.golfer(), dt );
+    if ( fishing ) fishMotion( g, walkMatrix( g, m_yaw ), dt );
     const Vector3 F = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
     companion( g, m_at + F * 0.4f, m_yaw, pet, dt, g.golfer() );
     {
@@ -448,6 +468,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
         for ( int k = 0; k < 6 && !walkFree( g, ci.m_freePos ); ++k ) ci.m_freePos = Vector3Lerp( ci.m_freePos, m_at + Vector3{ 0.0f, 1.9f, 0.0f }, 0.3f );
         ci.m_freeFov = 50.0f;
         ci.m_freeRate = 4.0f;
+        if ( fishing ) fishCamera( g, ci );
         static const char *closeCam = std::getenv( "EVERGREEN_WALK_CAM" );   // test runs: "side" looks at the gait from 2.4 m
         if ( closeCam && std::string( closeCam ) == "side" )
         {
@@ -468,16 +489,12 @@ void Cosy::walkDraw( Game &g )
     BeginDrawing();
     ClearBackground( BLACK );
     const Camera3D cam = g.m_camera.camera();
-    const float    yaw = photoYaw( g, m_yaw );   // posing for a photo: facing the camera
-    const Vector3  f = { std::sin( yaw ), 0.0f, std::cos( yaw ) };
-    Matrix         gm = MatrixIdentity();
-    gm.m0 = f.z, gm.m1 = 0.0f, gm.m2 = -f.x;
-    gm.m8 = f.x, gm.m9 = 0.0f, gm.m10 = f.z;
-    gm.m12 = m_at.x, gm.m13 = m_at.y, gm.m14 = m_at.z;
-    if ( g.m_settings.m_leftHanded[0] ) gm = MatrixMultiply( MatrixScale( -1.0f, 1.0f, 1.0f ), gm );   // a left-hander's club in the other hand
+    const float    yaw = m_walkStep == WalkStepE::FISH ? m_yaw : photoYaw( g, m_yaw );   // posing for a photo: facing the camera
+    const Matrix   gm = walkMatrix( g, yaw );   // mirrored for a left-hander's club in the other hand
     drawWorld( g, cam, &g.golfer(), gm, 0.0f,
                [&]()
                {
+                   fishDraw( g, cam, gm );
                    if ( !m_ballOut ) return;
                    // The ball lying out there, larger with distance so it can be found, and its shadow.
                    Renderer     &r = g.m_renderer;
@@ -501,6 +518,7 @@ void Cosy::walkHud( Game &g )
     const Ui          &ui = g.m_ui;
     const float        W = Ui::viewW(), H = Ui::viewH();
     const CourseSpecS &c = course( m_course );
+    if ( fishHud( g ) ) return;   // sitting by the water: the fishing's own panels
     const Rectangle    p = { S( 20 ), S( 18 ), S( 320 ), S( 92 ) };
     ui.panel( p, Paper );
     ui.text( courseName( c ), p.x + S( 16 ), p.y + S( 8 ), S( 26 ), Ink, AlignE::LEFT, false );
@@ -519,6 +537,9 @@ void Cosy::walkHud( Game &g )
                                       : ( touch ? L( "Tippen: Picknick machen", "Tap: have a picnic" ) : pad ? L( "A: Picknick machen", "A: have a picnic" )
                                                                                                     : L( "Leertaste: Picknick machen", "Space: have a picnic" ) );
     else if ( ballNear ) act = touch ? L( "Tippen: den Ball spielen", "Tap: play the ball" ) : pad ? L( "A: den Ball spielen", "A: play the ball" ) : L( "Leertaste: den Ball spielen", "Space: play the ball" );
+    else if ( m_walkStep == WalkStepE::WALK && fishNear( g ) )
+        act = touch ? L( "Tippen: ans Wasser setzen und angeln", "Tap: sit down by the water and fish" ) : pad ? L( "A: ans Wasser setzen und angeln", "A: sit down by the water and fish" )
+                                                                                                                : L( "Leertaste: ans Wasser setzen und angeln", "Space: sit down by the water and fish" );
     else act = touch ? L( "Tippen: einen Ball hinlegen und schlagen", "Tap: drop a ball and play it" )
              : pad   ? L( "A: einen Ball hinlegen und schlagen", "A: drop a ball and play it" )
                      : L( "Leertaste: einen Ball hinlegen und schlagen", "Space: drop a ball and play it" );

@@ -41,6 +41,8 @@ enum class BallLookE : int
     GLOW,          ///< the glow ball: pale green, shines in the dark (free)
     CANDY_CANE,    ///< red and white swirls, peppermint (Christmas time's present, Xmas.h: kept for good)
     BAUBLE,        ///< a red Christmas bauble with a golden band and cap (the page "Weihnachten")
+    // 12 and 13 belong to another branch of 0.7 (PLAN_0.7, "Feste Nummern"); a look without a name is never open.
+    KOI = 14,      ///< a white koi with orange patches, a few ink spots, two eyes (the page "Am Wasser")
     COUNT          ///< how many
 };
 
@@ -64,6 +66,9 @@ const char *ballLookName( int look );
 
 /** @return a trail's name */
 const char *ballTrailName( int trail );
+
+/** @return the look exists (a number kept for another branch does not) */
+bool ballLookThere( int look );
 
 /**
  * @brief Whether a look may be chosen.

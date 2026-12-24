@@ -178,6 +178,9 @@ struct CaddieStateS
     float           m_demoYaw = 0.0f; ///< the close-up's facing at its start
     float           m_demoT = 0.0f;   ///< the close-up's pause between two acts
     CaddieFxS       m_fx[16];         ///< hearts and drops
+    bool            m_deck = false;   ///< a jetty's planks carry it (fishing on the walk), from m_deckA to m_deckB
+    Vector3         m_deckA{};        ///< ... their start
+    Vector3         m_deckB{};        ///< ... their end
 };
 
 /** @brief One animal. */

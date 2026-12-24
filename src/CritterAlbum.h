@@ -71,6 +71,8 @@ enum AlbumRewardE : int
     REWARD_WEATHERVANE,    ///< the page "Schöne Tage" full: the cockerel weathervane on the clubhouse's roof
     REWARD_STICKER_FRAME,  ///< every page full: the sticker photo frame
     REWARD_SNOW_GLOBE,     ///< the page "Weihnachten" full: a snow globe on the shelf (and the bauble ball, the snowflake trail)
+    // 14 and 15 belong to other branches of 0.7 (PLAN_0.7, "Feste Nummern").
+    REWARD_ANGLER_HAT = 16,   ///< the page "Am Wasser" full: the angler's hat (an outfit, the editor, the shelf; and the koi ball)
     REWARD_COUNT           ///< how many
 };
 

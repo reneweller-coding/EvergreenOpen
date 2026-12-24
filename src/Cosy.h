@@ -29,6 +29,10 @@ namespace evergreen
 class Game;
 struct SettingsS;
 struct CharacterS;
+struct SwingPoseS;
+struct CompanionFrameS;
+struct CamInputS;
+struct WalkFishingS;
 
 /** @brief A cosy mode. */
 enum class CosyModeE : int
@@ -129,7 +133,8 @@ private:
         WALK,       ///< walking about
         SIT,        ///< sitting on a bench or a blanket
         SHOT,       ///< a ball is played (the game's own shot screens)
-        PAUSE       ///< the little pause menu
+        PAUSE,      ///< the little pause menu
+        FISH        ///< sitting by the water with the rod (WalkFishing.cpp)
     };
 
     CosyModeE m_mode = CosyModeE::NONE;
@@ -201,6 +206,9 @@ private:
     bool      m_touchDrag = false;
     float     m_touchTime = 0.0f;
 
+    std::shared_ptr<WalkFishingS> m_fish;    ///< the fishing (WalkFishing.cpp)
+    std::function<void()> m_afterWater;      ///< drawn after the water (the fishing's rings and drops)
+
     // Common.
     void leave( Game &g );
     void loadGarden( Game &g );
@@ -243,6 +251,27 @@ private:
     void walkDraw( Game &g );
     void walkHud( Game &g );
     bool walkFree( const Game &g, Vector3 p ) const;
+
+    // Fishing on the walk (WalkFishing.cpp).
+    void fishLoadHole( Game &g );
+    bool fishNear( Game &g );
+    void fishSit( Game &g );
+    void fishStand( Game &g );
+    void fishFrame( Game &g, float dt, bool action );
+    void fishPose( Game &g, SwingPoseS &pose, float dt );
+    void fishMotion( Game &g, const Matrix &gm, float dt );
+    void fishCompanion( const Game &g, CompanionFrameS &f );
+    void fishCamera( const Game &g, CamInputS &ci ) const;
+    void fishDraw( Game &g, const Camera3D &cam, const Matrix &gm );
+    bool fishHud( Game &g );
+    void fishFree();
+    bool fishMayStand() const;
+    bool fishDemoWants() const;
+    bool fishSoakDone() const;
+    int fishSoakStep() const;
+    Vector3 bucketAt( const Game &g ) const;
+    Rectangle fishUpButton() const;
+    Matrix walkMatrix( const Game &g, float yaw ) const;
 };
 
 }   // namespace evergreen

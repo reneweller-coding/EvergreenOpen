@@ -482,6 +482,33 @@ bool dryAt( const Terrain &t, float x, float z )
     return true;
 }
 
+/** @return the point is over the jetty's planks the companion may walk on (its height: deckLift()) */
+bool onDeck( const CaddieStateS &s, float x, float z )
+{
+    if ( !s.m_deck ) return false;
+    const float dx = s.m_deckB.x - s.m_deckA.x, dz = s.m_deckB.z - s.m_deckA.z, l = std::max( 0.1f, std::hypot( dx, dz ) );
+    const float along = ( ( x - s.m_deckA.x ) * dx + ( z - s.m_deckA.z ) * dz ) / l, side = ( ( x - s.m_deckA.x ) * dz - ( z - s.m_deckA.z ) * dx ) / l;
+    return along > -0.2f && along < l && std::fabs( side ) < 0.46f;
+}
+
+/** @brief Somebody fishes: the goal is the place beside the angler (round behind the back; onto and off a jetty over its start). */
+Vector3 sitByGoal( const CaddieStateS &s, const CompanionFrameS &f, Vector3 from, Vector3 goal )
+{
+    if ( s.m_deck && onDeck( s, from.x, from.z ) != onDeck( s, goal.x, goal.z ) )
+    {
+        const Vector3 d = Vector3Normalize( { s.m_deckB.x - s.m_deckA.x, 0.0f, s.m_deckB.z - s.m_deckA.z } ), start = s.m_deckA - d * 0.35f;
+        if ( std::hypot( start.x - from.x, start.z - from.z ) > 0.25f ) return start;
+    }
+    if ( !f.m_sitBy ) return goal;
+    // the straight way would lead through the angler: first behind the back
+    const Vector3 F = { std::sin( f.m_aim ), 0.0f, std::cos( f.m_aim ) }, a = f.m_golfer - F * 0.15f;
+    const float   dx = goal.x - from.x, dz = goal.z - from.z, l2 = dx * dx + dz * dz;
+    const float   u = l2 > 1e-4f ? clampf( ( ( a.x - from.x ) * dx + ( a.z - from.z ) * dz ) / l2, 0.0f, 1.0f ) : 0.0f;
+    if ( l2 > 0.36f && std::hypot( from.x + dx * u - a.x, from.z + dz * u - a.z ) < 0.42f && ( from.x - a.x ) * F.x + ( from.z - a.z ) * F.z > -0.75f )
+        return a - F * 1.0f + Vector3{ from.x - a.x, 0.0f, from.z - a.z } * 0.4f;
+    return goal;
+}
+
 /** @return the shot is being played (the rules of the place hold) */
 bool shotPhase( CompanionPhaseE p )
 {
@@ -677,7 +704,7 @@ bool stepTowards( CritterS &c, const WorldS &w, Vector3 goal, float dt, float sp
     {
         const float a = c.m_yaw + dev;
         const float nx = c.m_pos.x + std::sin( a ) * step, nz = c.m_pos.z + std::cos( a ) * step;
-        if ( !w.m_terrain || !dryAt( *w.m_terrain, nx, nz ) ) continue;
+        if ( !w.m_terrain || ( !dryAt( *w.m_terrain, nx, nz ) && !onDeck( c.m_caddie, nx, nz ) ) ) continue;
         c.m_pos.x = nx;
         c.m_pos.z = nz;
         if ( dev != 0.0f ) c.m_yaw = turnYaw( c.m_yaw, a, turn, dt );
@@ -1192,6 +1219,11 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     s.m_jobT += dt;
     s.m_actT += dt;
     if ( s.m_act != CA_NONE && s.m_actT > ActLen[s.m_act] ) s.m_act = CA_NONE;
+    // fishing on the walk: a jetty's planks (kept until it is off them), joy and a little call
+    if ( f.m_deck ) s.m_deck = true, s.m_deckA = f.m_deckA, s.m_deckB = f.m_deckB;
+    else if ( s.m_deck && !onDeck( s, c.m_pos.x, c.m_pos.z ) ) s.m_deck = false;
+    if ( f.m_sitBy && f.m_sitCue == 1 ) startAct( s, CA_HAPPY, true );
+    if ( f.m_sitBy && f.m_sitCue == 2 && s.m_act != CA_PET ) startAct( s, CA_BARK, true );
 
     // ---- the round's phase: a new shot set up
     if ( f.m_phase != s.m_phase )
@@ -1328,6 +1360,16 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         g.m_sit = s.m_act == CA_COMFORT;
         if ( dist2( c.m_pos, g.m_pos ) > 0.3f && s.m_actT > 0.0f ) s.m_actT = std::min( s.m_actT, 0.25f );   // the act waits until it is there
     }
+    if ( f.m_sitBy )
+    {
+        // beside the angler, looking where the float is; petted there too
+        const bool petted = s.m_act == CA_PET || s.m_act == CA_COMFORT;
+        g.m_pos = f.m_sitAt;
+        const Vector3 at = petted ? f.m_golfer : f.m_sitLook;
+        g.m_face = yawOf( at.x - g.m_pos.x, at.z - g.m_pos.z );
+        g.m_hurry = false;
+        g.m_sit = !petted;
+    }
     if ( s.m_demo >= 0 && s.m_job != CJ_FLAG && s.m_act != CA_PET && s.m_act != CA_COMFORT ) g.m_face = s.m_demoYaw;
     if ( f.m_phase == CompanionPhaseE::FLIGHT && !w.m_ballFlying && s.m_job != CJ_ASIDE && s.m_demo < 0 )
         g.m_pos = { c.m_pos.x, 0.0f, c.m_pos.z }, g.m_sit = false;   // a ball rolls: it keeps still and watches
@@ -1336,7 +1378,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
 
     // ---- moving (round the golfer and behind the ball while a shot is played)
     const Vector3 finalGoal = g.m_pos;
-    if ( shotPhase( f.m_phase ) && s.m_demo < 0 ) g.m_pos = routeVia( t, f, c.m_pos, g.m_pos );
+    if ( f.m_sitBy || s.m_deck ) g.m_pos = sitByGoal( s, f, c.m_pos, g.m_pos );
+    else if ( shotPhase( f.m_phase ) && s.m_demo < 0 ) g.m_pos = routeVia( t, f, c.m_pos, g.m_pos );
     if ( g.m_pos.x != finalGoal.x || g.m_pos.z != finalGoal.z ) g.m_hurry = true, g.m_stay = false;
     const float distGoal = dist2( c.m_pos, g.m_pos );
     float       moved = 0.0f;
@@ -1392,6 +1435,8 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     }
     else if ( s.m_act == CA_PET || s.m_act == CA_COMFORT )
         watchPoint( c, headAt( c, headHeight( k ) ), f.m_golfer + Vector3{ 0.0f, 0.45f, 0.0f }, dt, 1.0f, 0.0f );
+    else if ( f.m_sitBy && atRest )
+        watchPoint( c, headAt( c, headHeight( k ) ), f.m_sitLook, dt, 1.1f, 0.0f );
     else if ( w.m_ballFlying && c.m_gait < 0.2f )
         watchPoint( c, headAt( c, headHeight( k ) ), w.m_ball, dt, 1.0f, 1.5f );
     else if ( s.m_job == CJ_FLAG && atRest )
@@ -1458,6 +1503,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     const bool duck = k == static_cast<int>( CompanionE::DUCK );
     if ( duck && s.m_roll > 0.0f ) c.m_lift = 0.5f * smooth01( s.m_roll ) * std::min( 1.0f, distGoal / 1.2f + 0.2f );
     settle( c, w );
+    if ( onDeck( s, c.m_pos.x, c.m_pos.z ) ) c.m_pos.y = std::max( c.m_pos.y, s.m_deckA.y + c.m_lift * c.m_scale );
     c.m_pitch = 0.0f;
 
     // ---- the pose

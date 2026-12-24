@@ -141,6 +141,13 @@ struct CompanionFrameS
     bool            m_pet = false;       ///< the pet action this frame (key, pad, or a tap on the companion)
     bool            m_hint = false;      ///< "easy": the club or the aim is clearly off right now (Game decides)
     bool            m_computer = false;  ///< the computer plays this turn (no hints, no petting)
+    bool            m_sitBy = false;     ///< somebody fishes (the walk): it sits by at m_sitAt and watches m_sitLook
+    Vector3         m_sitAt{};           ///< ... its place
+    Vector3         m_sitLook{};         ///< ... what it watches (the float, the catch)
+    int             m_sitCue = 0;        ///< ... this frame: 1 a hop for joy, 2 a little call (what's that?)
+    bool            m_deck = false;      ///< a jetty's planks to walk on (from m_deckA to m_deckB, both on the planks)
+    Vector3         m_deckA{};           ///< ... its start on the bank
+    Vector3         m_deckB{};           ///< ... its end
     bool            m_winter = false;    ///< the season shown is winter (the critter layer sets it: the hedgehog is sleepy)
 };
 

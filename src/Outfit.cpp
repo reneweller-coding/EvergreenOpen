@@ -331,6 +331,36 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
         swayed = sway >= 0;
         break;
     }
+    case HeadwearE::ANGLER:
+    {
+        // An angler's hat: a soft crown with a dent, a leather band, a brim that droops all round; two bright flies and
+        // a feather stuck in the band over the left temple.
+        auto        edge = []( float ph ) { return edgeAt( ph, 0.98f, 1.33f, 1.47f ); };
+        const float sc = hs + 0.045f;
+        shell( sb, h, edge, [&]( float th, float ph ) { return sc + 0.10f * std::cos( th ) - 0.10f * std::pow( std::cos( th ), 8.0f ) + 0.012f * std::sin( ph * 3.0f + 1.0f ) * std::sin( th ); },
+               w1( bone ), main, HAIR );
+        zone( sb, h, bone, [&]( float ph ) { return edge( ph ) - 0.20f; }, [&]( float ph ) { return edge( ph ) - 0.02f; }, sc + 0.016f, second );
+        brimRound( sb, h, bone, edge, sc + 0.005f, 0.36f, 0.44f, 0.26f, scaleColor( main, 0.92f ) );
+        const Color fly[2][2] = { { { 226, 66, 52, 255 }, { 252, 214, 90, 255 } }, { { 70, 150, 200, 255 }, { 250, 246, 236, 255 } } };
+        for ( int k = 0; k < 2; ++k )
+        {
+            // a fly: a round head, a tuft of two hackles
+            const Vector3 at = fromCrown( h, 0.96f + 0.03f * k, 0.52f + 0.42f * k, sc + 0.05f );
+            const Vector3 n = Vector3Normalize( at - h.m_centre ), ax = Vector3Normalize( Vector3CrossProduct( { 0, 1, 0 }, n ) ), up = Vector3CrossProduct( n, ax );
+            ellipsoid( sb, at, ax, up, n, 0.075f * R, 0.065f * R, 0.055f * R, w1( bone ), fly[k][0], PLAIN, 0.6f, 4, 8 );
+            for ( float s : { -1.0f, 1.0f } )
+            {
+                const Vector3 d = Vector3Normalize( ax * 0.75f + up * ( 0.55f * s ) + n * 0.25f );
+                ellipsoid( sb, at + d * ( 0.13f * R ), Vector3Normalize( Vector3CrossProduct( d, n ) ), d, n, 0.040f * R, 0.11f * R, 0.030f * R, w1( bone ), fly[k][1], HAIR, 0.4f, 4, 8 );
+            }
+        }
+        // The feather: long, leaning back, its tip dark.
+        const Vector3 root = fromCrown( h, 1.02f, 1.35f, sc + 0.04f );
+        const Vector3 n = Vector3Normalize( root - h.m_centre ), d = Vector3Normalize( Vector3{ n.x * 0.35f, 1.0f, -0.55f } ), wide = Vector3Normalize( Vector3CrossProduct( d, n ) );
+        ellipsoid( sb, root + d * ( 0.34f * R ), wide, d, n, 0.085f * R, 0.40f * R, 0.022f * R, w1( bone ), { 232, 226, 210, 255 }, PLAIN, 0.7f, 6, 10 );
+        ellipsoid( sb, root + d * ( 0.62f * R ), wide, d, n, 0.066f * R, 0.17f * R, 0.028f * R, w1( bone ), { 92, 74, 62, 255 }, PLAIN, 0.3f, 5, 8 );
+        break;
+    }
     default: break;
     }
     return swayed;
@@ -381,7 +411,7 @@ CharacterS seasonDressed( const CharacterS &c, int season )
     if ( colourGap( stripe, knit ) < 90 ) stripe = { 246, 240, 226, 255 };
     // The head: the warm hats stay; ear muffs over buns, a visor's band or loose long hair; else a bobble hat.
     const HeadwearE hw = f.m_headwear;
-    const bool      warm = knitHat || hw == HeadwearE::FLATCAP || hw == HeadwearE::BUCKET || hw == HeadwearE::SOUWESTER || hw == HeadwearE::EARMUFFS;
+    const bool      warm = knitHat || hw == HeadwearE::FLATCAP || hw == HeadwearE::BUCKET || hw == HeadwearE::SOUWESTER || hw == HeadwearE::EARMUFFS || hw == HeadwearE::ANGLER;
     if ( !warm )
     {
         const bool muffs = f.m_hair == HairE::BUNS || hw == HeadwearE::VISOR || ( hw == HeadwearE::NONE && f.m_hair == HairE::LONG );
@@ -419,7 +449,7 @@ void addSunglasses( SkinMeshBuilder &sb, const HeadBallS &h, int bone, Color fra
     // Pushed up: two dark lenses resting on the hair above the forehead (on a cap, above the peak), the bridge between.
     const bool  capped = kind == HeadwearE::CAP || kind == HeadwearE::BUCKET || kind == HeadwearE::BOBBLE || kind == HeadwearE::FLATCAP ||
                         kind == HeadwearE::EARHAT || kind == HeadwearE::SOUWESTER || kind == HeadwearE::SKIPPER || kind == HeadwearE::WOOLHAT ||
-                        kind == HeadwearE::STRAWHAT || kind == HeadwearE::POINTED;
+                        kind == HeadwearE::STRAWHAT || kind == HeadwearE::POINTED || kind == HeadwearE::ANGLER;
     const float R = h.m_radii.y, v = capped ? 0.62f : 0.50f, sc = h.m_hair + ( capped ? 0.075f : 0.03f );
     const Color lens = { 34, 40, 52, 255 };
     Vector3     inner[2];
