@@ -393,9 +393,8 @@ Windows (Visual Studio 2026):
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
-                                             #   cup share highlights team feasts fishing terrace friends master
-
-                                             #   cup share highlights team feasts fishing terrace friends crowd
+                                             #   cup share highlights team feasts fishing terrace friends
+                                             #   swing master crowd terrain
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.

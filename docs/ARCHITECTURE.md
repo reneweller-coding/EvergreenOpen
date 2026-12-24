@@ -955,8 +955,10 @@ raised to 0.6 from the first hole on); what the player picked stays.
 (`Terrain::setObstacles()`), so the ball, the preview, the power mark and the computer golfer all meet the same ones.
 `Game` sets `feastGroundObstacles()` when a hole is loaded: Christmas's snowmen, presents, sleds and posts, the feasts' pig,
 basket, present with balloons, crooks and posts. The hare leaps aside instead. `obstacleStep()` in `Ball.cpp` runs only when
-the list is not empty: **without a feast every path is bit for bit 0.6's** (suite `feasts`, and `physics`, `roll`, `balance`
-print the same numbers). The spectators' stands hang on the same list ("Spectators"). Balls bounce off softly, tilt off a flat top, and come to rest against a thing only for a moment:
+the list is not empty: **with nothing standing there every path is bit for bit 0.6's** (suite `feasts`, and `physics`, `roll`,
+`balance` print the same numbers). The spectators' stands ("Spectators") and a master hole's landmark (`masterObstacles()`) hang
+on the same list, always in the order feast, crowd, master; the best shots build it the same way (`HighlightShow.cpp`). Balls
+bounce off softly, tilt off a flat top, and come to rest against a thing only for a moment:
 one that rests within `ReliefAt` (1 m) is dropped free of penalty at least `ReliefTo` (1.35 m) away, not nearer the hole
 (`HolePlay::relieved()`). `Wobble.h`: what was hit sways and settles.
 
@@ -1038,11 +1040,12 @@ hole's place in it; `CrowdGame.cpp` asks the running round before a hole is load
 hole that can end it). Never in the daily round, a drill, practice, the tutorial or a cosy mode.
 
 **Where** (`crowdPlan()`): the same every time for a hole and a level, worked out from the `Terrain`: stands around the green
-and off the fairway, clear of greens, fairways, bunkers, water, trees, paths, the feasts' things and the lines from tee, landing
-spots and approach to the pin. Suite `crowd` checks all of it on every hole of every course at every level.
+and off the fairway, clear of greens, fairways, bunkers, water, trees, paths, the feasts' things, a master hole's board
+(`masterBoardAt()`) and the lines from tee, landing spots and approach to the pin. Who was there is kept per hole, so the best shots
+show the same people. Suite `crowd` checks all of it on every hole of every course at every level.
 
 **The ball**: each stand is one soft body (`ObstacleKindE::CROWD`, see "Things in the ball's way"): the ball is kept off at the
-rope, never touches anybody, and gets a free drop when it rests against a stand. Preview and computer golfers know them. With
+rope, never touches anybody, and gets a free drop when it rests against a stand; a drop from the water never lies behind one. Preview and computer golfers know them. With
 nobody there the list is empty and every flight is bit for bit the same (checked).
 
 **The picture** (`CrowdLayer`): a person is about ten pieces (torso, legs, arms, head, hair, hat, what is held ...); every piece is
