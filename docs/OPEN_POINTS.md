@@ -19,7 +19,7 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Lindenhain 18 7,6 / 10,5, Goldbuche 10 9,8 / 11,8, Goldbuche 5 im Winter 8,9 / 10,8, Kirschgarten 1 7,4 / 10,1, Silbersee 10
   7,7 / 10,5, Rebenhang 9 6,2 / 9,3, Heidekamp 13 bei Nacht 5,5 / 8,1, Lindenhain 18 im Regen mit vollen Rängen 7,7 / 10,4.
   Einzelne Bilder dauern länger: beim ersten Abflug nach dem Laden 40 bis 50 ms, beim Wechsel zum nächsten Loch einmal rund
-  0,7 s (das Loch wird gebaut; mit 0.7 nicht verglichen). Neun Prüfreihen laufen dort durch. Eine Kopie des echten Spielstands behält beim Laden
+  0,7 s (das Loch wird gebaut; beim Start gemessen braucht das 0,56 s, in 0.7 waren es 0,93 s). Neun Prüfreihen laufen dort durch. Eine Kopie des echten Spielstands behält beim Laden
   und Speichern alle 209 Zeilen. Von Hand gespielt hat es dort niemand.
 - **Ton:** Musik, Regen, Tiere, Glöckchen beim Einlochen und die Lautstärken sind nur gemessen (`docs/AUDIO.md`), von
   niemandem gehört.
