@@ -1172,9 +1172,20 @@ void Scenery::buildGround( int quality )
     const std::vector<float> xs = axisSteps( lo.x, hi.x, g.m_centre.x - gr, g.m_centre.x + gr, coarse, 0.5f );
     const std::vector<float> zs = axisSteps( lo.y, hi.y, g.m_centre.y - gr, g.m_centre.y + gr, coarse, 0.5f );
     const int   block = 120;
+    // The blocks are worked out side by side (they only read the terrain), then go up one after the other.
+    struct BlockS
+    {
+        size_t   m_x0, m_z0;        ///< its first corner
+        IndexedS m_mesh{};          ///< its vertices and triangles
+        Vector3  m_min{}, m_max{};  ///< its box
+    };
+    std::vector<BlockS> blocks;
     for ( size_t z0 = 0; z0 + 1 < zs.size(); z0 += block )
-        for ( size_t x0 = 0; x0 + 1 < xs.size(); x0 += block )
+        for ( size_t x0 = 0; x0 + 1 < xs.size(); x0 += block ) blocks.push_back( { x0, z0 } );
+    overRows( static_cast<int>( blocks.size() ),
+        [&]( int at )
         {
+            const size_t x0 = blocks[at].m_x0, z0 = blocks[at].m_z0;
             const size_t z1 = std::min( z0 + block, zs.size() - 1 ), x1 = std::min( x0 + block, xs.size() - 1 );
             IndexedS     m;
             const int    w = static_cast<int>( x1 - x0 + 1 );
@@ -1239,11 +1250,15 @@ void Scenery::buildGround( int quality )
                     const unsigned short c = static_cast<unsigned short>( a + w ), d = static_cast<unsigned short>( c + 1 );
                     m.m_idx.insert( m.m_idx.end(), { a, c, d, a, d, b } );
                 }
-            ChunkS chunk;
-            chunk.m_mesh = m.upload();
-            chunk.m_box = { bmin, bmax };
-            m_chunks.push_back( chunk );
-        }
+            blocks[at].m_mesh = std::move( m ), blocks[at].m_min = bmin, blocks[at].m_max = bmax;
+        } );
+    for ( const BlockS &b : blocks )
+    {
+        ChunkS chunk;
+        chunk.m_mesh = b.m_mesh.upload();
+        chunk.m_box = { b.m_min, b.m_max };
+        m_chunks.push_back( chunk );
+    }
 }
 
 void Scenery::buildWater()

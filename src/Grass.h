@@ -92,6 +92,13 @@ void grassRelease();
 void grassPress( Vector3 from, Vector3 to, float radius, float keep, float lean );
 
 /**
+ * @brief Runs over rows (or blocks) on a few threads; they must not depend on each other.
+ * @param[in] rows  how many
+ * @param[in] row   does one
+ */
+void overRows( int rows, const std::function<void( int )> &row );
+
+/**
  * @brief A ball's nest: the blades beside it lean out of the way, towards the camera they stay low, so it is found from
  *        wherever the camera stands. It opens as the ball comes down to the ground.
  * @param[in] terrain  the hole

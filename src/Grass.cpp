@@ -138,24 +138,6 @@ std::vector<float> signedDistance( const std::vector<unsigned char> &in, int nx,
     return out;
 }
 
-/**
- * @brief Runs over rows on a few threads (rows must not depend on each other).
- * @param[in] rows  how many
- * @param[in] row   does one
- */
-void overRows( int rows, const std::function<void( int )> &row )
-{
-    constexpr int                  Slices = 4;
-    std::vector<std::future<void>> parts;
-    for ( int k = 0; k < Slices; ++k )
-        parts.push_back( std::async( std::launch::async,
-                                     [&row, k, rows]()
-                                     {
-                                         for ( int j = rows * k / Slices; j < rows * ( k + 1 ) / Slices; ++j ) row( j );
-                                     } ) );
-    for ( std::future<void> &p : parts ) p.get();
-}
-
 /** @return a signed distance as a byte of the field */
 unsigned char fieldByte( float metres )
 {
@@ -435,6 +417,19 @@ void grassPress( Vector3 from, Vector3 to, float radius, float keep, float lean 
 {
     if ( g_presses >= GrassPresses ) return;
     g_press[g_presses++] = { { from.x, from.z, to.x, to.z }, { radius, keep, lean, 0.0f } };
+}
+
+void overRows( int rows, const std::function<void( int )> &row )
+{
+    constexpr int                  Slices = 4;
+    std::vector<std::future<void>> parts;
+    for ( int k = 0; k < Slices; ++k )
+        parts.push_back( std::async( std::launch::async,
+                                     [&row, k, rows]()
+                                     {
+                                         for ( int j = rows * k / Slices; j < rows * ( k + 1 ) / Slices; ++j ) row( j );
+                                     } ) );
+    for ( std::future<void> &p : parts ) p.get();
 }
 
 void grassNest( const Terrain &terrain, Vector3 eye, Vector3 ball )
