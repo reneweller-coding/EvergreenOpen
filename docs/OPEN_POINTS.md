@@ -37,7 +37,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 
 - Stufe 1 ist eine Probe der Richtung: das neue Gras haben nur Lindenhain und Heidekamp in ihrer eigenen Jahreszeit
   (`grassLook()`). Alle anderen Plätze und jede umgestellte Jahreszeit (auch der Winter) zeigen den Boden von 0.7.
-- Auf dem Steam Deck ist nur der gemeinsame Stand der Proben gemessen (`PLAN_0.8.md`, „Stufe 2“), **auf einem Telefon nichts**. Die Halme kosten vor allem Eckpunkte; eine kleine Grafikeinheit trifft das anders als die des PCs.
+- **Nicht auf dem Steam Deck und nicht auf einem Telefon gemessen**, nur auf dem PC (auch mit dem Profil des Decks über
+  `EVERGREEN_RP`). Die Halme kosten vor allem Eckpunkte; eine kleine Grafikeinheit trifft das anders als die des PCs.
   Stellschrauben: `m_grass` und `m_grassReach` im Render-Profil. Für Telefone ist noch nichts eingestellt.
 - Ein Loch dieser beiden Plätze ist auf dem PC etwa 0,1 bis 0,2 s später fertig gebaut als in 0.7.
 - Nacht und Regen nur an wenigen Standbildern geprüft: lesbar, aber die Laternen beleuchten die Halme nicht eigens, und die
