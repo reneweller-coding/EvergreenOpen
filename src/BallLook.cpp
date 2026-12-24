@@ -470,6 +470,9 @@ std::vector<Color> ballGroundColours( SurfaceE s, SeasonE season, ThemeE theme )
     case SurfaceE::OB:
         c = { { 74, 126, 46, 255 }, { 48, 80, 34, 255 }, { 240, 238, 226, 255 } };   // the rough, its shade, its white flowers
         if ( theme == ThemeE::HEATH || theme == ThemeE::LINKS ) c.push_back( { 122, 78, 112, 255 } ), c.push_back( { 86, 74, 52, 255 } );
+        if ( theme == ThemeE::LINKS ) c.push_back( { 196, 180, 140, 255 } ), c.push_back( { 186, 164, 88, 255 } );   // the dunes' sand, the marram
+        if ( theme == ThemeE::VINEYARD ) c.push_back( { 158, 132, 66, 255 } ), c.push_back( { 118, 96, 58, 255 } );   // dry grass, stony earth
+        if ( theme == ThemeE::ALPINE ) c.push_back( { 232, 120, 168, 255 } ), c.push_back( { 246, 206, 66, 255 } ), c.push_back( { 150, 112, 214, 255 } );   // the meadow in flower
         if ( autumn ) c.push_back( { 214, 142, 42, 255 } ), c.push_back( { 190, 78, 30, 255 } ), c.push_back( { 120, 128, 58, 255 } );
         if ( theme == ThemeE::ORCHARD || season == SeasonE::SPRING ) c.push_back( { 250, 226, 232, 255 } );   // fallen petals
         if ( winter ) c.push_back( { 222, 228, 238, 255 } ), c.push_back( { 246, 248, 252, 255 } ), c.push_back( { 112, 124, 82, 255 } );

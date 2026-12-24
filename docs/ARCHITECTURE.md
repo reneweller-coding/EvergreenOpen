@@ -751,14 +751,28 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
 ### The grass
 
 `src/Grass.*` (data, tiles, the places pressed down) and `src/GrassShaders.h` (GLSL). It only reads the `Terrain`; lies,
-surfaces and roll stay the Terrain's. Which landscape has it says `grassLook( theme, season )` (`GrassLookS`: the
-colours from fairway to forest floor, the heights, how much straw and heather); `m_on` false keeps the older ground of
-`LitFs` and the older tufts, picture for picture. So far on: PARKLAND and HEATH in their own season.
+surfaces and roll stay the Terrain's. `grassLook( theme, season )` (`GrassLookS`) says what grows: `nativeLook()` has the
+eight landscapes in their own season (the colours from fairway to forest floor, the heights, straw, heather, flowers,
+leaves or petals, clumps with bare ground between them, sedge by the water, dew), another season is laid over it. `m_on`
+false keeps the older ground of `LitFs` (still the garden's: minigolf, clubhouse).
+
+| Landscape | What stands in the rough |
+|---|---|
+| PARKLAND, LAKES | meadow with daisies; by the lakes sedge along the banks (`m_sedge`), dew in the morning, white and blue flowers |
+| LINKS | marram in clumps (`m_clumps`), sand between them (`m_between`) and a sandy fringe along the beach, heather patches |
+| AUTUMN, ORCHARD | fallen leaves / petals (`m_leaf`, `m_leaves`): thick under the trees, thin in the open |
+| ALPINE | the meadow in flower (`m_flower`, `m_blossoms`) |
+| HEATH, VINEYARD | heather with russet or purple spikes; dry straw-coloured grass over stony earth |
+
+Seasons: spring greener and with more blossoms, autumn yellower with the woods' leaves (none on the coast), winter with
+snow on all wild grass (`snowAt()`, thin under trees; mown grass keeps its green under rime) out of which single straws
+stand. How much follows `GroundLookS`/`seasonLook`, as for the trees.
 
 - **Per hole** `Grass::build()` makes three textures: `grassField` (0.5 m; signed distances to the edges of the mown
   grass, the green and the sand, +-4 m, and the wild grass's height), `grassTone` (1 m; the wild ground's colour, the
   share of heather), `grassGrid` (1 m, 32-bit floats, filtered by hand in the vertex stage; height, stripe coordinate,
-  shade at the trees' feet, baked sun). Slots 7, 8, 9.
+  shade at the trees' feet, baked sun). Slots 7, 8, 9. The shade is 0..0.996; the whole numbers above it are the lanterns'
+  light (`Grass::setLamps()`, 0..255, evenings and nights from medium on).
 - **The ground** is its own program (`groundSource()`): `LitFs` with `mode` fixed to 8 and `grassGround()` put in, so
   light, shadows, weather and haze are LitFs's own and follow every change there. Edges come out of the distance field
   (sharp at any distance, a round lip, a soft shade at the foot, a thin line from afar); the stripes run along the hole
@@ -767,17 +781,21 @@ colours from fairway to forest floor, the heights, how much straw and heather); 
   differs from place to place is worked out in the vertex stage: height, colour, lean, light (LitFs's formula, one
   shadow tap). Every blade has a rank; the higher ranks sink into the ground first with the distance, the rest get wider:
   nothing pops. Tiles farther off draw only the first part of the mesh (`Fractions`), beyond 13 m plain triangles. On mown
-  grass blades end at 15 m, on the green, sand, paths and water there are none.
+  grass blades end at 15 m, on the green, sand, paths and water there are none. A blade may stand for something else:
+  a sprig of heather, a blossom at the blades' height, a leaf or petal lying flat (the same mesh, the kind drawn from the
+  blade's number and the place). Close by they are narrower.
 - **Drawing** goes through `Renderer::drawGrass()`, not raylib's `DrawMeshInstanced()` (that makes and frees a buffer a
   draw): the tiles go up once a frame (16 bytes each), the plants (`GrassPlantVs`) lie in one fixed buffer a kind, cell
   after cell. Blades and plants are drawn before the ground, which then is not shaded where they hide it. Not in the
   shadow map nor in the mirror.
 - **Gusts** (`gustAt()`): fronts across the wind that drift downwind (`Renderer::frameUniforms()` sums the way up); they
   bend blades and plants and run over the ground as a sheen.
-- **Pressed down** (`grassRound()`, called by `Game` before the scene): the ball's nest, open towards the camera and
-  growing with the ball's drawn size, the golfer's feet, the line of a putt to the pin. At most `GrassPresses` places.
+- **Pressed down** (`grassRound()`, `grassNest()`, called by `Game` before the scene): the ball's nest, open towards the camera
+  and growing with the ball's drawn size (it opens as the ball comes down), the other players' balls, the golfer's feet,
+  the line of a putt to the pin. At most `GrassPresses` places. Round the ball the ground is calm (`calmAt()`): no
+  blossoms, petals or leaves that could be taken for it. The ball's halo (`ballGroundColours()`) knows the grounds.
 - **Cost**: `m_grass` (density) and `m_grassReach` in the render profile (`grass`, `greach` in `EVERGREEN_RP`); medium
-  has half the blades up to 45 m, low none.
+  has half the blades up to 45 m, low none (the heather's cushions are painted on the ground then), phones none.
 
 ## Landscapes (themes)
 

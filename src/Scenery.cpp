@@ -1217,7 +1217,8 @@ void Scenery::buildGround( int quality )
                         wild *= 1.0f - 0.85f * sb;
                     }
                     // Large, soft patches of a different green.
-                    const float var = ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 0.3f * ( wild / cnt );
+                    // (The new grass has its colours in Grass's own textures.)
+                    const float var = m_grass.on() ? 0.0f : ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 0.3f * ( wild / cnt );
                     const float k = 1.0f / cnt;
                     m.m_pos.insert( m.m_pos.end(), { x, h, z } );
                     m.m_nrm.insert( m.m_nrm.end(), { n.x, n.y, n.z } );

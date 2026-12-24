@@ -51,21 +51,16 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Seit 0.6.0 speichert das Spiel seinen Stand am PC und auf dem Deck alle 30 s (vorher dort nur beim Beenden: ein Absturz
   oder ein leerer Akku kostete die ganze Sitzung).
 
-**Gras und Boden (0.8, Stufe 1: Lindenhain und Heidekamp)**
+**Gras und Boden (0.8)**
 
-- Stufe 1 ist eine Probe der Richtung: das neue Gras haben nur Lindenhain und Heidekamp in ihrer eigenen Jahreszeit
-  (`grassLook()`). Alle anderen Plätze und jede umgestellte Jahreszeit (auch der Winter) zeigen den Boden von 0.7.
-- **Nicht auf dem Steam Deck und nicht auf einem Telefon gemessen**, nur auf dem PC (auch mit dem Profil des Decks über
-  `EVERGREEN_RP`). Die Halme kosten vor allem Eckpunkte; eine kleine Grafikeinheit trifft das anders als die des PCs.
-  Stellschrauben: `m_grass` und `m_grassReach` im Render-Profil. Für Telefone ist noch nichts eingestellt.
-- Ein Loch dieser beiden Plätze ist auf dem PC etwa 0,1 bis 0,2 s später fertig gebaut als in 0.7.
-- Nacht und Regen nur an wenigen Standbildern geprüft: lesbar, aber die Laternen beleuchten die Halme nicht eigens, und die
-  Heide wird nachts sehr blau. Farbenblindheit ist nicht geprüft.
-- Aus nächster Nähe wirkt der Boden im Semirough und unter der Heide streifig verwischt.
-- Halme werfen keinen Schatten und stehen nicht im Spiegelbild. Tiere und die Golftasche drücken das Gras nicht nieder,
-  nur Ball, Figur und Puttlinie.
-- Ob die gestrichelte Ziellinie und die Ringe im hohen Rough immer frei zu sehen sind, ist nur an den Probebildern geprüft;
-  ebenso, ob der Ball nach jeder Landung und in jeder Kamera frei zu sehen bleibt.
+- Alle acht Plätze haben das neue Gras, in jeder Jahreszeit. Auf dem Steam Deck gemessen ist nur Stufe 1 (Heidekamp 4: Szene
+  5,2 ms wie in 0.7); die sechs übrigen Plätze, Schnee und Nacht sind dort noch nicht gemessen. Stellschrauben: `m_grass` und
+  `m_grassReach` im Render-Profil.
+- Telefone zeigen keine Halme (`m_grass = 0`), nur den neuen Boden und die Büschel. **Auf keinem Telefon ausprobiert.**
+- Halme werfen keinen Schatten und stehen nicht im Spiegelbild. Tiere, Golftasche und Zuschauer drücken das Gras nicht nieder,
+  nur Bälle, Figur und Puttlinie.
+- Laternen beleuchten Halme und Pflanzen, nicht die Figur, die im Lichtkreis steht.
+- Auf „niedrig“ ist die Heide gemalt: aus der Nähe flach.
 
 **Tagesrunde**
 

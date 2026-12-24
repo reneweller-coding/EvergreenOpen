@@ -289,8 +289,8 @@ GrassLookS nativeLook( ThemeE theme )
         break;
     case ThemeE::LINKS:
         // The dunes: marram in clumps over the sand, a short dry fairway.
-        g.m_fairway = { 124, 152, 74, 255 }, g.m_green = { 112, 172, 84, 255 };
-        g.m_semi = { 130, 138, 78, 255 }, g.m_rough = { 132, 128, 82, 255 }, g.m_forest = { 116, 110, 72, 255 };
+        g.m_fairway = { 102, 134, 62, 255 }, g.m_green = { 104, 160, 80, 255 };
+        g.m_semi = { 122, 126, 72, 255 }, g.m_rough = { 132, 128, 82, 255 }, g.m_forest = { 116, 110, 72, 255 };
         g.m_semiTall = 0.09f, g.m_roughTall = 0.30f, g.m_forestTall = 0.18f;
         g.m_tip = { 1.46f, 1.44f, 1.30f };
         g.m_straw = { 0.80f, 0.75f, 0.54f }, g.m_strawShare = 0.4f;
@@ -443,9 +443,13 @@ void grassNest( const Terrain &terrain, Vector3 eye, Vector3 ball )
     if ( open <= 0.0f ) return;
     // The ball is drawn larger with the distance (Game::drawScene()), the nest with it.
     const float   s = clampf( Vector3Distance( eye, ball ) / 9.0f, 1.0f, 7.0f );
-    const Vector3 to = Vector3Normalize( { eye.x - ball.x, 0.0f, eye.z - ball.z } );
+    const Vector3 flat = { eye.x - ball.x, 0.0f, eye.z - ball.z }, to = Vector3Normalize( flat );
+    // Open towards the camera; a low camera far away looks along the grass: as far as its sight line runs among the blades.
+    const float away = Vector3Length( flat ),
+                line = std::min( 0.30f * away / std::max( eye.y - ball.y, 0.5f ), 0.4f * away );
+    const float lane = lerpf( 0.35f * s, std::max( 0.35f * s, line ), smooth01( ( away - 8.0f ) / 8.0f ) );
     grassPress( ball, ball, 0.07f + 0.09f * s, lerpf( 1.0f, 0.10f, open ), 0.35f * open );
-    grassPress( ball, ball + to * ( 0.35f * s ), 0.10f + 0.10f * s, lerpf( 1.0f, 0.32f, open ), 0.0f );
+    grassPress( ball, ball + to * lane, 0.10f + 0.10f * s, lerpf( 1.0f, 0.32f, open ), 0.0f );
 }
 
 void grassRound( const Terrain &terrain, Vector3 eye, Vector3 ball, const Vector3 *golfer, bool putting )

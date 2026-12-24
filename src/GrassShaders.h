@@ -406,7 +406,7 @@ vec3 lightOn( vec3 albedo, vec3 n, float ao, float sh, float through, vec3 toEye
     float ndl = max( ( dot( n, sunDir ) + 0.15 ) / 1.15, 0.0 );
     vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 ) * ao;
     float back = pow( max( dot( -toEye, sunDir ), 0.0 ), 4.0 ) * 0.45 * through;
-    return albedo * ( amb * mix( 0.7 + shadeLift, 1.0, sh ) + sunColor * ( ndl + back ) * sh ) + ( albedo * 0.9 + 0.06 ) * vec3( 1.0, 0.69, 0.36 ) * lampLit;
+    return albedo * ( amb * mix( min( 0.88 + shadeLift, 1.0 ), 1.0, sh ) + sunColor * ( ndl + back ) * sh ) + ( albedo * 0.9 + 0.06 ) * vec3( 1.0, 0.69, 0.36 ) * lampLit;
 }
 vec3 hazed( vec3 col, vec3 at, vec3 toEye, float dist )
 {
