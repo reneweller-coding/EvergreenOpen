@@ -56,6 +56,7 @@ BindingsS defaultBindings()
     k( ActionE::TAKE_BACK, KEY_M, GAMEPAD_BUTTON_LEFT_THUMB );
     k( ActionE::AIM_PIN, KEY_F, GAMEPAD_BUTTON_RIGHT_THUMB );
     k( ActionE::PET, KEY_H, GAMEPAD_BUTTON_LEFT_TRIGGER_2 );   // P is the pause, Y looks ahead: LT is free
+    k( ActionE::FAVOURITE, KEY_E, GAMEPAD_BUTTON_UNKNOWN );    // the pad's buttons are all taken: RB steps to it
     return b;
 }
 
@@ -159,7 +160,7 @@ const char *actionName( ActionE a )
     case ActionE::AIM_LEFT: return L( "Links zielen / Menü links", "Aim left / menu left" );
     case ActionE::AIM_RIGHT: return L( "Rechts zielen / Menü rechts", "Aim right / menu right" );
     case ActionE::SHOT_TYPE: return L( "Schlagart", "Shot type" );
-    case ActionE::POWER_SHOT: return L( "Power-Schlag", "Power shot" );
+    case ActionE::POWER_SHOT: return L( "Power- / Lieblingsschlag", "Power / favourite shot" );
     case ActionE::LOOK: return L( "Blick zum Ziel / Wiederholung", "Look ahead / replay" );
     case ActionE::BACK: return L( "Zurück", "Back" );
     case ActionE::PAUSE: return L( "Pause", "Pause" );
@@ -167,6 +168,7 @@ const char *actionName( ActionE a )
     case ActionE::TAKE_BACK: return L( "Schlag zurücknehmen", "Take the shot back" );
     case ActionE::AIM_PIN: return L( "Auf die Fahne zielen", "Aim at the pin" );
     case ActionE::PET: return L( "Begleiter streicheln", "Pet your companion" );
+    case ActionE::FAVOURITE: return L( "Lieblingsschlag", "Favourite shot" );
     default: return "";
     }
 }
@@ -208,8 +210,31 @@ InputS Input::read( float dt )
     for ( const FixedS &f : fixed )
         if ( ( f.m_always || !taken( f.m_key ) ) && !( f.m_key == KEY_ENTER && alt ) )
             set( f.m_action, IsKeyPressed( f.m_key ), f.m_action == ActionE::BACK || f.m_action == ActionE::PAUSE ? false : IsKeyDown( f.m_key ) );
-    if ( mouse && IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) ) set( ActionE::SWING, true, false );
-    if ( mouse && IsMouseButtonDown( MOUSE_BUTTON_LEFT ) ) set( ActionE::SWING, false, true );
+    if ( mouse && m_stroke )
+    {
+        // The mouse draws the club: down from where the button went down, over a quarter of the screen (less where less is left).
+        const Vector2 at = GetMousePosition();
+        const float   high = static_cast<float>( GetScreenHeight() );
+        if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
+        {
+            m_mouseHeld = true;
+            m_mouseFrom = at;
+            m_mouseRange = std::fmax( std::fmin( 0.26f * high, high - 6.0f - at.y ), 0.06f * high );
+        }
+        if ( m_mouseHeld )
+        {
+            in.m_stroke.m_device = StrokeDeviceE::MOUSE;
+            in.m_stroke.m_held = IsMouseButtonDown( MOUSE_BUTTON_LEFT );
+            in.m_stroke.m_pos = { ( at.x - m_mouseFrom.x ) / m_mouseRange, ( at.y - m_mouseFrom.y ) / m_mouseRange };
+            m_mouseHeld = in.m_stroke.m_held;
+        }
+    }
+    else
+    {
+        m_mouseHeld = false;
+        if ( mouse && IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) ) set( ActionE::SWING, true, false );
+        if ( mouse && IsMouseButtonDown( MOUSE_BUTTON_LEFT ) ) set( ActionE::SWING, false, true );
+    }
     if ( mouse && GetMouseWheelMove() > 0.0f ) set( ActionE::CLUB_UP, true, false );
     if ( mouse && GetMouseWheelMove() < 0.0f ) set( ActionE::CLUB_DOWN, true, false );
     in.m_aim = ( in.down( ActionE::AIM_RIGHT ) ? 1.0f : 0.0f ) - ( in.down( ActionE::AIM_LEFT ) ? 1.0f : 0.0f );
@@ -246,13 +271,27 @@ InputS Input::read( float dt )
                      { GAMEPAD_BUTTON_LEFT_FACE_RIGHT, ActionE::AIM_RIGHT }, { GAMEPAD_BUTTON_RIGHT_TRIGGER_2, ActionE::SWING } };
     for ( const auto &f : padFixed )
         if ( !padTaken( f.m_button ) ) btn( f.m_action, f.m_button );
-    const float lx = axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_X ) );
-    const float ly = axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_Y ) );
+    float lx = axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_X ) );
+    float ly = axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_LEFT_Y ) );
+    Vector2 r = { axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_X ) ), -axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_Y ) ) };
+    if ( m_stroke )
+    {
+        // One stick swings; with SKIP held the right one moves the spin point instead.
+        const bool spin = in.down( ActionE::SKIP );
+        if ( in.m_stroke.m_device == StrokeDeviceE::NONE )
+        {
+            in.m_stroke.m_device = StrokeDeviceE::STICK;
+            in.m_stroke.m_held = true;
+            if ( !spin || m_strokeLeft )
+                in.m_stroke.m_pos = { GetGamepadAxisMovement( pad, m_strokeLeft ? GAMEPAD_AXIS_LEFT_X : GAMEPAD_AXIS_RIGHT_X ) / 0.95f,
+                                      GetGamepadAxisMovement( pad, m_strokeLeft ? GAMEPAD_AXIS_LEFT_Y : GAMEPAD_AXIS_RIGHT_Y ) / 0.95f };
+        }
+        if ( m_strokeLeft ) lx = spin ? 0.0f : r.x, ly = 0.0f;   // the right one aims
+        if ( !spin ) r = { 0.0f, 0.0f };
+    }
     if ( std::fabs( lx ) > std::fabs( in.m_aim ) ) in.m_aim = lx;
     if ( IsGamepadButtonDown( pad, m_bind.m_pad[static_cast<int>( ActionE::AIM_LEFT )] ) ) in.m_aim = -1.0f;
     if ( IsGamepadButtonDown( pad, m_bind.m_pad[static_cast<int>( ActionE::AIM_RIGHT )] ) ) in.m_aim = 1.0f;
-    const Vector2 r = { axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_X ) ),
-                        -axis( GetGamepadAxisMovement( pad, GAMEPAD_AXIS_RIGHT_Y ) ) };
     if ( std::fabs( r.x ) + std::fabs( r.y ) > 0.0f ) in.m_impact = r;
 
     // The stick moves through the menus too, with a repeat.

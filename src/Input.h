@@ -13,6 +13,8 @@
  */
 #pragma once
 
+#include "SwingStick.h"
+
 #include <raylib.h>
 
 #include <string>
@@ -37,6 +39,7 @@ enum class ActionE : int
     TAKE_BACK,     ///< a mulligan: take the last shot back
     AIM_PIN,       ///< turn the aim back to the pin (or the assisted line)
     PET,           ///< pet the companion between shots (Companion.h; no effect on the play)
+    FAVOURITE,     ///< the golfer's favourite shot on/off (Favourite.h; POWER_SHOT steps to it, too)
     COUNT          ///< how many
 };
 
@@ -77,6 +80,7 @@ struct InputS
     Vector2 m_impact = { 0, 0 };       ///< the impact point's movement -1..1 (x right, y up)
     bool    m_gamepad = false;         ///< a gamepad is in use
     bool    m_fullscreen = false;      ///< F11 / Alt+Enter
+    StrokeInputS m_stroke;             ///< the club drawn by a stick, a finger or the mouse (Input::setStroke())
 
     /** @return the action went down this frame */
     bool pressed( ActionE a ) const { return m_pressed[static_cast<int>( a )]; }
@@ -108,9 +112,22 @@ public:
      */
     void setBindings( const BindingsS &b ) { m_bind = b; }
 
+    /**
+     * @brief The drawn swing (SwingStick.h) for this frame. While it is on, the stick that swings does nothing else (the
+     *        spin point takes it while SKIP is held), and the left mouse button draws the club instead of clicking the
+     *        meter; every key and button stays as it is.
+     * @param[in] on    the player may swing now
+     * @param[in] left  with the left stick; the right one aims
+     */
+    void setStroke( bool on, bool left ) { m_stroke = on, m_strokeLeft = left; }
+
 private:
     BindingsS m_bind = defaultBindings();   ///< see setBindings()
     bool  m_touch = false;    ///< see setTouchMode()
+    bool  m_stroke = false, m_strokeLeft = false;   ///< see setStroke()
+    bool  m_mouseHeld = false;                      ///< the mouse draws the club
+    Vector2 m_mouseFrom = { 0, 0 };                 ///< ... from here
+    float m_mouseRange = 1.0f;                      ///< ... pixels for a full swing
     int   m_stickDir = 0;     ///< menu direction of the stick last frame
     float m_repeat = 0.0f;    ///< menu repeat timer
 };

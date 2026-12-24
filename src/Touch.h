@@ -52,6 +52,9 @@ struct TouchViewS
     bool       m_concede = false;          ///< watching: the rival's putt can be conceded now
     float      m_hud = 0.0f;               ///< the HUD's scale (Ui::scale()), 0 = a phone's usual one
     float      m_map = 0.0f;               ///< how far the hole's map and the weather reach in from the right (pixels)
+    bool       m_stroke = false;           ///< the drawn swing (SwingStick.h): a finger on the swing button draws the club
+    bool       m_fav = false;              ///< the favourite shot can be chosen: its button is shown
+    bool       m_favOn = false;            ///< ... and it is
 };
 
 /** @brief One finger. */
@@ -80,6 +83,7 @@ enum class ControlE : int
     OK,
     BACK,
     CONCEDE,     ///< gives the rival's putt (match play)
+    FAVOURITE,   ///< the golfer's favourite shot (only while it can be chosen)
     COUNT
 };
 
@@ -147,10 +151,13 @@ public:
      * @param[in] hud     the HUD's scale (0: a phone's usual one): where the panels at the left leave room for the clubs
      * @param[in] concede watching: the button for conceding the putt is shown
      * @param[in] map     how far the hole's map and the weather reach in from the right (0: not in the way)
+     * @param[in] stroke  the drawn swing: the swing button stands higher, with room to draw back below it
+     * @param[in] fav     the favourite shot can be chosen (on the green it has a button; a full swing's is on the power button)
      * @return the controls
      */
     static std::vector<TouchControlS> layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe,
-                                              bool clubs = true, float hud = 0.0f, bool concede = false, float map = 0.0f );
+                                              bool clubs = true, float hud = 0.0f, bool concede = false, float map = 0.0f,
+                                              bool stroke = false, bool fav = false );
 
     /**
      * @brief Swaps the thumbs' sides of the play controls (not the small buttons at the top, not the menus'): the swing
@@ -193,6 +200,10 @@ private:
     TouchModeE                 m_lastMode = TouchModeE::OFF;
     int                        m_hintShown = 0;                                    ///< how often the aim hint was shown
     float                      m_width = 0.0f, m_height = 0.0f;                     ///< the screen of the last update
+    int                        m_strokeId = -1;                                    ///< the finger that draws the club (-1: none)
+    Vector2                    m_strokeFrom = { 0, 0 };                             ///< ... from here
+    Vector2                    m_strokeAt = { 0, 0 };                               ///< ... it is there (StrokeInputS::m_pos)
+    float                      m_strokeRange = 1.0f;                                ///< ... pixels for a full swing
     bool                       m_visible = false;                                  ///< drawn
 };
 

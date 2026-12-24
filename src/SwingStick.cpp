@@ -14,18 +14,18 @@ namespace evergreen
 namespace
 {
 
-constexpr float LeaveAt = 0.85f;           ///< the tempo's clock starts at this share of the way back
-constexpr float TempoWindow = 0.50f;       ///< one window: this much of the natural logarithm of the tempo's ratio
-constexpr float LineWindow = 0.21f;        ///< one window: this far beside the start at full power
-constexpr float StartStick = 0.12f;        ///< a stick leaves the ball here
-constexpr float StartHand = 0.06f;         ///< a finger or the mouse
-constexpr float MiddleStick = 0.15f;       ///< a stick stands in the middle within this
-constexpr float LeastPower = 0.05f;        ///< less is no swing
-constexpr int   SpeedSteps = 12;           ///< the speed is measured over these steps (50 ms)
-constexpr int   PeakSteps = 20;            ///< the power is the furthest point of the last 83 ms before it turns brisk
-constexpr int   BackSteps = 36;            ///< a backswing takes at least 0.15 s: a jab is none
-constexpr int   BeyondSteps = 60;            ///< a stick past the middle has a quarter of a second to go forward
-constexpr int   ForwardSteps = 5;          ///< ... and stays there this long
+constexpr float LeaveAt = 0.85f;       ///< the tempo's clock starts at this share of the way back
+constexpr float TempoWindow = 0.50f;   ///< one window: this much of the natural logarithm of the tempo's ratio
+constexpr float LineWindow = 0.21f;    ///< one window: this far beside the start at full power
+constexpr float StartStick = 0.12f;    ///< a stick leaves the ball here
+constexpr float StartHand = 0.06f;     ///< a finger or the mouse
+constexpr float MiddleStick = 0.15f;   ///< a stick stands in the middle within this
+constexpr float LeastPower = 0.05f;    ///< less is no swing
+constexpr int   SpeedSteps = 12;       ///< the speed is measured over these steps (50 ms)
+constexpr int   PeakSteps = 20;        ///< the power is the furthest point of the last 83 ms before it turns brisk
+constexpr int   BackSteps = 36;        ///< a backswing takes at least 0.15 s: a jab is none
+constexpr int   BeyondSteps = 60;      ///< a stick past the middle has a quarter of a second to go forward
+constexpr int   ForwardSteps = 5;      ///< ... and stays there this long
 /// Forward by more than this many times the way that is left, a second: swung through. Led back at an even speed, however
 /// fast, the club turns "brisk" only so near the ball that the way from there takes longer than StrokeSlowest: no strike.
 constexpr float Brisk = 1.1f;
@@ -93,13 +93,15 @@ SwingStroke::EventE SwingStroke::step( Vector2 p, StrokeDeviceE device, float to
     }
     ++m_since;
     const int   seen = std::min( { m_since, m_count - 1, Ring - 2 } );
-    const float forward = ( ago( std::min( SpeedSteps, seen ) ).y - p.y ) / ( static_cast<float>( std::max( std::min( SpeedSteps, seen ), 1 ) ) * StrokeStep );
+    const float forward = ( ago( std::min( SpeedSteps, seen ) ).y - p.y ) /
+                          ( static_cast<float>( std::max( std::min( SpeedSteps, seen ), 1 ) ) * StrokeStep );
     if ( m_state == StateE::DRAW )
     {
         if ( p.y <= ( stick ? StartStick * 0.8f : StartHand * 0.6f ) ) return cancel();   // led back to the ball
         const bool was = m_brisk;
         m_brisk = forward >= std::max( Brisk * p.y, 0.25f );
-        if ( was || !m_brisk || m_since < BackSteps ) return EventE::NONE;   // only the moment it turns brisk begins a swing
+        if ( was || !m_brisk || m_since < BackSteps )
+            return EventE::NONE;   // only the moment it turns brisk begins a swing
         float peak = 0.0f;
         for ( int i = 0; i <= std::min( PeakSteps, seen ); ++i ) peak = std::max( peak, ago( i ).y );
         peak = std::min( peak, 1.0f );
@@ -211,10 +213,13 @@ SwingStroke::EventE SwingStroke::update( const StrokeInputS &in, float dt, float
     for ( ; t <= dt; t += StrokeStep )
     {
         const float  u = t / dt;
-        const EventE e = step( { from.x + ( m_at.x - from.x ) * u, from.y + ( m_at.y - from.y ) * u }, in.m_device, tolerance );
+        const EventE e =
+            step( { from.x + ( m_at.x - from.x ) * u, from.y + ( m_at.y - from.y ) * u }, in.m_device, tolerance );
         if ( e == EventE::NONE ) continue;
-        if ( e == EventE::CANCELLED && out == EventE::STARTED ) out = EventE::NONE;   // begun and ended within the frame: nothing
-        else if ( !( e == EventE::THROUGH && out == EventE::STARTED ) ) out = e;
+        if ( e == EventE::CANCELLED && out == EventE::STARTED )
+            out = EventE::NONE;   // begun and ended within the frame: nothing
+        else if ( !( e == EventE::THROUGH && out == EventE::STARTED ) )
+            out = e;
         if ( e == EventE::STRUCK || e == EventE::CANCELLED )
         {
             t += StrokeStep;

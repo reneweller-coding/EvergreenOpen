@@ -9,6 +9,8 @@
  */
 #pragma once
 
+#include "Favourite.h"
+
 #include <raylib.h>
 
 #include <string>
@@ -263,6 +265,7 @@ struct CharacterS
     float       m_accuracy = 0.5f;           ///< 0..1: the meter's window
     float       m_spin = 0.5f;               ///< 0..1: how much spin the impact point gives
     float       m_putting = 0.5f;            ///< 0..1: the putting window
+    FavouriteE  m_favourite = FavouriteE::NONE;      ///< the shot of its own (Favourite.h)
     Color       m_shirt = { 70, 130, 200, 255 };     ///< shirt
     Color       m_trousers = { 230, 225, 210, 255 }; ///< trousers
     Color       m_cap = { 240, 240, 240, 255 };      ///< cap

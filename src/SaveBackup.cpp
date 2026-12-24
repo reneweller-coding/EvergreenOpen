@@ -203,7 +203,7 @@ bool writeChecked( const fs::path &target, const std::string &bytes )
 
 bool saveDeviceKey( const std::string &key )
 {
-    for ( const char *k : { "graphics", "fullscreen", "window_width", "window_height", "show_fps", "fps_cap", "vibration", "text_size", "touch_mirror" } )
+    for ( const char *k : { "graphics", "fullscreen", "window_width", "window_height", "show_fps", "fps_cap", "vibration", "text_size", "touch_mirror", "swing_mode" } )
         if ( key == k ) return true;
     return key.compare( 0, 4, "key_" ) == 0 || key.compare( 0, 4, "pad_" ) == 0;
 }

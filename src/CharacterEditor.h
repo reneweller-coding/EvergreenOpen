@@ -79,6 +79,7 @@ enum class FieldE : int
     ACCURACY,    ///< points
     SPIN,        ///< points
     PUTTING,     ///< points
+    FAVOURITE,   ///< the shot of its own: FavouriteE minus one (Favourite.h)
     COUNT        ///< how many
 };
 

@@ -248,7 +248,8 @@ std::vector<Menu::RowS> Menu::editorRows( const MenuEnvS &env, MenuOutS &out )
                                      { "Haare", "Hair", FieldE::HAIR, FieldE::BEARD },
                                      { "Kleidung", "Clothes", FieldE::HEADWEAR, FieldE::BAG },
                                      { "Gewohnheiten", "Habits", FieldE::HABIT, FieldE::OHWELL },
-                                     { "Werte", "Stats", FieldE::POWER, FieldE::PUTTING } };
+                                     { "Werte", "Stats", FieldE::POWER, FieldE::PUTTING },
+                                     { "Lieblingsschlag", "Favourite shot", FieldE::FAVOURITE, FieldE::FAVOURITE } };
     for ( const GroupS &g : groups )
     {
         if ( g.m_first == FieldE::POWER )
@@ -275,7 +276,9 @@ std::vector<Menu::RowS> Menu::editorRows( const MenuEnvS &env, MenuOutS &out )
                                    StatBudget, StatMaxPoints );
             else if ( f == FieldE::HEADWEAR || f == FieldE::PATTERN || f == FieldE::ACCESSORY )
                 hint = L( "Album-Belohnungen gibt es hier auch – alle Tiere eines Platzes entdecken.", "Album rewards show up here too – find every animal of a course." );
-            const int k = add( fieldLabel( f ), value,
+            else if ( f == FieldE::FAVOURITE )
+                hint = TextFormat( L( "%s Drei saubere Treffer füllen ihn.", "%s Three clean strikes fill it." ), favouriteLine( static_cast<FavouriteE>( v + 1 ) ) );
+            const int k = add( f == FieldE::FAVOURITE ? std::string( L( "Schlag", "Shot" ) ) : fieldLabel( f ), value,
                                [this, f, play]( int d )
                                {
                                    if ( !stepField( m_draft, f, d ) ) return;

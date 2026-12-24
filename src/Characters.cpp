@@ -144,6 +144,7 @@ CharacterS ole()
     c.m_accuracy = 0.44f;
     c.m_spin = 0.45f;
     c.m_putting = 0.48f;
+    c.m_favourite = FavouriteE::STINGER;
     c.m_shirt = { 232, 124, 76, 255 };
     c.m_trousers = { 70, 88, 116, 255 };
     c.m_cap = { 246, 196, 72, 255 };
@@ -190,6 +191,7 @@ CharacterS tilda()
     c.m_accuracy = 0.64f;
     c.m_spin = 0.56f;
     c.m_putting = 0.62f;
+    c.m_favourite = FavouriteE::STOPPER;
     c.m_shirt = { 238, 128, 142, 255 };
     c.m_trousers = { 108, 86, 140, 255 };
     c.m_cap = { 238, 128, 142, 255 };
@@ -233,6 +235,7 @@ CharacterS hinnerk()
     c.m_accuracy = 0.72f;
     c.m_spin = 0.5f;
     c.m_putting = 0.6f;
+    c.m_favourite = FavouriteE::STRAIGHT;
     c.m_shirt = { 138, 58, 66, 255 };   // a wine-red argyle vest (the greens are Selma's and Mats's)
     c.m_trousers = { 150, 128, 96, 255 };
     c.m_cap = { 136, 116, 90, 255 };
@@ -280,6 +283,7 @@ CharacterS mats()
     c.m_accuracy = 0.5f;
     c.m_spin = 0.7f;
     c.m_putting = 0.56f;
+    c.m_favourite = FavouriteE::FLOP;
     c.m_shirt = { 246, 194, 58, 255 };   // sunny yellow stripes, a red cap worn backwards: the boy from afar
     c.m_trousers = { 70, 96, 150, 255 };
     c.m_cap = { 222, 70, 64, 255 };
@@ -325,6 +329,7 @@ CharacterS frieda()
     c.m_accuracy = 0.62f;
     c.m_spin = 0.5f;
     c.m_putting = 0.76f;
+    c.m_favourite = FavouriteE::CALM_PUTT;
     c.m_shirt = { 156, 128, 196, 255 };
     c.m_trousers = { 96, 120, 104, 255 };
     c.m_cap = { 240, 240, 240, 255 };
@@ -370,6 +375,7 @@ CharacterS juna()
     c.m_accuracy = 0.44f;
     c.m_spin = 0.56f;
     c.m_putting = 0.46f;
+    c.m_favourite = FavouriteE::BEND;
     c.m_shirt = { 64, 170, 176, 255 };
     c.m_trousers = { 246, 244, 236, 255 };
     c.m_cap = { 40, 52, 80, 255 };
@@ -414,6 +420,7 @@ CharacterS bruno()
     c.m_accuracy = 0.4f;
     c.m_spin = 0.42f;
     c.m_putting = 0.5f;
+    c.m_favourite = FavouriteE::BIG_DRIVE;
     c.m_shirt = { 222, 168, 64, 255 };   // a mustard vest (dark navy melted into his dark hair and skin from afar)
     c.m_trousers = { 84, 84, 92, 255 };
     c.m_cap = { 230, 230, 230, 255 };
@@ -459,6 +466,7 @@ CharacterS selma()
     c.m_accuracy = 0.56f;
     c.m_spin = 0.52f;
     c.m_putting = 0.52f;
+    c.m_favourite = FavouriteE::WIND_READER;
     c.m_shirt = { 120, 190, 160, 255 };
     c.m_trousers = { 96, 80, 62, 255 };
     c.m_cap = { 176, 140, 70, 255 };

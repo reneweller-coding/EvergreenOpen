@@ -137,39 +137,39 @@ private:
     EventE cancel();
 
     std::array<Vector2, Ring> m_ring{};
-    int           m_count = 0;                      ///< samples since the start of the measure
-    float         m_left = 0.0f;                    ///< time not yet stepped
-    StateE        m_state = StateE::WAIT;
-    StrokeDeviceE m_device = StrokeDeviceE::NONE;   ///< what draws
-    bool          m_ready = false;                  ///< it may start: a stick was in the middle, a finger went down
-    bool          m_held = false;                   ///< held last frame
-    bool          m_done = false;                   ///< the last movement ended in a strike
-    Vector2       m_at = { 0, 0 };                  ///< last frame's place
-    int           m_neutral = 0;                    ///< steps a stick stood in the middle
-    int           m_since = 0;                      ///< steps since the start
-    bool          m_brisk = false;                  ///< it moves forward briskly
-    int           m_leave = 0;                      ///< steps since it passed 85 % of the way
-    float         m_leaveFrac = 0.0f;               ///< ... and the part of a step
-    int           m_beyond = 0;                     ///< steps past the start line
-    int           m_forward = 0;                    ///< ... of them well forward
-    float         m_crossFrac = 0.0f;               ///< the crossing's part of a step
-    float         m_crossX = 0.0f;                  ///< ... and place
-    float         m_power = 0.0f;
-    float         m_error = 0.0f;
-    float         m_tempo = 0.0f;
-    float         m_line = 0.0f;
-    float         m_tempoTime = 0.0f;
+    int                       m_count = 0;     ///< samples since the start of the measure
+    float                     m_left = 0.0f;   ///< time not yet stepped
+    StateE                    m_state = StateE::WAIT;
+    StrokeDeviceE             m_device = StrokeDeviceE::NONE;   ///< what draws
+    bool                      m_ready = false;      ///< it may start: a stick was in the middle, a finger went down
+    bool                      m_held = false;       ///< held last frame
+    bool                      m_done = false;       ///< the last movement ended in a strike
+    Vector2                   m_at = { 0, 0 };      ///< last frame's place
+    int                       m_neutral = 0;        ///< steps a stick stood in the middle
+    int                       m_since = 0;          ///< steps since the start
+    bool                      m_brisk = false;      ///< it moves forward briskly
+    int                       m_leave = 0;          ///< steps since it passed 85 % of the way
+    float                     m_leaveFrac = 0.0f;   ///< ... and the part of a step
+    int                       m_beyond = 0;         ///< steps past the start line
+    int                       m_forward = 0;        ///< ... of them well forward
+    float                     m_crossFrac = 0.0f;   ///< the crossing's part of a step
+    float                     m_crossX = 0.0f;      ///< ... and place
+    float                     m_power = 0.0f;
+    float                     m_error = 0.0f;
+    float                     m_tempo = 0.0f;
+    float                     m_line = 0.0f;
+    float                     m_tempoTime = 0.0f;
 };
 
 /** @brief A movement written down, for the checks and for test runs without a hand (EVERGREEN_STROKE). */
 struct StrokeCurveS
 {
-    float m_power = 0.7f;     ///< drawn back so far
-    float m_back = 0.6f;      ///< seconds on the way back
-    float m_hold = 0.25f;     ///< seconds held there
-    float m_through = 0.34f;  ///< seconds from there through the start point (a quarter of a sine; 0.34 is even)
-    float m_side = 0.0f;      ///< how far right of the start it passes it
-    float m_beyond = 0.9f;    ///< how far forward it ends
+    float m_power = 0.7f;      ///< drawn back so far
+    float m_back = 0.6f;       ///< seconds on the way back
+    float m_hold = 0.25f;      ///< seconds held there
+    float m_through = 0.34f;   ///< seconds from there through the start point (a quarter of a sine; 0.34 is even)
+    float m_side = 0.0f;       ///< how far right of the start it passes it
+    float m_beyond = 0.9f;     ///< how far forward it ends
 };
 
 /**

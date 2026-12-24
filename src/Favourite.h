@@ -126,7 +126,8 @@ float favouriteSpeed( FavouriteE f, int club, float share );
  * @param[in] power   the power it is meant for (the power mark)
  * @return the lead (rad, for ShotSetupS::m_lead); 0 for the other shots
  */
-float favouriteLead( const BallWorldS &world, Vector3 ball, const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float power );
+float favouriteLead( const BallWorldS &world, Vector3 ball, const ShotSetupS &setup, const CharacterS &golfer,
+                     SurfaceE lie, float power );
 
 /**
  * @brief Whether a strike counts for the charge: at least "Gut!" (inside half the window), no tap-in. With the two-click
