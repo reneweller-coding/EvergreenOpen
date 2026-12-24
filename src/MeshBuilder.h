@@ -129,6 +129,9 @@ public:
     /** @return the vertices' positions so far (x, y, z after each other) */
     const std::vector<float> &positions() const { return m_pos; }
 
+    /** @return the vertices' second texture coordinates so far (the leaf clusters' corners, Foliage.h) */
+    const std::vector<float> &offsets() const { return m_uv2; }
+
     /** @return nothing added */
     bool empty() const { return m_pos.empty(); }
 

@@ -7,6 +7,7 @@
  */
 #pragma once
 
+#include "Foliage.h"
 #include "Renderer.h"
 #include "Season.h"
 #include "Terrain.h"
@@ -151,6 +152,8 @@ private:
     Mesh                m_backdrop = {};
     Mesh                m_trees[PROTO_COUNT] = {};      ///< see ProtoE
     Mesh                m_lod[PROTO_COUNT] = {};        ///< cheaper far versions (empty: the prototype has none)
+    Mesh                m_shade[PROTO_COUNT] = {};      ///< what the shadow map gets of the trees of leaf clusters
+    bool                m_leafy[PROTO_COUNT] = {};      ///< the prototype is a tree of leaf clusters (Foliage.h, Renderer::drawFoliage())
     std::vector<Matrix> m_instances[PROTO_COUNT];       ///< per prototype (the build's; the trees then live in m_cells)
     /** @brief The trees of a patch of land (culled and given their far versions as a whole). */
     struct TreeCellS
@@ -210,6 +213,15 @@ private:
     void buildBackdrop( int quality );
     /** @brief Builds the tree prototypes. */
     void buildTrees();
+    /**
+     * @brief Whether a prototype grows leaf clusters here (the landscape, the season, the graphics), and how.
+     * @param[in]  proto  ProtoE
+     * @param[out] spec   the tree to build
+     * @return it does
+     */
+    bool foliageOf( int proto, FoliageSpecS &spec ) const;
+    /** @brief Builds the trees of leaf clusters in place of the plain ones (near, far and shadow versions). */
+    void buildFoliageTrees();
     /** @brief Places bushes, grass tufts, reeds and water lilies. */
     void buildPlants();
     /** @brief Builds the theme's props (huts, fences, the lighthouse, sailboats) and the sea. */

@@ -25,6 +25,7 @@
 #include "Friends.h"
 #include "GhostPlay.h"
 #include "Lang.h"
+#include "LightTest.h"
 #include "MiniEvents.h"
 #include "Platform.h"
 #include "PhotoFrames.h"
@@ -1983,6 +1984,7 @@ void Game::drawScene()
         cam.position = { at.x + std::sin( 0.55f ) * d, at.y + 1.5f + 0.06f * ( d - 6.2f ), at.z + std::cos( 0.55f ) * d };
         cam.target = { at.x, at.y + 0.85f, at.z };
     }
+    testCamera( cam, m_terrain );   // EVERGREEN_CAM: a view for judging the picture (LightTest.h)
     const Vector3   wind = m_play.wind().shown( m_play.windTime() );
     const float     ws = Vector3Length( wind );
     const Vector3   sway = { ws > 0.01f ? wind.x / ws : 0.0f, ws > 0.01f ? wind.z / ws : 0.0f, clampf( ws / 8.0f, 0.0f, 1.0f ) };

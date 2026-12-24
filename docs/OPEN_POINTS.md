@@ -26,6 +26,13 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 
 ## 2. Je Thema: was offen oder eingeschränkt ist
 
+**Bäume und Licht** (0.8, Zweig `licht`, erst die Probe für Lindenhain und Silbersee)
+
+- Blattbüschel-Kronen, eigene Lichtstimmung, Kontaktschatten, Sonnenstrahlen und Wolkenhimmel gibt es nur auf diesen beiden
+  Plätzen; im Winter und auf „niedrig“ bleiben dort die alten Bäume. Hecken, Obstbäume, Kiefern, Pappeln, Weiden: alt.
+- Auf dem Steam Deck und auf einem Telefon nie gemessen; die Zahlen kommen vom PC mit dem Profil des Decks.
+- In Bewegung hat es niemand gesehen (Flimmern der Blattränder, Wechsel zur fernen Fassung): geprüft sind nur Standbilder.
+
 **Spielstand-Sicherung** (am Windows- und Linux-Programm über das echte Menü durchgefahren, siehe Abschnitt 4)
 
 - Der echte Ordner `Dokumente/EvergreenOpen` wurde nie beschrieben: jeder Testlauf ohne sichtbares Fenster schreibt in

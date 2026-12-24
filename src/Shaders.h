@@ -236,6 +236,7 @@ uniform sampler2D detailTex; // painted brush detail: r turf, g meadow, b sand, 
 uniform sampler2D natureTex; // r bark, g leaves, b water ripples, a blossom
 uniform float texDetail;     // the painted detail is loaded
 uniform float backFog;       // the backdrop's haze factor
+uniform float shadeLift;     // more of the sky's light where the sun does not reach (LightS::m_shade)
 uniform vec4 weatherFx;      // x rain falling, y wet grass, z the rainbow, w the evening's dusk (Weather.h)
 uniform vec4 seasonLook;     // x snow lying, y frost on the mown grass, z ice at the banks, w fresh spring green (Season.h)
 uniform float lawnSnow;      // winter in the clubhouse garden: the mown lawn lies under snow too 0..1 (Season.h)
@@ -671,7 +672,7 @@ void main()
         float pale = smoothstep( 0.5, 0.75, min( fragColor.r, min( fragColor.g, fragColor.b ) ) );
         amb = mix( amb, vec3( dot( amb, vec3( 0.36, 0.4, 0.24 ) ) ) * 1.5, pale * 0.7 );
     }
-    vec3 col = base * ( amb * mix( shadowDim, 1.0, sh ) + sunColor * ndl * sh );
+    vec3 col = base * ( amb * mix( shadowDim + shadeLift, 1.0, sh ) + sunColor * ndl * sh );
     if ( mode == 3 )
     {
         float through = pow( max( dot( -v, sunDir ), 0.0 ), 4.0 ) * 0.35;
@@ -1022,12 +1023,28 @@ uniform vec3 grade;
 uniform sampler2D depthTex;
 uniform float focusDist;
 uniform float aperture;
+uniform vec4 lowTint;         // the dark tones' tint, w the colours' strength
+uniform vec3 highTint;        // the bright tones' tint
+uniform sampler2D contactTex; // the contact shadows at half size: r the light left, g one over the distance (LightShaders.h)
+uniform vec3 contact;         // x their strength (0: none), yz 1 / their size
+uniform sampler2D shaftTex;   // the sun shafts
+uniform vec3 shaftColor;      // their colour (0: none)
 // The distance of what a pixel shows (the view's clip planes 0.05 .. 6000 m).
 float linearDepth( vec2 uv )
 {
     float z = texture( depthTex, uv ).r * 2.0 - 1.0;
     const float n = 0.05, f = 6000.0;
     return 2.0 * n * f / ( f + n - z * ( f - n ) );
+}
+// The contact shadow at a pixel: four soft fetches from its smaller picture; what lies at another distance is left out.
+float contactAt( vec2 uv )
+{
+    vec2 o = contact.yz;
+    vec2 a = texture( contactTex, uv + vec2( -o.x, -o.y ) ).rg, b = texture( contactTex, uv + vec2( o.x, -o.y ) ).rg;
+    vec2 c = texture( contactTex, uv + vec2( -o.x, o.y ) ).rg, d = texture( contactTex, uv + vec2( o.x, o.y ) ).rg;
+    float here = 1.0 / linearDepth( uv );
+    vec4 w = 1.0 / ( 0.06 + abs( vec4( a.g, b.g, c.g, d.g ) / here - 1.0 ) );
+    return dot( vec4( a.r, b.r, c.r, d.r ), w ) / dot( w, vec4( 1.0 ) );
 }
 // How blurred a distance is, 0 .. 1 of the largest blur.
 float coc( float d ) { return clamp( aperture * abs( d - focusDist ) / max( d, 0.01 ), 0.0, 1.0 ); }
@@ -1087,13 +1104,22 @@ void main()
     vec2 uv = fragTexCoord;
     vec3 col = fxaa( uv );
     if ( aperture > 0.001 ) col = dof( uv, col );
+    if ( contact.x > 0.0 ) col *= mix( 1.0, contactAt( uv ), contact.x );
+    if ( shaftColor.r > 0.0 )
+    {
+        // The shafts show before what is dark; the bright sky round the sun keeps its colours.
+        float ray = texture( shaftTex, uv ).r;
+        col += shaftColor * ray * ( 0.4 + 0.6 * smoothstep( 0.1, 0.6, ray ) ) * ( 1.0 - 0.9 * smoothstep( 0.05, 0.75, dot( col, vec3( 0.3, 0.6, 0.1 ) ) ) );
+    }
     col += texture( bloom, uv ).rgb * bloomStrength;
     if ( toneMap > 0.5 ) col = tone( col );
     col *= grade;
     float l = dot( col, vec3( 0.2126, 0.7152, 0.0722 ) );
-    col = mix( vec3( l ), col, 1.08 );
+    col = mix( vec3( l ), col, lowTint.w ) * mix( lowTint.rgb, highTint, smoothstep( 0.05, 0.65, l ) );
     vec2 q = uv - 0.5;
     col *= 1.0 - 0.28 * smoothstep( 0.35, 0.85, length( q * vec2( 1.2, 1.0 ) ) );
+    // Half a step of grain: the clear sky's gradient without bands.
+    if ( contact.x > 0.0 ) col += ( fract( 52.9829 * fract( dot( gl_FragCoord.xy, vec2( 0.06711, 0.00584 ) ) ) ) - 0.5 ) / 255.0;
     finalColor = vec4( clamp( col, 0.0, 1.0 ), 1.0 );
 }
 )";

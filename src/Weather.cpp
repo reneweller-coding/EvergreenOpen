@@ -489,18 +489,18 @@ LightS weatherLight( const LightS &base )
     switch ( n.m_weather )
     {
     case WeatherE::CLEAR:
-        l.m_clouds = std::min( l.m_clouds, 0.1f );
-        l.m_cloudShadow = 0.0f;
+        l.m_clouds = std::min( l.m_clouds, l.m_rich > 0.0f ? 0.3f : 0.1f );   // a few small heaps and their shadows (LightPost.h)
+        if ( l.m_rich <= 0.0f ) l.m_cloudShadow = 0.0f;
         l.m_fogDensity *= 0.85f;
         break;
     case WeatherE::FAIR:
         l.m_clouds = std::max( l.m_clouds, 0.58f );
-        l.m_cloudShadow = std::max( l.m_cloudShadow, 0.45f );
+        l.m_cloudShadow = std::max( l.m_cloudShadow, l.m_rich > 0.0f ? 0.36f : 0.45f );   // the rich light has its own blue shade
         l.m_cloudSpeed *= 1.3f;
         break;
     case WeatherE::BREEZY:
         l.m_clouds = std::max( l.m_clouds, 0.5f );
-        l.m_cloudShadow = std::max( l.m_cloudShadow, 0.42f );
+        l.m_cloudShadow = std::max( l.m_cloudShadow, l.m_rich > 0.0f ? 0.36f : 0.42f );
         l.m_cloudSpeed *= 2.6f;
         l.m_wind = std::max( l.m_wind, 0.55f + 0.4f * n.m_breeze );
         l.m_fogDensity *= 0.8f;

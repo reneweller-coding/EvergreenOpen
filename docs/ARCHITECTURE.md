@@ -612,7 +612,7 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   `phone-high` by `deviceMemoryMb()` and the GPU's name (shadow map 1024-2048, detail textures 256-512, the 3D scene
   drawn at 0.67-0.8 of the screen and scaled up, 30 or 60 fps). The environment variable `EVERGREEN_RP` overrides any
   field for tests, e.g. `EVERGREEN_RP=shadow=4096,rdiv=2,revery=1,lod=1,tuft=1,dens=1` is the desktop profile on the
-  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, hw, tex, fps, scale, mesh). `mesh=0` draws no scene at all: the
+  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, hw, tex, fps, scale, mesh, leaf, ltex, ao, shafts, mood). `mesh=0` draws no scene at all: the
   game's logic, menus and HUD then run fast enough on the CPU (llvmpipe in WSL) for scripted runs without a graphics card.
 - The frame-rate setting (`fps_cap`: automatic, 30, 60; Options -> Display) caps with `SetTargetFPS`; automatic is the
   profile's (phones) or vsync alone (desktop, Deck).
@@ -630,6 +630,19 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   3.00. ES notes in the file (bone array size). The renderer currently always compiles the desktop dialect.
 - Trees are instanced (`DrawMeshInstanced`; raylib 5.5 binds the per-instance matrix at the shader's
   `SHADER_LOC_MATRIX_MODEL` location, which `Renderer::init()` points at the `instanceTransform` attribute).
+- **Trees of leaf clusters** (`Foliage.*`, `FoliageShaders.h`; so far Lindenhain and Silbersee, medium and high, not in
+  winter): `makeLeafTexture()` paints a 4 x 4 atlas at the start (clusters of round leaves, birch twigs, fir boughs, bark;
+  r shade, g towards yellow, b thin, a shape; every smaller copy keeps the share the cut leaves). `buildFoliage()` builds a
+  tree near, far and for the shadow map; `Scenery::foliageOf()` says which prototypes grow so and in which colours. A
+  cluster is a card that the vertex stage turns to the eye (in the shadow map to the sun); its light, shadow, haze and the
+  glow against the sun are worked out per corner, the fragment stage is one fetch. uv2 holds a corner's offset, or from 8
+  up the kind (9 bark, 10 the crown's dark core, 11 a bough). `foliageShape()` gives the outline to the physics suite.
+- **Light** (`LightPost.*`, `LightShaders.h`): `lightMood()` gives a course its own mood at its own time of day and sets
+  `LightS::m_rich`; only with it come contact shadows (half size, four opposite pairs of one over the distance, which is
+  straight over a plane, so flat ground stays clean), sun shafts (quarter size, only with the sun near the view) and the sky
+  with heaped clouds from a baked noise (cheaper than `SkyFs`). The composite adds them with a tint for dark and bright tones.
+  `EVERGREEN_RP=leaf=0,ao=0,shafts=0,mood=0` is the look of 0.7. `EVERGREEN_CAM="x,h,z,yaw,pitch[,fov]"` (`LightTest.*`)
+  puts the camera anywhere (metres from the tee), with `--closeup` without the HUD.
 - The ground is indexed chunks of a tensor grid (0.5 m bands through the green, 1 m elsewhere on high quality).
 - Physics and rendering read the same `Terrain` grid (0.5 m); the water surface is a plane per level cut by the
   terrain, faded by depth at the banks; its vertices carry the current of a band or a brook in uv2 (zero: the
