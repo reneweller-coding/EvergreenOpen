@@ -15,6 +15,7 @@
 #include "Ball.h"
 #include "Characters.h"
 #include "Config.h"
+#include "Favourite.h"
 #include "MathUtil.h"
 #include "Surface.h"
 
@@ -47,6 +48,9 @@ struct ShotSetupS
     float     m_aim = 0.0f;                   ///< direction (rad from +z towards +x)
     bool      m_powerShot = false;            ///< +10 %, a narrower window
     float     m_puttRange = 10.0f;            ///< a full putt rolls this far on a flat green (m)
+    FavouriteE m_favourite = FavouriteE::NONE;   ///< the golfer's favourite shot (Favourite.h), NONE: an ordinary one
+    float     m_side = 1.0f;                  ///< the favourite's curve goes to the left (+1) or the right (-1)
+    float     m_lead = 0.0f;                  ///< the favourite starts this much beside the aim (rad; favouriteLead())
 };
 
 /** @brief How the swing went. */
@@ -226,6 +230,30 @@ public:
      */
     void hold( float power, bool set );
 
+    /**
+     * @brief The drawn swing (SwingStick.h): the marker stands where the club is drawn back to.
+     * @param[in] power  0..1
+     */
+    void draw( float power );
+
+    /**
+     * @brief The drawn swing goes through: the power is set, the marker runs with it back to the impact line.
+     * @param[in] power   the power set
+     * @param[in] marker  where the club is now (1..0 of the meter)
+     */
+    void through( float power, float marker );
+
+    /**
+     * @brief The drawn swing strikes: the meter is done, as after the third click.
+     * @param[in] power  the power
+     * @param[in] error  the error in windows
+     * @param[in] clean  it may be perfect
+     */
+    void strike( float power, float error, bool clean = true );
+
+    /** @brief The drawn swing was led back: the meter waits again as arm() left it. */
+    void cancel();
+
     /** @return the state */
     StateE state() const { return m_state; }
     /** @return the marker (-0.3 .. 1) */
@@ -242,6 +270,8 @@ public:
     const SwingResultS &result() const { return m_result; }
     /** @return seconds since the first click */
     float time() const { return m_time; }
+    /** @return how forgiving it is for the drawn swing: 1 = an average golfer's window on normal (SwingStick.h) */
+    float tolerance() const { return m_window * m_riseTime / 0.065f; }
     /** @return seconds the marker needs from the power to the impact line once it falls */
     float fallTime() const { return m_power * m_riseTime / FallSpeedUp; }
     /** @return the marker falls this much faster than it rose */
