@@ -618,7 +618,7 @@ void favouriteChecks( SimLog &log )
             const auto [n, f] = pair( FavouriteE::BEND, c, SurfaceE::FAIRWAY, 0.0f, nullptr, SurfaceE::FAIRWAY, side );
             log.check(
                 std::fabs( f.m_off ) < 0.5f && f.m_widest * side < -0.05f * f.m_carry,
-                "the bender, club %d, curving to the %s: %.1f m out on the way, %.2f m from the aim line where it lands",
+                "the curve, club %d, curving to the %s: %.1f m out on the way, %.2f m from the aim line where it lands",
                 c, side > 0.0f ? "left" : "right", std::fabs( f.m_widest ), std::fabs( f.m_off ) );
         }
     for ( const int c : { 0, 6, 11 } )

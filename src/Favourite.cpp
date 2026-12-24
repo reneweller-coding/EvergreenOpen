@@ -106,7 +106,7 @@ const char *favouriteName( FavouriteE f )
     case FavouriteE::STRAIGHT: return L( "Der sichere Gerade", "The safe straight one" );
     case FavouriteE::FLOP: return L( "Der Zauber-Lob", "The magic lob" );
     case FavouriteE::CALM_PUTT: return L( "Der ruhige Putt", "The calm putt" );
-    case FavouriteE::BEND: return L( "Der Bogen", "The bender" );
+    case FavouriteE::BEND: return L( "Der Bogen", "The curve" );
     case FavouriteE::BIG_DRIVE: return L( "Der weite Drive", "The big drive" );
     case FavouriteE::WIND_READER: return L( "Der Windleser", "The wind reader" );
     default: return L( "keiner", "none" );
@@ -146,7 +146,7 @@ const char *favouriteWhere( FavouriteE f )
     switch ( f )
     {
     case FavouriteE::STOPPER: return L( "mit Eisen und Wedges", "with irons and wedges" );
-    case FavouriteE::FLOP: return L( "bis 45 m vor der Fahne", "within 45 m of the pin" );
+    case FavouriteE::FLOP: return L( "höchstens 45 m vor der Fahne", "within 45 m of the pin" );
     case FavouriteE::CALM_PUTT: return L( "auf dem Grün", "on the green" );
     case FavouriteE::BEND: return L( "mit Hölzern und Eisen", "with woods and irons" );
     case FavouriteE::BIG_DRIVE: return L( "am Abschlag, mit Hölzern", "from the tee, with woods" );

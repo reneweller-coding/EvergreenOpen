@@ -38,8 +38,8 @@ const RivalStoryS Stories[] = {
             "even know them before." },
           { "Konrad hat mir sein altes Siebener-Eisen geliehen. „Das kennt den Weg“, hat er gesagt. Es kennt vor allem den "
             "Weg ins Rough, aber wir gewöhnen uns aneinander.",
-            "Konrad lent me his old seven iron. \"It knows the way,\" he said. Mostly it knows the way into the rough, but we "
-            "are getting used to each other." },
+            "Konrad lent me his old seven-iron. \"It knows the way,\" he said. Mostly it knows the way into the rough, but "
+            "we are getting used to each other." },
           { "Mein Zettel ist voll, auf beiden Seiten. Ich habe einen neuen angefangen, und oben steht: zweite Male. Die "
             "sind nämlich genauso schön.",
             "My list is full, on both sides. I've started a new one, and at the top it says: second times. "
@@ -47,7 +47,7 @@ const RivalStoryS Stories[] = {
       },
       {
           { "Hallo, ich bin Paula! Wenn ich juble, ist alles gut. Wenn nicht, suche ich gerade.",
-            "Hello, I'm Paula! If I'm cheering, all is well. If I'm not, I'm looking for it." },
+            "Hello, I'm Paula! If I'm cheering, all is well. If I'm not, I'm looking for my ball." },
           { "Da bist du ja! Ich habe neue Bälle dabei, die alten wohnen jetzt im Wald.",
             "There you are! I brought new balls, the old ones live in the woods now." },
           { "Schöne Runde! Ich juble bei dir mit, ja? Allein ist es nur halb so laut.",
@@ -88,9 +88,9 @@ const RivalStoryS Stories[] = {
       },
       {
           { "Konrad, angenehm. Der Kuchen war schon, jetzt kommt das Vergnügen.",
-            "Konrad, pleased to meet you. The cake is done, now for the fun." },
+            "Konrad, pleased to meet you. I've had my cake, now for the fun." },
           { "Schön, dass du da bist. Es gab Apfelkuchen, ich bin also milde gestimmt.",
-            "Good to see you. There was apple cake, so I'm in a gentle mood." },
+            "Good to see you. There was apple cake, so I'm in a mellow mood." },
           { "Na dann. Langsam anfangen und danach nichts überstürzen.",
             "Well then. Start slowly, and after that, don't rush anything." },
       },
@@ -99,10 +99,10 @@ const RivalStoryS Stories[] = {
       { "Genau gleich. So soll es sein, da geht keiner hungrig heim.",
         "Exactly level. As it should be, nobody goes home hungry." },
       { "{m}, das waren die Streusel. Beim nächsten Kuchen bekommst du das größere Stück.",
-        "{m}, that was the crumble topping. You get the bigger slice of the next cake." },
+        "{m}, that was the crumble on top. You get the bigger slice of the next cake." },
       { "Und {b}! Da habe ich die Gabel weggelegt.", "And {b}! I put my fork down for that." },
       { "Und der Pokal geht an dich. Da passt genau ein Gugelhupf hinein, ich habe gemessen.",
-        "And the cup is yours. It fits exactly one ring cake, I measured." } },
+        "And the cup is yours. It holds exactly one ring cake, I measured." } },
 
     { "imke",
       "theo",
@@ -207,7 +207,7 @@ const RivalStoryS Stories[] = {
           { "Der neue Tee ist fertig: Minze, Apfel und ein Löffel von Jaspers Honig. Er heißt „Achtzehn“, weil man danach noch "
             "sitzen bleibt. Auf einem Becher steht dein Name.",
             "The new tea is ready: mint, apple and a spoonful of Jasper's honey. It's called \"Eighteen\", because you stay "
-            "sitting a while after it. One of the cups has your name on it." },
+            "sitting for a while afterwards. One of the cups has your name on it." },
       },
       {
           { "Henrike, guten Tag. Tee ist in der Kanne, Zeit haben wir auch.",
@@ -244,10 +244,10 @@ const RivalStoryS Stories[] = {
             "wollten wissen, was so lustig war.",
             "Anouk laughed, and two hives took off at once. They weren't frightened. I think they wanted to know what was so "
             "funny." },
-          { "Eine Königin ist umgezogen, ausgerechnet ins Vogelhaus am Abschlag. Ich habe die Gruppe hinter mir vorgelassen, und "
-            "die danach auch. Am Ende saßen wir alle davor und haben zugeschaut.",
-            "A queen moved house, into the birdhouse by the tee of all places. I let the group behind me through, and the next one "
-            "too. In the end we all sat in front of it and watched." },
+          { "Eine Königin ist umgezogen, ausgerechnet ins Vogelhaus am Abschlag. Ich habe die Gruppe hinter mir durchspielen "
+            "lassen, und die danach auch. Am Ende saßen wir alle davor und haben zugeschaut.",
+            "A queen moved house, into the birdhouse by the tee of all places. I let the group behind me play through, "
+            "and the next one too. In the end we all sat in front of it and watched." },
           { "Das ist das erste Glas der neuen Ernte, und da steht dein Name drauf. Fleißig waren sie, während wir Bälle gesucht "
             "haben. Aufs Brot damit, nicht auf den Schlägergriff; frag Matteo, warum.",
             "This is the first jar of the new harvest, and it has your name on it. They worked hard while we were looking for "
@@ -292,7 +292,7 @@ const RivalStoryS Stories[] = {
           { "Sie hat gebrütet! Sechs Küken, im hohen Gras, wo nie jemand hinschlägt, außer mir. Den Ball habe ich liegen lassen "
             "und mir sechs Namen überlegt; Birdie war sofort vergeben.",
             "She had been nesting! Six ducklings, in the long grass where nobody ever hits it, except me. I left the ball there "
-            "and thought up six names; Birdie went straight away." },
+            "and thought up six names; Birdie was taken straight away." },
       },
       {
           { "Ich bin Wiebke. Wenn mir eine Ente folgt, gehört sie zu mir.",
@@ -364,9 +364,9 @@ const RivalStoryS Stories[] = {
             "You read a green from the back. First you look at the hole, then you ask yourself how it could come to this. Like a "
             "detective story, only with dew." },
           { "Ich habe immer ein Buch aus der Bücherei im Bag und lese an jedem Abschlag eine Seite. Auf einem Par 5 schaffe ich "
-            "zwei. Nach dem Sand zwischen den Seiten fragt dort keiner mehr.",
-            "I always have a library book in my bag and read a page on every tee. On a par 5 I manage two. Nobody there asks about "
-            "the sand between the pages any more." },
+            "zwei. In der Bücherei fragt keiner mehr nach dem Sand zwischen den Seiten.",
+            "I always have a library book in my bag and read a page on every tee. On a par 5 I manage two. At the library "
+            "nobody asks about the sand between the pages any more." },
           { "In meinem Buch lag ein fremder Zettel: „Seite 82 unbedingt langsam lesen.“ Da war ich erst auf Seite 40. So geduldig "
             "habe ich noch nie gespielt.",
             "There was a stranger's note in my book: \"Read page 82 slowly, whatever you do.\" I was only on page 40. I've never "
@@ -488,8 +488,8 @@ const RivalStoryS Stories[] = {
             "dull." },
           { "Ich kenne inzwischen jeden Bunker der Tour persönlich. Die am Dünenkamm sind tief, aber ehrlich. Die in Lindenhain "
             "tun nur so freundlich.",
-            "I know every bunker on the tour in person by now. The ones at Dune Ridge are deep but honest. The ones at Lindenhain "
-            "only pretend to be friendly." },
+            "I know every bunker on the tour personally by now. The ones at Dune Ridge are deep but honest. The ones at "
+            "Lindenhain only pretend to be friendly." },
           { "Matteo hat mir gezeigt, wie man aus dem Sand kommt: durchschwingen und dabei etwas Schönes erzählen. Das Erzählen hat "
             "vierzig Minuten gedauert. Der Schlag war gut.",
             "Matteo showed me how to get out of the sand: swing through, and tell a nice story while you do. The story took forty "
@@ -547,7 +547,7 @@ const RivalStoryS Stories[] = {
       {
           { "Marlene, freut mich sehr. Du spielst gern, habe ich gehört, und das ist das Wichtigste.",
             "Marlene, a pleasure to meet you. I hear you love to play, and that's what matters most." },
-          { "Schön, dass wir uns wieder treffen. Hast du gut gefrühstückt?",
+          { "Schön, dass wir uns wiedersehen. Hast du gut gefrühstückt?",
             "How nice to meet again. Did you have a good breakfast?" },
           { "Ich wünsche dir eine schöne Runde. Und zwar die ganze, nicht nur die Karte.",
             "I wish you a lovely round. All of it, I mean, not just the card." },
@@ -583,8 +583,8 @@ const RivalStoryS Stories[] = {
             "towards me. Four balls on the green, one in my hood!" },
           { "Jetzt wollen sie mich als Nebelhorn der Tour anmelden, mit Ausweis und Weste. Ich habe so gelacht, dass der Antrag vom "
             "Tisch geflogen ist. Das gilt als bestandene Prüfung.",
-            "Now they want to register me as the tour's official foghorn, with a badge and a vest. I laughed so hard that the form "
-            "flew off the table. That counts as passing the test." },
+            "Now they want to register me as the tour's official foghorn, with a badge and a hi-vis vest. I laughed so hard "
+            "that the form flew off the table. That counts as passing the test." },
       },
       {
           { "Anouk! Wenn es knallt, war es mein Driver. Wenn es danach laut wird, war ich es.",
@@ -674,7 +674,7 @@ const RivalStoryS Stories[] = {
           { "Ich bin Smilla. Sonst spiele ich, wenn alle noch schlafen, aber mit dir geht es auch.",
             "I'm Smilla. I usually play while everyone's asleep, but with you it's fine too." },
           { "Hallo du. Der Reiher lässt grüßen, also, er hat genickt.",
-            "Hello you. The heron sends his regards, well, he nodded." },
+            "Hello, you. The heron sends his regards, well, he nodded." },
           { "Hörst du das? Nichts. So fängt eine gute Runde an.",
             "Do you hear that? Nothing. That's how a good round begins." },
       },

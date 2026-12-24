@@ -141,7 +141,7 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
             const int i = add( L( "Freunde auf der Tour", "Friends on the tour" ),
                                fresh > 0 ? std::string( TextFormat( L( "%d neu", "%d new" ), fresh ) ) : std::string( TextFormat( L( "%d von %d", "%d of %d" ), met, rivalCount() ) ),
                                [this]( int ) { push( PageE::TOUR_FRIENDS ); }, false,
-                               L( "Wen du getroffen hast, und was sie nach der Runde erzählen.", "Whom you've met, and what they tell you after a round." ) );
+                               L( "Wen du getroffen hast und was sie nach der Runde erzählen.", "Whom you've met, and what they tell you after a round." ) );
             if ( fresh > 0 ) r[i].m_chip = Sun;
         }
         add( L( "Freischalten durch Spielen", "Unlock by playing" ), onOff( !unlockAll( st ) ), [&st]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,

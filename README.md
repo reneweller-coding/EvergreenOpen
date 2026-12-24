@@ -36,7 +36,7 @@ steht eine Tafel, und beim ersten Mal sagt ein Satz, worum es geht.
 | Lindenhain | 11, Par 4 | **Tempelteich** | außen um die Teichwiese oder über das Wasser gleich aufs Grün |
 | Silbersee | 10, Par 4 | **Silberkap** | am Ufer entlang oder ein Stück See abkürzen |
 | Dünenkamm | 4, Par 5 | **Kuttertal** | die breite Bahn hinter den Dünen oder das schmale Tal am Strand |
-| Goldbuche | 10, Par 4 | **Burgblick** | hoch über dem Tal: um den Buchenwald herum oder über seine Wipfel |
+| Goldbuche | 10, Par 4 | **Burgblick** | hoch über dem Tal: um die Buchen herum oder über ihre Wipfel |
 | Almwiese | 8, Par 5 | **Kapellenbach** | vor dem Bach ablegen oder mit dem zweiten Schlag drüber |
 | Kirschgarten | 16, Par 3 | **Schwanenhals** | rechts auf den Rasen oder aufs Grün auf der Halbinsel |
 | Heidekamp | 13, Par 4 | **Mühlengabel** | die geteilte Bahn: rechts an der Mühle vorbei oder links übers Moorwasser |
