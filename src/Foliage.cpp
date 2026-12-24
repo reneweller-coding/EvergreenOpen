@@ -921,6 +921,25 @@ private:
         const Color post = { 142, 116, 88, 255 }, wire = { 150, 150, 146, 255 }, stock = { 98, 74, 57, 255 },
                     cane = { 128, 94, 65, 255 };
         auto        at = []( float x, float y, float z ) { return Vector3{ x, y - VineTop, z }; };
+        if ( m_spec.m_long > 0.0f )
+        {
+            // A long row on the far hills: a plain strip, its top and sides broken up by a few big bunches.
+            const auto [lo, hi] = heart();
+            const int count = static_cast<int>( m_spec.m_long / 1.7f );
+            box( at( 0.0f, 0.98f, 0.0f ), { 0.24f, 0.42f, m_spec.m_long * 0.5f }, lo, hi, KindCore );
+            for ( int k = 0; k < count; ++k )
+            {
+                const float side = k % 2 ? 1.0f : -1.0f,
+                            z = m_spec.m_long * ( ( k + 0.5f + m_rng.range( -0.2f, 0.2f ) ) / count - 0.5f );
+                const float t = m_rng.uniform();
+                Color       c = leafColor( 0.75f, 0.9f );
+                c = mixColor( c, m_spec.m_third, t < 0.4f ? 0.45f : 0.0f );
+                c.a = 235;
+                card( at( side * 0.1f, 1.18f + m_rng.range( -0.06f, 0.06f ), z ),
+                      Vector3Normalize( Vector3{ 0.5f * side, 1.0f, 0.0f } ), 0.95f, c, TILE_VINE + k % 2, 0.0f, 0.6f );
+            }
+            return;
+        }
         box( at( 0.0f, 0.80f, -h ), { 0.042f, 0.82f, 0.042f }, scaleColor( post, 0.8f ), post, KindBark );
         if ( near )
             for ( float y : { 0.62f, 1.38f } )

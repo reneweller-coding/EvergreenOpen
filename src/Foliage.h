@@ -60,6 +60,7 @@ struct FoliageSpecS
     Color    m_third{};                         ///< the vine: every third bunch of leaves
     Color    m_grape{};                         ///< the vine: its grapes (alpha 0: none)
     float    m_full = 1.0f;                     ///< the vine: how full its leaves are
+    float    m_long = 0.0f;                     ///< the vine: a row on the far hills, so long (m)
 };
 
 /**

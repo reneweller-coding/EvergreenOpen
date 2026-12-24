@@ -173,7 +173,10 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         // Phones by their memory and their GPU's class: a weak or small one gets small textures and shadow map, a
         // cheap mirror, near far versions, few tufts and 30 frames a second (the settings' 30/60 row overrides it).
         const int  mb = deviceMemoryMb();
-        p.m_leafTex = 512;   // the leaves need few pixels on a phone; contact shadows and shafts only on the strong ones
+        // The plain crowns, no contact shadows, no shafts: a phone's frame costs what it did in 0.7 (the courses' moods cost
+        // nothing). To try the leafy crowns on a strong one: EVERGREEN_RP=leaf=1 (their texture at half the size).
+        p.m_leaves = 0.0f;
+        p.m_leafTex = 512;
         p.m_contact = 0.0f;
         p.m_shafts = 0.0f;
         const bool strongGpu = named( gpu, { "Adreno (TM) 7", "Adreno (TM) 8", "Immortalis", "Xclipse", "Mali-G710", "Mali-G715", "Mali-G720",
@@ -182,7 +185,6 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         if ( weakGpu || ( mb > 0 && mb < 3500 ) )
         {
             p.m_name = "phone-low";
-            p.m_leaves = 0.0f;
             p.m_shadowRes = 1024;
             p.m_reflectDiv = 4;
             p.m_reflectEvery = 2;
@@ -197,7 +199,6 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         else if ( strongGpu && ( mb == 0 || mb >= 7000 ) )
         {
             p.m_name = "phone-high";
-            p.m_contact = 1.0f;
             p.m_shadowRes = 2048;
             p.m_reflectDiv = 4;
             p.m_reflectEvery = 2;

@@ -2692,7 +2692,10 @@ bool Scenery::foliageOf( int proto, FoliageSpecS &spec ) const
         colors( pal.m_bushLo, pal.m_bushHi );
         return true;
     case VINE:
+    case VINE_FAR:
+        if ( proto == VINE_FAR && !pal.m_vineLeaves ) return false;   // winter: bare rows, a plain strip says it
         spec.m_kind = FoliageE::VINE;
+        spec.m_long = proto == VINE_FAR ? 12.0f : 0.0f;
         spec.m_bare = !pal.m_vineLeaves;
         spec.m_third = pal.m_vineRed;
         spec.m_grape = pal.m_grape;
@@ -2715,7 +2718,7 @@ void Scenery::buildFoliageTrees()
             if ( m->vertexCount > 0 ) UnloadMesh( *m ), *m = {};
         MeshBuilder nearMesh, farMesh, shade;
         buildFoliage( farMesh, spec, FoliageDetailE::FAR_VIEW );
-        if ( k == BROAD_FAR || k == CONIFER_FAR || k == BLOSSOM_FAR || k == HEDGE )   // the backdrop's: far versions only, without shadows
+        if ( k == BROAD_FAR || k == CONIFER_FAR || k == BLOSSOM_FAR || k == HEDGE || k == VINE_FAR )   // the backdrop's: far versions only, without shadows
         {
             m_trees[k] = farMesh.build();
             continue;

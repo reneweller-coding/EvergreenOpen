@@ -1044,10 +1044,12 @@ float linearDepth( vec2 uv )
 // The contact shadow at a pixel: four soft fetches from its smaller picture; what lies at another distance is left out.
 float contactAt( vec2 uv )
 {
+    float far = linearDepth( uv );
+    if ( far > 110.0 ) return 1.0;   // ContactFs has none there: the sky and the far woods cost one fetch
     vec2 o = contact.yz;
     vec2 a = texture( contactTex, uv + vec2( -o.x, -o.y ) ).rg, b = texture( contactTex, uv + vec2( o.x, -o.y ) ).rg;
     vec2 c = texture( contactTex, uv + vec2( -o.x, o.y ) ).rg, d = texture( contactTex, uv + vec2( o.x, o.y ) ).rg;
-    float here = 1.0 / linearDepth( uv );
+    float here = 1.0 / far;
     vec4 w = 1.0 / ( 0.06 + abs( vec4( a.g, b.g, c.g, d.g ) / here - 1.0 ) );
     return dot( vec4( a.r, b.r, c.r, d.r ), w ) / dot( w, vec4( 1.0 ) );
 }
@@ -1095,6 +1097,7 @@ vec3 fxaa( vec2 uv )
     float lnw = dot( nw, luma ), lne = dot( ne, luma ), lsw = dot( sw, luma ), lse = dot( se, luma ), lm = dot( m, luma );
     float lmin = min( lm, min( min( lnw, lne ), min( lsw, lse ) ) );
     float lmax = max( lm, max( max( lnw, lne ), max( lsw, lse ) ) );
+    if ( lmax - lmin < 0.012 + 0.03 * lmax ) return m;   // no edge here: done after five fetches
     vec2 dir = vec2( -( ( lnw + lne ) - ( lsw + lse ) ), ( lnw + lsw ) - ( lne + lse ) );
     float reduce = max( ( lnw + lne + lsw + lse ) * 0.03125, 1.0 / 128.0 );
     float rcp = 1.0 / ( min( abs( dir.x ), abs( dir.y ) ) + reduce );
