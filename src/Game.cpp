@@ -1966,6 +1966,8 @@ void Game::draw()
         if ( m_best.offered() || full ) v.m_button = m_best.buttonText( *this ), v.m_buttonAt = m_best.button();
         v.m_hint = !m_launch.m_page.empty() && !full ? "" : m_touch.enabled() ? L( "Tippen: zurück zum Menü", "Tap: back to the menu" ) : L( "Leertaste: zurück zum Menü", "Space: back to the menu" );
         teamCardView( m_round, v );
+        if ( const EventResultS &e = eventResult(); eventFinished() && e.m_kind == EventKindE::MATCH && !e.m_lines.empty() )
+            v.m_match = e.m_lines.front(), v.m_matchUp = e.m_match.m_up;
         card = drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
     }
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );

@@ -97,6 +97,12 @@ int roundWinner( const RoundS &r )
     return tie ? -1 : best;
 }
 
+int cardWinner( const RoundS &r, const CardViewS &view )
+{
+    if ( view.m_match.empty() ) return roundWinner( r );
+    return view.m_matchUp > 0 ? 0 : view.m_matchUp < 0 ? 1 : -1;
+}
+
 std::string verdictFor( int d, int holes )
 {
     const float per = holes > 0 ? static_cast<float>( d ) / static_cast<float>( holes ) : 0.0f;
@@ -212,7 +218,7 @@ Rectangle drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     const float fy = y - gap + S( 10 );
     if ( view.m_final )
     {
-        const int winner = roundWinner( r );
+        const int winner = cardWinner( r, view );
         for ( int p = 0; p < ( tight ? 0 : players ); ++p )
         {
             const int         d = r.total( p ) - r.parSoFar( p );
@@ -222,7 +228,8 @@ Rectangle drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
             ui.text( line, lx, ly, S( 22 ), p == winner && players > 1 ? Leaf : Ink, players > 2 ? AlignE::LEFT : AlignE::CENTER, false );
         }
         std::string verdict;
-        if ( players == 1 ) verdict = verdictFor( r.total( 0 ) - r.parSoFar( 0 ), n );
+        if ( !view.m_match.empty() ) verdict = view.m_match;
+        else if ( players == 1 ) verdict = verdictFor( r.total( 0 ) - r.parSoFar( 0 ), n );
         else if ( winner >= 0 )
             verdict = TextFormat( L( "%s gewinnt – schön gespielt, ihr alle!", "%s wins – lovely golf, all of you!" ), name( winner ).c_str() );
         else

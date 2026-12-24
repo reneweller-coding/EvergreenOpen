@@ -81,6 +81,9 @@ void card( SimLog &log )
     log.check( r.total( 0 ) == a && r.total( 1 ) == b && r.parSoFar( 0 ) == par, "the round's totals agree" );
     log.check( part.m_played == 4 && part.m_strokes <= a, "a part of the card sums what was played" );
     log.check( roundWinner( r ) == 1 && roundLength( r ) == "9", "the lower total wins; a front nine is \"9\"" );
+    CardViewS match;
+    match.m_match = "2 & 1", match.m_matchUp = 2;
+    log.check( cardWinner( r, CardViewS{} ) == 1 && cardWinner( r, match ) == 0, "a match's card names who won the holes, whatever the strokes say" );
     r.m_holes.clear();
     for ( int i = 9; i < 18; ++i ) r.m_holes.push_back( i );
     log.check( roundLength( r ) == "9b", "a back nine is \"9b\"" );
