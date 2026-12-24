@@ -1102,8 +1102,6 @@ void bedBadger( TerraceShapeS &o, int season )
     s.paint( { 0, 0.2f, 0.0f }, { 0.165f, 0.195f, 0.19f }, { 78, 54, 42, 255 }, 0.15f );
     s.carveBox( { 0, -0.5f, 0 }, { 1.0f, 0.5f, 1.0f } );
     s.build( o.m_soft, 54 );
-    MeshBuilder door;   // the doorway's wooden ring
-    ring( door, {}, 0.185f, 0.185f, 0.02f, WoodLight, WoodMid, 22, 6, -Pi * 0.5f - 1.25f + Pi * 0.5f, Pi * 2.0f - 1.9f );
     MeshBuilder full;
     ring( full, {}, 0.18f, 0.205f, 0.021f, WoodLight, WoodMid, 22, 6 );
     o.m_soft.append( full, MatrixMultiply( MatrixRotateX( Pi * 0.5f - 0.16f ), MatrixTranslate( 0, 0.2f, 0.055f ) ) );
@@ -1603,8 +1601,8 @@ void picture( TerraceShapeS &o )
     area( { { -1, 0.05f }, { 1, 0.05f }, { 1, 0.45f }, { -1, 0.45f } }, 0.021f, { 206, 228, 236, 255 } );
     oval( -0.55f, 0.6f, 0.04f, 0.04f, 0.022f, { 255, 236, 150, 255 } );
     for ( int i = 0; i < 3; ++i ) oval( 0.4f + 0.13f * i, 0.62f + 0.05f * ( i % 2 ), 0.05f, 0.024f, 0.0222f, { 252, 252, 250, 255 } );
-    oval( -0.5f, -0.05f, 0.27f, 0.1f, 0.0224f, { 134, 178, 130, 255 } );
-    oval( 0.6f, -0.05f, 0.24f, 0.085f, 0.0225f, { 118, 168, 118, 255 } );
+    oval( -0.45f, -0.05f, 0.19f, 0.09f, 0.0224f, { 134, 178, 130, 255 } );
+    oval( 0.5f, -0.05f, 0.17f, 0.08f, 0.0225f, { 118, 168, 118, 255 } );
     area( { { -1, -1 }, { 1, -1 }, { 1, 0.0f }, { 0.2f, 0.1f }, { -1, -0.05f } }, 0.0228f, { 104, 164, 84, 255 } );
     area( { { -0.5f, -1 }, { 0.35f, -1 }, { 0.3f, 0.02f }, { 0.08f, 0.02f } }, 0.0232f, { 146, 200, 104, 255 } );
     oval( 0.19f, 0.03f, 0.075f, 0.022f, 0.0236f, { 172, 220, 124, 255 } );
@@ -1830,6 +1828,16 @@ void terraceShape( TerraceShapeS &out, int item, int season )
     case TerraceItemE::FEEDER: feeder( out, season ); break;
     case TerraceItemE::PINWHEELS: pinwheels( out, season ); break;
     case TerraceItemE::CAKE: cake( out, season ); break;
+    default: break;
+    }
+    // Some pieces show their best side at an angle; the tea stands as it always did, whichever way the table's place looks.
+    switch ( static_cast<TerraceItemE>( item ) )
+    {
+    case TerraceItemE::TEA: out.m_front = -terraceYaw( static_cast<int>( TerracePlaceE::TABLE ), 0 ); break;
+    case TerraceItemE::FLAMINGO: out.m_front = 1.15f; break;
+    case TerraceItemE::BARROW: out.m_front = 0.85f; break;
+    case TerraceItemE::TELESCOPE: out.m_front = -0.8f; break;
+    case TerraceItemE::CAKE: out.m_front = -0.5f; break;
     default: break;
     }
 }

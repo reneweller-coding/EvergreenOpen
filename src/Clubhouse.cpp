@@ -54,7 +54,7 @@ const Color Silver = { 214, 220, 228, 255 };
 constexpr float EyeY = 2.05f;   ///< the camera's height over the floor (m; a step up at the terrace's back)
 constexpr int   CatParts = 5;   ///< body, head asleep, head awake, tail, tail tip
 const Vector3   StageAt = { -0.4f, 0.0f, 1.7f };      ///< where the page "Begleiter" shows a companion (before the golfers)
-const Vector3   StageEye = { -1.0f, 0.75f, -0.35f };  ///< ... and from where it looks at it
+const Vector3   StageEye = { -0.92f, 0.72f, -0.02f };  ///< ... and from where it looks at it
 constexpr float StageYaw = Pi + 0.22f;                ///< ... its face to the camera
 
 /** @brief The trophies' meshes. */
@@ -864,7 +864,7 @@ void Clubhouse::lookAt( Vector3 *eye, Vector3 *target ) const
     *eye = { -1.3f, EyeY, -2.6f };
     *target = { 0.0f, 1.2f, 10.0f };
     Vector3 at;
-    if ( m_show.m_companion >= 0 ) *eye = StageEye, at = StageAt + Vector3{ 0.0f, 0.2f, 0.0f };
+    if ( m_show.m_companion >= 0 ) *eye = StageEye, at = StageAt + Vector3{ 0.0f, 0.2f, 0.0f } + m_parts->m_terrace.mates().stageOff() * Vector3{ 0.8f, 0.0f, 0.3f };
     else if ( m_show.m_place >= 0 )
     {
         const TerracePlaceS &p = terracePlace( m_show.m_place );

@@ -58,6 +58,7 @@ struct TerraceShapeS
     std::vector<TerraceMoverS> m_movers;               ///< moving parts
     std::vector<TerraceGlowS>  m_glow;                 ///< halos
     Vector3                    m_bed{ 0, -1, 0 };      ///< a companion's bed: where it lies (y < 0: no bed)
+    float                      m_front = 0.0f;         ///< turned this much more, so that its best side shows (rad)
 };
 
 /**

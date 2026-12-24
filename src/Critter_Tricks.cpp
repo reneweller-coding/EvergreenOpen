@@ -132,6 +132,21 @@ float rollWay( const QuadP &p, float turn )
     return -turn * 0.5f * ( p.m_body.x + p.m_body.y );
 }
 
+// ---- The hedgehog's peekaboo ----
+
+/** @return how far the hedgehog is curled up in "Kuckuck" (0 .. 1) */
+float ballShut( float at, float len )
+{
+    const float peek = envelope( at - 1.15f, 0.2f, 0.2f, 0.65f ) * 0.8f + envelope( at - 2.1f, 0.2f, 0.2f, 0.65f ) * 0.9f;
+    return envelope( at, 0.45f, 0.5f, len ) * ( 1.0f - peek );
+}
+
+/** @return ... and how far it has rolled over its nose, so that the prickles cover its face; it rocks a little (rad) */
+float ballTurn( float at, float len )
+{
+    return 1.35f * ballShut( at, len ) + 0.22f * std::sin( at * 7.0f ) * std::exp( -at * 0.7f ) * envelope( at, 0.45f, 0.5f, len );
+}
+
 // ---- The belly rub: over onto the back, and home again ----
 
 /** @return the turn at a time (0 .. nearly pi .. 0) */
@@ -142,6 +157,7 @@ float bellyTurn( float at, float len )
 
 // ---- The somersault: the hedgehog's ball rolls forward and back ----
 
+/** @return the turn at a time (0 .. 2 pi .. 0) */
 float tumbleTurn( float at )
 {
     return 2.0f * Pi * ( ramp( at, 0.5f, 1.35f ) - ramp( at, 1.65f, 2.5f ) );
@@ -263,6 +279,7 @@ void companionTrickMove( CritterS &c, int heart, float at, float dt )
     case TrickE::ROLL: shift( rollWay( *b.m_p, rollTurn( at ) ) - rollWay( *b.m_p, rollTurn( was ) ), 0.0f ); break;
     case TrickE::BELLY: shift( rollWay( *b.m_p, bellyTurn( at, len ) ) - rollWay( *b.m_p, bellyTurn( was, len ) ), 0.0f ); break;
     case TrickE::TUMBLE: shift( 0.0f, ( tumbleTurn( at ) - tumbleTurn( was ) ) * ( b.m_p->m_body.y * 1.25f + 0.02f ) ); break;
+    case TrickE::BALL: shift( 0.0f, ( ballTurn( at, len ) - ballTurn( was, len ) ) * ( b.m_p->m_body.y * 1.25f + 0.02f ) ); break;
     case TrickE::DANCE:
     {
         const DanceS d = danceOf( b.m_k );
@@ -550,10 +567,8 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
     }
     case TrickE::BALL:
     {
-        // curled up, rocking; it peeks out once, then again, then out
-        const float shut = envelope( at, 0.45f, 0.5f, len );
-        const float peek = envelope( at - 1.15f, 0.2f, 0.2f, 0.65f ) * 0.62f + envelope( at - 2.1f, 0.2f, 0.2f, 0.65f ) * 0.72f;
-        companionCurl( c, p, shut * ( 1.0f - peek ), 0.3f * std::sin( at * 7.0f ) * std::exp( -at * 0.7f ) * shut );
+        // curled up, the prickles over its face, rocking; it peeks out once, then again, then out
+        companionCurl( c, p, ballShut( at, len ), ballTurn( at, len ) );
         break;
     }
     case TrickE::TUMBLE: companionCurl( c, p, envelope( at, 0.45f, 0.5f, len ), tumbleTurn( at ) ); break;
@@ -761,16 +776,18 @@ void companionStage( CritterS &c, CompanionStageE mode, int heart, float dt, Vec
     c.m_airK = -1.0f;
     s.m_actT += dt;
     const float len = companionTrickLen( b.m_k, heart );
+    // a somersault goes across the picture, not into it
+    const float face = s.m_demoYaw + ( mode == CompanionStageE::TRICK && friendTrick( b.m_k, heart ).m_trick == TrickE::TUMBLE ? 1.35f : 0.0f );
     bool        on = false;
     if ( mode == CompanionStageE::TRICK )
     {
         // the trick, a pause sitting there, the trick again
-        if ( s.m_act != heart + 1 || s.m_actT > len + 1.4f ) s.m_act = heart + 1, s.m_actT = 0.0f, c.m_pos = c.m_home, c.m_yaw = s.m_demoYaw;
+        if ( s.m_act != heart + 1 || s.m_actT > len + 1.4f ) s.m_act = heart + 1, s.m_actT = 0.0f, c.m_pos = c.m_home, c.m_yaw = face;
         on = s.m_actT <= len;
     }
     if ( !on ) c.m_carry = 0;
     if ( on ) companionTrickMove( c, heart, s.m_actT, dt );
-    else if ( mode != CompanionStageE::SLEEP ) c.m_yaw = turnYaw( c.m_yaw, s.m_demoYaw, 3.0f, dt );
+    else if ( mode != CompanionStageE::SLEEP ) c.m_yaw = turnYaw( c.m_yaw, face, 3.0f, dt );
     c.m_pos.y = c.m_home.y + c.m_lift;
     const bool sits = mode == CompanionStageE::SIT || ( mode == CompanionStageE::TRICK && ( !on || companionTrickSits( b.m_k, heart ) ) );
     c.m_sit = approach( c.m_sit, sits ? 1.0f : 0.0f, on ? 9.0f : 5.0f, dt );

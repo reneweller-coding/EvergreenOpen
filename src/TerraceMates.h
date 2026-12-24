@@ -48,6 +48,9 @@ public:
      */
     void setStage( int companion, int trick, Vector3 at, float yaw );
 
+    /** @return how far the one on the stage has gone from its place (a roll, a prance): the camera goes along */
+    Vector3 stageOff() const { return m_stage ? m_stage->m_pos - m_stage->m_home : Vector3{}; }
+
     /** @brief Winter: the hedgehog's cap and scarf. */
     void setWinter( bool winter ) { m_winter = winter; }
 

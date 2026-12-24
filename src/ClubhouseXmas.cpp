@@ -51,7 +51,7 @@ void ClubhouseXmas::build()
     }
     // Presents: by the notice board and by the lamp post.
     xmasGift( soft, { 1.46f, 0.0f, 6.72f }, 0.25f, 0.44f, 0 );   // clear of the pot by the board (TerracePlaceE::BOARD)
-    xmasGift( soft, { 1.02f, 0.0f, 6.42f }, -0.5f, 0.28f, 4 );
+    xmasGift( soft, { 1.86f, 0.0f, 6.38f }, -0.5f, 0.28f, 4 );
     xmasGift( soft, { -5.35f, 0.0f, 6.95f }, 0.5f, 0.46f, 1 );
     xmasGift( soft, { -4.9f, 0.0f, 6.7f }, -0.3f, 0.3f, 2 );
     xmasSnowman( man, twigs, { -0.5f, -0.95f, 10.2f }, Pi + 0.06f, 1.55f, 0 );   // tall enough to look over the railing

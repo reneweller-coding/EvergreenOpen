@@ -72,7 +72,7 @@ std::unique_ptr<TerraceDecor::BuiltS> TerraceDecor::build( const TerraceViewS &v
             shape = made;
         }
         const Vector3 at = terraceFoot( place, v.m_snowman );
-        const float   yaw = terraceYaw( place, v.m_layout.m_turn[place] );
+        const float   yaw = terraceYaw( place, v.m_layout.m_turn[place] ) + shape->m_front;
         const Matrix  m = MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( at.x, at.y, at.z ) );
         plain.append( shape->m_plain, m );
         soft.append( shape->m_soft, m );
@@ -97,8 +97,9 @@ std::unique_ptr<TerraceDecor::BuiltS> TerraceDecor::build( const TerraceViewS &v
             g.m_at = Vector3Transform( g.m_at, m );
             out->m_glow.push_back( g );
         }
-        const int who = terraceItem( item ).m_companion;
-        if ( who >= 0 && shape->m_bed.y >= 0.0f && ( v.m_there >> who & 1u ) ) out->m_beds.push_back( { who, Vector3Transform( shape->m_bed, m ), yaw } );
+        const int  who = terraceItem( item ).m_companion;
+        const bool lies = std::any_of( out->m_beds.begin(), out->m_beds.end(), [who]( const TerraceBedS &b ) { return b.m_companion == who; } );   // two beds: it is in one of them
+        if ( who >= 0 && !lies && shape->m_bed.y >= 0.0f && ( v.m_there >> who & 1u ) ) out->m_beds.push_back( { who, Vector3Transform( shape->m_bed, m ), yaw } );
     }
     out->m_plain = meshOf( plain );
     out->m_soft = meshOf( soft );

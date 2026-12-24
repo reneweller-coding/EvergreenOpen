@@ -451,22 +451,30 @@ void buildCaddieFx( ModelS &m )
         b.tube( { -0.05f, -0.004f, 0.0f }, { 0.0f, 0.0f, 0.004f }, 0.0028f, 6, stem );
         b.tube( { 0.0f, 0.0f, 0.004f }, { 0.052f, 0.006f, 0.0f }, 0.0028f, 6, stem );
         blob( b, { -0.02f, 0.004f, 0.01f }, { 0.014f, 0.003f, 0.006f }, stem, 7, 4 );
+        // the blossom looks up and to the front: its face shows in the mouth as well as on the ground
+        MeshBuilder f;
         for ( int i = 0; i < 9; ++i )
         {
-            const float a = i * 2.0f * Pi / 9.0f;
-            blob( b, { 0.056f, 0.006f + std::sin( a ) * 0.015f, std::cos( a ) * 0.015f }, { 0.0032f, 0.0075f + 0.002f * std::fabs( std::sin( a ) ), 0.0075f }, petal, 7, 5 );
+            MeshBuilder one;
+            blob( one, { 0.0f, 0.0f, 0.0195f }, { 0.0072f, 0.0034f, 0.0125f }, petal, 8, 5 );
+            f.append( one, MatrixRotateY( i * 2.0f * Pi / 9.0f ) );
         }
-        blob( b, { 0.0585f, 0.006f, 0.0f }, { 0.0045f, 0.0085f, 0.0085f }, { 255, 206, 70, 255 }, { 240, 176, 50, 255 }, 9, 6 );
+        blob( f, { 0.0f, 0.002f, 0.0f }, { 0.0115f, 0.0062f, 0.0115f }, { 255, 206, 70, 255 }, { 240, 176, 50, 255 }, 10, 6 );
+        b.append( f, MatrixMultiply( MatrixMultiply( MatrixRotateX( 0.95f ), MatrixRotateZ( -0.35f ) ), MatrixTranslate( 0.056f, 0.012f, 0.004f ) ) );
         m.add( -1, b );
     }
     {
         Sculpt      s;   // the hedgehog's leaf: orange, its stalk in the mouth
         const Color leaf = { 236, 134, 52, 255 };
-        s.ellipsoid( { 0.024f, 0.0f, 0.004f }, { 0.022f, 0.0026f, 0.014f }, leaf, 0.0f );
-        s.ellipsoid( { 0.04f, 0.001f, 0.004f }, { 0.012f, 0.0022f, 0.007f }, scaleColor( leaf, 1.08f ), 0.006f );
-        s.cone( { -0.014f, 0.0f, 0.0f }, { 0.006f, 0.0f, 0.002f }, 0.0018f, 0.0022f, { 150, 84, 46, 255 }, 0.002f );
-        s.paint( { 0.024f, 0.003f, 0.004f }, { 0.024f, 0.004f, 0.0014f }, { 190, 90, 40, 255 }, 0.2f );
-        m.add( -1, s, {}, {}, 40 );
+        s.ellipsoid( { 0.024f, 0.0f, 0.0f }, { 0.022f, 0.0026f, 0.015f }, leaf, 0.0f );
+        s.ellipsoid( { 0.042f, 0.0f, 0.0f }, { 0.013f, 0.0022f, 0.007f }, scaleColor( leaf, 1.08f ), 0.006f );
+        for ( float k : { -1.0f, 1.0f } ) s.ellipsoid( { 0.018f, 0.0f, 0.011f * k }, { 0.008f, 0.0022f, 0.009f }, leaf, 0.004f );
+        s.cone( { -0.014f, 0.0f, 0.0f }, { 0.006f, 0.0f, 0.0f }, 0.0018f, 0.0022f, { 150, 84, 46, 255 }, 0.002f );
+        s.paint( { 0.024f, 0.003f, 0.0f }, { 0.024f, 0.004f, 0.0014f }, { 190, 90, 40, 255 }, 0.2f );
+        MeshBuilder flat, b;
+        s.build( flat, 40 );
+        b.append( flat, MatrixMultiply( MatrixRotateX( 0.95f ), MatrixTranslate( 0.0f, 0.008f, 0.004f ) ) );   // its face to the front and up, like the daisy's
+        m.add( -1, b );
     }
     {
         MeshBuilder b;   // a crumb of earth
