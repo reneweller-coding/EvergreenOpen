@@ -537,10 +537,20 @@ struct MarkKindS
     const char *m_kind;            ///< the name in the hole's data
     void ( *m_build )( KitS & );   ///< builds it
     float m_size;                  ///< how large (m; the close-up)
+    float m_scale;                 ///< how much larger it stands on the course than it is built
 };
 
-const MarkKindS Marks[] = { { "temple", temple, 9 },     { "boathouse", boathouse, 9 },       { "cutter", cutter, 10 },    { "castle", castle, 30 },
-                            { "chapel", chapel, 11 },    { "gardenbridge", gardenBridge, 9 }, { "windmill", windmill, 17 }, { "vinetower", vineTower, 13 } };
+const MarkKindS Marks[] = { { "temple", temple, 9, 1.3f },      { "boathouse", boathouse, 9, 1.0f },          { "cutter", cutter, 10, 1.4f },
+                            { "castle", castle, 30, 1.0f },     { "chapel", chapel, 11, 1.4f },               { "gardenbridge", gardenBridge, 9, 1.3f },
+                            { "windmill", windmill, 17, 1.4f }, { "vinetower", vineTower, 13, 1.35f } };
+
+/** @return a landmark's scale on the course */
+float markScale( const std::string &kind )
+{
+    for ( const MarkKindS &k : Marks )
+        if ( kind == k.m_kind ) return k.m_scale;
+    return 1.0f;
+}
 
 /** @return the ground a landmark stands on: the lowest under it for the ones with a foot, the water's level for the bridge */
 Vector3 markFoot( const Terrain &t )
@@ -640,9 +650,10 @@ private:
                 if ( !k.m_glass.empty() ) m_glass = k.m_glass.build();
                 if ( !k.m_sails.empty() ) m_sails = k.m_sails.build();
                 m_hub = k.m_hub;
-                m_size = kind.m_size;
+                m_size = kind.m_size * kind.m_scale;
                 const Vector3 p = markFoot( t );
-                m_at = MatrixMultiply( MatrixRotateY( m.m_markAngle * DegToRad ), MatrixTranslate( p.x, p.y, p.z ) );
+                const Matrix  size = MatrixScale( kind.m_scale, kind.m_scale, kind.m_scale );
+                m_at = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( m.m_markAngle * DegToRad ) ), MatrixTranslate( p.x, p.y, p.z ) );
             }
         board( t, graphics );
     }
@@ -772,9 +783,10 @@ std::vector<ObstacleS> masterObstacles( const Terrain &t, std::vector<ObstacleS>
     const MasterS &m = t.hole().m_master;
     if ( !m.m_on ) return list;
     const Vector3 foot = markFoot( t );
-    const float   yaw = m.m_markAngle * DegToRad, c = std::cos( yaw ), s = std::sin( yaw );
+    const float   yaw = m.m_markAngle * DegToRad, c = std::cos( yaw ), s = std::sin( yaw ), k = markScale( m.m_mark );
     auto          add = [&]( float x, float z, float halfX, float halfZ, float top, float round )
     {
+        x *= k, z *= k, halfX *= k, halfZ *= k, top *= k, round *= k;
         ObstacleS o;
         o.m_kind = ObstacleKindE::WOOD;
         o.m_at = { foot.x + x * c + z * s, foot.y, foot.z - x * s + z * c };
@@ -786,8 +798,7 @@ std::vector<ObstacleS> masterObstacles( const Terrain &t, std::vector<ObstacleS>
     };
     if ( m.m_mark == "temple" )
     {
-        add( 0, 0, 0, 0, 0.0f, 0.1f );
-        list.back().m_top = 0.35f, list.back().m_halfX = list.back().m_halfZ = 3.3f, list.back().m_round = 0.4f;
+        add( 0, 0, 3.3f, 3.3f, 0.35f, 0.4f );
         for ( int i = 0; i < 8; ++i )
         {
             const float a = ( static_cast<float>( i ) + 0.5f ) * Pi / 4.0f;

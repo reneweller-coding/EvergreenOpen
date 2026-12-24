@@ -31,6 +31,7 @@ struct WatchS
 {
     bool    m_on = false;       ///< a ball is in the air
     bool    m_bold = false;     ///< it has crossed the trouble
+    bool    m_far = false;      ///< it was struck from far enough off (masterFromAfar())
     Vector2 m_last{};           ///< where it was a frame ago
 };
 
@@ -213,9 +214,9 @@ void masterFlight( const Terrain &t, const std::string &courseId, Vector3 ball, 
 {
     if ( !t.hole().m_master.m_on ) return;
     const Vector2 p = { ball.x, ball.z };
-    if ( !g_watch.m_on ) g_watch = { true, false, p };
+    if ( !g_watch.m_on || Vector2Distance( g_watch.m_last, p ) > 60.0f ) g_watch = { true, false, masterFromAfar( t.hole(), p ), p };
     if ( outcome == OutcomeE::NONE || outcome == OutcomeE::REST || outcome == OutcomeE::HOLED )
-        g_watch.m_bold = g_watch.m_bold || masterGateCrossed( t.hole(), g_watch.m_last, p );
+        g_watch.m_bold = g_watch.m_bold || ( g_watch.m_far && masterGateCrossed( t.hole(), g_watch.m_last, p ) );
     g_watch.m_last = p;
     if ( outcome == OutcomeE::NONE ) return;
     g_watch.m_on = false;

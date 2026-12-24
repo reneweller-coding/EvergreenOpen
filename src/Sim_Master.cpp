@@ -95,12 +95,13 @@ WayPlayS playWay( const Terrain &t, Autopilot &pilot, const CharacterS &golfer, 
         const SwingResultS sw = pilot.swing( plan, 0.065f );
         Vector3            at = play.ballPos();
         bool               over = false;
+        const bool         far = masterFromAfar( t.hole(), { at.x, at.z } );
         play.hit( computeLaunch( plan.m_setup, sw, golfer, play.lie() ) );
         OutcomeE o = OutcomeE::NONE;
         for ( int i = 0; i < 60 * 70 && o == OutcomeE::NONE; ++i )
         {
             o = play.update( 1.0f / 60.0f, nullptr );
-            if ( o == OutcomeE::NONE || o == OutcomeE::HOLED ) over = over || masterGateCrossed( t.hole(), { at.x, at.z }, { play.ballPos().x, play.ballPos().z } );
+            if ( o == OutcomeE::NONE || o == OutcomeE::HOLED ) over = over || ( far && masterGateCrossed( t.hole(), { at.x, at.z }, { play.ballPos().x, play.ballPos().z } ) );
             at = play.ballPos();
         }
         out.m_stuck = o == OutcomeE::NONE;

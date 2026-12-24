@@ -46,4 +46,12 @@ bool masterGateCrossed( const HoleSpecS &h, Vector2 a, Vector2 b )
     return Vector2DistanceSqr( b, h.m_green.m_centre ) < Vector2DistanceSqr( a, h.m_green.m_centre );
 }
 
+bool masterFromAfar( const HoleSpecS &h, Vector2 from )
+{
+    const MasterS &m = h.m_master;
+    if ( !m.m_on || m.m_safe.empty() ) return false;
+    const Vector2 pin = h.m_green.m_centre;
+    return Vector2Distance( from, pin ) > Vector2Distance( m.m_safe.back(), pin ) + 25.0f;
+}
+
 }   // namespace evergreen

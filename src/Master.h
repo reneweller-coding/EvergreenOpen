@@ -62,6 +62,14 @@ RouteS masterRoute( const HoleSpecS &hole, bool bold );
 bool masterGateCrossed( const HoleSpecS &hole, Vector2 a, Vector2 b );
 
 /**
+ * @brief Only a stroke from far off is the bold one: from the last safe landing spot on everybody may fly over the trouble.
+ * @param[in] hole  a master hole
+ * @param[in] from  where the stroke starts (x, z)
+ * @return it starts clearly farther from the green than the last safe spot
+ */
+bool masterFromAfar( const HoleSpecS &hole, Vector2 from );
+
+/**
  * @brief Adds the landmark's bodies to what the ball bounces off (Obstacles.h).
  * @param[in] t     the hole
  * @param[in] list  the other things on it (Christmas's and the feasts')

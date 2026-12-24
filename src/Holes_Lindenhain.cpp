@@ -353,8 +353,8 @@ HoleSpecS teichhuepfer()
     addDecor( h, 18, 160, "pond_bank", 90 );
     h.m_wind = { 120, 2.5f, 0.3f };
     makeMaster( h, { { -24, 200 } }, { { 78, 240 } }, { 26, 206 }, { 104, 214 },
-                "Außen herum über die Wiese, oder mit dem ersten Schlag über den Teich aufs Grün.",
-                "Round by the meadow, or over the pond to the green with your first stroke." );
+                "Meisterloch: außen herum oder gleich über den Teich?",
+                "Master hole: round the meadow or straight over the pond?" );
     setMark( h, "temple", 108, 166, 215, 14 );
     addClearing( h, 40, 78, 14 );
     addClearing( h, 60, 108, 13 );

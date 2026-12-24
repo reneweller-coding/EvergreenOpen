@@ -422,7 +422,7 @@ HoleSpecS zwiegabel()
     shapeGreen( h, 10.0f, 13.5f, 0, 0.16f, 100, { 1, -1 }, { 0.008f, -0.012f }, { { { -4, 3 }, 7, 0.15f }, { { 5, -4 }, 6, -0.11f } } );
     addPond( h, 20, 155, 26, 47, -8, 1.6f );
     addPond( h, 83.5f, 246, 22, 50, 0, 1.6f );
-    addPond( h, -31, 218, 16, 25, 0, 1.5f );
+    addPond( h, -31.5f, 218, 16, 25, 0, 1.5f );
     addHill( h, -15, 262, 18, 3.0f );
     sand( h, -48, 286, 8, 6, 30, 0.8f );
     sand( h, -92, 236, 7, 5, -20, 0.6f );
@@ -439,8 +439,8 @@ HoleSpecS zwiegabel()
     addDecor( h, -100, 180, "sheep", 0 );
     h.m_wind = { 210, 3.0f, 0.3f };
     makeMaster( h, { { -58, 184 } }, { { 32, 250 } }, { -8, 184 }, { 62, 176 },
-                "Rechts an der Mühle vorbei ist es breit und weit. Links über das Moorwasser ist es schmal, aber kurz.",
-                "Right past the mill it is broad and long. Left over the moor water it is narrow but short." );
+                "Meisterloch: rechts an der Mühle vorbei oder links übers Moor?",
+                "Master hole: right past the mill or left over the moor?" );
     setMark( h, "windmill", -15, 262, 175, 12 );
     return h;
 }

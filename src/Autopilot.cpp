@@ -223,11 +223,12 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
     m_lastPutting = golfer.m_putting;
     // A way to follow: the full strokes go at its next spot instead of the pin.
     const Vector2 *spot = m_route && lie != SurfaceE::PUTTING_GREEN ? m_route->next( ball, pin ) : nullptr;
-    if ( spot && m_route->m_inReach && !play.onTee() )
+    if ( spot && !play.onTee() )
     {
         ShotSetupS s;
         while ( s.m_club < putterIndex() - 1 && !clubAllowed( s.m_club, lie, play.onTee() ) ) ++s.m_club;
-        if ( Vector2Distance( *spot, { ball.x, ball.z } ) > nominalCarry( s, golfer, lie ) * 1.1f + 5.0f ) spot = nullptr;
+        // The bold spot must be in reach; laying up only makes sense where the green is.
+        if ( ( m_route->m_inReach ? Vector2Distance( *spot, { ball.x, ball.z } ) : d ) > nominalCarry( s, golfer, lie ) * 1.1f + 5.0f ) spot = nullptr;
     }
     const float reach = spot ? Vector2Distance( *spot, { ball.x, ball.z } ) : d, toSpot = spot ? yawTo( ball, *spot ) : toPin;
     std::vector<ShotPlanS> cands;

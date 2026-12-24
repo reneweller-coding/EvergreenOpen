@@ -259,8 +259,8 @@ HoleSpecS uferschneide()
     addDecor( h, -40, 210, "ducks" );
     h.m_wind = { 80, 2.5f, 0.3f };
     makeMaster( h, { { 25, 172 } }, { { -14, 238 } }, { -2, 196 }, { -90, 196 },
-                "Links am Ufer entlang, oder den See abkürzen: je mehr, desto kürzer wird der nächste Schlag.",
-                "Left along the shore, or cut across the lake: the more you dare, the shorter the next stroke." );
+                "Meisterloch: am Ufer entlang oder den See abkürzen?",
+                "Master hole: along the shore or cut across the lake?" );
     setMark( h, "boathouse", -52, 150, 60, 12 );
     return h;
 }

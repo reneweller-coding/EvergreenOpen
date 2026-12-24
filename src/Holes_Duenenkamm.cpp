@@ -284,25 +284,25 @@ HoleSpecS moewenschrei()
 HoleSpecS brandungspfad()
 {
     HoleSpecS h = startHole( "Kuttertal", "Cutter Valley", 5, 531,
-                             { { 0, 0, 0, 13.0f }, { 10, 40, 0, 10.0f }, { 32, 95, 30, 6.0f }, { 52, 175, 36, 5.0f }, { 58, 270, 36, 4.8f },
-                               { 42, 350, 32, 4.4f }, { 18, 414, 28, 4.0f }, { 0, 468, 0, 4.4f } } );
+                             { { 0, 0, 0, 13.0f }, { 10, 40, 0, 10.0f }, { 40, 95, 30, 6.0f }, { 66, 175, 36, 5.0f }, { 72, 262, 36, 4.8f },
+                               { 52, 340, 32, 4.4f }, { 14, 404, 28, 4.0f }, { -8, 456, 0, 4.4f } } );
     links( h, 100, true );
-    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { -9, 120 }, 0, 0 }, { { -15, 188 }, 24, 0 }, { { -20, 250 }, 32, 0 }, { { -16, 330 }, 28, 0 },
-                          { { -4, 400 }, 26, 0 }, { { 6, 430 }, 26, 0 } } };
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { -9, 120 }, 0, 0 }, { { -15, 188 }, 24, 0 }, { { -20, 250 }, 32, 0 }, { { -18, 330 }, 28, 0 },
+                          { { -8, 392 }, 26, 0 }, { { -3, 420 }, 28, 0 }, { { -7, 440 }, 28, 0 } } };
     shapeGreen( h, 13, 13, 0, 0.14f, 60, { 1, 1 }, { 0.008f, -0.010f }, { { { 4, -3 }, 7, 0.15f } } );
-    shore( h, { { -52, -20 }, { -50, 60 }, { -47, 140 }, { -46, 210 }, { -46, 280 }, { -42, 350 }, { -33, 420 }, { -29, 470 }, { -40, 530 } } );
+    shore( h, { { -52, -20 }, { -47, 60 }, { -44, 140 }, { -48, 200 }, { -50, 280 }, { -50, 350 }, { -48, 420 }, { -46, 470 }, { -46, 530 } } );
     // The ridge between the two ways, a low bank of dunes towards the beach.
     for ( const Vector3 &d : { Vector3{ 14, 7, 140 }, { 16, 9, 172 }, { 18, 10, 206 }, { 20, 10, 240 }, { 20, 9, 274 }, { 16, 7, 306 }, { 12, 4.5f, 336 } } )
         addHill( h, d.x, d.z, 27.0f, d.y );
     for ( const Vector3 &d : { Vector3{ -36, 2.4f, 190 }, { -38, 2.0f, 262 }, { -34, 2.2f, 372 } } ) addHill( h, d.x, d.z, 15.0f, d.y );
-    pot( h, 34, 236, 3.4f );
-    pot( h, 72, 214, 3.4f );
+    pot( h, 46, 236, 3.4f );
+    pot( h, 86, 214, 3.4f );
     pot( h, 26, 384, 3.4f );
     pot( h, 2, 372, 3.2f );
     flankBunker( h, -9, 14, 3.6f, 3.0f, 1.2f );
     flankBunker( h, 4, -16, 3.4f, 3.0f, 1.2f );
-    addHill( h, 96, 160, 40, 7 );
-    addHill( h, 104, 250, 44, 8 );
+    addHill( h, 112, 160, 40, 7 );
+    addHill( h, 120, 250, 44, 8 );
     addHill( h, 88, 350, 38, 6 );
     addHill( h, 44, 452, 26, 5 );
     addHill( h, 14, 506, 24, 4 );
@@ -310,9 +310,9 @@ HoleSpecS brandungspfad()
     addDecor( h, -30, 300, "gulls", 0 );
     addDecor( h, 62, 420, "bench", 90 );
     h.m_wind = { 200, 5.0f, 0.4f };
-    makeMaster( h, { { 52, 210 }, { 26, 386 } }, { { -18, 238 }, { 0, 468 } }, { -44, 172 }, { 16, 172 },
-                "Links hinter dem Dünenkamm ist viel Platz. Im Tal am Strand ist es eng, aber von dort ist das Grün in Reichweite.",
-                "Plenty of room on the left behind the ridge. The valley by the beach is tight, but the green is in reach from there." );
+    makeMaster( h, { { 68, 205 }, { 24, 382 } }, { { -18, 238 }, { -8, 456 } }, { -44, 172 }, { 16, 172 },
+                "Meisterloch: links ist viel Platz, das Tal am Strand ist kürzer.",
+                "Master hole: room on the left, but the beach valley is shorter." );
     setMark( h, "cutter", -36, 300, 65, 14 );
     return h;
 }

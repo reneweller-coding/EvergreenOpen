@@ -266,8 +266,8 @@ HoleSpecS fallhoehe()
     h.m_altFairways = { { { { -20, 232 }, 26, 0 }, { { -26, 270 }, 30, 0 }, { { -28, 298 }, 24, 0 } } };
     shapeGreen( h, 12, 12.5f, -10, 0.14f, 150, { 0, 2 }, { -0.004f, -0.012f }, { { { 4, 4 }, 7, 0.16f }, { { -5, -4 }, 6, -0.10f } } );
 
-    addPond( h, -72, 246, 23, 52, 5, 1.6f );   // the castle's ponds round the meadow
-    addPond( h, 44, 262, 25, 9, 6, 1.4f );
+    addPond( h, -75, 246, 23, 52, 5, 1.6f );   // the castle's ponds round the meadow
+    addPond( h, 46, 261, 27, 10, 6, 1.4f );
     addBunker( h, -44, 298, 4.0f, 5.0f, 5 );
     addBunker( h, -47, 313, 4.5f, 5.5f, 5 );
     addBunker( h, -27, 341, 7, 3.4f, 5 );
@@ -281,8 +281,8 @@ HoleSpecS fallhoehe()
     addDecor( h, -54, 337, "birdhouse", 180 );
     h.m_wind = { 80, 2.5f, 0.3f };
     makeMaster( h, { { 63, 210 } }, { { -24, 258 } }, { -64, 196 }, { 20, 196 },
-                "Links um den Buchenwald herum, oder vom hohen Abschlag über die Wipfel auf die Wiese vor dem Grün.",
-                "Left round the beech wood, or from the high tee over the treetops to the meadow before the green." );
+                "Meisterloch: um den Buchenwald herum oder über die Wipfel?",
+                "Master hole: round the beech wood or over its treetops?" );
     setMark( h, "castle", -12, 408, 180, 24 );
     return h;
 }

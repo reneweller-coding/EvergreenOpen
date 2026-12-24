@@ -68,7 +68,7 @@ float positionValue( const Terrain &terrain, Vector3 pos );
 struct RouteS
 {
     std::vector<Vector2> m_spots;              ///< the landing spots from the tee on
-    bool                 m_inReach = false;    ///< only spots the longest club reaches; after a poor stroke the golfer plays freely
+    bool                 m_inReach = false;    ///< the bold way: from the fairway only at spots the longest club reaches (the safe way lays up only where the green is in reach)
 
     /** @return the spot to play at from a ball, or null: the last one is behind or right in front */
     const Vector2 *next( Vector3 ball, Vector3 pin ) const;
