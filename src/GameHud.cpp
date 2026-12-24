@@ -13,6 +13,7 @@
 #include "Clubs.h"
 #include "Feasts.h"
 #include "Lang.h"
+#include "Master.h"
 #include "Palette.h"
 #include "Showcase.h"
 #include "Touch.h"
@@ -1393,6 +1394,7 @@ Image minimapImage( const Terrain &t )
         ImageDrawCircle( &img, w - 1 - i, h - 1 - j, std::max( 1, static_cast<int>( tr.m_crown / ( t.cell() * step ) * 0.7f ) ),
                          { 44, 78, 40, 255 } );
     }
+    masterMapLines( img, t );   // a master hole's two ways (Master.h)
     return img;
 }
 

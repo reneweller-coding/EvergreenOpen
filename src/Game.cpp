@@ -25,6 +25,7 @@
 #include "Friends.h"
 #include "GhostPlay.h"
 #include "Lang.h"
+#include "Master.h"
 #include "MiniEvents.h"
 #include "Platform.h"
 #include "PhotoFrames.h"
@@ -400,7 +401,7 @@ void Game::loadHole()
         if ( m_groundJob.valid() ) m_groundJob.get();   // the title hole's ground from init()'s worker
         if ( m_groundHole != idx || m_groundCourse != m_round.m_course ) m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
         m_groundHole = m_groundCourse = -1;
-        m_terrain.setObstacles( feastGroundObstacles( m_terrain, season ) );   // snowmen, presents ...: the ball bounces off (Obstacles.h)
+        m_terrain.setObstacles( masterObstacles( m_terrain, feastGroundObstacles( m_terrain, season ) ) );   // snowmen, presents ...: the ball bounces off (Obstacles.h)
         benchStartup( "terrain" );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
@@ -457,6 +458,7 @@ void Game::loadHole()
     }
     eventHoleStart( m_play, holeSeed(), difficultyFor( m_settings.m_difficulty ).m_wind );   // a drill's first ball
     beginHolePlayers();
+    if ( m_screen != ScreenE::TITLE && !m_demo ) m_note = masterHint( m_terrain, c.m_id, m_settings );   // a master hole's choice, the first time
     ghostHoleStart( idx, c.m_holes[idx].m_par );
     m_slopePoints.clear();   // another green
     m_holeLoaded = true;
@@ -1678,6 +1680,7 @@ void Game::updateFlight( float dt )
          Vector3Distance( m_play.shotOrigin(), m_landing ) > 70.0f && Vector3Distance( b.m_pos, m_landing ) < 60.0f )
         m_landingCam = true;
     ghostFlight( m_player, dt * speed, m_play.ballPos(), events, o );
+    masterFlight( m_terrain, course( m_round.m_course ).m_id, m_play.ballPos(), o, ( keeping() || ( eventDaily() && !m_demo && m_launch.m_screenshot.empty() ) ) && !m_round.m_computer[m_player] );
     m_show.flight( m_play, events );
     if ( o != OutcomeE::NONE )
     {
@@ -2065,6 +2068,7 @@ void Game::drawScene()
     }
     if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE && !m_best.active() ) drawOtherBalls( cam );
     if ( showGolfer && !charPage && !replay && !m_show.photo() ) ghostDraw( m_renderer, cam, m_terrain, m_play.ballPos(), m_setup.m_type == ShotTypeE::PUTT, m_time );
+    if ( m_screen == ScreenE::INTRO ) masterWaysDraw( m_renderer, m_terrain, m_screenTime / CameraRig::flyoverTime( m_terrain ), m_time );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( m_screen == ScreenE::AIM && m_settings.m_assists.m_guideLine && !m_show.photo() && !m_launch.m_closeup && !computerTurn() ) drawGuideLine();
     if ( m_screen == ScreenE::AIM && m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT && !m_show.photo() && !m_launch.m_closeup && !computerTurn() )

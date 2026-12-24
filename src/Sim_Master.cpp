@@ -5,7 +5,8 @@
  *        averages, the spread and what the bold way gains.
  *
  * Environment for designing: EVERGREEN_MASTER_ROUNDS (rounds per way and level, default 24), EVERGREEN_MASTER_THREADS
- * (default 2), EVERGREEN_SIM_COURSES ("0,3": only these).
+ * (default 2), EVERGREEN_MASTER_FULL=1 (club golfers too, and everyone as they like), EVERGREEN_SIM_COURSES ("0,3":
+ * only these).
  *
  * @author Rene Weller
  */
@@ -112,7 +113,7 @@ WayPlayS playWay( const Terrain &t, Autopilot &pilot, const CharacterS &golfer, 
 }
 
 /** @brief Plays one master hole along every way at every level. */
-void playWays( const Terrain &t, unsigned seed, int rounds, int threads, WayStatS ( &stats )[Levels][Ways] )
+void playWays( const Terrain &t, unsigned seed, int rounds, int threads, bool full, WayStatS ( &stats )[Levels][Ways] )
 {
     const RouteS             routes[2] = { masterRoute( t.hole(), false ), masterRoute( t.hole(), true ) };
     const CharacterS         golfer = averageCharacter();
@@ -122,7 +123,8 @@ void playWays( const Terrain &t, unsigned seed, int rounds, int threads, WayStat
     {
         for ( int j = next++; j < static_cast<int>( out.size() ); j = next++ )
         {
-            const int      r = j / ( Levels * Ways ), level = j % Levels, way = j / Levels % Ways;
+            const int r = j / ( Levels * Ways ), level = j % Levels, way = j / Levels % Ways;
+            if ( !full && ( way == 2 || level == static_cast<int>( SkillLevelE::CLUB ) ) ) continue;
             const unsigned s = mixed( seed * 7919u + t.hole().m_seed * 131u + static_cast<unsigned>( r ) );
             Autopilot      pilot( skillOf( static_cast<SkillLevelE>( level ) ), mixed( s + static_cast<unsigned>( level ) + 1u ) );
             if ( way < 2 ) pilot.setRoute( &routes[way] );
@@ -137,6 +139,7 @@ void playWays( const Terrain &t, unsigned seed, int rounds, int threads, WayStat
     {
         WayStatS         &w = stats[j % Levels][j / Levels % Ways];
         const HoleScoreS &s = out[j].m_score;
+        if ( s.m_strokes == 0 ) continue;   // not played
         w.m_sum += s.m_strokes, w.m_square += s.m_strokes * s.m_strokes, w.m_penalty += s.m_penalties, ++w.m_n;
         w.m_best += s.m_strokes < t.hole().m_par ? 1 : 0;
         w.m_stuck += out[j].m_stuck ? 1 : 0;
@@ -150,6 +153,7 @@ void playWays( const Terrain &t, unsigned seed, int rounds, int threads, WayStat
 void masterSuite( SimLog &log, unsigned seed )
 {
     const int rounds = envInt( "EVERGREEN_MASTER_ROUNDS", 24 ), threads = envInt( "EVERGREEN_MASTER_THREADS", 2 );
+    const bool full = std::getenv( "EVERGREEN_MASTER_FULL" ) != nullptr;
     (void)club( 0 );   // the club table is calibrated once, before the threads
     for ( int c = 0; c < courseCount(); ++c )
     {
@@ -160,15 +164,16 @@ void masterSuite( SimLog &log, unsigned seed )
         Terrain          t;
         t.build( h );
         WayStatS stats[Levels][Ways];
-        playWays( t, seed, rounds, threads, stats );
+        playWays( t, seed, rounds, threads, full, stats );
         std::printf( "  %s %d %s (par %d, %.0f m)\n", course( c ).m_id.c_str(), hi + 1, h.m_nameDe.c_str(), h.m_par, holeLength( h ) );
         for ( int l = 0; l < Levels; ++l )
         {
             const WayStatS &a = stats[l][0], &b = stats[l][1], &f = stats[l][2];
+            if ( a.m_n == 0 || b.m_n == 0 ) continue;
             std::printf( "    %-12s safe %.2f +-%.2f pen %.2f  bold %.2f +-%.2f pen %.2f  gain %+.2f  free %.2f  under par %d%% %d%%  over the gate %d%% %d%% %d%%, dry %d%%, %.0f m left\n",
                          skillLevelName( static_cast<SkillLevelE>( l ) ), a.mean(), a.sigma(), a.m_penalty / a.m_n, b.mean(), b.sigma(), b.m_penalty / b.m_n,
                          a.mean() - b.mean(), f.mean(), 100 * a.m_best / a.m_n, 100 * b.m_best / b.m_n,
-                         100 * a.m_tried / a.m_n, 100 * b.m_tried / b.m_n, 100 * f.m_tried / f.m_n, b.m_tried > 0 ? 100 * b.m_made / b.m_tried : 0,
+                         100 * a.m_tried / a.m_n, 100 * b.m_tried / b.m_n, 100 * f.m_tried / std::max( f.m_n, 1 ), b.m_tried > 0 ? 100 * b.m_made / b.m_tried : 0,
                          b.m_made > 0 ? b.m_left / b.m_made : 0.0 );
         }
         std::fflush( stdout );
