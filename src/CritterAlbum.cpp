@@ -132,7 +132,10 @@ const AlbumRewardS &albumReward( int r )
         { "Stickerrahmen", "Sticker frame", "Ein Fotorahmen voller Sticker – für alle, die das ganze Heft gefüllt haben.",
           "A photo frame full of stickers – for everyone who filled the whole book." },
         { "Schneekugel", "Snow globe", "Das Clubhaus im Schnee, unter Glas fürs Pokalregal – dazu der Ball „Christbaumkugel“ und die Spur „Schneeflocken“.",
-          "The clubhouse in the snow, under glass for the trophy shelf – with the \"Christmas bauble\" ball and the \"Snowflakes\" trail." } };
+          "The clubhouse in the snow, under glass for the trophy shelf – with the \"Christmas bauble\" ball and the \"Snowflakes\" trail." },
+        { "", "", "", "" },   // 14: not given here
+        { "Festkörbchen", "Feast basket", "Ein Körbchen fürs Pokalregal, mit Osterei, Kleeblatt und Laterne – von jedem Fest des Jahres etwas.",
+          "A little basket for the trophy shelf, with an Easter egg, a clover and a lantern – something from every feast of the year." } };
     return list[std::clamp( r, 0, static_cast<int>( REWARD_COUNT ) - 1 )];
 }
 

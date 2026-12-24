@@ -13,6 +13,7 @@
 #include "Career.h"
 #include "Companion.h"
 #include "CritterQuad.h"
+#include "Feasts.h"
 #include "Stickers.h"
 #include "Xmas.h"
 
@@ -418,6 +419,46 @@ int buildCompanionCap( ModelS &m, int companion )
     m.m_shadow = 0.0f;
     m.add( -1, s, {}, {}, 34 );
     return duck ? static_cast<int>( D_HEAD ) : static_cast<int>( Q_HEAD );
+}
+
+Vector3 buildCompanionRod( Mesh &rod, int companion )
+{
+    const int  k = std::clamp( companion, 0, companionCount() - 1 );
+    // The back behind the shoulders, the body's half axes there, and the head's middle and height.
+    Vector3 B = DuckBody, head = { 0.0f, DuckBody.y * 0.7f + 0.06f, DuckBody.z * 0.68f + 0.012f };
+    float   top = head.y + 0.05f;
+    if ( isQuad( k ) )
+    {
+        const QuadP &p = quadOf( k );
+        B = p.m_body;
+        head = headJoint( p ) + quadHeadCentre( p );
+        top = head.y + p.m_head.y * 1.05f + ( k == static_cast<int>( CompanionE::FOX_CUB ) ? p.m_earR.y * 0.7f : 0.0f );
+    }
+    const float   z = B.z * 0.18f;
+    const Vector3 a = { 0.0f, B.y * 0.86f, z }, tip = { B.x * 0.95f, top + 0.052f, head.z + 0.03f }, knee = { 0.0f, top + 0.085f, z - 0.004f };
+    MeshBuilder   mb;
+    Vector3       last = a;
+    for ( int i = 1; i <= 14; ++i )
+    {
+        const float   t = i / 14.0f, u = 1.0f - t;
+        const Vector3 p = a * ( u * u ) + knee * ( 2.0f * u * t ) + tip * ( t * t );
+        mb.tube( last, p, lerpf( 0.0036f, 0.0022f, t ), 6, { 150, 108, 66, 255 } );
+        last = p;
+    }
+    blob( mb, tip, { 0.0034f, 0.0034f, 0.0034f }, { 150, 108, 66, 255 }, { 120, 84, 52, 255 }, 6, 4 );
+    // The ribbon round the shoulders, a bow where the rod is tied.
+    const Color red = { 222, 62, 72, 255 };
+    Vector3     r0{};
+    for ( int i = 0; i <= 20; ++i )
+    {
+        const float   t = 2.0f * Pi * i / 20.0f;
+        const Vector3 p = { std::sin( t ) * B.x * 1.05f, std::cos( t ) * B.y * 1.04f, z };
+        if ( i > 0 ) mb.tube( r0, p, 0.0042f, 6, red );
+        r0 = p;
+    }
+    for ( float s : { -1.0f, 1.0f } ) blob( mb, a + Vector3{ s * 0.012f, 0.009f, 0.0f }, { 0.011f, 0.007f, 0.006f }, red, scaleColor( red, 0.8f ), 9, 6 );
+    rod = mb.build();
+    return tip;
 }
 
 float companionScale( int companion )
@@ -1240,6 +1281,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     {
         startAct( s, CA_PET, true );
         if ( xmasActive() ) stickerMoment( "xmas_cap" );   // the sticker page "Weihnachten"
+        if ( feastActive( FeastE::LANTERN ) ) stickerMoment( "feast_walk" );   // the page "Feste"
     }
     s.m_rain = std::max( s.m_rain - dt * 0.01f, f.m_rain );
     const bool still = c.m_gait < 0.15f && s.m_roll < 0.05f;

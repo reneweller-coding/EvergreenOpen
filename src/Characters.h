@@ -45,7 +45,8 @@ enum class HeadwearE : int
     STRAWHAT,   ///< album reward (Rebenhang): a straw hat, a band of vine leaves and a little bunch of grapes
     EARMUFFS,   ///< fluffy ear muffs on a band over the crown (winter's own over buns and loose long hair)
     POINTED,    ///< a soft pointed cap, its tip flopped to one side with a bobble (Christmas time, xmasDressed())
-    COUNT       ///< how many
+    COUNT,      ///< how many can be chosen
+    PARTY = 40  ///< a striped paper cone with a bobble on the crown: on the terrace on the player's birthday only (partyDressed())
 };
 
 /** @brief The top. */

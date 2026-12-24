@@ -586,8 +586,9 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
 {
     // Each season's dress is a figure of its own (only winter and autumn change anything).
     const int         season = m_dressSeason == 2 || m_dressSeason == 3 ? m_dressSeason : -1;
-    const bool        xmas = m_dressSeason >= 0 && xmasActive();   // Christmas caps wherever the golfers dress for the season
-    const std::string key = g.m_id + "#" + std::to_string( g.m_outfit ) + ( season >= 0 ? "#s" + std::to_string( season ) : "" ) + ( xmas ? "#x" : "" );
+    const bool        party = m_dressSeason >= 0 && m_party;                 // the birthday's hats on the terrace ...
+    const bool        xmas = m_dressSeason >= 0 && xmasActive() && !party;   // ... Christmas caps wherever the golfers dress for the season
+    const std::string key = g.m_id + "#" + std::to_string( g.m_outfit ) + ( season >= 0 ? "#s" + std::to_string( season ) : "" ) + ( xmas ? "#x" : party ? "#p" : "" );
     auto              it = m_figures.find( key );
     if ( it != m_figures.end() && it->second.m_rev == g.m_rev ) return it->second;
     if ( it != m_figures.end() )
@@ -600,7 +601,9 @@ Golfer::FigureCacheS &Golfer::figure( const CharacterS &g )
     }
     FigureCacheS    &c = m_figures[key];
     c.m_rev = g.m_rev;
-    c.m_dressed = xmas ? xmasDressed( seasonDressed( g, season ) ) : seasonDressed( g, season );
+    c.m_dressed = seasonDressed( g, season );
+    if ( xmas ) c.m_dressed = xmasDressed( c.m_dressed );
+    if ( party ) c.m_dressed = partyDressed( c.m_dressed );
     const FigureS   &f = c.m_dressed.m_figure;
     const int        which = g.m_female ? 1 : 0;
     const SkinModel &m = m_body[which];

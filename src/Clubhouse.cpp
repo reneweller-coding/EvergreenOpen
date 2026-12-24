@@ -11,7 +11,9 @@
 
 #include "Audio.h"
 #include "Characters.h"
+#include "ClubhouseFeasts.h"
 #include "ClubhouseXmas.h"
+#include "FeastProps.h"
 #include "Critters.h"
 #include "CritterAlbum.h"
 #include "Golfer.h"
@@ -191,6 +193,22 @@ void rewardItem( MeshBuilder &mb, int r )
             mb.tube( { std::cos( a0 ) * 0.095f, 0.13f + std::sin( a0 ) * 0.095f, 0 }, { std::cos( a1 ) * 0.095f, 0.13f + std::sin( a1 ) * 0.095f, 0 }, 0.004f, 5, { 226, 240, 250, 255 } );
         }
         break;
+    case REWARD_FEAST_BASKET:
+    {
+        // a small wicker basket: a painted egg, a four-leaf clover, a glowing lantern on a stick
+        mb.frustum( { 0, 0, 0 }, 0.075f, 0.062f, 0.085f, 16, { 164, 112, 62, 255 }, { 206, 154, 92, 255 }, false );
+        mb.frustum( { 0, 0.07f, 0 }, 0.014f, 0.09f, 0.09f, 16, { 176, 124, 70, 255 }, { 214, 164, 100, 255 }, true );
+        blob( mb, { 0, 0.082f, 0 }, { 0.078f, 0.012f, 0.078f }, { 122, 178, 78, 255 }, { 96, 150, 62, 255 }, 12, 5 );
+        feastEgg( mb, { -0.034f, 0.078f, -0.02f }, 0.5f, 0.085f, 0 );
+        feastEgg( mb, { -0.008f, 0.078f, 0.034f }, 1.7f, 0.075f, 1 );
+        for ( int i = 0; i < 4; ++i )
+            blob( mb, { 0.012f + std::sin( 0.785f + 1.571f * i ) * 0.02f, 0.158f + std::cos( 0.785f + 1.571f * i ) * 0.02f, -0.034f }, { 0.017f, 0.017f, 0.005f }, { 66, 164, 74, 255 } );
+        mb.tube( { 0.012f, 0.08f, -0.034f }, { 0.012f, 0.15f, -0.034f }, 0.0035f, 5, { 52, 136, 62, 255 } );
+        mb.tube( { 0.046f, 0.07f, 0.0f }, { 0.066f, 0.225f, 0.0f }, 0.004f, 5, WoodDark );
+        blob( mb, { 0.07f, 0.185f, 0.0f }, { 0.03f, 0.029f, 0.03f }, { 255, 186, 80, 255 }, { 242, 126, 50, 255 }, 12, 8 );
+        mb.frustum( { 0.07f, 0.21f, 0.0f }, 0.008f, 0.014f, 0.012f, 8, WoodDark, WoodDark, true );
+        break;
+    }
     default: blob( mb, { 0, 0.05f, 0 }, { 0.05f, 0.05f, 0.05f }, Gold ); break;
     }
 }
@@ -211,6 +229,7 @@ struct Clubhouse::PartsS
     Mesh    m_reward[REWARD_COUNT]{};   ///< the album rewards' little things
     Mesh    m_bunting{};            ///< REWARD_BUNTING: the flags along the veranda
     mutable ClubhouseXmas m_xmas;   ///< Christmas time's things (made when first drawn)
+    mutable ClubhouseFeasts m_feasts;   ///< the other feasts' things (made when first drawn)
     Mesh    m_vanePole{};           ///< REWARD_WEATHERVANE: its post
     Mesh    m_vane{};               ///< ... the cockerel (turning)
     Mesh    m_cat[CatParts]{};      ///< the cat
@@ -685,6 +704,7 @@ void Clubhouse::PartsS::release()
         m = Mesh{};
     };
     m_xmas.unload();
+    m_feasts.unload();
     un( m_static ), un( m_lamp ), un( m_bulbs ), un( m_snow ), un( m_autumn ), un( m_bunting ), un( m_vanePole ), un( m_vane ), un( m_sparrowBody ), un( m_sparrowHead );
     for ( Mesh &m : m_mound ) un( m );
     for ( Mesh &m : m_flowers ) un( m );
@@ -707,6 +727,7 @@ void Clubhouse::startBuild()
     m_parts = std::make_unique<PartsS>();
     PartsS *p = m_parts.get();
     if ( xmasActive() ) p->m_xmas.startBuild();
+    p->m_feasts.startBuild();
     m_build = std::async( std::launch::async,
                           [p]()
                           {
@@ -839,6 +860,7 @@ void Clubhouse::update( float dt, const SettingsS &s, Audio *audio )
 {
     if ( !m_placed ) return;
     m_time += dt;
+    if ( m_parts ) m_parts->m_feasts.update( dt, m_world, audio );
     // What the settings show: refreshed now and then (cheap enough, but not every frame).
     m_notesAge += dt;
     if ( m_notesAge > 1.0f )
@@ -1003,7 +1025,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         if ( rw == REWARD_WEATHERVANE ) vane = true;
         if ( slot < 8 ) place( p.m_reward[rw], 0, slot++, -Pi * 0.5f + 0.4f );
     }
-    if ( bunting && !xmasActive() ) r.draw( p.m_bunting, LitModeE::PLAIN, m_world );
+    if ( bunting && !xmasActive() && !ClubhouseFeasts::hangsOver() ) r.draw( p.m_bunting, LitModeE::PLAIN, m_world );
     if ( vane )
     {
         r.draw( p.m_vanePole, LitModeE::PLAIN, m_world );
@@ -1012,6 +1034,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         r.draw( p.m_vane, LitModeE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateY( turn ), MatrixTranslate( v.x, v.y, v.z ) ), m_world ) );
     }
     p.m_xmas.draw( r, m_world, m_season == 3, m_evening, m_time );   // Christmas time (its pennants hang where the bunting does)
+    p.m_feasts.draw( r, m_world, m_evening, m_time );                // New Year's Eve, Easter, the lantern festival, the birthday
     // The cat and the sparrows: the critters' toy shading.
     {
         static thread_local ToonList toon;
@@ -1023,6 +1046,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
                                                              MatrixTranslate( 0.0f, awake ? 0.26f : 0.2f, 0.2f ) ),
                                             catAt );
         toon.add( awake ? p.m_cat[2] : p.m_cat[1], head, 0, 0.006f );
+        if ( const Mesh *hat = p.m_feasts.catHat() ) toon.add( *hat, head, 0, 0.004f );
         toon.add( p.m_cat[3], catAt, 0, 0.006f );
         const float flick = 0.5f * std::sin( m_time * 1.3f ) + 0.3f * std::sin( m_time * 3.1f );
         toon.add( p.m_cat[4], MatrixMultiply( MatrixMultiply( MatrixRotateY( 1.2f + flick ), MatrixTranslate( 0.17f, 0.04f, 0.07f ) ), catAt ), 0, 0.006f );
@@ -1061,6 +1085,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
     // (knitted in the snow).
     const int dress = golfer.seasonDress();
     golfer.setSeasonDress( m_season );
+    golfer.setParty( feastActive( FeastE::BIRTHDAY ) );
     for ( size_t i = 0; i < m_golfers.size() && i < 3; ++i )
     {
         const CharacterS &c = character( m_golfers[i] );
@@ -1082,6 +1107,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         golfer.draw( r, MatrixMultiply( m, m_world ), c );
     }
     golfer.setSeasonDress( dress );
+    golfer.setParty( false );
 }
 
 void Clubhouse::drawBoard( const Ui &ui, const Camera3D &cam ) const
