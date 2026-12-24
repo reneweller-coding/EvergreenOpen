@@ -101,10 +101,14 @@ constexpr float LongCast = 7.0f;      ///< nobody casts farther (m; the float st
 bool openWater( const Terrain &t, Vector2 seat, Vector2 dir, float first, float &nearest, float &farthest )
 {
     nearest = farthest = 0.0f;
-    float shore = 0.0f;
-    for ( float u = first; u < LongCast + 1.2f; u += 0.2f )
+    float shore = 0.0f, level = Terrain::NoWater;
+    for ( float u = first; u < LongCast + 1.2f; u += 0.1f )
     {
-        const bool open = depthAt( t, seat.x + dir.x * u, seat.y + dir.y * u ) > FloatDepth;
+        const Vector2 p = { seat.x + dir.x * u, seat.y + dir.y * u };
+        const float   lv = t.waterLevelAt( p.x, p.y );
+        bool          open = depthAt( t, p.x, p.y ) > FloatDepth;
+        if ( open && level == Terrain::NoWater ) level = lv;
+        open = open && std::fabs( lv - level ) < 0.06f;   // a brook's next step lies lower
         if ( open && nearest == 0.0f ) nearest = u;
         if ( open ) shore = u;
         if ( nearest > 0.0f && !open ) break;
@@ -130,6 +134,20 @@ bool seatClear( const Terrain &t, Vector2 p )
     return true;
 }
 
+/** @brief The companion's place beside a bank seat: as far down as it stays dry around it. @return there is one */
+bool petSeat( const Terrain &t, Vector3 seat, Vector2 ahead, Vector2 side, Vector3 &out )
+{
+    for ( float back = 0.05f; back < 1.0f; back += 0.15f )
+    {
+        const Vector2 p = { seat.x + side.x * 0.92f - ahead.x * back, seat.z + side.y * 0.92f - ahead.y * back };   // room for a hop of joy
+        out = { p.x, seat.y, p.y };
+        bool dry = t.waterLevelAt( p.x, p.y ) == Terrain::NoWater;
+        for ( float a = 0.0f; a < 6.2f; a += 0.785f ) dry = dry && t.waterLevelAt( p.x + std::sin( a ) * 0.4f, p.y + std::cos( a ) * 0.4f ) == Terrain::NoWater;
+        if ( dry ) return std::fabs( t.heightAt( p.x, p.y ) - seat.y ) < 0.6f;
+    }
+    return false;
+}
+
 /** @brief A seat on the bank for a shore in a direction: a step back from the edge, the ground neither steep nor high. */
 bool bankSeat( const Terrain &t, Vector2 from, float yaw, float reach, FishSpotS &out )
 {
@@ -149,6 +167,7 @@ bool bankSeat( const Terrain &t, Vector2 from, float yaw, float reach, FishSpotS
         const float drop = y - t.heightAt( s.x + d.x * 0.4f, s.y + d.y * 0.4f );            // under the feet
         const float tilt = std::fabs( t.heightAt( s.x + d.y * 0.3f, s.y - d.x * 0.3f ) - t.heightAt( s.x - d.y * 0.3f, s.y + d.x * 0.3f ) );
         if ( drop > 0.34f || drop < -0.06f || tilt > 0.22f || !seatClear( t, s ) ) continue;
+        if ( Vector3 pet; !petSeat( t, { s.x, y, s.y }, d, { d.y, -d.x }, pet ) || !petSeat( t, { s.x, y, s.y }, d, { -d.y, d.x }, pet ) ) continue;
         float lo = 0.0f, hi = 0.0f;
         if ( !openWater( t, s, d, back, lo, hi ) ) continue;
         out = FishSpotS{};
@@ -259,6 +278,22 @@ bool fishSpotNear( const Terrain &t, Vector2 at, float reach, FishSpotS &out )
             return true;
         }
     return bankNear( t, at, reach, out );
+}
+
+FishSpotS fishSeated( const FishSpotS &s, Vector3 lead )
+{
+    FishSpotS q = s;
+    if ( s.m_jetty ) q.m_seat = s.m_seat + s.forward() * 0.19f + lead * 0.20f;
+    return q;
+}
+
+Vector3 fishPetSeat( const Terrain &t, const FishSpotS &s, Vector3 trail )
+{
+    const Vector3 F = s.forward();
+    if ( s.m_jetty ) return s.m_seat - F * 0.12f + trail * 0.54f;
+    Vector3 p = s.m_seat;
+    petSeat( t, s.m_seat, { F.x, F.z }, { trail.x, trail.z }, p );
+    return p;
 }
 
 std::vector<FishSpotS> fishPlaces( const Terrain &t )

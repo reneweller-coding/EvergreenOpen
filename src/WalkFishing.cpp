@@ -113,15 +113,7 @@ struct GearS
     Vector3 m_bucket{};   ///< the bucket
 };
 
-/** @return the place as somebody sits there: on a jetty at the planks' end, a little to the lead side (the companion has the other) */
-FishSpotS seated( const FishSpotS &s, Vector3 lead )
-{
-    FishSpotS q = s;
-    if ( s.m_jetty ) q.m_seat = s.m_seat + s.forward() * 0.19f + lead * 0.20f;
-    return q;
-}
-
-/** @return the things' places by a seat (seated()) */
+/** @return the things' places by a seat (fishSeated()) */
 GearS gearAt( const Terrain &t, const FishSpotS &s, Vector3 lead )
 {
     const Vector3 F = s.forward();
@@ -252,7 +244,7 @@ void Cosy::fishSit( Game &g )
     if ( w.m_spot.m_jetty )
     {
         // On the planks' end, the feet hanging just over the water.
-        w.m_spot = seated( w.m_spot, lead );
+        w.m_spot = fishSeated( w.m_spot, lead );
         w.m_stand = w.m_spot.m_seat + F * 0.05f;
         w.m_feet = w.m_spot.m_seat + F * ( 0.45f * legs );
         w.m_feet.y = w.m_spot.m_level + 0.03f;
@@ -814,22 +806,8 @@ void Cosy::fishCompanion( const Game &g, CompanionFrameS &f )
     {
         f.m_deckA = s.m_from + Vector3{ 0.0f, s.m_seat.y - s.m_from.y, 0.0f };
         f.m_deckB = { s.m_from.x + F.x * 4.95f, s.m_seat.y, s.m_from.z + F.z * 4.95f };
-        f.m_sitAt = s.m_seat - F * 0.12f + T * 0.54f;   // the planks' other half
     }
-    else
-    {
-        // Beside the seat, as far down as it stays dry.
-        const float side = 0.92f;   // room for a hop of joy
-        f.m_sitAt = s.m_seat + T * side - F * 0.05f;
-        for ( float back = 0.05f; back < 1.3f; back += 0.15f )
-        {
-            const Vector3 p = s.m_seat + T * side - F * back;
-            bool          dry = true;
-            for ( float a = 0.0f; a < 6.2f; a += 0.785f ) dry = dry && g.m_terrain.waterLevelAt( p.x + std::sin( a ) * 0.4f, p.z + std::cos( a ) * 0.4f ) == Terrain::NoWater;
-            f.m_sitAt = p;
-            if ( dry ) break;
-        }
-    }
+    f.m_sitAt = fishPetSeat( g.m_terrain, s, T );
     const FishStepE q = w.m_game.m_step;
     f.m_sitLook = q == FishStepE::LAND || q == FishStepE::SHOW || q == FishStepE::RELEASE ? w.m_catch : w.m_float;
     f.m_sitCue = s.m_jetty && w.m_mood == 1 ? 2 : w.m_mood;   // no spinning about on the narrow planks
@@ -924,7 +902,7 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
         const float d = Vector3Distance( cam.position, s.m_seat );
         if ( d > 90.0f || ( here && Vector3Distance( s.m_from, w.m_spot.m_from ) < 0.5f ) ) continue;
         const Vector3 S = leadSide( w, s.m_yaw );
-        gear( gearAt( g.m_terrain, seated( s, S ), S ), s, d < 40.0f, true );
+        gear( gearAt( g.m_terrain, fishSeated( s, S ), S ), s, d < 40.0f, true );
     }
     if ( here )
     {

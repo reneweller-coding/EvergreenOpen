@@ -140,6 +140,25 @@ bool fishSpotNear( const Terrain &t, Vector2 at, float reach, FishSpotS &out );
  */
 std::vector<FishSpotS> fishPlaces( const Terrain &t );
 
+/**
+ * @brief The place as somebody sits there: on a jetty at the planks' end, a little to the lead side (the companion has
+ *        the other half).
+ * @param[in] s     the place
+ * @param[in] lead  the golfer's lead side (unit, level)
+ * @return the place with its seat moved
+ */
+FishSpotS fishSeated( const FishSpotS &s, Vector3 lead );
+
+/**
+ * @brief Where the companion sits: on the trail side, clear of the rod, as far down the bank as it stays dry; on a jetty
+ *        on the planks' other half.
+ * @param[in] t      the hole
+ * @param[in] s      the place, fishSeated()
+ * @param[in] trail  the golfer's trail side (unit, level)
+ * @return its place (on a jetty with the deck's height)
+ */
+Vector3 fishPetSeat( const Terrain &t, const FishSpotS &s, Vector3 trail );
+
 /** @brief The game's steps. */
 enum class FishStepE : int
 {
