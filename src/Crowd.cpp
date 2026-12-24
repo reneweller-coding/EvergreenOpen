@@ -18,15 +18,16 @@ namespace evergreen
 namespace
 {
 
-constexpr float Spacing = 0.92f;    ///< from neighbour to neighbour in a row (m)
-constexpr float RowBack = 0.72f;    ///< the second row behind the first
-constexpr float RopeOff = 0.62f;    ///< the rope in front of the first row
-constexpr float GreenOff = 3.0f;    ///< a stand's first row at least this far from the green's fringe
-constexpr float OffLine = 4.0f;     ///< from the line tee to pin and from the fairway's middle
+constexpr float Spacing = 0.86f;   ///< from neighbour to neighbour in a row (m)
+constexpr float RowBack = 0.72f;   ///< the second row behind the first
+constexpr float RopeOff = 0.62f;   ///< the rope in front of the first row
+constexpr float GreenOff = 3.0f;   ///< a stand's first row at least this far from the green's fringe
+constexpr float OffLine = 4.0f;    ///< from the line tee to pin and from the fairway's middle
 
-std::map<int, int> g_levels;        ///< this round's holes: how many came
-int                g_level = 0;     ///< the hole loaded: how many stand on it
-int                g_rival = -1;    ///< the closest rival at the green
+std::map<int, int> g_levels;       ///< this round's holes: how many came
+int                g_level = 0;    ///< the hole loaded: how many stand on it
+int                g_rival = -1;   ///< the closest rival at the green
+Color              g_flag[2] = { { 232, 96, 86, 255 }, { 250, 246, 236, 255 } };   ///< the little flags
 
 /** @brief A small random source of its own: the plan is the same on every machine. */
 struct DiceS
@@ -127,7 +128,7 @@ void fill( const Usher &usher, CrowdPlanS &p, int stand, DiceS &dice, Vector3 lo
     int          rank = 0;
     auto         add = [&]( float x, float z, bool back )
     {
-        CrowdPersonS q;
+        CrowdPersonS  q;
         const Vector2 at = inStand( s, x, z );
         q.m_at = usher.ground( at.x, at.y );
         q.m_yaw = std::atan2( look.x - at.x, look.z - at.y );
@@ -137,15 +138,19 @@ void fill( const Usher &usher, CrowdPlanS &p, int stand, DiceS &dice, Vector3 lo
         q.m_stand = stand;
         q.m_rank = rank++;
         const float h = dice.roll();
-        q.m_hold = h < ( q.m_child ? 0.6f : 0.22f ) ? CrowdHoldE::FLAG : h > 0.90f && !q.m_child ? CrowdHoldE::CUP : CrowdHoldE::NOTHING;
+        q.m_hold = h < ( q.m_child ? 0.6f : 0.22f ) ? CrowdHoldE::FLAG
+                   : h > 0.90f && !q.m_child        ? CrowdHoldE::CUP
+                                                    : CrowdHoldE::NOTHING;
         p.m_people.push_back( q );
     };
     for ( int i = 0; i < front; ++i )
-        add( ( static_cast<float>( i ) - 0.5f * static_cast<float>( front - 1 ) ) * Spacing + dice.range( -0.09f, 0.09f ),
+        add( ( static_cast<float>( i ) - 0.5f * static_cast<float>( front - 1 ) ) * Spacing +
+                 dice.range( -0.09f, 0.09f ),
              0.18f + dice.range( -0.06f, 0.06f ), false );
     for ( int i = 0; i + 1 < front; ++i )
         if ( dice.roll() < 0.6f )
-            add( ( static_cast<float>( i ) - 0.5f * static_cast<float>( front - 2 ) ) * Spacing + dice.range( -0.1f, 0.1f ),
+            add( ( static_cast<float>( i ) - 0.5f * static_cast<float>( front - 2 ) ) * Spacing +
+                     dice.range( -0.1f, 0.1f ),
                  0.18f - RowBack + dice.range( -0.05f, 0.05f ), true );
 }
 
@@ -167,7 +172,8 @@ void roundTheGreen( const Terrain &t, const Usher &usher, CrowdPlanS &p, int lev
     const Vector2 back = Vector2Normalize( { from.x - pin.x, from.y - pin.z } );   // where the approach comes from
     const float   sg = dice.roll() < 0.5f ? 1.0f : -1.0f;
     // Beside the green and behind it. Not at 120 to 150 degrees: the greenside camera likes to stand there.
-    const float slots[] = { 78.0f * sg, 180.0f, -78.0f * sg, 160.0f * sg, -160.0f * sg, 100.0f * sg, -100.0f * sg, 60.0f * sg, -60.0f * sg, 135.0f, -135.0f };
+    const float slots[] = { 78.0f * sg,   180.0f,     -78.0f * sg, 160.0f * sg, -160.0f * sg, 100.0f * sg,
+                            -100.0f * sg, 60.0f * sg, -60.0f * sg, 135.0f,      -135.0f };
     const int   want = level >= CROWD_FULL ? 4 : level;
     int         have = 0;
     for ( const float half : { 2.1f, 1.45f } )
@@ -278,12 +284,18 @@ void picnic( const Terrain &t, const Usher &usher, CrowdPlanS &p, DiceS &dice )
 
 int crowdLevel( const CrowdWishS &w )
 {
-    if ( w.m_never || w.m_show == static_cast<int>( CrowdShowE::OFF ) || w.m_hole < 0 || w.m_hole >= w.m_holes ) return CROWD_NONE;
+    if ( w.m_never || w.m_show == static_cast<int>( CrowdShowE::OFF ) || w.m_hole < 0 || w.m_hole >= w.m_holes )
+        return CROWD_NONE;
     const int  left = w.m_holes - 1 - w.m_hole;   // holes still to come after this one
     const bool always = w.m_show == static_cast<int>( CrowdShowE::ALWAYS );
     int        level = CROWD_NONE;
-    if ( w.m_event ) level = left == 0 ? CROWD_FULL : left == 1 ? CROWD_SOME : left == 2 || ( left < 5 && w.m_holes >= 18 ) ? CROWD_FEW : CROWD_NONE;
-    else if ( always ) level = left == 0 ? CROWD_FULL : CROWD_FEW;
+    if ( w.m_event )
+        level = left == 0                                      ? CROWD_FULL
+                : left == 1                                    ? CROWD_SOME
+                : left == 2 || ( left < 5 && w.m_holes >= 18 ) ? CROWD_FEW
+                                                               : CROWD_NONE;
+    else if ( always )
+        level = left == 0 ? CROWD_FULL : CROWD_FEW;
     return always ? std::max<int>( level, CROWD_FEW ) : level;
 }
 
@@ -292,7 +304,9 @@ CrowdPlanS crowdPlan( const Terrain &t, int level, const std::vector<ObstacleS> 
     CrowdPlanS p;
     if ( level <= CROWD_NONE || t.hole().m_garden ) return p;
     const Vector3 pin = t.pin(), tee = t.tee();
-    DiceS         dice{ static_cast<unsigned>( std::lround( std::fabs( pin.x * 13.0f + pin.z * 7.0f + tee.x * 3.0f ) ) ) * 2654435u + 97u };
+    DiceS dice{ static_cast<unsigned>( std::lround( std::fabs( pin.x * 13.0f + pin.z * 7.0f + tee.x * 3.0f ) ) ) *
+                    2654435u +
+                97u };
     for ( int i = 0; i < 3; ++i ) dice.roll();
     const Usher usher( t, others );
     roundTheGreen( t, usher, p, level, dice );
@@ -380,6 +394,16 @@ int crowdLevelLoaded()
 int crowdRival()
 {
     return g_rival;
+}
+
+void crowdFlags( Color a, Color b )
+{
+    g_flag[0] = a, g_flag[1] = b;
+}
+
+void crowdFlagsNow( Color &a, Color &b )
+{
+    a = g_flag[0], b = g_flag[1];
 }
 
 void crowdGround( const Terrain &t, int hole, std::vector<ObstacleS> &list )

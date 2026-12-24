@@ -101,6 +101,7 @@ struct RenderProfileS
     int         m_textureMax = 4096;  ///< the painted detail textures are halved until they fit (phones with little memory)
     int         m_fps = 0;            ///< a frame rate cap (0: none; phones may run at 30)
     float       m_renderScale = 1.0f; ///< the 3D scene's size against the screen (phones: smaller, scaled up; high/medium)
+    float       m_crowd = 1.0f;       ///< the share of a stand's spectators that come (0: nobody, CrowdLayer.cpp)
     bool        m_meshes = true;      ///< tests only (EVERGREEN_RP=mesh=0): false leaves the scene empty, so the logic runs fast without a GPU
 };
 

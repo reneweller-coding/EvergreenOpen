@@ -6,6 +6,7 @@
 #include "ShaderCheck.h"
 
 #include "CritterShaders.h"
+#include "CrowdShaders.h"
 #include "FigureShaders.h"
 #include "Shaders.h"
 
@@ -69,6 +70,7 @@ int runShaderCheck( const LaunchS &launch )
     const std::string version = rlGetVersion() == RL_OPENGL_ES_30 ? "OpenGL ES 3.0 context" : "desktop GL context";
     std::printf( "shader check: GLSL %s on a %s (%s)\n", dialect == GlslE::ES_300 ? "ES 3.00" : "330", version.c_str(), "" );
 
+    const std::string crowd = crowdFragment( FigureFs );
     const std::vector<ProgramS> programs = {
         { "lit", LitVs, LitFs },           { "lit instanced", InstVs, LitFs },      { "lit skinned", SkinVs, LitFs },
         { "sky", SkyVs, SkyFs },           { "depth", LitVs, DepthFs },             { "depth instanced", InstVs, DepthFs },
@@ -76,7 +78,8 @@ int runShaderCheck( const LaunchS &launch )
         { "bright pass", DefaultVs, BrightFs }, { "blur", DefaultVs, BlurFs },
         // The composite holds the depth of field; the lit programs the water's mirror (clip plane, mirrored winding)
         // and the weather (wet sheen, rain rings, drifting mist); the sky the rainbow.
-        { "composite+dof", DefaultVs, CompositeFs }, { "critter toon", CritterVs, CritterFs } };
+        { "composite+dof", DefaultVs, CompositeFs }, { "critter toon", CritterVs, CritterFs },
+        { "crowd", CrowdVs, crowd.c_str() }, { "crowd depth", CrowdVs, CrowdDepthFs } };
     int failed = 0;
     for ( const ProgramS &p : programs )
     {

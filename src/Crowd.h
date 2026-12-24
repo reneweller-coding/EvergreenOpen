@@ -51,31 +51,31 @@ enum class CrowdHoldE : int
 /** @brief A spectator. */
 struct CrowdPersonS
 {
-    Vector3    m_at{};             ///< the feet on the ground (sitting: the seat)
-    float      m_yaw = 0.0f;       ///< which way the body faces (0: +z)
-    float      m_size = 1.0f;      ///< 1 a grown-up, about 0.7 a child
-    unsigned   m_seed = 0;         ///< looks, habits, the own beat
-    bool       m_child = false;    ///< a child (hops for joy, always in front)
-    bool       m_sits = false;     ///< on the picnic blanket
-    bool       m_rival = false;    ///< the place the closest rival takes when there is one
-    int        m_stand = 0;        ///< which stand (index into CrowdPlanS::m_stands)
-    int        m_rank = 0;         ///< 0, 1, 2 ...: with fewer people (phones) the high ranks stay at home
+    Vector3    m_at{};                         ///< the feet on the ground (sitting: the seat)
+    float      m_yaw = 0.0f;                   ///< which way the body faces (0: +z)
+    float      m_size = 1.0f;                  ///< 1 a grown-up, about 0.7 a child
+    unsigned   m_seed = 0;                     ///< looks, habits, the own beat
+    bool       m_child = false;                ///< a child (hops for joy, always in front)
+    bool       m_sits = false;                 ///< on the picnic blanket
+    bool       m_rival = false;                ///< the place the closest rival takes when there is one
+    int        m_stand = 0;                    ///< which stand (index into CrowdPlanS::m_stands)
+    int        m_rank = 0;                     ///< 0, 1, 2 ...: with fewer people (phones) the high ranks stay at home
     CrowdHoldE m_hold = CrowdHoldE::NOTHING;   ///< in the hand
 };
 
 /** @brief People standing together: one soft body for the ball. */
 struct CrowdStandS
 {
-    Vector3 m_at{};               ///< the middle, at its highest ground
-    float   m_yaw = 0.0f;         ///< which way it looks (0: +z)
-    float   m_halfX = 2.0f;       ///< half its width (m)
-    float   m_halfZ = 0.6f;       ///< half its depth (m)
-    float   m_top = 1.45f;        ///< its height (m)
-    bool    m_rope = true;        ///< a rope on little posts in front
-    bool    m_picnic = false;     ///< on a blanket
-    bool    m_dog = false;        ///< somebody brought the dog
-    Vector3 m_dogAt{};            ///< ... it sits here
-    float   m_dogYaw = 0.0f;      ///< ... looking there
+    Vector3 m_at{};             ///< the middle, at its highest ground
+    float   m_yaw = 0.0f;       ///< which way it looks (0: +z)
+    float   m_halfX = 2.0f;     ///< half its width (m)
+    float   m_halfZ = 0.6f;     ///< half its depth (m)
+    float   m_top = 1.45f;      ///< its height (m)
+    bool    m_rope = true;      ///< a rope on little posts in front
+    bool    m_picnic = false;   ///< on a blanket
+    bool    m_dog = false;      ///< somebody brought the dog
+    Vector3 m_dogAt{};          ///< ... it sits here
+    float   m_dogYaw = 0.0f;    ///< ... looking there
 };
 
 /** @brief A hole's spectators. */
@@ -88,11 +88,11 @@ struct CrowdPlanS
 /** @brief What decides how many come. */
 struct CrowdWishS
 {
-    int  m_show = 0;           ///< CrowdShowE
-    bool m_event = false;      ///< a tournament or a match
-    bool m_never = false;      ///< the daily round, a drill, practice, the tutorial, a cosy mode: nobody ever
-    int  m_hole = 0;           ///< the hole's place in the round, from 0
-    int  m_holes = 1;          ///< how many the round has
+    int  m_show = 0;        ///< CrowdShowE
+    bool m_event = false;   ///< a tournament or a match
+    bool m_never = false;   ///< the daily round, a drill, practice, the tutorial, a cosy mode: nobody ever
+    int  m_hole = 0;        ///< the hole's place in the round, from 0
+    int  m_holes = 1;       ///< how many the round has
 };
 
 /**
@@ -155,6 +155,15 @@ int crowdLevelLoaded();
 
 /** @return the closest rival standing at the green (rivalIndex()), or -1 */
 int crowdRival();
+
+/**
+ * @brief The colours of the little flags people wave: the player's shirt and its second colour (CrowdGame.cpp).
+ * @param[in] a, b  the cloth, the patch on it
+ */
+void crowdFlags( Color a, Color b );
+
+/** @brief ... read back. */
+void crowdFlagsNow( Color &a, Color &b );
 
 /**
  * @brief The spectators' bodies put on a hole beside what is there already.
