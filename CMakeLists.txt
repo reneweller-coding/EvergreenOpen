@@ -144,13 +144,17 @@ enable_testing()
 # The checks without a window (src/Sim*.cpp), one test per suite. Each runs with a scratch settings folder, so the
 # player's own settings are never touched.
 set( EVERGREEN_TEST_SETTINGS ${CMAKE_BINARY_DIR}/test-settings )
-foreach( suite physics settings rules touch career balance voices roll companions joys stickers minigolf photo save daily stats xmas cup share highlights team feasts fishing terrace friends )
+foreach( suite physics terrain settings rules touch career balance voices roll companions joys stickers minigolf photo save daily stats xmas cup share highlights team feasts fishing terrace friends )
     add_test( NAME ${suite} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS}/${suite} )
     set_tests_properties( ${suite} PROPERTIES ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}/${suite}" )
 endforeach()
 # The slow ones in parts of two courses each (simCourse(), src/Sim.h); a ninth course needs a part of its own here.
 foreach( suite holes critters )
-    foreach( part 0,1 2,3 4,5 6,7 )
+    set( parts 0,1 2,3 4,5 6,7 )
+    if( suite STREQUAL critters )
+        set( parts 0,1,2,3 4,5,6,7 )   # every part plans the animals of all courses
+    endif()
+    foreach( part ${parts} )
         string( REPLACE "," "_" name "${suite}_${part}" )
         add_test( NAME ${name} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS}/${name} )
         set_tests_properties( ${name} PROPERTIES COST 100

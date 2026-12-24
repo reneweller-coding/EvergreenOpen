@@ -102,6 +102,16 @@ public:
     void build( const HoleSpecS &hole );
 
     /**
+     * @brief How many threads build() shares the grid's rows among (the result is the same to the bit). The game: a few; the
+     *        checks without a window: one, they run side by side as processes.
+     * @param[in] n  at least 1
+     */
+    static void buildThreads( int n );
+
+    /** @return a number made of every height, water level, surface and tree: equal terrains have equal numbers */
+    unsigned long long fingerprint() const;
+
+    /**
      * @brief The ground's height (bilinear in the grid; outside it the border's height).
      * @param[in] x  x
      * @param[in] z  z
@@ -320,6 +330,8 @@ private:
 
     /** @brief The terrain before greens, tees, bunkers and water are cut in. */
     float baseHeight( float x, float z ) const;
+    /** @overload with the coarse fields already read at the place */
+    float baseHeight( float x, float z, const CoarseS &c ) const;
 
     /** @brief The final height at a point (computed, not from the grid). */
     float computeHeight( float x, float z, const CoarseS &c ) const;

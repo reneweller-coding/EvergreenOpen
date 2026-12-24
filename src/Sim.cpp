@@ -5,6 +5,8 @@
  */
 #include "Sim.h"
 
+#include "Terrain.h"
+
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
@@ -70,7 +72,8 @@ bool simCourse( int course )
 
 int runSimulation( bool check, const std::string &suite, unsigned seed )
 {
-    int  failures = 0, ran = 0;
+    Terrain::buildThreads( 1 );   // the suites run side by side as processes
+    int failures = 0, ran = 0;
     for ( const auto &[name, fn] : suites() )
     {
         if ( !suite.empty() && suite != name ) continue;

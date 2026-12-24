@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <thread>
 
 namespace evergreen
 {
@@ -206,6 +207,42 @@ float birchShare( ThemeE theme )
     }
 }
 
+namespace
+{
+int g_buildThreads = 4;   ///< Terrain::buildThreads()
+
+/**
+ * @brief Shares rows among threads: each row only writes its own cells, so the result does not depend on their number.
+ * @param[in] n   rows
+ * @param[in] fn  fn( part, from, to ): the rows from .. to - 1 as one of g_buildThreads parts
+ */
+template <typename F>
+void shareRows( int n, const F &fn )
+{
+    const int                parts = std::clamp( std::min( g_buildThreads, n / 16 ), 1, 16 );
+    std::vector<std::thread> pool;
+    for ( int k = 1; k < parts; ++k ) pool.emplace_back( [&fn, n, parts, k]() { fn( k, n * k / parts, n * ( k + 1 ) / parts ); } );
+    fn( 0, 0, n / parts );
+    for ( std::thread &t : pool ) t.join();
+}
+
+/**
+ * @brief A cheap look before outlineMeasure(): no angle, no root.
+ * @return the measure is surely above limit (with a margin well over the rounding); false says nothing
+ */
+bool outlineBeyond( Vector2 p, Vector2 centre, Vector2 radii, float lobe, float limit )
+{
+    const float r = std::max( radii.x, radii.y ) * ( 1.0f + 1.4f * std::max( lobe, 0.0f ) ) * limit * 1.02f;
+    const float x = p.x - centre.x, z = p.y - centre.y;
+    return x * x + z * z > r * r;
+}
+}   // namespace
+
+void Terrain::buildThreads( int n )
+{
+    g_buildThreads = std::max( 1, n );
+}
+
 void Terrain::build( const HoleSpecS &hole )
 {
     m_hole = hole;
@@ -288,7 +325,9 @@ void Terrain::build( const HoleSpecS &hole )
         altWidths.push_back( ws );
     }
     for ( const ForestEdgeS &f : hole.m_forests ) forests.push_back( densify( f.m_path, 2.0f ) );
-    for ( int j = 0; j < m_cnz; ++j )
+    shareRows( m_cnz, [&]( int, int from, int to )
+    {
+    for ( int j = from; j < to; ++j )
         for ( int i = 0; i < m_cnx; ++i )
         {
             const Vector2 p = { m_cmin.x + i * CoarseCell, m_cmin.y + j * CoarseCell };
@@ -316,6 +355,7 @@ void Terrain::build( const HoleSpecS &hole )
                     c.m_forest = std::max( c.m_forest, 1.0f - smooth01( ( fn.m_dist - fe.m_depth + 4.0f ) / 4.0f ) );
             }
         }
+    } );
     // The streams: their water levels along them from the terrain they run through, never rising downstream.
     for ( const StreamS &s : hole.m_streams )
     {
@@ -359,8 +399,12 @@ void Terrain::build( const HoleSpecS &hole )
     m_height.assign( count, 0.0f );
     m_water.assign( count, NoWater );
     m_surface.assign( count, static_cast<unsigned char>( SurfaceE::ROUGH ) );
-    m_range = { 1e9f, -1e9f };
-    for ( int j = 0; j < m_nz; ++j )
+    Vector2 ranges[16];
+    for ( Vector2 &r : ranges ) r = { 1e9f, -1e9f };
+    shareRows( m_nz, [&]( int part, int from, int to )
+    {
+    Vector2 &range = ranges[part];
+    for ( int j = from; j < to; ++j )
         for ( int i = 0; i < m_nx; ++i )
         {
             const float   x = m_min.x + i * m_cell, z = m_min.y + j * m_cell;
@@ -368,8 +412,8 @@ void Terrain::build( const HoleSpecS &hole )
             const float   h = computeHeight( x, z, c );
             const size_t  k = idx( i, j );
             m_height[k] = h;
-            m_range.x = std::min( m_range.x, h );
-            m_range.y = std::max( m_range.y, h );
+            range.x = std::min( range.x, h );
+            range.y = std::max( range.y, h );
             const SurfaceE s = computeSurface( x, z, c );
             m_surface[k] = static_cast<unsigned char>( s );
             if ( s == SurfaceE::WATER )
@@ -386,7 +430,29 @@ void Terrain::build( const HoleSpecS &hole )
                 m_water[k] = level;
             }
         }
+    } );
+    m_range = { 1e9f, -1e9f };
+    for ( const Vector2 &r : ranges ) m_range = { std::min( m_range.x, r.x ), std::max( m_range.y, r.y ) };
     plantTrees();
+}
+
+unsigned long long Terrain::fingerprint() const
+{
+    unsigned long long f = 1469598103934665603ull;
+    auto               eat = [&]( const void *d, size_t n )
+    {
+        const unsigned char *b = static_cast<const unsigned char *>( d );
+        for ( size_t i = 0; i < n; ++i ) f = ( f ^ b[i] ) * 1099511628211ull;
+    };
+    eat( m_height.data(), m_height.size() * sizeof( float ) );
+    eat( m_water.data(), m_water.size() * sizeof( float ) );
+    eat( m_surface.data(), m_surface.size() );
+    for ( const TreeS &t : m_trees )
+    {
+        const float v[] = { t.m_pos.x, t.m_pos.y, t.m_pos.z, t.m_height, t.m_crown, t.m_trunk, t.m_turn, t.m_scale.x, t.m_scale.y, t.m_crownLo, t.m_crownHi };
+        eat( v, sizeof( v ) );
+    }
+    return f;
 }
 
 Terrain::CoarseS Terrain::coarseAt( float x, float z ) const
@@ -422,7 +488,11 @@ Terrain::CoarseS Terrain::coarseAt( float x, float z ) const
 
 float Terrain::baseHeight( float x, float z ) const
 {
-    const CoarseS c = coarseAt( x, z );
+    return baseHeight( x, z, coarseAt( x, z ) );
+}
+
+float Terrain::baseHeight( float x, float z, const CoarseS &c ) const
+{
     const float   s = static_cast<float>( m_hole.m_seed % 97u ) * 13.7f;
     const float   edge = std::max( c.m_edge, 0.0f );
     float         h = c.m_height + m_hole.m_banks * std::min( edge, 45.0f );
@@ -437,14 +507,13 @@ float Terrain::baseHeight( float x, float z ) const
 
 float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
 {
-    (void)c;
     const Vector2 p = { x, z };
-    float         h = baseHeight( x, z );
+    float         h = baseHeight( x, z, c );
 
     // The green: a tilted plane with its own bumps, blended into the surroundings over a few metres.
     const GreenS &g = m_hole.m_green;
-    const float   gm = greenMeasure( x, z );
     const float   gr = 0.5f * ( g.m_radii.x + g.m_radii.y );
+    const float   gm = outlineBeyond( p, g.m_centre, g.m_radii, g.m_lobe, 1.0f + 10.0f / gr ) ? 1e9f : greenMeasure( x, z );
     float         keep = 0.0f;   // how much the green and the tees hold their own ground (against a band's banks)
     if ( gm < 1.0f + 10.0f / gr )
     {
@@ -477,6 +546,7 @@ float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
     // Bunkers: dug in, with a small lip.
     for ( const BunkerS &b : m_hole.m_bunkers )
     {
+        if ( outlineBeyond( p, b.m_centre, b.m_radii, b.m_lobe, 1.4f ) ) continue;
         const float bm = outlineMeasure( p, b.m_centre, b.m_radii, b.m_angle, b.m_lobe, 30.0f );
         if ( bm > 1.4f ) continue;
         h -= b.m_depth * smooth01( ( 1.0f - bm ) / 0.3f );
@@ -486,6 +556,7 @@ float Terrain::computeHeight( float x, float z, const CoarseS &c ) const
     for ( size_t k = 0; k < m_hole.m_ponds.size(); ++k )
     {
         const PondS &pd = m_hole.m_ponds[k];
+        if ( outlineBeyond( p, pd.m_centre, pd.m_radii, pd.m_lobe, 1.6f ) ) continue;
         const float  pm = outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe );
         const float  level = m_pondLevel[k];
         if ( pm < 1.0f )
@@ -515,15 +586,18 @@ SurfaceE Terrain::computeSurface( float x, float z, const CoarseS &c ) const
     const Vector2 p = { x, z };
     for ( const PondS &pd : m_hole.m_ponds )
     {
+        if ( outlineBeyond( p, pd.m_centre, pd.m_radii, pd.m_lobe, 1.0f ) ) continue;
         const float pm = outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe );
         if ( pm < 1.0f && ( pd.m_inner <= 0.0f || pm > pd.m_inner + 0.1f ) ) return SurfaceE::WATER;
     }
     if ( c.m_stream < 0.0f || c.m_band < 0.0f ) return SurfaceE::WATER;
     if ( c.m_dist > m_hole.m_bounds ) return SurfaceE::OB;
     for ( const BunkerS &b : m_hole.m_bunkers )
-        if ( outlineMeasure( p, b.m_centre, b.m_radii, b.m_angle, b.m_lobe, 30.0f ) < 1.0f ) return SurfaceE::BUNKER;
-    const float gm = greenMeasure( x, z );
-    const float gr = 0.5f * ( m_hole.m_green.m_radii.x + m_hole.m_green.m_radii.y );
+        if ( !outlineBeyond( p, b.m_centre, b.m_radii, b.m_lobe, 1.0f ) && outlineMeasure( p, b.m_centre, b.m_radii, b.m_angle, b.m_lobe, 30.0f ) < 1.0f )
+            return SurfaceE::BUNKER;
+    const GreenS &g = m_hole.m_green;
+    const float   gr = 0.5f * ( g.m_radii.x + g.m_radii.y );
+    const float   gm = outlineBeyond( p, g.m_centre, g.m_radii, g.m_lobe, 1.0f + 1.8f / gr ) ? 1e9f : greenMeasure( x, z );
     if ( gm < 1.0f ) return SurfaceE::PUTTING_GREEN;
     if ( gm < 1.0f + 1.8f / gr ) return SurfaceE::FRINGE;
     for ( const TeeS &tee : m_hole.m_tees )
