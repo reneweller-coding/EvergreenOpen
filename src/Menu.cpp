@@ -562,8 +562,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         {
             const char *const shows[] = { L( "Turniere", "Tournaments" ), L( "Immer", "Always" ), L( "Aus", "Off" ) };
             add( L( "Zuschauer", "Spectators" ), shows[std::clamp( st.m_crowd, 0, 2 )], [&]( int d ) { st.m_crowd = cyc( st.m_crowd, d, 3 ); }, true,
-                 L( "Turniere: an den letzten Löchern von Turnieren und Lochspielen, am letzten Grün die meisten. Liegt ein Ball bei ihnen, gibt es einen freien Drop.",
-                    "Tournaments: along the last holes of tournaments and matches, most of them at the last green. A ball among them gets a free drop." ) );
+                 L( "Turniere: an den letzten Löchern von Turnieren und Lochspielen. Ein Ball bei ihnen bekommt einen freien Drop.",
+                    "Tournaments: along the last holes of tournaments and matches. A ball among them gets a free drop." ) );
         }
         add( L( "Bildrate", "Frame rate" ), st.m_fpsCap == 30 ? "30" : st.m_fpsCap == 60 ? "60" : L( "automatisch", "automatic" ),
              [&]( int d )
