@@ -177,7 +177,7 @@ std::vector<Menu::RowS> Menu::ghostRows( const MenuEnvS &env, MenuOutS &out )
             {
                 if ( d == 0 ) openShareName( st );
             },
-            false, L( "So heißt dein Ball bei deinen Freunden.", "What your ball is called at your friends'." ) );
+            false, L( "So heißt dein Ball bei deinen Freunden.", "The name your friends see over your ball." ) );
         const int e = add(
             L( "Als Datei speichern", "Save as a file" ), "",
             [&st]( int d )

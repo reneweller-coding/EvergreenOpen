@@ -7,7 +7,8 @@ param(
                           "options", "assists", "display", "sound", "controls", "pause", "tutorial", "card", "card9", "interim", "hud", "note", "toast",
                           "career", "tourney", "match", "standings", "prizes", "prizesmatch", "trainingdone",
                           "stickers", "rewards", "clubhouse", "cosy", "daily", "ghosts", "stats", "statscourse", "editor", "editorname", "lineup",
-                          "access", "save", "restore" )
+                          "access", "save", "restore",
+                          "feasts", "terrace", "companions", "teamsetup", "teamhud", "teamchoice", "teaminterim", "teamcard" )
 )
 $root = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $root "bin\msvc\Evergreen.exe"

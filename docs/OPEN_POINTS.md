@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Ehrliche Liste nach der Integrations- und Qualitätsrunde für 0.6.0 (2026-12-23). Was hier steht, ist entweder **nur
+Ehrliche Liste nach der Durchsicht für 0.7.0 (2026-12-24). Was hier steht, ist entweder **nur
 automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skripte in versteckten Fenstern, Bilder) oder
 **bekannt schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchgespielt.
 
@@ -15,8 +15,7 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Bilder mit `--touch` (2400x1080, 1280x800, 1280x720), nie mit einem Finger. Die Schwelle (2,5 mm) und das zeilenweise
   Mitgehen der Liste sind Schätzungen.
 - **Echtes Telefon:** nur der Emulator (Software-GPU, ~1 Bild/s). Bildrate, Akku, Wärme, Ton, Kerben, arm64-Code: ungetestet.
-- **Steam Deck:** 0.6.0 ist dort nicht gelaufen. Nacht, Weihnachts-Deko und Geist sind nur mit dem Deck-Profil auf dem PC
-  gemessen.
+- **Steam Deck:** in dieser Durchsicht nicht angefasst; Bildzeiten hier nur vom PC (Abschnitt 4).
 - **Ton:** Musik, Regen, Tiere, Glöckchen beim Einlochen und die Lautstärken sind nur gemessen (`docs/AUDIO.md`), von
   niemandem gehört.
 - **Farbenblind-Modus:** Trennbarkeit der Farbpaare rechnerisch (Sim `save`, Machado-Simulation) und per Bild (Balken,
@@ -28,6 +27,10 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 
 - Der echte Ordner `Dokumente/EvergreenOpen` wurde nie beschrieben: jeder Testlauf ohne sichtbares Fenster schreibt in
   seinen eigenen `--settings-dir`. Der erste echte Klick auf „Jetzt sichern“ ist also der erste dort.
+- Die Geister von Freunden kommen seit 0.7 mit in die Sicherung und beim Wiederherstellen in ihren Ordner zurück
+  (`Dokumente/EvergreenOpen/Geister`); geprüft nur mit eigenem `--settings-dir`, wo der Ordner daneben liegt.
+- Wer 0.6.0 mit einem Stand aus 0.7 startet: es läuft, vergisst aber Geburtstag, Festschalter, Teamwahl und Absendername;
+  Sticker, Eicheln, Herzen, Pokale und Fänge bleiben.
 - Fotos und Geister über 32 MB je Datei bzw. 384 MB zusammen bleiben weg; Geister-Dateinamen mit anderen Zeichen als
   Buchstaben, Ziffern und `._- ()+,=@` ebenfalls.
 - Gerätewerte (Fenster, Grafik, Bildrate, Vibration, Tasten, Schriftgröße) kommen mit Absicht nicht zurück.
@@ -68,7 +71,9 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Freude und Trost des Partners sieht man nur, wenn der Ball in seiner Nähe bleibt (Putts, Chips); bei weiten Schlägen
   ist die Kamera beim Ball, dann bleiben nur seine Worte unter der Lochtafel.
 - Die Begleiter können beim Gehen kurz durch Schuhe oder Schläger des Partners laufen.
-- Bei sehr kurzen Putts kann der Kopf einer großen Figur oben aus dem Bild ragen.
+- Bei sehr kurzen Putts kann der Kopf einer großen Figur oben aus dem Bild ragen (auch in den schönsten Schlägen).
+- Der Partner dreht den Kopf nach dem Ball, seine Augen folgen ihm nicht (die des Schlagenden schon).
+- Sticker für Feste, Weihnachten und besondere Runden (Schnee, Sterne, Regenbogen) gibt es jetzt auch in Teamrunden.
 - Mit den Touch-Knöpfen steht der Teamname bei einem einzigen Team nicht auf dem Schirm, nur wer dran ist und was folgt.
 
 **Barrierefreiheit**
@@ -95,8 +100,6 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   0,4; das Aufgehen steigt in 30 ms an). Ob das Feuerwerk leise genug und nicht zu leise ist, muss ein Ohr sagen.
 - **Lichtempfindlichkeit:** höchstens zwei Öffnungen je Sekunde, nie bildfüllend, weich an- und abschwellend (Sim
   `feasts`); keine Messung mit einem Prüfprogramm für Lichtblitze.
-- **Steam Deck:** nicht gemessen, nur am PC: Median je Bild am ersten Abschlag 4,8 bis 5,3 ms mit jedem Fest, 5,0 in 0.6;
-  Finale 3,0 ms gegen 2,6 (RTX 5090, Einzelläufe, Streuung etwa so groß wie der Unterschied).
 - **Datum:** die Automatik lief im Programm an acht gestellten Tagen (`EVERGREEN_FEAST_DAY`), nie an einem echten Festtag.
   Wechselt der Tag im laufenden Spiel, gilt es ab dem nächsten Loch.
 - **Tagesrunde:** Schneemann, Geschenke und Wimpel stehen dort auch zu Weihnachten nicht mehr (in 0.6 standen sie da, der
@@ -106,6 +109,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - **Eier:** im Schnitt 2,9 von 8 je Loch beim bloßen Spielen; alle acht findet man fast nur beim Spaziergang. Sie sind
   jedes Jahr an denselben Stellen versteckt. In der Winter-Tagesrunde liegen sie im Schnee.
 - **Laternenfest** im Minigolf: dort bleibt es Tag, die Laternen leuchten nicht.
+- **Zwei Feste zugleich** (Geburtstag mit Silvester, Neujahr, Heiligabend, Ostern, Laternenfest; Laternenfest mit
+  Weihnachtszeit): Terrasse angesehen und alle Paare per Sim (`terrace`) vermessen; auf dem Platz nur per Dauerlauf.
 - Angesehen: Terrasse und erster Abschlag bei allen vier Festen, das Finale auf drei Plätzen, sechs Begleiter mit Laterne;
   nicht jedes Loch (die Plätze aller 144 per Sim). Ganz nah zeigen Umrisse vereinzelt dunkle Pünktchen.
 
@@ -120,7 +125,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   nicht). Ein „Teilen“-Menü gibt es nicht. Ändert eine spätere Version die Löcher eines Platzes, passen alte Dateien nicht mehr.
 - *Schönste Schläge:* der Knopf steht nur auf der Scorekarte freier Runden, der Tagesrunde und des Lochspiels; mehrtägige
   Turniere und Übungen haben ihn nicht. Der Schwung ist der übliche der Figur, nicht der genaue von damals; Wetter und
-  Licht sind die der Runde, Tiere und Mitspieler nicht. Beim Bauen eines Lochs steht eine Karte da (am PC unter einer
+  Licht sind die des Lochs, Tiere und Mitspieler nicht. Nach Teamrunden, dem Silvester-Finale, Ostern und Laternenfest
+  angesehen (vier Runden). Beim Bauen eines Lochs steht eine Karte da (am PC unter einer
   Sekunde; auf Deck und Telefon nicht gemessen).
 - *Telefon:* Fingerkneifen, Gehen mit einem und Umschauen mit einem zweiten Finger nur per Sim (`touch`), nie auf Glas. Die
   Geschwindigkeiten sind geschätzt. Der Knopf „Putt schenken“ steht 2,6 s da, bevor der Rivale puttet.
@@ -131,7 +137,7 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Kleine Freuden: Einloch-Momente und Überraschungen nur als Einzelbilder.
 - Schwungbalken-Weiten gelten eben und ohne Wind.
 
-**Angeln beim Spaziergang, Gesichter** (0.7, Zweig `angeln`)
+**Angeln beim Spaziergang, Gesichter (0.7)**
 
 - Geangelt haben nur der Computer und Eingabe-Skripte (Tastatur und Finger, versteckte Fenster). Ob das Tempo der Leiste,
   die Zeit zum Anschlagen (1,5 bis 2,6 s, nach Verpassen länger) und das Feld beim Einholen sich gemütlich
@@ -153,13 +159,14 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Gamepad, auf dem Deck oder auf Glas. Ob das Tauschen beim Eichhörnchen Freude macht, muss jemand spielen.
 - *Balance* ist gerechnet (Sim `terrace`: 1,1 bis 1,4 neue Stücke je Neun-Loch-Runde, alle 44 nach 24 bis 29 Runden),
   nicht erspielt. Wer schon viel gespielt hat, kann gleich fast alles tauschen (163 Löcher sind rund 600 Eicheln).
-- *Bildzeit* nur am PC gemessen: die Terrasse von früher wie in 0.6 (3,1 ms), voll eingerichtet 3,55 gegen 3,15 ms, bei
-  belastetem Rechner. Voll eingerichtet steht das Titelbild rund 0,4 s später fertig da.
+- Voll eingerichtet steht das Titelbild rund 0,4 s später fertig da.
 - „Wie es war“ ist nicht ganz wie früher: die Buchskugeln tragen im Winter eine Schneehaube.
 - Kleine Stücke (Zwerg, Töpfe) werfen kaum einen Schatten; sie wirken bei flachem Licht etwas leicht.
-- Alles unter der Dachkante (Lampions, Futterhäuschen) verdeckt vom Titel aus den Teamwimpel dahinter zum Teil.
+- Alles unter der Dachkante (Lampions, Futterhäuschen) verdeckt vom Titel aus den Teamwimpel dahinter zum Teil. An der Wand
+  ist kein anderer freier Platz: daneben Regal, Pokalbrett, Katzenbank und der eigene Wandplatz.
 - Das Gemälde ist klein: es teilt sich die Wand mit dem Teamwimpel.
-- *Freundschaft:* das früher Gespielte zählt nur für den Begleiter der ersten Figur (höchstens vier Herzen).
+- *Freundschaft:* das früher Gespielte zählt einmal für die Begleiter aller vier Spieler (höchstens vier Herzen), auch wenn
+  einer davon nie mitgespielt hat: die Statistik weiß das nicht.
 - *Kunststücke:* als Bildfolgen von nahem und per Sim geprüft (`friends`, `companions`), nicht im Spielverlauf von jemandem.
   Im Hot Seat und beim Stehen am steilen Hang nicht angesehen. Der Begleiter des Partners zeigt keine.
 - Mit abgestellter Laterne sind alle sechs angesehen (je zwei bis fünf Kunststücke), nur auf flachem Rasen.

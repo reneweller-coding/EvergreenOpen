@@ -18,6 +18,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | Module | What it does | Needs a window |
 |---|---|---|
 | `main` | command line, window (hidden for test runs), game loop, `--sim`, `--skeleton` | – |
+| `CommandLine` | what `--help`, `--version` and a wrong option say, before anything is opened | no |
 | `Config` | `SettingsS` (incl. `AssistsS`), `DifficultyS`, `LaunchS`, settings folder and file | no |
 | `Lang` | `L( "deutsch", "english" )` for every shown text | no |
 | `Course`, `Holes_*.cpp` | hole data (`HoleSpecS`), course data (`CourseSpecS`), the course registry | no |
@@ -262,7 +263,7 @@ forest's edge on parkland, autumn and heath courses (every third hole by day, al
 (`Game::friendsHole()`, `GameFriends.cpp`: every person's companion, not the computer's), petting one more, once a hole
 (`friendPet()`, the mark `friend:petted:<id>` falls with the next hole). Hearts at 4, 14, 32, 60, 100 points
 (`friendNeeds()`); nothing ever takes points away. `friendStart()` runs once a save (`friend:start`, also in
-`applyRestored()`): half of the holes played before, at most 60 points, for the companion the first player has now.
+`applyRestored()`): half of the holes played before, at most 60 points, for the companions the four players' golfers have now.
 `friendTrick( companion, heart )` is the table of the thirty tricks with names and lines (appending a companion: five rows
 there and a case each in `Critter_Tricks.cpp`).
 
@@ -325,7 +326,8 @@ companion (trick -1: it sits).
 ### The album, achievements, toasts
 
 `src/Album.h`: a source of "discoverable things" registers a count and an entry function; the album page lists all
-sources (found ones by name, the others as "???"):
+sources (found ones by name, the others as "???"). On a scorecard the messages stand above the card (`drawScorecard()` returns its
+rectangle), or in the top right corner when it fills the screen (`toastsDraw()`):
 
 ```cpp
 AlbumEntryS critterEntry( int i ) { /* build from critterAlbumEntry( i ) */ }
@@ -417,7 +419,9 @@ down when a mode ends grabs nothing in the next.
 `saveRules()`**, or it is not backed up; a new settings key that belongs to the device goes into `saveDeviceKey()`.
 Restoring checks the whole file, saves the present state to `backup/`, then replaces; `Game::applyRestored()`
 (`GameSave.cpp`) reads again what was kept from the settings (add there anything new that caches them); a round under way
-takes its ghost from the file again (`ghostRestored()`), statistics, medals and streak are never cached. Suite: `save`.
+takes its ghost from the file again (`ghostRestored()`), statistics, medals and streak are never cached. The friends' ghosts
+are the one thing that lives outside the settings folder (`Geister/`, among the documents: `placeOf()`); if the documents cannot
+be written, they stay away and everything else comes back. Suite: `save`.
 
 ### A sim suite
 
@@ -443,6 +447,7 @@ the settings suite checks it). Mulligans are wired
 
 | Option | Meaning |
 |---|---|
+| `--help` (`-h`), `--version` | the list of options, the version; exit code 0. An unknown option, a stray word or an option that has lost its value prints one line and ends with exit code 2 (`LaunchS::m_wrong`). All of it before the window, the settings or the assets are touched (`main.cpp`): a mistyped test run must never become a game with the player's own save. **A new option goes into `parseCommandLine()` and, if a player may want it, into the list in `CommandLine.cpp`** |
 | `--sim [--check] [--suite NAME] [--seed N]` | the checks without a window; `--check` fails on a failed check |
 | `--demo` | the computer plays rounds over and over |
 | `--play` | straight into a round |
@@ -788,7 +793,12 @@ raised to 0.6 from the first hole on); what the player picked stays.
 - **Lantern festival:** `buildCompanionRod()` and `swingLantern()`: the companion's lantern on a rod tied round its
   shoulders (its mouth may hold the flag or a ball), swinging with its steps.
 - **Terrace** (`ClubhouseFeasts.*`): one hook each in `Clubhouse`'s build, update and draw; the places are constants at the
-  top of the file. Party hats: `HeadwearE::PARTY` (40, not in the wardrobe) through `partyDressed()`.
+  top of the file. Party hats: `HeadwearE::PARTY` (40, not in the wardrobe) through `partyDressed()`; they go before Christmas
+  caps, those before the season's.
+- **Two feasts at once** (a birthday at New Year, at Easter, in the lantern days): the cake keeps the middle of the boards, the
+  other's thing (`PartS::m_middle`) stands at `Aside`, in front between the golfers (`makesRoom()`). Only one hangs its things
+  over the terrace: lanterns before the birthday's flags before Christmas's pennants (`ClubhouseXmas`: `m_over`) before the
+  reward's bunting. `feastGreeting()` has a line for each pair. The suite `terrace` measures every pair.
 - **Presents, stickers:** Easter egg (12 eggs), lampion and the trail of sparks (a hole at the feast) open and stay; the page
   `page:feasts` (`m_extra`) gives `REWARD_FEAST_BASKET` (15).
 - **Close-ups:** `--critter-closeup feast:pig|hare|basket|egg|crook|line|balloons` with the feast on. Suite `feasts`.
@@ -893,7 +903,8 @@ the distance decide. One candidate, or a holed ball, skips the choice.
 rivals (0.45 / 0.6 / 0.8). It plays through the same meter as a rival; X hurries it.
 
 **What is kept.** `Game::recording()` (personal records, statistics, achievements, ghost, medals) is false in a team
-round, `Game::keeping()` (album, stickers, team records) is not. Team records are best scores with keys of their own
+round, `Game::keeping()` (album, stickers, team records) is not. The feasts' and Christmas's stickers and presents and the
+moments of a round (snow, stars, rainbow) count there too: `holeMoments()`, `roundMoments()` (`Records.h`). Team records are best scores with keys of their own
 (`best:team_alt2:<course>:<length>`), one per way of playing and team size. The keys are lines of `settings.ini`, so the
 save backup has them.
 
@@ -903,7 +914,7 @@ behind the rearmost ball (`teamChoiceCamera()`), a tag on each ball, the cards. 
 (`poseOther()`, `swapPose()`), not a second skeleton. The high five (`ReactionE::HIGH_FIVE`): `teamFivePlan()` works out
 from both figures' arms (`Golfer::armOf()`) how far apart they stand and at what height the palms meet; the arms are then
 solved to that point (`SwingPoseS::m_handAt`, `m_handW`). When no place is found (very unequal custom figures on a slope)
-they only cheer. The partner's companion is a second caddie (`CaddieStateS::m_second`, `DecorContextS::m_partner`).
+they only cheer. Under New Year's fireworks the two stand side by side and look up (`teamFinale()`). The partner's companion is a second caddie (`CaddieStateS::m_second`, `DecorContextS::m_partner`).
 The HUD element is `team` (order 14); while the touch buttons need its place, the hole's panel says it (`teamTurnText()`).
 
 Test runs: `EVERGREEN_TEAM=alt|ball[,split]` makes `--demo`, `--soak` and the sample pages team rounds (with
@@ -978,7 +989,9 @@ computer's shots, given putts, tap-ins, lost balls, drills. `highlightPlan()` lo
 alone: one for a putt or a short chip, one at the strike and one at the landing for the rest, each with room to every
 crown and trunk, over the ground and the water, and with the ball in view. The show takes whole frames of the game
 (`Game::m_best`, like `Cosy`): the card, the hole built behind it (ground and cameras on a worker), the shot, the next one.
-`EVERGREEN_BEST=1` starts it by itself on the scorecard, for demo and soak runs. Suite: `highlights` (real rounds on every
+The golfer's eyes follow the ball (`gazeAtBall()`), the light is the hole's own (no finale's night), messages wait in the top right
+corner. `EVERGREEN_BEST=1` starts it by itself on the scorecard, for demo and soak runs; on the pages `card`, `card9`,
+`interim`, `teamcard` and `teaminterim` it shows the button, the hint and a message. Suite: `highlights` (real rounds on every
 course: room, order, view).
 
 ### Files in the settings folder
@@ -1077,7 +1090,8 @@ hole's next fishing place within 26 m (a bucket, a rod in its fork).
 - **Places** (`Fishing.*`, no window): `fishPlaces()` finds at most three a hole: the ends of jetties (`jettyAt()` in
   `Decor.*` is where they are drawn), then banks near the line of play: a dry, flat seat a step from the edge, open water
   for the shortest and the longest cast at one level, room for the companion on either side. `fishSpotNear()` is the
-  same for wherever the golfer stands. `fishLane()` keeps reeds and lily pads out of the water in front (`Scenery.cpp`).
+  same for wherever the golfer stands. Both keep 1.3 m from what a feast has put on the ground, the companion's seat 0.35 m.
+  `fishLane()` keeps reeds and lily pads out of the water in front (`Scenery.cpp`).
 - **What bites:** the table `Fish[]` (`FishE`, saved by id): water (pond, brook, river, sea), landscape, seasons, times
   of day, length, weight; what is missing on the page bites 2.5 times as often; the old shoe is always there.
 - **The game** (`fishUpdate()`, a state machine `FishStepE`): READY (a calm bar, any press casts), CAST, WAIT (twitches:

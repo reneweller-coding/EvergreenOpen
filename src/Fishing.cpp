@@ -667,7 +667,7 @@ const char *fishNote( int n )
         return L( "„Heute nichts gefangen. Es war trotzdem herrlich.“",
                   "\"Caught nothing today. It was lovely all the same.\"" );
     case 2: return L( "„Grüße von der anderen Seite des Wassers!“", "\"Greetings from the other side of the water!\"" );
-    case 3: return L( "„Gutschein für eine Pause. Gilt jetzt.“", "\"Good for one rest. Valid now.\"" );
+    case 3: return L( "„Gutschein für eine Pause. Gilt jetzt.“", "\"Good for one break. Valid now.\"" );
     default:
         return L( "„Wer das liest, hat Geduld. Glückwunsch!“",
                   "\"Whoever reads this has patience. Congratulations!\"" );

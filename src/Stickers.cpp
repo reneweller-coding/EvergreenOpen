@@ -77,8 +77,8 @@ const MomentS Moments[] = {
     { "xmas_birdie", 4, StickerIconE::XMAS_TREE, "", "Birdie am Christbaum", "Christmas birdie", "Zur Weihnachtszeit ein Loch unter Par gespielt.", "Played a hole under par at Christmas time." },
     { "xmas_candy", 4, StickerIconE::XMAS_CANDY, "", "Süßer Schlag", "Sweet stroke", "Zur Weihnachtszeit mit dem Ball „Zuckerstange“ gespielt.", "Played the \"Candy cane\" ball at Christmas time." },
     { "xmas_cap", 4, StickerIconE::XMAS_CAP, "", "Zipfelmütze", "Pointed cap", "Den Begleiter in seiner Zipfelmütze gestreichelt.", "Petted the companion in its pointed cap." },
-    { "feast_fireworks", 5, StickerIconE::FEAST_FIREWORK, "", "Prosit Neujahr", "Happy New Year", "An Silvester das Feuerwerk nach dem letzten Loch gesehen.", "Watched the fireworks after the last hole at New Year's Eve." },
-    { "feast_pig", 5, StickerIconE::FEAST_PIG, "", "Schwein gehabt", "Lucky pig", "An Silvester ein Loch unter Par gespielt.", "Played a hole under par at New Year's Eve." },
+    { "feast_fireworks", 5, StickerIconE::FEAST_FIREWORK, "", "Prosit Neujahr", "Happy New Year", "An Silvester das Feuerwerk nach dem letzten Loch gesehen.", "Watched the fireworks after the last hole on New Year's Eve." },
+    { "feast_pig", 5, StickerIconE::FEAST_PIG, "", "Schwein gehabt", "Lucky pig", "An Silvester ein Loch unter Par gespielt.", "Played a hole under par on New Year's Eve." },
     { "feast_egg", 5, StickerIconE::FEAST_EGG, "", "Erstes Osterei", "First Easter egg", "Zu Ostern ein bemaltes Ei gefunden.", "Found a painted egg at Easter." },
     { "feast_hare", 5, StickerIconE::FEAST_HARE, "", "Dem Hasen auf der Spur", "On the hare's trail", "Alle Eier eines Lochs gefunden – zu Fuß geht es am besten.", "Found every egg of a hole – it is easiest on foot." },
     { "feast_basket", 5, StickerIconE::FEAST_BASKET, "", "Volles Körbchen", "Full basket", "Dreißig Ostereier gesammelt.", "Collected thirty Easter eggs." },
@@ -89,7 +89,7 @@ const MomentS Moments[] = {
     { "team_alternate", TeamPage, StickerIconE::TEAM_ALTERNATE, "", "Ein Ball für zwei", "One ball for two", "Eine Runde „Abwechselnd“ beendet.", "Finished a round of alternate shot." },
     { "team_best", TeamPage, StickerIconE::TEAM_BEST, "", "Der beste zählt", "The best one counts", "Eine Runde „Bester Ball“ beendet.", "Finished a best ball round." },
     { "team_birdie", TeamPage, StickerIconE::TEAM_BIRDIE, "", "Birdie zu zweit", "A shared birdie", "Als Team ein Loch unter Par gespielt.", "Played a hole under par as a team." },
-    { "team_both", TeamPage, StickerIconE::TEAM_BOTH, "", "Hand in Hand", "Hand in hand", "Auf einem Loch zählte von jedem ein Ball.", "On one hole a ball of everyone counted." },
+    { "team_both", TeamPage, StickerIconE::TEAM_BOTH, "", "Hand in Hand", "Hand in hand", "Auf einem Loch zählte von jedem ein Ball.", "On one hole everyone had a ball that counted." },
     { "team_rescue", TeamPage, StickerIconE::TEAM_RESCUE, "", "Gerettet!", "Rescued!", "Ein Ball ging verloren, der des Partners lag gut.", "One ball was lost, the partner's lay well." },
 };
 constexpr int MomentCount = static_cast<int>( sizeof( Moments ) / sizeof( Moments[0] ) );

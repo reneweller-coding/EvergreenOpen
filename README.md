@@ -2,8 +2,8 @@
 
 Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, acht Plätze in warmen Landschaften, runde
 Spielzeugfiguren mit eigenen Outfits, Begleiter-Tiere, Tiere am Wegesrand, Wetter und Jahreszeiten, Turniere, Training,
-Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.6.0. Der Plan steht
-in `docs/PLAN.md`, `docs/PLAN_0.5.md` und `docs/PLAN_0.6.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
+Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.7.0. Der Plan steht
+in `docs/PLAN.md` und `docs/PLAN_0.5.md` bis `docs/PLAN_0.7.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
 `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
 ## Spielen
@@ -23,23 +23,9 @@ Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadel
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
 
-## Neu in 0.7: Wochenpokal, Geister verschicken, schönste Schläge
+## Neu in 0.7
 
-- **Wochenpokal:** die sieben Tageslöcher einer Woche (Montag bis Sonntag) ergeben zusammen einen kleinen Pokal: Bronze
-  für alle sieben Tage, Silber für Par, Gold ab drei unter Par. Die Seite *Tagesrunde* zeigt die Woche; links/rechts wählt
-  einen Tag, verpasste Tage der laufenden Woche lassen sich nachholen. Gewonnene Pokale stehen neben dem Pokalregal und
-  bleiben. Tagesbestwert und Serie zählen weiter nur, was am Tag selbst gespielt wurde.
-- **Geister verschicken:** *Gemütlich spielen* → *Geister von Freunden*. Deine beste Runde auf einem Platz oder dein Versuch
-  vom Tag wird eine kleine Datei (`.evghost`), die du verschickst, wie du magst. Legt jemand dir eine in den Ordner
-  `Dokumente/EvergreenOpen/Geister`, spielst du gegen ihren Ball – mit Namen am Ball und dem Stand oben links. Kaputte
-  Dateien nennt die Seite beim Namen, sie richten nichts an.
-- **Die schönsten Schläge:** nach der Runde zeigt ein Knopf auf der Scorekarte bis zu drei davon noch einmal – das Ass, den
-  Chip, den langen Putt, die Annäherung, den weiten Abschlag – mit eigenen Kameras. Leertaste oder Tippen: weiter, Esc:
-  fertig, F12: Foto mittendrin. Abschalten unter *Optionen* → *Anzeige*.
-- **Am Telefon:** im Fotomodus gehen (Kreis links unten) und zoomen (Lupen oder zwei Finger), im Lochspiel dem Rivalen den
-  Putt schenken; auf 16:9 und 16:10 liegen die Schlägerknöpfe nicht mehr auf den Anzeigen.
-
-## Neu in 0.7: Gemeinsam spielen
+### Gemeinsam spielen
 
 Unter *Spielen* gibt es die Zeile **Spielart**:
 
@@ -61,7 +47,30 @@ Teamrunden haben **eigene Rekorde** (je Spielart, Teamgröße, Platz und Länge)
 Medaillen, Geist und Tagesrunde bleiben unberührt; Tiere und Sticker zählen weiter. Die Stickerheft-Seite *Gemeinsam*
 bringt einen Wimpel neben das Pokalregal; für den Sticker-Rahmen des ganzen Hefts zählt sie nicht.
 
-## Neu in 0.7: Terrasse einrichten, Freundschaft
+### Feste im Jahreslauf
+
+Vier kleine Feste kommen von selbst (Datum des Geräts). *Optionen → Feste & Geburtstag* schaltet sie ab, holt mit *Jetzt feiern* jedes
+davon an jedem Tag herbei und nimmt den Geburtstag auf (anfangs leer).
+
+| Fest | Wann | Was es gibt |
+|---|---|---|
+| **Silvester** | 30. Dezember bis 1. Januar, mitten in der Weihnachtszeit | nach dem letzten Loch der Runde wird es Nacht und ein leises Feuerwerk steigt auf (Leertaste: weiter zur Scorekarte); abends auch über der Terrasse; Glücksschwein und Klee am Abschlag |
+| **Ostern** | eine Woche vorher bis Ostermontag, jedes Jahr neu gerechnet | acht bemalte Eier auf jedem Loch, gefunden im Vorbeikommen mit dem Ball oder zu Fuß (auch beim Spaziergang), das Körbchen zählt mit; ein Hase am Abschlag |
+| **Laternenfest** | 1. bis 15. November | Papierlaternen an Leinen und Stäben, Dämmerung vom ersten Loch an, der Begleiter trägt seine eigene kleine Laterne |
+| **Geburtstag** | der eingetragene Tag | Torte, Ballons und Partyhüte auf der Terrasse, ein kleiner Tusch, Ballons am Abschlag |
+
+Dazu die Bälle **Osterei** und **Lampion**, die Spur **Funken** (bleiben für immer) und die Stickerheft-Seite *Feste* mit acht
+Stickern und einem Festkörbchen fürs Regal; sie zählt wie *Weihnachten* nicht für den Sticker-Rahmen.
+
+Fallen zwei Feste auf einen Tag, wird beides gefeiert: Auf der Terrasse behält die Torte ihren Platz, Glücksschwein, Hase
+oder Laterne rücken daneben, und der Gruß gilt beidem.
+
+**Der Ball prallt ab:** Schneemänner, Geschenke, Wimpelpfosten und die neuen Festsachen am Boden halten den Ball auf, der
+Schneemann wackelt. Die Vorschau zeigt es vorher, der Computer weiß es auch. Bleibt ein Ball dicht daneben liegen, wird er
+straflos ein Stück weiter abgelegt, nie näher zur Fahne. In der **Tagesrunde** steht davon nichts auf dem Platz: sie ist auf
+jedem Gerät dieselbe, ob dort gefeiert wird oder nicht.
+
+### Terrasse einrichten, Freundschaft
 
 - **Terrasse einrichten** (Hauptmenü): vierzehn Plätze – auf den Dielen, am Geländer, auf dem Tisch, unter dem Vordach,
   auf dem Rasen … – und 44 Stücke: Bänke, Schaukelstuhl, Hollywoodschaukel, Zitronenbaum, Lavendel, Lampions,
@@ -80,7 +89,44 @@ bringt einen Wimpel neben das Pokalregal; für den Sticker-Rahmen des ganzen Hef
   der Terrasse schläft er in seinem Bettchen. Zum Laternenfest steckt er für ein Kunststück seine Laterne in die Wiese; wer
   angelt, hat einen stillen Begleiter neben sich. Kein Spielvorteil.
 
-## Neu in 0.6: Tagesrunde, Geist, Statistik, Medaillen
+### Angeln beim Spaziergang, Gesichter
+
+Am Teich, Bach, Fluss oder Meer mit der Leertaste (A, Tippen) ans Wasser setzen; nahe Angelplätze (Eimer und Rute am Ufer
+oder auf dem Steg) zeigt ein kleiner Pfeil. Auswerfen, warten: erst zupft der
+Schwimmer, dann taucht er ganz ab – jetzt drücken. Eingeholt wird mit Halten und Loslassen in einem breiten Feld, ohne
+Hämmern; wer zu früh oder zu spät ist, verliert nichts. Neun Fische und drei Fundstücke je nach Gewässer, Jahreszeit
+und Tageszeit, mit Länge und Rekord; jeder Fisch darf wieder schwimmen. S (B, „Aufstehen“) beendet es.
+
+Was am Wasser gefunden ist, sammelt die Stickerheft-Seite *Am Wasser*; voll bringt sie den Anglerhut und den Ball *Koi*.
+Die Figuren haben deutlichere Gesichter: Jede ist an Augen, Brauen, Nase und Mund zu erkennen, und die Augen folgen dem
+Ball, dem Schwimmer und dem Fang.
+
+### Wochenpokal, Geister von Freunden, schönste Schläge
+
+- **Wochenpokal:** die sieben Tageslöcher einer Woche (Montag bis Sonntag) ergeben zusammen einen kleinen Pokal: Bronze
+  für alle sieben Tage, Silber für Par, Gold ab drei unter Par. Die Seite *Tagesrunde* zeigt die Woche; links/rechts wählt
+  einen Tag, verpasste Tage der laufenden Woche lassen sich nachholen. Gewonnene Pokale stehen neben dem Pokalregal und
+  bleiben. Tagesbestwert und Serie zählen weiter nur, was am Tag selbst gespielt wurde.
+- **Geister verschicken:** *Gemütlich spielen* → *Geister von Freunden*. Deine beste Runde auf einem Platz oder dein Versuch
+  vom Tag wird eine kleine Datei (`.evghost`), die du verschickst, wie du magst. Legt jemand dir eine in den Ordner
+  `Dokumente/EvergreenOpen/Geister`, spielst du gegen ihren Ball – mit Namen am Ball und dem Stand oben links. Kaputte
+  Dateien nennt die Seite beim Namen, sie richten nichts an.
+- **Die schönsten Schläge:** nach der Runde zeigt ein Knopf auf der Scorekarte bis zu drei davon noch einmal – das Ass, den
+  Chip, den langen Putt, die Annäherung, den weiten Abschlag – mit eigenen Kameras. Leertaste oder Tippen: weiter, Esc:
+  fertig, F12: Foto mittendrin. Abschalten unter *Optionen* → *Anzeige*.
+
+### Kleineres
+
+- **Am Telefon:** im Fotomodus gehen (Kreis links unten) und zoomen (Lupen oder zwei Finger), im Lochspiel dem Rivalen den
+  Putt schenken; auf 16:9 und 16:10 liegen die Schlägerknöpfe nicht mehr auf den Anzeigen.
+- **Meldungen** stehen nicht mehr über der Überschrift der Scorekarte und nicht unter den Touch-Knöpfen.
+- **Spielstand sichern** nimmt auch die Geister von Freunden mit.
+- **Kommandozeile:** `--help` listet die Optionen, `--version` nennt die Version; bei einem unbekannten Schalter startet das
+  Spiel nicht.
+
+## Neu in 0.6
+
+### Tagesrunde, Geist, Statistik, Medaillen
 
 - **Tagesrunde:** jeden Tag ein anderes Loch, auf PC, Deck und Telefon dasselbe – mit eigener Fahnenposition, eigenem
   Wind, Wetter und Licht. Beliebig viele Versuche, der beste zählt; die Seite zeigt deine Serie. Ohne Netz.
@@ -88,6 +134,40 @@ bringt einen Wimpel neben das Pokalregal; für den Sticker-Rahmen des ganzen Hef
   durchscheinend mit, Schlag für Schlag. Nur zum Anschauen; abschaltbar unter *Spielen* in der Zeile *Geist*.
 - **Statistik:** unter *Stickerheft & Statistik* → *Rekorde & Statistik*, je Platz und gesamt.
 - **Medaillen:** Bronze, Silber und Gold je Platz für 9 oder 18 Loch; sie hängen am Pokalregal und schalten nichts frei.
+
+### Nacht, Fotoaufgaben, Mix
+
+**Nacht:** Tageszeit *Nacht* unter *Spielen* (die dunkle Stufe der Abendrunde): Mond und Sterne, kühles Licht, Laternen
+mit Lichtschein am Weg und hinter dem Grün, leuchtende Fahne, eine Leuchtspur hinter dem Ball. Dazu der **Glühball**
+(Zeile *Ball*, frei). Glühwürmchen gibt es abends im Sommer und Herbst.
+
+**Fotoaufgaben:** der Fotomodus zeigt oben eine Aufgabe (Dachs, Eichhörnchen, Ente, Begleiter, Jubelpose, Schnee,
+Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene Aufgabe erfüllt, bringt ihren Sticker
+(Stickerheft-Seite *Fotoaufgaben*). **4** (rechter Stick drücken, auf die Karte tippen) zeigt die nächste Aufgabe.
+
+**Ton:** die Pegel der Gruppen sind angeglichen (gemessen, nicht gehört), siehe `docs/AUDIO.md`.
+
+### Weihnachtszeit
+
+Vom **20. Dezember bis 6. Januar** (Datum des Geräts) ist im Spiel Weihnachten; die Zeile *Spielen → Weihnachtszeit*
+stellt auf *Automatisch*, *An* oder *Aus*. Steht die Jahreszeit auf *Wie der Platz*, liegt dann überall Schnee: Schneemann
+und Geschenke am Abschlag, rot-grüne Wimpel, Lichterketten an Brücken, Bäumen und Clubhaus, geschmückte Tannen. Wer eine
+andere Jahreszeit wählt, behält sie; dann sind nur die Clubhaus-Terrasse und die Zipfelmützen von Figuren und
+Begleitern weihnachtlich. Nach dem Einlochen fällt ein wenig Schnee, und Glöckchen klingeln.
+
+Dazu der Ball **Zuckerstange** und die Spur **Weihnachtssterne** (bleiben nach dem ersten Weihnachtsloch für immer) und
+für die volle Stickerheft-Seite *Weihnachten* der Ball **Christbaumkugel**, die Spur **Schneeflocken** und eine
+Schneekugel fürs Regal. Die Seite zählt nicht für den Sticker-Rahmen: niemand muss auf Dezember warten.
+
+### Barrierefreiheit und Spielstand-Sicherung
+
+Unter *Optionen → Barrierefreiheit*: Farbenblind-Modus (Rot-Grün oder Blau-Gelb, mit zusätzlichen Formen und Zeichen),
+Schriftgröße (Normal, Groß, Sehr groß) und die Seite des Schwungknopfs am Touchscreen. Linkshänder wählt jeder Spieler
+selbst in der Spielauswahl („Händigkeit“).
+
+Unter *Optionen → Spielstand sichern*: alles in eine Datei `evergreen-save-<Datum>.evsave` (Ordner
+`Dokumente/EvergreenOpen`, am Telefon der Ordner, den das Spiel anzeigt) und von dort wiederherstellen. Grafik, Fenster
+und Tastenbelegung bleiben beim Gerät; vor dem Wiederherstellen wird der bisherige Stand gesichert.
 
 ## Neu in 0.5: Gemütliches zwischen den Schlägen
 
@@ -133,14 +213,9 @@ den Reiter.
   unter *Spielen* gewählten Figuren, Begleiter und Bälle), höchstens sechs Schläge je Bahn. Steuerung: ←/→ zielen
   (X fein), Leertaste putten, F gerade aufs Loch, C Überblick, H streicheln, F12 Foto, P Pause (Gamepad: Stick, A, RS,
   Y, LT, Start).
-- *Spaziergang:* ein Platz ohne Zählen – WASD/Pfeile (linker Stick, Touch: ziehen) gehen, Q/E (rechter Stick) schauen,
+- *Spaziergang* (seit 0.7 auch mit Angeln): ein Platz ohne Zählen – WASD/Pfeile (linker Stick, Touch: ziehen) gehen, Q/E (rechter Stick) schauen,
   Umschalt (LB) laufen, Leertaste (A, Tippen) auf einer Bank oder Picknickdecke rasten, den Ball spielen oder einen
   hinlegen und schlagen, Tab (X) nächstes Loch, H (LT) streicheln, F12 (Select) Foto, P (Start) Pause.
-- *Angeln beim Spaziergang:* am Teich, Bach, Fluss oder Meer mit der Leertaste (A, Tippen) ans Wasser setzen; nahe
-  Angelplätze (Eimer und Rute am Ufer oder auf dem Steg) zeigt ein kleiner Pfeil. Auswerfen, warten: erst zupft der
-  Schwimmer, dann taucht er ganz ab – jetzt drücken. Eingeholt wird mit Halten und Loslassen in einem breiten Feld, ohne
-  Hämmern; wer zu früh oder zu spät ist, verliert nichts. Neun Fische und drei Fundstücke je nach Gewässer, Jahreszeit
-  und Tageszeit, mit Länge und Rekord; jeder Fisch darf wieder schwimmen. S (B, „Aufstehen“) beendet es.
 - *Zielspiele:* je Platz ein Ding im Fairway eines Par 4 (Heuballen, Strandkorb, Weinfass, Picknickdecke, Steg,
   Kürbisse, Bienenkörbe, Schäferwagen) mit Ringen für 10, 6, 3 und 1 Punkte, fünf Bälle; dazu Nearest to the Pin auf
   den Par 3 des Platzes.
@@ -209,60 +284,6 @@ zeigt mit einem türkisen Ring und Fähnchen, wohin du zielen musst, damit das G
 dünne Linie vom Ball dorthin; die Zielabweichung misst dann gegen den Zielpunkt („Ziel: auf den Zielpunkt“), und **F**
 zielt genau darauf.
 
-## Neu in 0.6: Nacht, Fotoaufgaben, Mix
-
-**Nacht:** Tageszeit *Nacht* unter *Spielen* (die dunkle Stufe der Abendrunde): Mond und Sterne, kühles Licht, Laternen
-mit Lichtschein am Weg und hinter dem Grün, leuchtende Fahne, eine Leuchtspur hinter dem Ball. Dazu der **Glühball**
-(Zeile *Ball*, frei). Glühwürmchen gibt es abends im Sommer und Herbst.
-
-**Fotoaufgaben:** der Fotomodus zeigt oben eine Aufgabe (Dachs, Eichhörnchen, Ente, Begleiter, Jubelpose, Schnee,
-Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene Aufgabe erfüllt, bringt ihren Sticker
-(Stickerheft-Seite *Fotoaufgaben*). **4** (rechter Stick drücken, auf die Karte tippen) zeigt die nächste Aufgabe.
-
-**Ton:** die Pegel der Gruppen sind angeglichen (gemessen, nicht gehört), siehe `docs/AUDIO.md`.
-
-## Neu in 0.7: Feste im Jahreslauf
-
-Vier kleine Feste kommen von selbst (Datum des Geräts). *Optionen → Feste & Geburtstag* schaltet sie ab, holt mit *Jetzt feiern* jedes
-davon an jedem Tag herbei und nimmt den Geburtstag auf (anfangs leer).
-
-| Fest | Wann | Was es gibt |
-|---|---|---|
-| **Silvester** | 30. Dezember bis 1. Januar, mitten in der Weihnachtszeit | nach dem letzten Loch der Runde wird es Nacht und ein leises Feuerwerk steigt auf (Leertaste: weiter zur Scorekarte); abends auch über der Terrasse; Glücksschwein und Klee am Abschlag |
-| **Ostern** | eine Woche vorher bis Ostermontag, jedes Jahr neu gerechnet | acht bemalte Eier auf jedem Loch, gefunden im Vorbeikommen mit dem Ball oder zu Fuß (auch beim Spaziergang), das Körbchen zählt mit; ein Hase am Abschlag |
-| **Laternenfest** | 1. bis 15. November | Papierlaternen an Leinen und Stäben, Dämmerung vom ersten Loch an, der Begleiter trägt seine eigene kleine Laterne |
-| **Geburtstag** | der eingetragene Tag | Torte, Ballons und Partyhüte auf der Terrasse, ein kleiner Tusch, Ballons am Abschlag |
-
-Dazu die Bälle **Osterei** und **Lampion**, die Spur **Funken** (bleiben für immer) und die Stickerheft-Seite *Feste* mit acht
-Stickern und einem Festkörbchen fürs Regal; sie zählt wie *Weihnachten* nicht für den Sticker-Rahmen.
-
-**Der Ball prallt ab:** Schneemänner, Geschenke, Wimpelpfosten und die neuen Festsachen am Boden halten den Ball auf, der
-Schneemann wackelt. Die Vorschau zeigt es vorher, der Computer weiß es auch. Bleibt ein Ball dicht daneben liegen, wird er
-straflos ein Stück weiter abgelegt, nie näher zur Fahne. In der **Tagesrunde** steht davon nichts auf dem Platz: sie ist auf
-jedem Gerät dieselbe, ob dort gefeiert wird oder nicht.
-
-## Neu in 0.6: Weihnachtszeit
-
-Vom **20. Dezember bis 6. Januar** (Datum des Geräts) ist im Spiel Weihnachten; die Zeile *Spielen → Weihnachtszeit*
-stellt auf *Automatisch*, *An* oder *Aus*. Steht die Jahreszeit auf *Wie der Platz*, liegt dann überall Schnee: Schneemann
-und Geschenke am Abschlag, rot-grüne Wimpel, Lichterketten an Brücken, Bäumen und Clubhaus, geschmückte Tannen. Wer eine
-andere Jahreszeit wählt, behält sie; dann sind nur die Clubhaus-Terrasse und die Zipfelmützen von Figuren und
-Begleitern weihnachtlich. Nach dem Einlochen fällt ein wenig Schnee, und Glöckchen klingeln.
-
-Dazu der Ball **Zuckerstange** und die Spur **Weihnachtssterne** (bleiben nach dem ersten Weihnachtsloch für immer) und
-für die volle Stickerheft-Seite *Weihnachten* der Ball **Christbaumkugel**, die Spur **Schneeflocken** und eine
-Schneekugel fürs Regal. Die Seite zählt nicht für den Sticker-Rahmen: niemand muss auf Dezember warten.
-
-## Neu in 0.6: Barrierefreiheit und Spielstand-Sicherung
-
-Unter *Optionen → Barrierefreiheit*: Farbenblind-Modus (Rot-Grün oder Blau-Gelb, mit zusätzlichen Formen und Zeichen),
-Schriftgröße (Normal, Groß, Sehr groß) und die Seite des Schwungknopfs am Touchscreen. Linkshänder wählt jeder Spieler
-selbst in der Spielauswahl („Händigkeit“).
-
-Unter *Optionen → Spielstand sichern*: alles in eine Datei `evergreen-save-<Datum>.evsave` (Ordner
-`Dokumente/EvergreenOpen`, am Telefon der Ordner, den das Spiel anzeigt) und von dort wiederherstellen. Grafik, Fenster
-und Tastenbelegung bleiben beim Gerät; vor dem Wiederherstellen wird der bisherige Stand gesichert.
-
 ## Steuerung
 
 | Was | Tastatur/Maus | Gamepad | Touch |
@@ -310,8 +331,9 @@ Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
 
     .\tools\build_android.ps1                # bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
 
-Die Version (`<version>`, jetzt 0.6.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
-`EVERGREEN_VERSION` im Code (klein auf dem Titelbild). Der Android-Manifest-Eintrag `versionName` ist davon getrennt und von Hand zu pflegen.
+Die Version (`<version>`, jetzt 0.7.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
+`EVERGREEN_VERSION` im Code (klein auf dem Titelbild). Im Android-Manifest stehen `versionName` und
+`versionCode` getrennt davon; sie sind von Hand zu pflegen.
 
 Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`, README) und
 `dist/EvergreenOpen-<version>-windows-x64.zip`, dazu die APK `dist/EvergreenOpen-<version>-android.apk`; `dist/` ist nicht
@@ -321,6 +343,7 @@ im Git.
 
 | Option | Bedeutung |
 |---|---|
+| `--help`, `--version` | die Liste der Optionen, die Version; ein unbekannter Schalter endet mit Code 2, bevor Fenster oder Spielstand angefasst sind |
 | `--lang de\|en`, `--size WxH`, `--windowed`, `--fullscreen`, `--graphics 0..2`, `--mute` | nur für diesen Start |
 | `--demo` | der Computer spielt Runden in Folge (mit `--players N` mehrere) |
 | `--play`, `--course N`, `--hole N`, `--holes 3\|9\|9b\|18`, `--no-intro`, `--weather N`, `--season N` (0 Frühling … 3 Winter) | direkt in eine Runde |

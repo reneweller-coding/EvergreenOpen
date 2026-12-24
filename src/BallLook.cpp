@@ -342,7 +342,7 @@ const char *ballLockHint( bool trail, int which )
     case REWARD_SNOW_GLOBE: return L( "Stickerheft: die Seite Weihnachten füllen.", "Sticker book: fill the Christmas page." );
     case REWARD_ANGLER_HAT: return L( "Stickerheft: die Seite Am Wasser füllen (Spaziergang: angeln).", "Sticker book: fill the page By the water (a walk: go fishing)." );
     case XmasPresent: return L( "Ein Geschenk: zur Weihnachtszeit ein Loch spielen.", "A present: play a hole at Christmas time." );
-    case SparksPresent: return L( "Ein Geschenk: an Silvester ein Loch spielen.", "A present: play a hole at New Year's Eve." );
+    case SparksPresent: return L( "Ein Geschenk: an Silvester ein Loch spielen.", "A present: play a hole on New Year's Eve." );
     case EggPresent: return L( "Zu Ostern zwölf bemalte Eier finden.", "Find twelve painted eggs at Easter." );
     case LampionPresent: return L( "Ein Geschenk: zum Laternenfest ein Loch spielen.", "A present: play a hole at the lantern festival." );
     default: return "";
