@@ -475,7 +475,6 @@ private:
     RenderTexture2D m_scene = {}, m_glowA = {}, m_glowB = {};
     int             m_rtW = 0, m_rtH = 0;
     bool            m_hdr = false;
-    bool            m_postOn = true;
     bool            m_toTarget = false;
     LightPost       m_post;       ///< contact shadows, sun shafts, the sky with heaped clouds
     LightS          m_light;      ///< this frame's light, after the weather

@@ -313,7 +313,8 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "fullscreen" ) s.m_fullscreen = v != 0.0f;
         if ( key == "window_width" ) s.m_windowWidth = std::clamp( n, 640, 7680 );
         if ( key == "window_height" ) s.m_windowHeight = std::clamp( n, 400, 4320 );
-        if ( key == "graphics" ) s.m_graphics = std::clamp( n, 0, 2 );
+        if ( key == "graphics" ) s.m_graphics = std::clamp( n, 0, 2 ), s.m_graphicsAuto = false;   // a file from before 0.9 has no "graphics_auto": it stays as it was
+        if ( key == "graphics_auto" ) s.m_graphicsAuto = n != 0;
         if ( key == "show_fps" ) s.m_showFps = v != 0.0f;
         if ( key == "fps_cap" ) s.m_fpsCap = n == 30 || n == 60 ? n : 0;
         if ( key == "flyover" ) s.m_flyover = v != 0.0f;
@@ -437,6 +438,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "window_width=" << s.m_windowWidth << "\n";
     out << "window_height=" << s.m_windowHeight << "\n";
     out << "graphics=" << s.m_graphics << "\n";
+    out << "graphics_auto=" << ( s.m_graphicsAuto ? 1 : 0 ) << "\n";
     out << "show_fps=" << ( s.m_showFps ? 1 : 0 ) << "\n";
     out << "fps_cap=" << s.m_fpsCap << "\n";
     out << "flyover=" << ( s.m_flyover ? 1 : 0 ) << "\n";

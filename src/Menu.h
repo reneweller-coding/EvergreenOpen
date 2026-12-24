@@ -68,8 +68,21 @@ enum class PageE : int
     GHOSTS,        ///< "Geister von Freunden": sending and playing ghosts (MenuGhosts.cpp)
     OPT_FEASTS,    ///< the feasts through the year, Christmas time, the birthday (MenuFeasts.cpp)
     TOUR_FRIENDS,  ///< "Freunde auf der Tour": the rivals' stories (StoryPage.cpp)
+    ABOUT,         ///< "Über das Spiel": version, credits, the log's folder (MenuAbout.cpp)
+    LICENCE,       ///< one licence's text, page by page
     COUNT          ///< how many
 };
+
+/** @brief A work of others in the game (assets/licenses/licenses.txt). */
+struct LicenceS
+{
+    std::string              m_name, m_licence;   ///< the work, its licence's name
+    std::string              m_de, m_en;          ///< what it does in the game
+    std::vector<std::string> m_text;              ///< the licence, line by line
+};
+
+/** @return the works of others in the game, read once (MenuAbout.cpp) */
+const std::vector<LicenceS> &licences();
 
 /** @brief What the menu asks the game to do. */
 enum class MenuEventE : int
@@ -409,6 +422,8 @@ private:
     Vector2            m_mouse = { -1, -1 };        ///< the mouse last frame
     int                m_capture = -1;              ///< the controls page: the action waiting for a key or a button (-1 none)
     std::string        m_notice;                    ///< the controls page: what the last binding did
+    int                m_licence = 0;               ///< the licence page: which one of licences()
+    int                m_licencePage = 0;           ///< and which of its pages
     // The editor (MenuEditor.cpp).
     CustomS            m_draft;                     ///< the golfer being made
     int                m_draftSlot = -1;            ///< its slot (-1: new)
@@ -527,6 +542,9 @@ private:
     void              drawTerracePage( const MenuEnvS &env, const std::vector<RowS> &rows );
     void              drawCompanionPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The accessibility and backup pages (MenuAccess.cpp).
+    std::vector<RowS> aboutRows( const MenuEnvS &env );   // MenuAbout.cpp
+    Rectangle         aboutListArea() const;
+    void              drawAboutPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     std::vector<RowS> accessRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         accessListArea() const;
     void              drawAccessPage( const MenuEnvS &env, const std::vector<RowS> &rows );

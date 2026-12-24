@@ -9,9 +9,12 @@
 #include "Characters.h"
 #include "Config.h"
 #include "CritterAlbum.h"
+#include "GraphicsAuto.h"
 #include "Lang.h"
+#include "Menu.h"
 #include "Sim.h"
 
+#include <cmath>
 #include <cstdlib>
 #include <filesystem>
 #include <set>
@@ -45,6 +48,49 @@ void settingsSuite( SimLog &log, unsigned seed )
     log.check( back.m_language == 1 && back.m_difficulty == 2 && back.m_character == 1 && back.m_volume > 0.34f &&
                    back.m_volume < 0.36f,
                "settings survive a round trip" );
+    {   // The graphics level (GraphicsAuto.h): an old file keeps its choice, a new one says who chose.
+        SettingsS         old, fresh, own;
+        std::stringstream was( "language=0\ngraphics=2\n" ), a, b;
+        readSettings( was, old );
+        log.check( !old.m_graphicsAuto && old.m_graphics == 2 && fresh.m_graphicsAuto, "a graphics level from before 0.9 stays as it was" );
+        fresh.m_graphics = 1;
+        writeSettings( a, fresh );
+        readSettings( a, own );
+        log.check( own.m_graphicsAuto && own.m_graphics == 1, "the automatic level survives a round trip" );
+        const struct
+        {
+            const char *m_gpu;
+            int         m_level;
+            bool        m_shared;
+        } gpus[] = { { "NVIDIA GeForce RTX 5090/PCIe/SSE2", 2, false },       { "NVIDIA GeForce GTX 1060 6GB/PCIe/SSE2", 2, false },
+                     { "NVIDIA GeForce MX150/PCIe/SSE2", 1, false },          { "Intel(R) UHD Graphics 770", 0, true },
+                     { "Mesa Intel(R) UHD Graphics 620 (KBL GT2)", 0, true }, { "Intel(R) Iris(R) Xe Graphics", 1, true },
+                     { "Intel(R) Arc(TM) A770 Graphics", 2, false },          { "AMD Radeon(TM) Graphics", 1, true },
+                     { "AMD Radeon 780M Graphics (radeonsi, phoenix)", 1, true }, { "AMD Radeon RX 6700 XT", 2, false },
+                     { "Radeon RX Vega", 2, false },                          { "llvmpipe (LLVM 15.0.7, 256 bits)", 0, true },
+                     { "", 2, false } };
+        for ( const auto &g : gpus )
+            log.check( graphicsGuess( g.m_gpu ) == g.m_level && integratedGpu( g.m_gpu ) == g.m_shared, "\"%s\" begins at level %d", g.m_gpu, g.m_level );
+        log.check( sceneScale( 2, 2160, 1.0f ) == 1.0f && sceneScale( 1, 800, 1.0f ) == 1.0f && std::fabs( sceneScale( 0, 1080, 1.0f ) - 0.6f ) < 0.001f &&
+                       std::fabs( sceneScale( 2, 1080, 0.67f ) - 0.67f ) < 0.001f && sceneScale( 0, 8000, 1.0f ) == 0.25f,
+                   "low and medium draw the scene with fewer lines, high and the display do not" );
+        auto seen = []( float fps, float wanted, float seconds )
+        {
+            GraphicsWatch w;
+            for ( int k = 0; k < static_cast<int>( fps * seconds ); ++k ) w.frame( 1.0f / fps, wanted );
+            return w.verdict();
+        };
+        log.check( seen( 60, 60, 60 ) == 0 && seen( 50, 60, 60 ) == 0 && seen( 144, 60, 60 ) == 0 && seen( 30, 30, 60 ) == 0, "a smooth game keeps its level" );
+        log.check( seen( 38, 60, 60 ) == 1 && seen( 20, 60, 60 ) == 2 && seen( 20, 30, 60 ) == 1 && seen( 20, 60, 4 ) == 0, "a slow one goes down, not after a moment" );
+        GraphicsWatch once;
+        for ( int k = 0; k < 60 * 60; ++k ) once.frame( k > 600 && k < 900 ? 0.05f : 1.0f / 60.0f, 60.0f );
+        log.check( once.verdict() == 0, "a few slow seconds in a smooth hole do not count" );
+    }
+    {   // The page about the game: every work in it has a licence's text.
+        bool whole = licences().size() >= 15;
+        for ( const LicenceS &l : licences() ) whole = whole && !l.m_name.empty() && !l.m_licence.empty() && !l.m_de.empty() && !l.m_en.empty() && l.m_text.size() >= 3;
+        log.check( whole, "%d works with their licences", static_cast<int>( licences().size() ) );
+    }
     log.check( back.m_bind.m_key[static_cast<int>( ActionE::LOOK )] == KEY_L && back.m_bind.m_pad[static_cast<int>( ActionE::LOOK )] == GAMEPAD_BUTTON_LEFT_TRIGGER_2,
                "key and pad bindings survive a round trip" );
     {   // A conflict swaps; reserved keys are refused; the defaults hold no duplicates.

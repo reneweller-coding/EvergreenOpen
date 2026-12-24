@@ -4,6 +4,7 @@
  * @author Rene Weller
  */
 #include "Menu.h"
+#include "GraphicsAuto.h"
 
 #include "Achievements.h"
 #include "Album.h"
@@ -66,7 +67,8 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
                   { "restore", PageE::OPT_RESTORE, 0 },   { "ghosts", PageE::GHOSTS, 0 },
                   { "feasts", PageE::OPT_FEASTS, 0 },      { "terrace", PageE::TERRACE, 0 },
-                  { "companions", PageE::COMPANIONS, 0 } };
+                  { "companions", PageE::COMPANIONS, 0 },
+                  { "about", PageE::ABOUT, 0 },          { "licence", PageE::LICENCE, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -449,6 +451,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: r = accessRows( env, out ); break;
     case PageE::OPT_FEASTS: r = feastRows( env, out ); break;
+    case PageE::ABOUT:
+    case PageE::LICENCE: r = aboutRows( env ); break;
     case PageE::OPTIONS:
     {
         add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
@@ -465,6 +469,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                      m_saveNote.clear();
                      push( PageE::OPT_SAVE );
                  } );
+        add( L( "Über das Spiel", "About the game" ), "", [this]( int ) { push( PageE::ABOUT ); } );
         for ( RowS &row : r ) row.m_center = true;
         back();
         break;
@@ -548,13 +553,18 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              },
              true, L( "Auch mit F11.", "Also with F11." ) );
         const char *gfx[3] = { L( "niedrig", "low" ), L( "mittel", "medium" ), L( "hoch", "high" ) };
-        add( L( "Grafik", "Graphics" ), gfx[std::clamp( st.m_graphics, 0, 2 )],
+        const std::string level = gfx[std::clamp( st.m_graphics, 0, 2 )];
+        add( L( "Grafik", "Graphics" ), st.m_graphicsAuto ? std::string( L( "automatisch: ", "automatic: " ) ) + level : level,
              [&]( int d )
              {
-                 st.m_graphics = cyc( st.m_graphics, d, 3 );
+                 const int at = cyc( st.m_graphicsAuto ? 0 : st.m_graphics + 1, d, 4 );   // automatic, low, medium, high
+                 st.m_graphicsAuto = at == 0;
+                 st.m_graphics = at == 0 ? graphicsGuess( glRendererName() ) : at - 1;
                  out.m_changed |= CH_GRAPHICS;
              },
-             true, L( "Niedriger ist flüssiger auf schwachen Geräten.", "Lower is smoother on weaker devices." ) );
+             true,
+             L( "Niedriger ist flüssiger. Automatisch: passend zum Gerät; ruckelt es, stellt sich das Spiel zum nächsten Loch zurück.",
+                "Lower is smoother. Automatic: what suits the device; if it stutters, the game steps down at the next hole." ) );
         add( L( "Überflug am Lochbeginn", "Flyover at each hole" ), onOff( st.m_flyover ), [&]( int ) { st.m_flyover = !st.m_flyover; }, true,
              L( "Die Kamera fliegt vom Grün zurück zum Abschlag.", "The camera flies from the green back to the tee." ) );
         add( L( "Schönste Schläge", "Best shots" ), onOff( st.m_bestShots ), [&]( int ) { st.m_bestShots = !st.m_bestShots; }, true,
@@ -734,11 +744,13 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
     case PageE::EDITOR: return touchFit( { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) } );   // on the right: the golfer on the left
     case PageE::ALBUM: return touchFit( { x0, S( 100 ), S( 470 ), H - S( 180 ) } );
-    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), std::min( S( 8 * 52 + 28 ), H - S( 170 ) ) } );
+    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), std::min( S( 9 * 52 + 28 ), H - S( 170 ) ) } );
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: return accessListArea();
     case PageE::OPT_FEASTS: return feastListArea();
+    case PageE::ABOUT:
+    case PageE::LICENCE: return aboutListArea();
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
     case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), std::min( S( 10 * 52 + 28 ), H - S( 120 + 48 ) ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
@@ -795,7 +807,7 @@ float Menu::rowBase() const
     const PageE pg = page();
     if ( pg == PageE::OPT_DISPLAY ) return std::min( S( 52 ), ( Ui::viewH() - S( 120 + 28 + 48 ) ) / 10.0f );   // ten rows above the foot's line
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS || pg == PageE::GHOSTS || pg == PageE::TOUR_FRIENDS
+                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS || pg == PageE::GHOSTS || pg == PageE::TOUR_FRIENDS || pg == PageE::ABOUT
                ? S( 44 )
                : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / MainRows ) : S( 52 );   // the main menu's rows fit
 }

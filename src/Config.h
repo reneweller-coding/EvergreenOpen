@@ -98,6 +98,7 @@ struct SettingsS
     int   m_windowWidth = 1280;          ///< window size
     int   m_windowHeight = 800;          ///< window size
     int   m_graphics = 2;                ///< 0 low, 1 medium, 2 high
+    bool  m_graphicsAuto = true;         ///< nobody chose it: guessed at the first start, lowered when it is too slow (GraphicsAuto.h)
     bool  m_showFps = false;             ///< frames per second in a corner
     int   m_fpsCap = 0;                  ///< the frame rate's cap: 0 the machine's own (phones 30 or 60 by their GPU), 30, 60
     bool  m_flyover = true;              ///< the hole's flyover at its start

@@ -26,6 +26,7 @@
 #include "Feasts.h"
 #include "Friends.h"
 #include "GhostPlay.h"
+#include "CrashLog.h"
 #include "HudStyle.h"
 #include "Lang.h"
 #include "LightTest.h"
@@ -177,6 +178,8 @@ void Game::init()
     m_renderer.init();
     m_renderer.setQuality( m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics );
     applyFrameRate();
+    logLine( "%s, profile %s, graphics %d%s, %dx%d", glRendererName(), renderProfile().m_name, m_launch.m_graphics >= 0 ? m_launch.m_graphics : m_settings.m_graphics,
+             m_settings.m_graphicsAuto ? " (automatic)" : "", GetRenderWidth(), GetRenderHeight() );
     benchStartup( "renderer" );
     m_ui.init();
     m_show.init( m_launch.m_show, m_launch.m_cam );
@@ -230,6 +233,8 @@ void Game::init()
         m_menuUi.open( PageE::TITLE );
         m_audio.setMusic( m_settings.m_music ? MusicE::TITLE : MusicE::NONE );
         voiceWelcome();
+        if ( logLastCrashed() )
+            toastShow( L( "Beim letzten Mal abgestürzt", "It crashed last time" ), L( "Wo das Protokoll liegt: Optionen, Über das Spiel.", "Where the log is: Options, About the game." ), { 246, 186, 72, 255 } );
     }
 }
 
@@ -406,6 +411,15 @@ void Game::loadHole()
     if ( crowdHole( m_round, m_settings, idx, m_screen == ScreenE::TITLE || m_tutorialRun || m_cosy.active() ) ) m_loadedHole = -1;   // spectators come or go (Crowd.h)
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
+        // Too slow for the level nobody chose: a lower one from here on, where the woods are built anew anyway.
+        if ( const int down = m_watch.verdict(); down > 0 && m_settings.m_graphicsAuto && m_launch.m_graphics < 0 && m_settings.m_graphics > 0 )
+        {
+            m_settings.m_graphics = std::max( 0, m_settings.m_graphics - down );
+            m_renderer.setQuality( m_settings.m_graphics );
+            logLine( "too slow: graphics %d", m_settings.m_graphics );
+            toastShow( L( "Grafik angepasst", "Graphics adjusted" ), L( "Damit es flüssig läuft. Ändern: Optionen, Anzeige.", "So that it runs smoothly. To change it: Options, Display." ), { 120, 176, 214, 255 } );
+        }
+        logLine( "hole %s %d, season %d, screen %d", c.m_id.c_str(), idx + 1, static_cast<int>( season ), static_cast<int>( m_screen ) );
         for ( auto &d : m_decor ) d->unloadHole();
         if ( m_groundJob.valid() ) m_groundJob.get();   // the title hole's ground from init()'s worker
         if ( m_groundHole != idx || m_groundCourse != m_round.m_course ) m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
@@ -1233,6 +1247,13 @@ void Game::frame( float realDt, bool render )
     m_bannerAge += dt;
     static const bool holedOnly = std::getenv( "EVERGREEN_BENCH_DONE" ) != nullptr;   // only what follows the last putt: New Year's finale
     if ( m_launch.m_bench && ( !holedOnly || m_screen == ScreenE::HOLE_DONE ) ) m_frameTimes.push_back( realDt );
+    // The computer's own test runs take no part; EVERGREEN_WATCH=1 lets them (at the clock's pace).
+    static const bool watchTest = std::getenv( "EVERGREEN_WATCH" ) != nullptr;
+    if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT ) && ( watchTest || ( !m_launch.background() && render && IsWindowFocused() ) ) )
+    {
+        const int screen = onAndroid() ? 60 : GetMonitorRefreshRate( GetCurrentMonitor() ), cap = m_settings.m_fpsCap > 0 ? m_settings.m_fpsCap : renderProfile().m_fps;
+        m_watch.frame( GetFrameTime(), static_cast<float>( std::min( { 60, screen > 0 ? screen : 60, cap > 0 ? cap : 60 } ) ) );
+    }
     m_input.setBindings( m_settings.m_bind );
     strokeFrame( dt );
     m_in = m_input.read( dt );

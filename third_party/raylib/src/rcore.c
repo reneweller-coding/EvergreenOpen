@@ -669,6 +669,7 @@ void InitWindow(int width, int height, const char *title)
     // Initialize platform
     //--------------------------------------------------------------
     InitPlatform();
+    if (!CORE.Window.ready) return;     // EVERGREEN: no window, no OpenGL 3.3: the caller asks IsWindowReady() instead of a crash in rlglInit()
     //--------------------------------------------------------------
 
     // Initialize rlgl default data (buffers and shaders)

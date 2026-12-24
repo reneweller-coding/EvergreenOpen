@@ -20,6 +20,7 @@
 #include "GameHud.h"
 #include "GameTeam.h"
 #include "Golfer.h"
+#include "GraphicsAuto.h"
 #include "HighlightShow.h"
 #include "Input.h"
 #include "Menu.h"
@@ -107,6 +108,7 @@ private:
     bool       m_shotTaken = false;
     int        m_shotCount = 0;
     std::vector<float> m_frameTimes;      ///< --bench
+    GraphicsWatch      m_watch;           ///< "Grafik: automatisch": how smoothly it runs (GraphicsAuto.h)
 
     Renderer  m_renderer;
     Ui        m_ui;

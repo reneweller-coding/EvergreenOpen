@@ -8,7 +8,7 @@ set( CMAKE_POLICY_VERSION_MINIMUM 3.5 )
 set( CMAKE_POLICY_DEFAULT_CMP0091 NEW )
 set( CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>" )
 
-project( Evergreen VERSION 0.8.0 LANGUAGES C CXX )
+project( Evergreen VERSION 0.9.0 LANGUAGES C CXX )
 
 set( CMAKE_CXX_STANDARD 20 )
 set( CMAKE_CXX_STANDARD_REQUIRED ON )
@@ -50,7 +50,8 @@ function( evergreen_options target )
         target_compile_options( ${target} PRIVATE /W4 /permissive- /utf-8 /wd4244 /wd4267 /wd4305 /MP )
         target_compile_definitions( ${target} PRIVATE _CRT_SECURE_NO_WARNINGS )
     else()
-        target_compile_options( ${target} PRIVATE -Wall -Wextra -Wno-missing-field-initializers )
+        # -g1: the calls' names and lines for tools/crash_lines.py; the packages' program is stripped.
+        target_compile_options( ${target} PRIVATE -Wall -Wextra -Wno-missing-field-initializers $<$<CONFIG:Release>:-g1> )
     endif()
 endfunction()
 
@@ -118,6 +119,11 @@ if( ANDROID )
 elseif( MSVC )
     # A window program without a console that still starts in main().
     target_link_options( Evergreen PRIVATE /ENTRY:mainCRTStartup )
+    # Line numbers for tools/crash_lines.py: the PDB stays here (the packages keep a copy beside them), the program only
+    # knows its name. /OPT as without /DEBUG.
+    target_compile_options( evergreen_core PRIVATE $<$<CONFIG:Release>:/Zi> )
+    target_compile_options( Evergreen PRIVATE $<$<CONFIG:Release>:/Zi> )
+    target_link_options( Evergreen PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%> )
 else()
     # The C++ runtime inside, so the binary runs on SteamOS and other distributions without matching libstdc++.
     target_link_options( Evergreen PRIVATE -static-libstdc++ -static-libgcc )

@@ -580,6 +580,8 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: drawAccessPage( env, rs ); break;
     case PageE::OPT_FEASTS: drawFeastPage( env, rs ); break;
+    case PageE::ABOUT:
+    case PageE::LICENCE: drawAboutPage( env, rs ); break;   // MenuAbout.cpp
     case PageE::TUTORIAL: drawTutorial( env ); return;
     case PageE::EDITOR: drawEditorPage( env, rs ); return;
     case PageE::EDITOR_NAME: drawNamePage( env ); return;

@@ -10,6 +10,8 @@
  * @author Rene Weller
  */
 #include "Config.h"
+#include "CrashLog.h"
+#include "GraphicsAuto.h"
 #include "AudioTest.h"
 #include "CommandLine.h"
 #include "Bench.h"
@@ -31,6 +33,16 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
+
+#ifdef _WIN32
+// A laptop with two GPUs: the fast one, please (NVIDIA's and AMD's drivers look for these names in the program).
+extern "C"
+{
+__declspec( dllexport ) unsigned long NvOptimusEnablement = 1;
+__declspec( dllexport ) int           AmdPowerXpressRequestHighPerformance = 1;
+}
+#endif
 
 namespace
 {
@@ -101,6 +113,13 @@ int main( int argc, char **argv )
     if ( launch.m_shaderCheck ) return runShaderCheck( launch );
     if ( !launch.m_audioTest.empty() ) return runAudioTest( launch.m_audioTest, launch.m_out );
 
+    const bool background = launch.background();
+    if ( !background || settingsDirOverridden() )   // the player's own folder holds only the logs of real runs
+    {
+        const std::string dir = onAndroid() && !androidExternalDir().empty() ? androidExternalDir() : dataDir();   // Android: where a cable reaches it
+        logOpen( std::filesystem::path( std::u8string( dir.begin(), dir.end() ) ) );
+    }
+
     // The slow parts of the start that need no GL begin at once on worker threads: the critters' models and (on the
     // desktop; Android reads its assets only once the window is up) the golfers' clip libraries.
     critterPrebuildStart();
@@ -115,12 +134,20 @@ int main( int argc, char **argv )
 
     SetTraceLogLevel( launch.background() || onAndroid() ? LOG_INFO : LOG_WARNING );   // Android: the log is the only way to see inside
     // A test run (a screenshot, a set end) stays in the background: a hidden window that takes no focus.
-    const bool background = launch.background();
     SetConfigFlags( FLAG_WINDOW_RESIZABLE | ( launch.m_bench || launch.m_demoSpeed > 1 ? 0 : FLAG_VSYNC_HINT ) | ( onAndroid() ? 0 : FLAG_MSAA_4X_HINT ) |
                     ( background ? FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED : 0 ) );
     int w = launch.m_width ? launch.m_width : settings.m_windowWidth;
     int h = launch.m_height ? launch.m_height : settings.m_windowHeight;
     InitWindow( onAndroid() ? 0 : w, onAndroid() ? 0 : h, "Evergreen Open" );   // Android: 0 = the whole display, no letterbox
+    if ( !IsWindowReady() )
+    {
+        logLine( "no window: OpenGL 3.3 is missing" );
+        if ( !background )
+            trapMessage( settings.m_language == 1 ? "Evergreen Open needs a graphics driver with OpenGL 3.3. Please update the driver of your graphics card."
+                                                  : "Evergreen Open braucht einen Grafiktreiber mit OpenGL 3.3. Bitte aktualisiere den Treiber deiner Grafikkarte." );
+        return 5;
+    }
+    if ( !hadFile ) settings.m_graphics = graphicsGuess( runningOnSteamDeck() || onAndroid() ? "" : glRendererName() );
     if ( launch.m_bench ) benchEnable();
     benchStartup( "window" );
     if ( onAndroid() ) Golfer::prefetch( assetsDir() );
@@ -165,6 +192,7 @@ int main( int argc, char **argv )
         while ( !WindowShouldClose() && !game.wantsQuit() )
         {
             const float dt = std::min( GetFrameTime(), 0.05f );
+            crashTest( GetTime() );
             for ( int k = 1; k < launch.m_demoSpeed && !game.wantsQuit(); ++k )   // test runs: fast-forward
             {
                 if ( script.active() ) script.step( game );
@@ -195,5 +223,6 @@ int main( int argc, char **argv )
         exitCode = script.failed() ? 4 : game.exitCode();
     }
     CloseWindow();
+    logClose();
     return exitCode;
 }

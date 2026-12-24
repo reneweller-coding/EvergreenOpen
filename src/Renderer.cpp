@@ -4,6 +4,7 @@
  * @author Rene Weller
  */
 #include "Renderer.h"
+#include "GraphicsAuto.h"
 
 #include "Bench.h"
 #include "Config.h"
@@ -167,6 +168,19 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         p.m_tuftDensity = 0.75f;
         p.m_grass = 0.7f;
         p.m_grassReach = 0.8f;
+    }
+    else if ( !onAndroid() && integratedGpu( gpu ) )
+    {
+        // A GPU built into the processor: the Deck's savings, whatever the level.
+        p.m_name = "integrated";
+        p.m_shadowRes = 2048;
+        p.m_reflectDiv = 4;
+        p.m_reflectEvery = 2;
+        p.m_lod = 0.75f;
+        p.m_tuftReach = 0.8f;
+        p.m_tuftDensity = 0.75f;
+        p.m_grass = 0.6f;
+        p.m_grassReach = 0.75f;
     }
     else if ( onAndroid() )
     {
@@ -615,7 +629,6 @@ void Renderer::setQuality( int level )
     const int size = level >= 2 ? g_profile.m_shadowRes : std::min( 2048, g_profile.m_shadowRes );
     if ( level > 0 && size != m_shadowRes ) makeShadowMap( size );
     m_shadowsOn = level > 0 && m_shadowMap.depth.id > 0;
-    m_postOn = level > 0;
     m_quality = std::clamp( level, 0, 2 );
     m_shadowKept = false;
     const float detail = static_cast<float>( m_quality );
@@ -644,8 +657,9 @@ void Renderer::setGround( const Texture2D &mask, Vector2 origin, float cell, Vec
 
 void Renderer::ensureTargets()
 {
-    // Phones may draw the 3D scene smaller than the screen (the composite scales it up; the HUD stays sharp).
-    const float s = g_profile.m_renderScale;
+    // Low and medium, and phones, may draw the 3D scene smaller than the screen (the composite scales it up; the HUD stays
+    // sharp): the ground's pixels are the dearest of all.
+    const float s = sceneScale( m_quality, GetRenderHeight(), g_profile.m_renderScale );
     const int   w = std::max( static_cast<int>( GetRenderWidth() * s ), 16 ), h = std::max( static_cast<int>( GetRenderHeight() * s ), 16 );
     if ( w == m_rtW && h == m_rtH && m_scene.id > 0 ) return;
     for ( RenderTexture2D *t : { &m_glowA, &m_glowB } )
@@ -737,9 +751,10 @@ void Renderer::composite()
 {
     const float w = static_cast<float>( m_rtW ), h = static_cast<float>( m_rtH );
     const float qw = static_cast<float>( m_glowA.texture.width ), qh = static_cast<float>( m_glowA.texture.height );
+    const bool glow = m_hdr && m_quality > 0;   // no bloom on low
     BeginTextureMode( m_glowA );
     ClearBackground( BLACK );
-    if ( m_hdr )
+    if ( glow )
     {
         const Vector2 texel = { 1.0f / w, 1.0f / h };
         const float   threshold = 1.15f;
@@ -750,7 +765,7 @@ void Renderer::composite()
         EndShaderMode();
     }
     EndTextureMode();
-    for ( int pass = 0; pass < ( m_hdr ? 4 : 0 ); ++pass )
+    for ( int pass = 0; pass < ( glow ? 4 : 0 ); ++pass )
     {
         RenderTexture2D &from = pass % 2 == 0 ? m_glowA : m_glowB, &to = pass % 2 == 0 ? m_glowB : m_glowA;
         const float      reach = pass < 2 ? 1.2f : 2.6f;
@@ -764,7 +779,7 @@ void Renderer::composite()
         EndTextureMode();
     }
     const Vector2 texel = { 1.0f / w, 1.0f / h };
-    const float   strength = m_hdr ? m_light.m_bloom : 0.0f, tone = m_hdr ? 1.0f : 0.0f;
+    const float   strength = glow ? m_light.m_bloom : 0.0f, tone = m_hdr ? 1.0f : 0.0f;
     SetShaderValue( m_composite, uniformAt( m_composite, "toneMap" ), &tone, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, uniformAt( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
     SetShaderValue( m_composite, uniformAt( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
@@ -777,7 +792,7 @@ void Renderer::composite()
     SetShaderValue( m_composite, uniformAt( m_composite, "highTint" ), &m_light.m_highTint, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_composite, uniformAt( m_composite, "shaftColor" ), &rays, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_composite, uniformAt( m_composite, "contact" ), &near, SHADER_UNIFORM_VEC3 );
-    const float aperture = m_depthTex ? m_aperture : 0.0f;
+    const float aperture = m_depthTex && m_quality > 0 ? m_aperture : 0.0f;
     SetShaderValue( m_composite, uniformAt( m_composite, "aperture" ), &aperture, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, uniformAt( m_composite, "focusDist" ), &m_focus, SHADER_UNIFORM_FLOAT );
     BeginShaderMode( m_composite );
@@ -965,7 +980,7 @@ void Renderer::reflectionPass( const Camera3D &camera, const LightS &holeLight, 
                                const std::function<void( const Camera3D & )> &draw )
 {
     m_reflectValid = false;
-    if ( !m_ready || m_quality < 2 || !m_postOn ) return;
+    if ( !m_ready || m_quality < 2 ) return;
     m_reflectAsked = true;
     const LightS light = weatherLight( holeLight );
     ensureTargets();
@@ -1051,7 +1066,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &holeLight, float tim
     const LightS light = weatherLight( holeLight );
     m_view = camera;
     m_fog = light.m_fogColor;
-    m_toTarget = m_postOn;
+    m_toTarget = true;
     const Color clear = { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
                           static_cast<unsigned char>( m_fog.z * 255 ), 255 };
     if ( m_toTarget )
