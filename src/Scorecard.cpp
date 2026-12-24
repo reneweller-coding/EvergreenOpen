@@ -124,7 +124,8 @@ Rectangle drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     const float        buttonH = view.m_button.empty() ? 0.0f : Ui::touch() ? std::max( S( 58 ), 9.0f * screenDpi() / 25.4f ) : S( 50 );
     float              footer = ( view.m_final ? S( 150 ) : S( 56 ) ) + ( buttonH > 0.0f ? buttonH + S( 14 ) : 0.0f );
     const float        head = S( view.m_extra.empty() ? 96 : 122 ), maxH = H * 0.94f;
-    auto               name = [&]( int p ) { return view.m_teams ? view.m_names[p] : character( r.m_character[p] ).m_name; };
+    auto               look = [&]( int p ) -> const CharacterS & { return r.m_hasLook[p] ? r.m_look[p] : character( r.m_character[p] ); };   // a match's rival plays with another golfer's place
+    auto               name = [&]( int p ) { return view.m_teams ? view.m_names[p] : look( p ).m_name; };
     auto               rowFor = [&]() { return std::min( S( 46 ), ( maxH - head - footer - gap * ( chunks - 1 ) - S( 10 ) ) / ( rowsPerChunk * chunks ) ); };
     const bool         tight = view.m_final && chunks > 1 && rowFor() < S( 32 );   // a full card in large text: the totals stand in the table alone
     if ( tight ) footer -= S( 30.0f * static_cast<float>( players > 2 ? ( players + 1 ) / 2 : players ) );
@@ -174,7 +175,7 @@ Rectangle drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
         for ( int p = 0; p < players; ++p )
         {
             const float ry = y + ( 2 + p ) * rowH;
-            const CharacterS &g = character( r.m_character[p] );
+            const CharacterS &g = look( p );
             if ( p % 2 == 1 ) DrawRectangleRec( { x0, ry, tableW, rowH }, { 245, 238, 224, 255 } );
             DrawCircleV( { x0 + S( 18 ), ry + rowH * 0.5f }, S( 8 ), view.m_teams ? view.m_colors[p] : g.m_shirt );
             ui.text( name( p ), x0 + S( 34 ), ry + ( rowH - fs ) * 0.5f, fs * ( view.m_teams ? 0.8f : 0.9f ), Ink, AlignE::LEFT, false );
