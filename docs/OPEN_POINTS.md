@@ -61,14 +61,11 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - „Sehr groß“ bleibt am Touchscreen im HUD und auf Seiten mit Seitenfeld bei „Groß“, weil sonst Text abgeschnitten wird.
 - Linkshänder: Gegner im Lochspiel/Turnier bleiben Rechtshänder, im Spaziergang zählt Spieler 1; Gesichter und
   Abzeichen sind mitgespiegelt.
-- Touch auf einem kleinen Schirm im Format 16:10 (1280x800 bei Telefon-Dichte): der „+“-Kreis liegt auf dem Übungsfeld
-  und der Geist-Zeile, gespiegelt auf der Lochkarte (dort ist kein Platz). Auf 20:9 (2400x1080) ist alles frei.
 
 **Nacht und Fotoaufgaben**
 
 - Fotoaufgaben: Erfüllbarkeit per Sim (`photo`) über alle Löcher; von Hand nie gesucht. Die Verdeckung kennt Boden und
   Bäume, nicht Häuser, Figur oder Deko.
-- Am Telefon lässt sich im Fotomodus nur umschauen (ziehen), nicht gehen oder zoomen.
 
 **Weihnachten**
 
@@ -77,9 +74,21 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Die Datums-Automatik ist nur als Funktion geprüft; wechselt der Tag im laufenden Spiel, gilt es ab dem nächsten Loch.
 - Nach dem Umschalten im Menü erscheint die Terrassen-Deko einen Moment später (sie wird im Hintergrund gebaut).
 
-**Lochspiel am Telefon**
+**Wochenpokal, Geister von Freunden, schönste Schläge, Telefon (0.7, Zweig `pokal`)**
 
-- „Putt schenken“ hat dort keinen Knopf (Tastatur: Tab, Gamepad: X).
+- *Wochenpokal:* Jahreswechsel, Zeitumstellung, Nachholen und Serie nur per Sim (`cup`) und mit `--daily-date`; keine
+  echte Woche gespielt. Die Grenzen (Silber Par, Gold drei unter Par) sind geschätzt. Wer die Uhr zurückstellt, kann Tage
+  nachholen: Absicht, es schadet niemandem.
+- *Geister verschicken:* Schreiben, Lesen und Gegenspielen über das echte Menü durchgefahren, aber immer im Testordner. In
+  `Dokumente/EvergreenOpen/Geister` wurde nie geschrieben, der Dateimanager nie wirklich geöffnet. Auf Android ist der
+  Weg ungeprüft (dort öffnet sich kein Ordner; neuere Versionen zeigen der App fremde Dateien in `Documents` womöglich
+  nicht). Ein „Teilen“-Menü gibt es nicht. Ändert eine spätere Version die Löcher eines Platzes, passen alte Dateien nicht mehr.
+- *Schönste Schläge:* der Knopf steht nur auf der Scorekarte freier Runden, der Tagesrunde und des Lochspiels; mehrtägige
+  Turniere und Übungen haben ihn nicht. Der Schwung ist der übliche der Figur, nicht der genaue von damals; Wetter und
+  Licht sind die der Runde, Tiere und Mitspieler nicht. Beim Bauen eines Lochs steht eine Karte da (am PC unter einer
+  Sekunde; auf Deck und Telefon nicht gemessen).
+- *Telefon:* Fingerkneifen, Gehen mit einem und Umschauen mit einem zweiten Finger nur per Sim (`touch`), nie auf Glas. Die
+  Geschwindigkeiten sind geschätzt. Der Knopf „Putt schenken“ steht 2,6 s da, bevor der Rivale puttet.
 
 **Aus 0.5, weiter nur per Bild und Sim**
 

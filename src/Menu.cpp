@@ -697,7 +697,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: return accessListArea();
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
-    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 7 * 52 + 28 ) } );
+    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 9 * 52 + 28 ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
     case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
     case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), std::min( S( 8 * 52 + 28 ), H - S( 230 ) ) } );   // the heading above stands clear of the wind panel

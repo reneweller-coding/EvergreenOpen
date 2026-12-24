@@ -22,6 +22,22 @@ Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadel
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
 
+## Neu in 0.7: Wochenpokal, Geister verschicken, schönste Schläge
+
+- **Wochenpokal:** die sieben Tageslöcher einer Woche (Montag bis Sonntag) ergeben zusammen einen kleinen Pokal: Bronze
+  für alle sieben Tage, Silber für Par, Gold ab drei unter Par. Die Seite *Tagesrunde* zeigt die Woche; links/rechts wählt
+  einen Tag, verpasste Tage der laufenden Woche lassen sich nachholen. Gewonnene Pokale stehen neben dem Pokalregal und
+  bleiben. Tagesbestwert und Serie zählen weiter nur, was am Tag selbst gespielt wurde.
+- **Geister verschicken:** *Gemütlich spielen* → *Geister von Freunden*. Deine beste Runde auf einem Platz oder dein Versuch
+  vom Tag wird eine kleine Datei (`.evghost`), die du verschickst, wie du magst. Legt jemand dir eine in den Ordner
+  `Dokumente/EvergreenOpen/Geister`, spielst du gegen ihren Ball – mit Namen am Ball und dem Stand oben links. Kaputte
+  Dateien nennt die Seite beim Namen, sie richten nichts an.
+- **Die schönsten Schläge:** nach der Runde zeigt ein Knopf auf der Scorekarte bis zu drei davon noch einmal – das Ass, den
+  Chip, den langen Putt, die Annäherung, den weiten Abschlag – mit eigenen Kameras. Leertaste oder Tippen: weiter, Esc:
+  fertig, F12: Foto mittendrin. Abschalten unter *Optionen* → *Anzeige*.
+- **Am Telefon:** im Fotomodus gehen (Kreis links unten) und zoomen (Lupen oder zwei Finger), im Lochspiel dem Rivalen den
+  Putt schenken; auf 16:9 und 16:10 liegen die Schlägerknöpfe nicht mehr auf den Anzeigen.
+
 ## Neu in 0.6: Tagesrunde, Geist, Statistik, Medaillen
 
 - **Tagesrunde:** jeden Tag ein anderes Loch, auf PC, Deck und Telefon dasselbe – mit eigener Fahnenposition, eigenem
@@ -85,7 +101,7 @@ den Reiter.
 **Fotomodus:** F12 (Gamepad Select, im Pause-Menü *Fotomodus*) – in der Runde, beim Spaziergang und im Minigolf. Freie
 Kamera, **1** Filter (warm, Pastell, Abend), **2** Rahmen (Polaroid mit Platz und Datum, Postkarte „Grüße vom
 Silbersee“, vergoldet und Sticker-Rahmen, sobald verdient), **3** oder **P** Pose (die Figur dreht sich zur Kamera und
-jubelt, der Begleiter setzt sich dazu, die Tiere schauen in die Kamera), Leertaste speichert (Telefon: Knöpfe am Rand, Ziehen schaut umher). Die Fotos landen im Ordner
+jubelt, der Begleiter setzt sich dazu, die Tiere schauen in die Kamera), Leertaste speichert (Telefon: Knöpfe am Rand, Ziehen schaut umher, der Kreis links geht, Lupen und zwei Finger zoomen). Die Fotos landen im Ordner
 `photos` und auf der Pinnwand im Clubhaus.
 
 **Eigene Figur:** unter *Figuren → + Eigene Figur gestalten* entsteht eine Figur aus denselben Bausteinen wie die acht:
@@ -194,6 +210,8 @@ und Tastenbelegung bleiben beim Gerät; vor dem Wiederherstellen wird der bisher
 | Auf die Fahne zielen (oder die geplante Linie) | F | rechten Stick drücken | Fahnen-Knopf oben |
 | Schlag zurücknehmen | M | linken Stick drücken | Pause-Menü |
 | Überspringen / schneller | X (halten) | LB | Finger halten |
+| Dem Rivalen den Putt schenken (Lochspiel) | Tab | X | *Putt schenken* |
+| Die schönsten Schläge (auf der Scorekarte) | C | Y | den Knopf antippen |
 | Begleiter streicheln (zwischen den Schlägen) | H | LT | auf das Tier tippen |
 | Fotomodus | F12 | Select/View | Pause-Menü *Fotomodus* |
 | Pause / zurück | Esc, P | Start / B | Pause-Knopf, Zurück-Taste |
@@ -211,6 +229,7 @@ Windows (Visual Studio 2026):
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
+                                             #   cup share highlights
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.
@@ -248,7 +267,7 @@ im Git.
 | `--page NAME` | eine Menüseite mit Beispieldaten (für Screenshots, `tools/shots_pages.ps1`); `editor`, `editorname`, `lineup` (drei Zufallsfiguren nebeneinander; `EVERGREEN_EDITOR_SEED`, `EVERGREEN_EDITOR_ROW`, `EVERGREEN_EDITOR_ACT`) |
 | `--character N\|customK` | Spieler 1 spielt Figur N oder die eigene Figur K (0..3; ein freier Platz bekommt für diesen Start eine Zufallsfigur) |
 | `--script DATEI\|"BEFEHLE"` | Testlauf mit echten Tasten und Mausklicks im versteckten Fenster: Menüs bedienen, Schläge ausführen, Bilder und Spielstand ablegen (Befehle in `src/InputScript.h`; nur mit eigenem `--settings-dir`) |
-| `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`) |
+| `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`; `EVERGREEN_BEST=1`: die schönsten Schläge laufen auf der Scorekarte von selbst) |
 | `--critter-closeup caddie:<id>` | ein Begleiter aus der Nähe (`EVERGREEN_CADDIE_ACT=walk\|pet\|flag\|…`); `joys:squirrel\|duck\|mole\|butterfly\|holeout` die kleinen Freuden |
 
 Testläufe mit `--screenshot`, `--quit-after` oder `--soak` öffnen ein verstecktes Fenster ohne Fokus und speichern keine
@@ -259,6 +278,7 @@ Einstellungen. Alle Optionen: `docs/ARCHITECTURE.md`.
 - Einstellungen, Rekorde, Album: Windows `%APPDATA%\Evergreen\settings.ini`, Linux/Deck
   `~/.config/evergreen/settings.ini`, Android im internen Speicher der App.
 - Fotos (Fotomodus): Unterordner `photos` im selben Ordner.
+- Geister zum Verschicken und von Freunden: `Dokumente/EvergreenOpen/Geister` (Android: im App-Ordner, siehe die Seite selbst).
 
 ## Grafik und Ton neu erzeugen
 

@@ -222,8 +222,9 @@ void HighlightShow::finish( Game &g )
     m_active = false;
     m_seen = true;
     if ( g.m_launch.m_soak )
-        std::printf( "SOAK best shots: %d chosen, left at %d, %.0f s\n", static_cast<int>( m_shots.size() ), m_at + 1,
-                     m_total );
+        std::printf(
+            "SOAK best shots: %d chosen, left at %d, %.0f s; a hole took %.2f s to build at most, %.2f s of it the picture stood still\n",
+            static_cast<int>( m_shots.size() ), m_at + 1, m_total, m_longestWait, m_longestStage );
     g.m_show.bestBall( false, {} );
     g.m_player = m_player;
     g.m_trail.clear();
@@ -422,6 +423,7 @@ void HighlightShow::frame( Game &g, float dt, bool render )
                 g.m_show.holeStart( g.m_terrain, 0.0f );
             else
                 build( g );
+            m_askedAt = GetTime();
             step( StepE::BUILD );
         }
         break;
@@ -433,10 +435,13 @@ void HighlightShow::frame( Game &g, float dt, bool render )
              ( m_stepTime > 0.1f && m_job.wait_for( std::chrono::seconds( 0 ) ) == std::future_status::ready ) )
         {
             m_cams = m_job.get();
-            const float waited = m_stepTime;
-            const int   end = static_cast<int>( m_shots.size() ), at = m_at;
+            const double before = GetTime();
+            const float  waited = m_stepTime;
+            const int    end = static_cast<int>( m_shots.size() ), at = m_at;
             m_at = std::min( m_at, end - 1 );
             stage( g );   // the scenery too when the show is left: the scorecard's background needs it
+            m_longestWait = std::max( m_longestWait, static_cast<float>( GetTime() - m_askedAt ) );
+            m_longestStage = std::max( m_longestStage, static_cast<float>( GetTime() - before ) );
             m_at = at;
             step( StepE::READ );
             m_stepTime = waited;

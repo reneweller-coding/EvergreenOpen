@@ -6,7 +6,7 @@ param(
     [string[]]$Pages = @( "title", "main", "setup", "setup4", "tournament", "training", "characters", "album", "achievements", "records",
                           "options", "assists", "display", "sound", "controls", "pause", "tutorial", "card", "card9", "interim", "hud", "note", "toast",
                           "career", "tourney", "match", "standings", "prizes", "prizesmatch", "trainingdone",
-                          "stickers", "rewards", "clubhouse", "cosy", "daily", "stats", "statscourse", "editor", "editorname", "lineup",
+                          "stickers", "rewards", "clubhouse", "cosy", "daily", "ghosts", "stats", "statscourse", "editor", "editorname", "lineup",
                           "access", "save", "restore" )
 )
 $root = Split-Path -Parent $PSScriptRoot

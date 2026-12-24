@@ -135,6 +135,9 @@ private:
     int                        m_at = 0;                       ///< which shot
     float                      m_stepTime = 0.0f;              ///< seconds in this step
     float                      m_total = 0.0f;                 ///< seconds since the show began
+    double                     m_askedAt = 0.0;                ///< when the hole's building began (GetTime())
+    float                      m_longestWait = 0.0f;           ///< the longest building, for the soak run's line
+    float                      m_longestStage = 0.0f;          ///< the longest part of it on the main thread
     float                      m_cover = 0.0f;                 ///< how much of the card is over the picture (0..1)
     float                      m_t = 0.0f;                     ///< the ball's time (negative: before the strike)
     bool                       m_struck = false;               ///< the strike was heard

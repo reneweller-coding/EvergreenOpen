@@ -31,6 +31,9 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`), "critters" (`CritterAlbum.cpp`) and "moments" (`Stickers.cpp`) | no |
 | `Daily`, `MenuDaily.cpp` | the daily round ("Tagesrunde"): a date's hole, pin, wind, weather, tee time and season; the day's best and the streak; its page (see "Daily round, ghost, statistics, medals") | no; page: yes |
 | `Ghost`, `GhostPlay` | the ghost ball: recorded ball paths, packing, the files; following the round and drawing it | no; `GhostPlay`: yes |
+| `WeekCup`, `WeekCupShelf.cpp` | the weekly cup ("Wochenpokal"): the week, what a day counts, catching up, the cups won; the cups on their bracket beside the trophy shelf (see "The weekly cup") | no; shelf: yes |
+| `GhostShare`, `MenuGhosts.cpp`, `Documents.cpp` | ghosts as `.evghost` files: writing, reading and checking a stranger's file; the page `PageE::GHOSTS`; opening the folder (see "Ghosts from friends") | no; page: yes |
+| `Highlights`, `HighlightShow` | the round's best shots: collecting, choosing three, planning the cameras; the show behind the scorecard's button (see "The best shots") | no; show: yes |
 | `Stats`, `MenuStats.cpp` | the statistics per course and overall, the medals; their page | no; page: yes |
 | `BallLook` | the ball's looks (twelve colours and patterns) and trails (nine), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
 | `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
@@ -38,6 +41,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Clubhouse`, `ClubhouseNotes.cpp` | the title's and the main menu's terrace (meshes on a worker, a site on the hole, its life, the board's polaroids); what it remembers, the trophy shelf, the board's notes (window-free) | yes |
 | `Xmas`, `XmasDecor`, `XmasProps`, `ClubhouseXmas` | Christmas time: whether it is (date, setting, switch), the courses' decoration (plan without GPU + decor layer), the things' shapes, the terrace (see "Christmas time") | logic and plan no, art yes |
 | `PhotoFrames` | the photo mode's filters, frames and buttons | yes |
+| `PhotoPad` | the photo mode's fingers: the stick, the zoom buttons, looking around, the pinch (on given fingers) | no; `draw()`: yes |
 | `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
 | `Menu`, `MenuPages`, `MenuUtil.h` | the menu pages (title, main, setup, characters, sticker book/achievements/records, the clubhouse's notice board, options, pause, how-to) | yes |
 | `Autopilot` | computer golfer: plans by simulating candidate shots, swings with skill-dependent errors | no |
@@ -310,6 +314,16 @@ original look, so draw code takes `paletteColor()` or `paletteOr( what, ownShade
 from MenuUtil.h, so its content is only as large as fits). Left-handed is per player slot (`m_leftHanded`,
 `Game::leftHanded()`): the golfer stands on the other side and the model matrix is mirrored (`Golfer::draw` flips the
 face culling then). The pages are in `MenuAccess.cpp`.
+
+### Touch
+
+`Touch` (window-free but for `draw()`) fills the same `InputS` as the keys, by mode (`TouchModeE`); `WATCH` is the rival's turn
+in match play, with the button that concedes the putt (`ControlE::CONCEDE`, the keys' `ActionE::SHOT_TYPE`). `layout()` knows
+the HUD's scale and how far the map reaches in (`TouchViewS::m_hud`, `m_map`): where no line fits beside the hole's panel
+(16:9, 16:10), the clubs stand between the line under it and the shot panel; mirrored they stand left of the map. **Who
+makes a HUD panel at the left or right larger adds it to the suite `touch`** (`panels()`), which holds every button
+against every panel on six screens. In the photo mode the layer is off; `PhotoPad` has the fingers then, and one that was
+down when a mode ends grabs nothing in the next.
 
 ### The save backup
 
@@ -762,6 +776,38 @@ par, more generous on hard, stricter on easy; looks only. The limits are held ag
 `stats` suite: on medium a good player (+1 on average) wins gold in roughly two rounds of five, a club player (+7)
 silver or bronze. Old saves: the best rounds they hold count by the strictest limits (the difficulty is not known).
 
+**The weekly cup** (`WeekCup.*`, on the daily round's page). A week is seven whole days from its Monday, worked out on day
+numbers, so neither the clocks' change nor the turn of the year matters. A day counts with its fewest strokes, on the day
+(`daily:<date>`, as ever) or caught up later in the same week (`cup_late:<date>`): kept apart, so `dailyStreak()` and the
+day's best never see a day caught up. A day's par is written down with its result (`cup_par:<date>`), so a week in the past keeps its
+cup when a later version draws other holes. Bronze is all seven days, silver level par, gold three under
+(`CupSilverToPar`, `CupGoldToPar`); looks only. A try belongs to the day it was started for (`DrillSessionS::m_daily`), and
+to the cup only if it was started in that week (`cupRecord()`). The page asks `dailyPlace()` for the seven holes (no
+ground needed). The terrace has one line for it, `cupShelfDraw()`: a bracket of its own right of the shelf, because the
+shelf's next free place lies behind the porch post. Suite: `cup`.
+
+**Ghosts from friends** (`GhostShare.*`, page name `ghosts`). `shareExport()` packs a ghost with a name (`share_name`) and a
+random number of 24 bits (`share_id`, made at the first file; it only tells the own files from the others') into one
+file, reads it back and renames it. **A file from outside is untrusted**: the size before reading, every length before
+taking, the checksum, then `shareCheckRun()`: course, length, holes, par, strokes, finite paths near the hole and no
+faster than a ball. No name or key from a file ever becomes a path. What does not pass is listed with its reason.
+`shareFolders()` gives `Documents/EvergreenOpen/Geister`; a test, a hidden run or one with `--settings-dir` gets `Geister`
+in its own folder, never the documents. `ghostChallenge()` (GhostPlay.h) arms the friend's ghost for the next round:
+one player, that stretch; the own ghost is recorded as ever, the friend's is never copied into `ghosts/`. A daily hole
+of another week can be played against a friend; it counts for nothing then. Suite: `share` (damaged, cut, flipped and
+random files among it).
+
+**The best shots** (`Highlights.*`, `HighlightShow.*`, setting `best_shots`). Nothing is recorded for them while playing: when a
+shot has ended, `Highlights::add()` looks once at the frames the instant replay has kept anyway, judges the shot, and keeps a
+nice one's path thinned to 1.5 cm; four of a kind at most, so the memory does not grow with the round (the suite's worst
+case: 0.5 MB). `choose()` takes three, with a penalty for the same kind and the same hole, the best last. Not kept: the
+computer's shots, given putts, tap-ins, lost balls, drills. `highlightPlan()` looks for the cameras in the terrain
+alone: one for a putt or a short chip, one at the strike and one at the landing for the rest, each with room to every
+crown and trunk, over the ground and the water, and with the ball in view. The show takes whole frames of the game
+(`Game::m_best`, like `Cosy`): the card, the hole built behind it (ground and cameras on a worker), the shot, the next one.
+`EVERGREEN_BEST=1` starts it by itself on the scorecard, for demo and soak runs. Suite: `highlights` (real rounds on every
+course: room, order, view).
+
 ### Files in the settings folder
 
 | File or key | Holds |
@@ -770,7 +816,10 @@ silver or bronze. Old saves: the best rounds they hold count by the strictest li
 | `best:daily:<yyyymmdd>=N` | the fewest strokes of a day (the streak follows from these) |
 | `best:long:<course>=N`, `best:medal:<course>=1..3` | the longest shot (dm); bronze, silver, gold |
 | `stat:cs:<course>:<what>=N` | per course: `holes strokes putts fwh fw gir birdies eagles aces`; `stat:eagles` overall |
-| `ghosts/<course>_<3\|9\|9b\|18>.ghost`, `ghosts/daily.ghost` | a ghost each (the daily one holds its date; another day's is ignored and overwritten) |
+| `best:cup_late:<yyyymmdd>=N`, `best:cup_par:<yyyymmdd>=N` | the weekly cup: a day caught up; the par of a day played |
+| `share_name=`, `share_id=` | the name and the number that go with a ghost to a friend |
+| `best_shots=0/1` | the scorecard offers the best shots |
+| `ghosts/<course>_<3\|9\|9b\|18>.ghost`, `ghosts/daily.ghost`, `ghosts/late.ghost` | a ghost each (the daily one and the one of a day caught up hold their date; another day's is ignored and overwritten) |
 
 A ghost file is binary, little endian, at most 128 KB (18 holes of a club player: about 19 KB): `EGGH`, version, date,
 difficulty, key, then per hole its strokes and per shot the points as differences to a straight prediction in 7-bit
@@ -778,8 +827,8 @@ groups, at the end an FNV-1a checksum; the exact layout is in `Ghost.h`. It is w
 not read cleanly are ignored. A backup needs `settings.ini` and the folder `ghosts/`; without the latter only the
 ghosts are lost.
 
-Sim suites: `daily` (dates, draw, streak, ghost), `stats` (counting, old saves, medals). Pages for screenshots: `daily`,
-`stats`, `statscourse`.
+Sim suites: `daily` (dates, draw, streak, ghost), `stats` (counting, old saves, medals), `cup`, `share`, `highlights`. Pages for
+screenshots: `daily`, `ghosts`, `stats`, `statscourse`.
 
 ## Cosy play (Gemütlich spielen)
 
