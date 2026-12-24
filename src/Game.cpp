@@ -18,6 +18,8 @@
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
+#include "FeastDecor.h"
+#include "Feasts.h"
 #include "GhostPlay.h"
 #include "Lang.h"
 #include "MiniEvents.h"
@@ -140,7 +142,7 @@ void Game::init()
     if ( !m_launch.m_demo && !m_launch.m_play )
     {
         // The clubhouse's meshes on a worker (no GL there) while the renderer and the golfers load; its photos too.
-        xmasBegin( m_settings, m_launch );   // Xmas.h: its things are made along with the clubhouse
+        feastsBegin( m_settings, m_launch );   // Feasts.h, Xmas.h: their things are made along with the clubhouse
         m_clubhouse.startBuild();
         m_clubhouse.refreshPhotos();
     }
@@ -305,6 +307,7 @@ MoodE Game::moodFor( const CourseSpecS &c ) const
     const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
     if ( moodEnv ) return static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) );
     if ( const int day = eventMood(); day >= 0 ) return static_cast<MoodE>( std::clamp( day, 0, 3 ) );   // the daily round's
+    if ( const int feast = feastMoodWish( m_screen == ScreenE::TITLE, m_settings.m_teeMood ); feast >= 0 ) return static_cast<MoodE>( std::clamp( feast, 0, 3 ) );   // Feasts.h
     if ( m_settings.m_teeMood >= 0 ) return static_cast<MoodE>( std::clamp( m_settings.m_teeMood, 0, 3 ) );
     if ( m_screen == ScreenE::TITLE )
     {
@@ -351,14 +354,20 @@ void Game::loadHole()
 {
     const CourseSpecS &c = course( m_round.m_course );
     if ( c.m_holes.empty() ) return;
+    feastFinaleStop();
+    {
+        // The feasts and Christmas time (Feasts.h) come or go: decorate again. In the daily round nothing of them stands on
+        // the ground. Asked first, because they say what "as the course" means.
+        const bool feasts = feastsBegin( m_settings, m_launch ), ground = setFeastGround( !eventDaily() );
+        if ( feasts || ( ground && ( xmasActive() || !( feastsNow() == FeastStateS{} ) ) ) ) m_loadedHole = -1;
+    }
     // EVERGREEN_MOOD=0..3 overrides the course's mood (to look at the light of every mood).
     const MoodE mood = moodFor( c );
     const int idx = m_round.m_holes.empty() ? 0 : m_round.m_holes[std::min( m_round.m_current, static_cast<int>( m_round.m_holes.size() ) - 1 )];
     // The season (Season.h): the wish (--season, the setup's row) or the course's own look.
     const ThemeE  theme = resolveLook( c.m_look ).m_theme;
-    if ( xmasBegin( m_settings, m_launch ) ) m_loadedHole = -1;   // Christmas time (Xmas.h) comes or goes: decorate again
-    // Christmas time only fills in where nothing is fixed: the daily round keeps its date's season (the same everywhere).
-    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : xmasSeasonWish( eventSeason( m_settings.m_season ) );
+    // A feast only fills in where nothing is fixed: the daily round keeps its date's season (the same everywhere).
+    int seasonWish = m_launch.m_season >= 0 ? m_launch.m_season : feastSeasonWish( eventSeason( m_settings.m_season ) );
     if ( seasonWish < 0 && m_screen == ScreenE::TITLE ) clubhouseRecall( m_settings, &seasonWish, nullptr );   // the last round's season
     const SeasonE season = resolveSeason( seasonWish, theme );
     if ( season != activeSeason() ) m_loadedHole = -1;   // another season: build the hole again
@@ -368,6 +377,7 @@ void Game::loadHole()
         if ( m_groundJob.valid() ) m_groundJob.get();   // the title hole's ground from init()'s worker
         if ( m_groundHole != idx || m_groundCourse != m_round.m_course ) m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
         m_groundHole = m_groundCourse = -1;
+        m_terrain.setObstacles( feastGroundObstacles( m_terrain, season ) );   // snowmen, presents ...: the ball bounces off (Obstacles.h)
         benchStartup( "terrain" );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
@@ -390,6 +400,7 @@ void Game::loadHole()
     m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : eventWeather( m_settings.m_weather ), m_scenery.look().m_theme, mood, clock,
                                         m_launch.background() ? m_launch.m_seed : 0u );
     m_scenery.setLawnSnow( m_screen == ScreenE::TITLE );   // the clubhouse looks out on a snowed-in course
+    if ( m_screen == ScreenE::TITLE && feastActive( FeastE::NEW_YEAR ) ) weatherRaiseDusk( 1.0f, 0.75f );   // a darker sky behind the terrace's rockets
     if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
     else
     {
@@ -803,6 +814,11 @@ void Game::shotEnded( OutcomeE o )
         }
         else if ( lie == SurfaceE::BUNKER )
             say( L( "Im Sand", "In the sand" ), L( "Ein schöner Bunkerschlag wartet.", "A nice sand shot awaits." ), Calm );
+        if ( m_play.relieved() )   // it lay against a feast's thing (Obstacles.h)
+        {
+            say( L( "Freier Drop", "Free drop" ), L( "Die Deko steht im Weg – ein Stück daneben, ohne Strafschlag.", "The decoration is in the way – a step aside, no penalty." ), Friendly );
+            m_note = L( "Deko im Weg: freier Drop, kein Strafschlag", "Decoration in the way: free drop, no penalty stroke" );
+        }
         break;
     }
     {
@@ -844,6 +860,13 @@ void Game::finishHole()
     else if ( flags & REC_PUTT ) toastShow( L( "Längster Putt", "Longest putt" ), L( "Neuer Rekord auf diesem Platz.", "A new record on this course." ), { 140, 214, 120, 255 } );
     m_screen = ScreenE::HOLE_DONE;
     m_screenTime = 0.0f;
+    if ( m_round.over() && feastActive( FeastE::NEW_YEAR ) && !eventSkipScorecard() && !m_launch.m_scorecard )
+    {
+        // New Year's Eve: the dusk falls, the camera looks up over the flag, fireworks (FeastDecor.cpp).
+        feastFinaleStart( feastFinaleView( m_terrain, m_golferAt ) );
+        m_camera.snap();
+        say( L( "Prosit Neujahr!", "Happy New Year!" ), L( "Danke für die schöne Runde.", "Thank you for a lovely round." ), Gold );
+    }
     m_audio.setMusic( MusicE::ROUND );
     if ( m_launch.m_scorecard )
     {
@@ -1224,7 +1247,8 @@ void Game::frame( float realDt, bool render )
     case ScreenE::HOLE_DONE:
     {
         const bool skip = m_screenTime > 0.5f && ( m_in.pressed( ActionE::SWING ) || m_in.pressed( ActionE::SKIP ) );
-        const float wait = m_demo ? 1.2f : m_round.over() ? 1.8f : 6.0f;
+        const bool  finale = feastFinaleTime() >= 0.0f;
+        const float wait = finale ? ( m_demo ? 9.0f : FinaleWait ) : m_demo ? 1.2f : m_round.over() ? 1.8f : 6.0f;
         if ( m_screenTime > wait || ( skip && ( !m_demo || m_screenTime > 1.2f ) ) ) advanceAfterHole();
         break;
     }
@@ -1295,6 +1319,10 @@ void Game::frame( float realDt, bool render )
             jp.m_golferYaw = m_golferYaw;
             joysSetPlay( jp );
         }
+        feastFinaleUpdate( dt );
+        if ( const float t = feastFinaleTime(); t >= 0.0f ) weatherRaiseDusk( smooth01( t / 2.6f ), 0.9f * smooth01( ( t - 0.6f ) / 3.4f ) );   // the night falls for the fireworks
+        feastBasket().m_open = m_demo || !computerTurn();   // the Easter eggs are not for a computer rival
+        feastBasket().m_real = recording();
         if ( !clubhouseShown() ) for ( auto &d : m_decor ) d->update( dt, ctx );   // the terrace: the hole's animals keep still (and unseen)
         if ( m_screen != ScreenE::FLIGHT && m_screen != ScreenE::PAUSE && !m_show.replaying() ) ghostUpdate( dt );
         updateCamera( dt );
@@ -1506,6 +1534,17 @@ void Game::updateFlight( float dt )
             break;
         }
         case BallEventE::TRUNK: m_audio.play( SoundE::TRUNK, e.m_strength ); break;
+        case BallEventE::OBSTACLE:
+        {
+            // A snowman, a present, a post: its sound, and the layers let it rock.
+            int body = 0;
+            obstacleDistance( m_terrain.obstacles(), e.m_pos.x, e.m_pos.z, &body );
+            const ObstacleKindE kind = m_terrain.obstacles().empty() ? ObstacleKindE::PARCEL : m_terrain.obstacles()[static_cast<size_t>( body )].m_kind;
+            m_audio.play( kind == ObstacleKindE::SNOW ? SoundE::SNOW_BUMP : kind == ObstacleKindE::WOOD ? SoundE::TRUNK : SoundE::PARCEL_BUMP, clampf( 2.0f * e.m_strength, 0.15f, 1.0f ) );
+            DecorEventS d{ DecorEventE::BUMP, e.m_pos, e.m_strength };
+            for ( auto &l : m_decor ) l->onEvent( d );
+            break;
+        }
         case BallEventE::LEAVES: m_audio.play( SoundE::LEAVES, e.m_strength ); break;
         case BallEventE::FLAGSTICK: m_audio.play( SoundE::FLAGSTICK ); break;
         case BallEventE::LIP_OUT: m_audio.play( SoundE::LIP_OUT ), m_audio.play( SoundE::OOH ), voiceLipOut(); break;
@@ -1593,6 +1632,17 @@ void Game::updateCamera( float dt )
     if ( m_show.photo() )
     {
         m_show.photoCamera( in );
+        mode = CamModeE::FREE;
+    }
+    if ( feastFinaleTime() >= 0.0f && ( m_screen == ScreenE::HOLE_DONE || m_screen == ScreenE::SCORECARD ) && !m_show.photo() )
+    {
+        // New Year's fireworks: a still view over the flag, drifting a little.
+        const FinaleStageS &st = feastFinaleStage();
+        const float         t = feastFinaleTime();
+        in.m_freePos = st.m_pos + Vector3{ 0.0f, 0.25f * smooth01( t / 16.0f ), 0.0f };
+        in.m_freeTarget = st.m_target + Vector3{ 0.0f, 2.2f * smooth01( t / 7.0f ) - 1.6f, 0.0f };
+        in.m_freeFov = 50.0f;
+        in.m_freeRate = 0.0f;
         mode = CamModeE::FREE;
     }
     if ( clubhouseShown() )

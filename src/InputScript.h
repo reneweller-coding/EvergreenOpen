@@ -14,7 +14,8 @@
  *     rows                prints the page's rows
  *     wait S              S seconds; until SCREEN S: until the screen (AIM, SCORECARD, TITLE ...), at most S seconds
  *     swing               a whole swing with the space bar: the power mark's power, the accuracy click at the line
- *     play N              N holes with swings like that, on to the next hole (the round counts: records, medals, ghost)
+ *     play N              N holes with swings like that, on to the next hole (the round counts: records, medals, ghost);
+ *                         New Year's fireworks after the last hole are left to the script
  *     tap X Y, drag X Y X2 Y2   the mouse, or with --touch the finger, in pixels
  *     set KEY=VALUE       a line of settings.ini into the settings in memory
  *     shot NAME           a picture into --out (default: the settings folder), NAME.png

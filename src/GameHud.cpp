@@ -11,6 +11,7 @@
 #include "PhotoFrames.h"
 
 #include "Clubs.h"
+#include "Feasts.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
@@ -1336,8 +1337,9 @@ void drawHud( const HudContextS &h0 )
     }
     // Paused on a phone the list fills the space under the hole panel: the lines that hang there wait.
     auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" ); };
+    const int from = feastFinaleTime() >= 0.0f ? 80 : -1000;   // New Year's fireworks: only the banner, the toasts and how to go on
     for ( const ElementS &e : elements() )
-        if ( !waits( e.m_id ) ) e.m_fn( h );
+        if ( !waits( e.m_id ) && e.m_order >= from ) e.m_fn( h );
 }
 
 Image minimapImage( const Terrain &t )

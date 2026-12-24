@@ -5,6 +5,7 @@
  */
 #include "InputScript.h"
 
+#include "Feasts.h"
 #include "Game.h"
 
 #include <raylib.h>
@@ -233,7 +234,7 @@ void InputScript::step( Game &g )
         if ( g.m_screen == ScreenE::INTRO && g.m_screenTime > 0.4f ) press( KEY_X );
         if ( g.m_screen == ScreenE::HOLE_DONE && g.m_screenTime > 1.5f )
         {
-            press( KEY_SPACE );
+            if ( m_holesLeft > 1 || feastFinaleTime() < 0.0f ) press( KEY_SPACE );   // New Year's fireworks are left to the script
             if ( --m_holesLeft == 0 )
             {
                 m_holesLeft = -1;
