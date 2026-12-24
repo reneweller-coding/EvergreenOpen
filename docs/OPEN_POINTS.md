@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Ehrliche Liste nach der Durchsicht für 0.7.0, ergänzt um die Teile von 0.8 (Stand 2026-12-24). Was hier steht, ist entweder **nur
+Ehrliche Liste für 0.8.0 (Stand 2026-12-24). Was hier steht, ist entweder **nur
 automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skripte in versteckten Fenstern, Bilder) oder
 **bekannt schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchgespielt.
 
@@ -15,10 +15,12 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Bilder mit `--touch` (2400x1080, 1280x800, 1280x720), nie mit einem Finger. Die Schwelle (2,5 mm) und das zeilenweise
   Mitgehen der Liste sind Schätzungen.
 - **Echtes Telefon:** nur der Emulator (Software-GPU, ~1 Bild/s). Bildrate, Akku, Wärme, Ton, Kerben, arm64-Code: ungetestet.
-- **Steam Deck:** 0.7.0 ist drauf (2026-12-24). Gemessen bei 1280x800, hoher Grafik, Median / 95 % in ms: Lindenhain 2 am Tag
-  7,5 / 9 bis 10, Finale allein 7,0 / 8,4, Finale im Team 7,0 / 10,6, volle Terrasse 7,1 / 8,0 (mit Silvester 7,4 / 8,0), Angeln
-  6,8 / 7,7, Loch mit anschließenden schönsten Schlägen 7,0 / 9,1; 16,7 wären erlaubt. Neun Prüfreihen laufen dort durch. Eine Kopie
-  des echten Spielstands behält beim Laden und Speichern alle 209 Zeilen. Von Hand gespielt hat es dort niemand.
+- **Steam Deck:** gemessen mit 0.8.0 bei 1280x800, hoher Grafik, Ball im Flug (Computer-Demo), Median / 95 % in ms; 16,7 wären erlaubt:
+  Lindenhain 18 7,6 / 10,5, Goldbuche 10 9,8 / 11,8, Goldbuche 5 im Winter 8,9 / 10,8, Kirschgarten 1 7,4 / 10,1, Silbersee 10
+  7,7 / 10,5, Rebenhang 9 6,2 / 9,3, Heidekamp 13 bei Nacht 5,5 / 8,1, Lindenhain 18 im Regen mit vollen Rängen 7,7 / 10,4.
+  Einzelne Bilder dauern länger: beim ersten Abflug nach dem Laden 40 bis 50 ms, beim Wechsel zum nächsten Loch einmal rund
+  0,7 s (das Loch wird gebaut; mit 0.7 nicht verglichen). Neun Prüfreihen laufen dort durch. Eine Kopie des echten Spielstands behält beim Laden
+  und Speichern alle 209 Zeilen. Von Hand gespielt hat es dort niemand.
 - **Ton:** Musik, Regen, Tiere, Glöckchen beim Einlochen und die Lautstärken sind nur gemessen (`docs/AUDIO.md`), von
   niemandem gehört.
 - **Farbenblind-Modus:** Trennbarkeit der Farbpaare rechnerisch (Sim `save`, Machado-Simulation) und per Bild (Balken,
@@ -295,41 +297,18 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
 - **Regen- und Tierklänge** sind synthetisch bzw. aus dem lokalen Generator.
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit (nicht gerechnet).
 
-## 4. Was automatisch geprüft ist (0.7.0, 2026-12-24)
+## 4. Was automatisch geprüft ist (0.8.0, 2026-12-24)
 
-- `ctest --preset msvc`: 27 von 27 Reihen grün (Liste im README). `--shader-check --glsl es` und `desktop`: je 13 Programme,
-  0 Fehler. `tools/check_glyphs.py`: 330 Zeichen, keines fehlt in der Schrift. Alle Quelldateien gehen durch gcc 11 (nur
-  Syntax; der Linux- und der Android-Bau sind eigene Schritte).
-- **Dauerläufe** (`--soak --demo --demo-speed 8`, versteckt, stumm, mit `EVERGREEN_GL_CHECK=1`): 24 Läufe auf allen acht
-  Plätzen, alle Exit 0 ohne WARNING/ERROR: beide Teamarten zu zweit, zu dritt, zu viert und als zwei Teams, jedes Fest,
-  Geburtstag an Silvester, Laternenfest zur Weihnachtszeit, Ostern im Winter, Turnier, Lochspiel, Minigolf, Zielspiel,
-  Spaziergang mit Angeln (auch nachts), Hot Seat, Touch mit „Sehr groß“, Englisch; danach die schönsten Schläge.
-- **MSVC-Debug-Build:** drei Dauerläufe (Team mit Silvester und Geburtstag, Angeln an Ostern, vier Spieler mit Laternenfest
-  und Weihnachten) ohne Meldung; die Reihen team, feasts, fishing, share, highlights,
-  friends, terrace, save und settings laufen darin fehlerfrei.
-- **Spielstände:** ein Stand aus 0.6.0 (volles Stickerheft, eigene Figuren, Medaillen, 163 Löcher) behält beim Laden in 0.7
-  jede Zeile, das Heft bleibt voll, das Startguthaben kommt genau einmal. Ein voller Stand aus 0.7 lädt in 0.6.0 und spielt
-  dort drei Loch ohne Meldung. Sicherung hin und zurück mit allen neuen Schlüsseln und Geistern von Freunden: Reihe `save`.
-- **Leistung** (`--bench`, hohe Grafik, 1280x800, RTX 5090, 0.7.0 und 0.6.0 im Wechsel, je vier Läufe, Median der Bildzeit;
-  einzelne Läufe streuen um bis zu 30 %, der Rechner war nicht allein):
-
-  | Fall | 0.7.0 | 0.6.0 |
-  |---|---|---|
-  | Tag, erster Abschlag | 5,0 ms | 5,4 ms |
-  | Nacht | 5,1 | 4,7 |
-  | Weihnachten im Winter | 4,1 | 3,9 |
-  | Laternenfest (0.6: Herbstabend ohne Fest) | 4,5 | 4,5 |
-  | Teamrunde, zwei Begleiter (0.6: zwei Spieler) | 3,8 | 3,6 |
-  | Terrasse wie früher | 3,1 | 3,0 |
-  | Terrasse voll eingerichtet | 3,0 | 2,7 |
-  | Silvester-Finale (dagegen 0.7.0 ohne Silvester, je zwei Läufe) | 3,9 | 3,6 |
-
-- **Angesehen** (Bilder und Bildfolgen): zwei Feste zugleich auf Terrasse und Begleiter-Seite, Finale zu zweit, schönste
-  Schläge nach Teamrunde, Silvester, Ostern und Laternenfest, Scorekarten zu viert mit Knopf und Meldungen, HUD mit
-  Geist-, Team- und Osterzeile (1280x800, 1280x720 und 2400x1080 mit Touch, gespiegelt, „Sehr groß“), Angeln in der
-  Dämmerung und im Schnee, Menüs bei 1280x720 mit „Sehr groß“.
-- **Pakete** für 0.7.0: noch nicht gebaut. Bei 0.6.0 enthielten Windows, Linux (WSL) und Android (Emulator, bis zum Titel)
-  alle Dateien aus `assets/` und starteten (`docs/PLATFORMS.md`).
+- `tools/check_all.py`: 36 von 36 Reihen grün, `--shader-check` für `es` und `desktop` je 26 Programme, 0 Fehler.
+  `tools/check_glyphs.py`: 330 Zeichen, keines fehlt in der Schrift.
+- **Dauerläufe** (`--soak --demo --demo-speed 8`, versteckt, stumm, `EVERGREEN_GL_CHECK=1`): neun Läufe auf dem fertigen Stand, alle Exit 0
+  ohne WARNING/ERROR: Turnier, Lochspiel im Winter, zu viert, Touch zu zweit, Minigolf, Spaziergang, Zielspiel, Tagesrunde,
+  Driving Range. Davor im Zweig `bild` alle acht Plätze über 18 Löcher und 22 kürzere.
+- **Spielstände:** eine Kopie eines echten Stands aus 0.7.0 behält auf dem Deck beim Laden und Speichern jede ihrer 209 Zeilen.
+- **Ruckeln beim Abflug** (nur Deck, nur in Zwischenständen von 0.8): radeonsi übersetzte den Halm-Shader für jeden neuen Wert
+  eines Uniforms neu, an dem ein `if` hängt. Behoben in `src/GrassShaders.h`; `--bench` nennt seitdem jedes Bild über 20 ms.
+- Die Prüfungen von 0.7.0 (Debug-Build, Rücksprung auf 0.6.0, Feste) stehen in der Fassung dieses Dokuments zu 0.7.0 und
+  wurden für 0.8.0 nicht wiederholt.
 
 ## 5. Zu entscheiden
 
