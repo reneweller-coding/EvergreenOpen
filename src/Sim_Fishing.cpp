@@ -54,7 +54,8 @@ bool castOpen( const Terrain &t, const FishSpotS &s )
     {
         const Vector3 p = s.floatAt( c );
         const float   lv = t.waterLevelAt( p.x, p.z );
-        if ( lv == Terrain::NoWater || std::fabs( lv - s.m_level ) > 0.12f || t.heightAt( p.x, p.z ) > lv - 0.04f ) return false;
+        if ( lv == Terrain::NoWater || std::fabs( lv - s.m_level ) > 0.12f || t.heightAt( p.x, p.z ) > lv - 0.04f )
+            return false;
     }
     return true;
 }
@@ -89,14 +90,16 @@ struct ReachS
     {
         m_lo = t.gridMin();
         const Vector2 hi = t.gridMax();
-        m_nx = static_cast<int>( ( hi.x - m_lo.x ) / Cell ) + 1, m_nz = static_cast<int>( ( hi.y - m_lo.y ) / Cell ) + 1;
+        m_nx = static_cast<int>( ( hi.x - m_lo.x ) / Cell ) + 1,
+        m_nz = static_cast<int>( ( hi.y - m_lo.y ) / Cell ) + 1;
         m_seen.assign( static_cast<size_t>( m_nx ) * static_cast<size_t>( m_nz ), 0 );
         std::vector<int> open = { cell( t.tee() ) };
         while ( !open.empty() )
         {
             const int c = open.back();
             open.pop_back();
-            for ( const auto &[dx, dz] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } } )
+            for ( const auto &[dx, dz] :
+                  { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } } )
             {
                 const int x = c % m_nx + dx, z = c / m_nx + dz, n = z * m_nx + x;
                 if ( x < 0 || z < 0 || x >= m_nx || z >= m_nz || m_seen[static_cast<size_t>( n )] ) continue;
@@ -109,7 +112,8 @@ struct ReachS
     /** @return the cell of a point */
     int cell( Vector3 p ) const
     {
-        return std::clamp( static_cast<int>( ( p.z - m_lo.y ) / Cell + 0.5f ), 0, m_nz - 1 ) * m_nx + std::clamp( static_cast<int>( ( p.x - m_lo.x ) / Cell + 0.5f ), 0, m_nx - 1 );
+        return std::clamp( static_cast<int>( ( p.z - m_lo.y ) / Cell + 0.5f ), 0, m_nz - 1 ) * m_nx +
+               std::clamp( static_cast<int>( ( p.x - m_lo.x ) / Cell + 0.5f ), 0, m_nx - 1 );
     }
     /** @return the golfer gets within a step of p */
     bool near( Vector3 p ) const
@@ -151,7 +155,9 @@ std::vector<PlaceS> allPlaces( int &banks, int &bad )
                 for ( int k = 0; k < 24; ++k )
                 {
                     const float a = 2.0f * Pi * k / 24.0f, r = k % 2 ? 4.0f : 9.0f;
-                    if ( !fishSpotNear( t, { s.m_from.x + std::sin( a ) * r, s.m_from.z + std::cos( a ) * r }, 2.0f, q ) ) continue;
+                    if ( !fishSpotNear( t, { s.m_from.x + std::sin( a ) * r, s.m_from.z + std::cos( a ) * r }, 2.0f,
+                                        q ) )
+                        continue;
                     ++seats;
                     if ( !seatDry( t, q ) || !castOpen( t, q ) || !petDry( t, q ) ) ++wrong;
                 }
@@ -204,11 +210,13 @@ SessionS fishOne( FishingS &s, const FishTimeS &when, SettingsS *set, const Hand
             const float  off = zone[zone.size() > back ? zone.size() - 1 - back : 0];
             hold = was ? off > -hand.m_slack : off > hand.m_slack;
         }
-        else zone.clear();
+        else
+            zone.clear();
         if ( press || ( hold && !was ) )
         {
             ++r.m_presses;
-            if ( hold && s.m_step == FishStepE::REEL && s.m_time > 0.5f ) r.m_fastest = std::min( r.m_fastest, r.m_time - last );
+            if ( hold && s.m_step == FishStepE::REEL && s.m_time > 0.5f )
+                r.m_fastest = std::min( r.m_fastest, r.m_time - last );
             last = r.m_time;
         }
         was = hold;
@@ -231,11 +239,13 @@ void tableChecks( SimLog &log )
     {
         const FishS &i = fishInfo( f );
         ids.insert( i.m_id );
-        whole = whole && *i.m_nameDe && *i.m_nameEn && *i.m_howDe && *i.m_howEn && i.m_water && i.m_seasons && i.m_moods && i.m_max >= i.m_min && i.m_weight > 0.0f;
+        whole = whole && *i.m_nameDe && *i.m_nameEn && *i.m_howDe && *i.m_howEn && i.m_water && i.m_seasons &&
+                i.m_moods && i.m_max >= i.m_min && i.m_weight > 0.0f;
         bite = std::min( bite, i.m_bite );
         finds += i.m_find ? 1 : 0;
     }
-    log.check( whole && static_cast<int>( ids.size() ) == 12 && FishCount == 12 && finds == 3, "twelve catches, three of them finds, each with names, a place and a time" );
+    log.check( whole && static_cast<int>( ids.size() ) == 12 && FishCount == 12 && finds == 3,
+               "twelve catches, three of them finds, each with names, a place and a time" );
     log.check( bite >= 1.5f, "the float stays under for at least %.1f s: time to see it and press", bite );
     bool shoe = true;
     for ( unsigned w : { 1u, 2u, 4u, 8u } )
@@ -246,7 +256,9 @@ void tableChecks( SimLog &log )
                 int n = 0;
                 for ( int f = 0; f < FishCount; ++f ) n += fishBites( f, { w, ThemeE::PARKLAND, se, m } ) ? 1 : 0;
                 shoe = shoe && n >= 2;
-                for ( int k = 0; k < 50; ++k ) shoe = shoe && fishBites( fishChoose( { w, ThemeE::PARKLAND, se, m }, nullptr, rng ), { w, ThemeE::PARKLAND, se, m } );
+                for ( int k = 0; k < 50; ++k )
+                    shoe = shoe && fishBites( fishChoose( { w, ThemeE::PARKLAND, se, m }, nullptr, rng ),
+                                              { w, ThemeE::PARKLAND, se, m } );
             }
     log.check( shoe, "in every water, season and time of day at least two kinds bite, and only what lives there" );
 }
@@ -264,11 +276,17 @@ std::vector<PlaceS> placeChecks( SimLog &log )
         courses.insert( p.m_course );
         if ( p.m_dry && p.m_open && p.m_pet && p.m_found && p.m_near ) continue;
         ++wrong;
-        log.info( "%s hole %d at %.0f %.0f: dry %d, open water %d, companion %d, found again %d, on foot from the tee %d", course( p.m_course ).m_id.c_str(), p.m_hole + 1, p.m_spot.m_seat.x,
-                  p.m_spot.m_seat.z, p.m_dry, p.m_open, p.m_pet, p.m_found, p.m_near );
+        log.info(
+            "%s hole %d at %.0f %.0f: dry %d, open water %d, companion %d, found again %d, on foot from the tee %d",
+            course( p.m_course ).m_id.c_str(), p.m_hole + 1, p.m_spot.m_seat.x, p.m_spot.m_seat.z, p.m_dry, p.m_open,
+            p.m_pet, p.m_found, p.m_near );
     }
-    log.check( wrong == 0 && all.size() > 60, "%d fishing places (%d jetties): on foot from the tee, a dry seat, open water for every cast, a dry spot for the companion", static_cast<int>( all.size() ), jetties );
-    log.check( static_cast<int>( courses.size() ) == courseCount(), "every course has one (%d of %d)", static_cast<int>( courses.size() ), courseCount() );
+    log.check(
+        wrong == 0 && all.size() > 60,
+        "%d fishing places (%d jetties): on foot from the tee, a dry seat, open water for every cast, a dry spot for the companion",
+        static_cast<int>( all.size() ), jetties );
+    log.check( static_cast<int>( courses.size() ) == courseCount(), "every course has one (%d of %d)",
+               static_cast<int>( courses.size() ), courseCount() );
     log.check( bad == 0 && banks > 300, "%d other seats along those banks are as good (%d are not)", banks, bad );
     return all;
 }
@@ -278,7 +296,8 @@ void catchChecks( SimLog &log, const std::vector<PlaceS> &all, unsigned seed )
 {
     SettingsS s;
     achievementsBind( &s );
-    log.check( fishFound( s ) == 0 && !stickerPageComplete( "page:fish" ) && !albumRewardEarned( REWARD_ANGLER_HAT ), "a new book knows no fish" );
+    log.check( fishFound( s ) == 0 && !stickerPageComplete( "page:fish" ) && !albumRewardEarned( REWARD_ANGLER_HAT ),
+               "a new book knows no fish" );
     int   order = 0;
     float longest = 0.0f;
     for ( int f = 0; f < FishCount; ++f )
@@ -289,7 +308,9 @@ void catchChecks( SimLog &log, const std::vector<PlaceS> &all, unsigned seed )
         for ( const PlaceS &p : all )
             for ( int se = 0; se < seasonCount(); ++se )
                 for ( int m = 0; m < 4; ++m )
-                    if ( const FishTimeS w = { p.m_spot.m_water, course( p.m_course ).m_look.m_theme, se, m }; fishBites( f, w ) ) when.push_back( w ), courses.insert( p.m_course );
+                    if ( const FishTimeS w = { p.m_spot.m_water, course( p.m_course ).m_look.m_theme, se, m };
+                         fishBites( f, w ) )
+                        when.push_back( w ), courses.insert( p.m_course );
         if ( when.empty() )
         {
             log.check( false, "%s: no place, season and time of day on any course", fishInfo( f ).m_nameEn );
@@ -314,7 +335,8 @@ void catchChecks( SimLog &log, const std::vector<PlaceS> &all, unsigned seed )
             SettingsS book;
             FishingS  g;
             fishStart( g, seed * 977u + static_cast<unsigned>( f * 131 + b * 17 ) + 5u );
-            for ( int k = 0; k < 80 && !book.m_discovered.count( id ); ++k ) time += fishOne( g, w, &book, HandS{} ).m_time / 20.0f, ++tries;
+            for ( int k = 0; k < 80 && !book.m_discovered.count( id ); ++k )
+                time += fishOne( g, w, &book, HandS{} ).m_time / 20.0f, ++tries;
             there = there && book.m_discovered.count( id ) > 0;
         }
         longest = std::max( longest, time );
@@ -324,13 +346,16 @@ void catchChecks( SimLog &log, const std::vector<PlaceS> &all, unsigned seed )
         for ( int k = 0; k < 80 && !s.m_discovered.count( id ); ++k ) fishOne( g, w, &s, HandS{} );
         there = there && s.m_discovered.count( id );
         order += there ? 1 : 0;
-        log.check( there, "%s: on %d courses, caught in twenty of twenty new books, after %.1f catches (%.0f s) on average", fishInfo( f ).m_nameEn,
-                   static_cast<int>( courses.size() ), tries / 20.0f, time );
+        log.check( there,
+                   "%s: on %d courses, caught in twenty of twenty new books, after %.1f catches (%.0f s) on average",
+                   fishInfo( f ).m_nameEn, static_cast<int>( courses.size() ), tries / 20.0f, time );
         if ( f + 1 < FishCount && fishFound( s ) < FishCount )
             log.check( !stickerPageComplete( "page:fish" ), "... the page is not full yet (%d of 12)", fishFound( s ) );
     }
-    log.check( order == FishCount && fishFound( s ) == FishCount && stickerPageComplete( "page:fish" ), "all twelve caught, the page is full (the rarest one takes %.0f s on average)", longest );
-    log.check( albumRewardEarned( REWARD_ANGLER_HAT ) && ballLookOpen( static_cast<int>( BallLookE::KOI ), s ), "... and gives the angler's hat and the koi ball" );
+    log.check( order == FishCount && fishFound( s ) == FishCount && stickerPageComplete( "page:fish" ),
+               "all twelve caught, the page is full (the rarest one takes %.0f s on average)", longest );
+    log.check( albumRewardEarned( REWARD_ANGLER_HAT ) && ballLookOpen( static_cast<int>( BallLookE::KOI ), s ),
+               "... and gives the angler's hat and the koi ball" );
     // The file keeps it all.
     std::stringstream io;
     writeSettings( io, s );
@@ -341,14 +366,17 @@ void catchChecks( SimLog &log, const std::vector<PlaceS> &all, unsigned seed )
     {
         const FishS &i = fishInfo( f );
         const float  r = fishRecord( back, f );
-        same = same && std::fabs( r - fishRecord( s, f ) ) < 0.01f && ( i.m_find ? r == 0.0f : r >= std::floor( i.m_min ) && r <= std::ceil( i.m_max ) );
+        same = same && std::fabs( r - fishRecord( s, f ) ) < 0.01f &&
+               ( i.m_find ? r == 0.0f : r >= std::floor( i.m_min ) && r <= std::ceil( i.m_max ) );
     }
     log.check( same, "the page and the records (within each kind's sizes) survive the settings file" );
     achievementsBind( &back );
-    log.check( stickerPageComplete( "page:fish" ) && albumRewardEarned( REWARD_ANGLER_HAT ), "... and the rewards with them" );
+    log.check( stickerPageComplete( "page:fish" ) && albumRewardEarned( REWARD_ANGLER_HAT ),
+               "... and the rewards with them" );
     achievementsBind( nullptr );
     // The numbers kept for the branches: gaps do not hurt.
-    log.check( static_cast<int>( REWARD_ANGLER_HAT ) == 16 && static_cast<int>( BallLookE::KOI ) == 14, "the saved numbers are the agreed ones (reward 16, ball 14)" );
+    log.check( static_cast<int>( REWARD_ANGLER_HAT ) == 16 && static_cast<int>( BallLookE::KOI ) == 14,
+               "the saved numbers are the agreed ones (reward 16, ball 14)" );
 }
 
 /** @brief Records: only a longer one is a record, a shorter one never takes it. */
@@ -373,9 +401,14 @@ void recordChecks( SimLog &log )
         const bool rec = best[f] > 0.0f && cm > best[f];
         records += rec ? 1 : 0;
         best[f] = std::max( best[f], cm );
-        wrong += rec != g.m_record || std::fabs( fishRecord( s, f ) - best[f] ) > 0.01f || ( best[f] == cm && !rec && g.m_new != ( s.m_stats[std::string( "fish_n_" ) + fishInfo( f ).m_id] < 1.5f ) && g.m_new ) ? 1 : 0;
+        wrong += rec != g.m_record || std::fabs( fishRecord( s, f ) - best[f] ) > 0.01f ||
+                         ( best[f] == cm && !rec &&
+                           g.m_new != ( s.m_stats[std::string( "fish_n_" ) + fishInfo( f ).m_id] < 1.5f ) && g.m_new )
+                     ? 1
+                     : 0;
     }
-    log.check( wrong == 0 && records > 2, "120 catches by the sea: %d records, each longer than the one before, none lost", records );
+    log.check( wrong == 0 && records > 2,
+               "120 catches by the sea: %d records, each longer than the one before, none lost", records );
 }
 
 /** @brief The calm hand: slow answers do, nothing needs hammering, a miss costs nothing. */
@@ -398,8 +431,12 @@ void calmChecks( SimLog &log, unsigned seed )
                 fastest = std::min( fastest, r.m_fastest );
             }
         }
-    log.check( caught == 128 && slips <= 2, "a slow hand (1.3 s to answer, 0.35 s behind the zone) lands %d of 128, %d slipped off first", caught, slips );
-    log.check( fastest > 0.45f && presses / 128.0f < 14.0f, "no hammering: %.1f presses a catch, never two within %.2f s; a catch takes %.0f s", presses / 128.0f, fastest, time / 128.0f );
+    log.check( caught == 128 && slips <= 2,
+               "a slow hand (1.3 s to answer, 0.35 s behind the zone) lands %d of 128, %d slipped off first", caught,
+               slips );
+    log.check( fastest > 0.45f && presses / 128.0f < 14.0f,
+               "no hammering: %.1f presses a catch, never two within %.2f s; a catch takes %.0f s", presses / 128.0f,
+               fastest, time / 128.0f );
 
     // Nobody presses: the float dives again and again, nothing runs out.
     FishingS g;
@@ -409,15 +446,21 @@ void calmChecks( SimLog &log, unsigned seed )
     unsigned        ev = 0;
     int             misses = 0, bites = 0;
     bool            stays = true;
-    for ( float t = 0.0f; t < 2.0f; t += Step ) fishUpdate( g, w, &s, Step, t > 1.0f && g.m_step == FishStepE::READY, false );
-    const int kind = [&]() { for ( float t = 0.0f; t < 1.0f; t += Step ) fishUpdate( g, w, &s, Step, false, false ); return g.m_fish; }();
+    for ( float t = 0.0f; t < 2.0f; t += Step )
+        fishUpdate( g, w, &s, Step, t > 1.0f && g.m_step == FishStepE::READY, false );
+    const int kind = [&]()
+    {
+        for ( float t = 0.0f; t < 1.0f; t += Step ) fishUpdate( g, w, &s, Step, false, false );
+        return g.m_fish;
+    }();
     for ( float t = 0.0f; t < 180.0f; t += Step )
     {
         ev = fishUpdate( g, w, &s, Step, false, false );
         misses += ev & FISH_EV_MISS ? 1 : 0, bites += ev & FISH_EV_BITE ? 1 : 0;
         stays = stays && ( g.m_step == FishStepE::WAIT || g.m_step == FishStepE::BITE ) && g.m_fish == kind;
     }
-    log.check( stays && misses > 15 && bites >= misses, "three minutes without a press: %d bites let go, the same fish comes back every time", misses );
+    log.check( stays && misses > 15 && bites >= misses,
+               "three minutes without a press: %d bites let go, the same fish comes back every time", misses );
     // Always too early: startled, never gone.
     int early = 0;
     stays = true;
@@ -440,7 +483,9 @@ void calmChecks( SimLog &log, unsigned seed )
             slipped = fishUpdate( g, w, &s, Step, press, hold ) & FISH_EV_SLIP;
         }
         const SessionS r = fishOne( g, w, nullptr, HandS{} );
-        log.check( slipped && r.m_time < 60.0f, "the button %s: the fish slips off, the next one is caught %.0f s later", hold ? "always held" : "never held", r.m_time );
+        log.check( slipped && r.m_time < 60.0f,
+                   "the button %s: the fish slips off, the next one is caught %.0f s later",
+                   hold ? "always held" : "never held", r.m_time );
     }
     log.check( s.m_discovered.empty() && s.m_stats.empty(), "none of that wrote anything into the book" );
 }

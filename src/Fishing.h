@@ -29,29 +29,29 @@ struct StickerS;
 /** @brief The kinds of water (bits: where a catch lives). */
 enum FishWaterE : unsigned
 {
-    WATER_POND = 1,     ///< a pond or a lake
-    WATER_BROOK = 2,    ///< a brook
-    WATER_RIVER = 4,    ///< the river (Rebenhang)
-    WATER_SEA = 8,      ///< the sea (Dünenkamm)
-    WATER_ANY = 15      ///< all of them
+    WATER_POND = 1,    ///< a pond or a lake
+    WATER_BROOK = 2,   ///< a brook
+    WATER_RIVER = 4,   ///< the river (Rebenhang)
+    WATER_SEA = 8,     ///< the sea (Dünenkamm)
+    WATER_ANY = 15     ///< all of them
 };
 
 /** @brief The catches, in the order of the sticker page (saved by their ids, not by these numbers). */
 enum class FishE : int
 {
-    ROACH = 0,    ///< Rotauge
-    PERCH,        ///< Flussbarsch
-    CARP,         ///< Karpfen
-    PIKE,         ///< Hecht
-    TROUT,        ///< Bachforelle
-    CATFISH,      ///< Wels
-    KOI,          ///< Koi
-    MACKEREL,     ///< Makrele
-    FLOUNDER,     ///< Flunder
-    SHOE,         ///< an old shoe
-    GOLF_BALL,    ///< a lost golf ball
-    BOTTLE,       ///< a message in a bottle
-    COUNT         ///< how many
+    ROACH = 0,   ///< Rotauge
+    PERCH,       ///< Flussbarsch
+    CARP,        ///< Karpfen
+    PIKE,        ///< Hecht
+    TROUT,       ///< Bachforelle
+    CATFISH,     ///< Wels
+    KOI,         ///< Koi
+    MACKEREL,    ///< Makrele
+    FLOUNDER,    ///< Flunder
+    SHOE,        ///< an old shoe
+    GOLF_BALL,   ///< a lost golf ball
+    BOTTLE,      ///< a message in a bottle
+    COUNT        ///< how many
 };
 constexpr int FishCount = static_cast<int>( FishE::COUNT );   ///< how many catches there are
 
@@ -90,10 +90,10 @@ const char *fishName( int f );
 /** @brief Where and when somebody fishes. */
 struct FishTimeS
 {
-    unsigned m_water = WATER_POND;             ///< the water (one FishWaterE bit)
-    ThemeE   m_theme = ThemeE::PARKLAND;       ///< the course's landscape
-    int      m_season = 1;                     ///< SeasonE as a number (0 .. 3)
-    int      m_mood = 1;                       ///< MoodE as a number (0 .. 3)
+    unsigned m_water = WATER_POND;         ///< the water (one FishWaterE bit)
+    ThemeE   m_theme = ThemeE::PARKLAND;   ///< the course's landscape
+    int      m_season = 1;                 ///< SeasonE as a number (0 .. 3)
+    int      m_mood = 1;                   ///< MoodE as a number (0 .. 3)
 };
 
 /**
@@ -106,15 +106,15 @@ bool fishBites( int f, const FishTimeS &when );
 /** @brief A place by the water where a golfer sits and fishes. */
 struct FishSpotS
 {
-    Vector3  m_seat{};          ///< where the golfer sits (on the ground, or on the jetty's deck)
-    Vector3  m_from{};          ///< where the golfer steps from (jetty: its start on the bank)
-    float    m_yaw = 0.0f;      ///< facing the water (rad from +z towards +x)
-    bool     m_jetty = false;   ///< at the end of a jetty, the legs hanging over the edge
-    float    m_level = 0.0f;    ///< the water's level in front
+    Vector3  m_seat{};               ///< where the golfer sits (on the ground, or on the jetty's deck)
+    Vector3  m_from{};               ///< where the golfer steps from (jetty: its start on the bank)
+    float    m_yaw = 0.0f;           ///< facing the water (rad from +z towards +x)
+    bool     m_jetty = false;        ///< at the end of a jetty, the legs hanging over the edge
+    float    m_level = 0.0f;         ///< the water's level in front
     unsigned m_water = WATER_POND;   ///< which water (one FishWaterE bit)
-    float    m_near = 2.0f;     ///< the shortest cast (m from the seat)
-    float    m_far = 5.0f;      ///< the longest (open water up to there)
-    bool     m_marked = false;  ///< one of the hole's fishing places (fishPlaces(): a bucket stands there)
+    float    m_near = 2.0f;          ///< the shortest cast (m from the seat)
+    float    m_far = 5.0f;           ///< the longest (open water up to there)
+    bool     m_marked = false;       ///< one of the hole's fishing places (fishPlaces(): a bucket stands there)
 
     /** @return the way the golfer faces (unit, level) */
     Vector3 forward() const;
@@ -200,45 +200,45 @@ enum FishEventE : unsigned
 /** @brief How the bar's rhythm, the bite and the zone are made (seconds and shares; the suite plays with them too). */
 struct FishRulesS
 {
-    static constexpr float BarTime = 1.9f;       ///< the bar from one end to the other (s)
-    static constexpr float CastTime = 1.25f;     ///< the cast from the press to the splash (s)
-    static constexpr float CastFly = 0.62f;      ///< ... the float leaves the rod here (share)
-    static constexpr float LandTime = 1.0f;      ///< out of the water into the hands (s)
-    static constexpr float GiveTime = 1.7f;      ///< let go: leaning down, the fish slips off (s)
-    static constexpr float GiveAt = 0.62f;       ///< ... it leaves the hands here (share)
-    static constexpr float ZoneHalf = 0.20f;     ///< half the comfortable zone's width (share of the gauge)
-    static constexpr float ReelTime = 3.6f;      ///< inside the zone, from the float to the bank (s)
-    static constexpr float SlipTime = 5.0f;      ///< this long outside in one go and it slips off (s)
-    static constexpr float Rise = 0.42f;         ///< the marker up while held (1/s)
-    static constexpr float Fall = 0.34f;         ///< ... down when let go (1/s)
+    static constexpr float BarTime = 1.9f;     ///< the bar from one end to the other (s)
+    static constexpr float CastTime = 1.25f;   ///< the cast from the press to the splash (s)
+    static constexpr float CastFly = 0.62f;    ///< ... the float leaves the rod here (share)
+    static constexpr float LandTime = 1.0f;    ///< out of the water into the hands (s)
+    static constexpr float GiveTime = 1.7f;    ///< let go: leaning down, the fish slips off (s)
+    static constexpr float GiveAt = 0.62f;     ///< ... it leaves the hands here (share)
+    static constexpr float ZoneHalf = 0.20f;   ///< half the comfortable zone's width (share of the gauge)
+    static constexpr float ReelTime = 3.6f;    ///< inside the zone, from the float to the bank (s)
+    static constexpr float SlipTime = 5.0f;    ///< this long outside in one go and it slips off (s)
+    static constexpr float Rise = 0.42f;       ///< the marker up while held (1/s)
+    static constexpr float Fall = 0.34f;       ///< ... down when let go (1/s)
 };
 
 /** @brief The game's state. */
 struct FishingS
 {
     FishStepE m_step = FishStepE::READY;   ///< where it is
-    float     m_time = 0.0f;       ///< seconds in this step
-    float     m_clock = 0.0f;      ///< seconds since sitting down
-    float     m_bar = 0.0f;        ///< READY: the bar's marker 0 .. 1 (0.5 the middle)
-    float     m_cast = 0.5f;       ///< the last cast's strength 0 .. 1 (how far)
-    float     m_good = 0.0f;       ///< ... how near the middle it was pressed 0 .. 1 (a longer fish)
-    int       m_fish = 0;          ///< what bites next (FishE)
-    float     m_cm = 0.0f;         ///< ... its length
-    float     m_biteAt = 0.0f;     ///< WAIT: the bite comes at this m_time
-    float     m_nibble[3] = {};    ///< ... the twitches before it (m_time; <= 0 none)
-    float     m_dip = 0.0f;        ///< the float under water: 0 bobbing .. 0.4 a twitch .. 1 right down
-    float     m_mark = 0.0f;       ///< REEL: the marker 0 .. 1
-    float     m_zone = 0.5f;       ///< ... the zone's middle
-    float     m_home = 0.0f;       ///< ... how far in the catch is 0 .. 1
-    float     m_out = 0.0f;        ///< ... seconds outside the zone in one go
-    bool      m_inside = false;    ///< ... the marker is in the zone now
-    bool      m_hold = false;      ///< ... the button is held now
-    bool      m_new = false;       ///< SHOW: its first time
-    bool      m_record = false;    ///< ... longer than ever
-    int       m_misses = 0;        ///< bites missed in a row (the float stays under longer then)
-    int       m_catches = 0;       ///< landed since sitting down
-    int       m_note = 0;          ///< the bottle's message
-    Rng       m_rng{ 1 };          ///< its dice
+    float     m_time = 0.0f;               ///< seconds in this step
+    float     m_clock = 0.0f;              ///< seconds since sitting down
+    float     m_bar = 0.0f;                ///< READY: the bar's marker 0 .. 1 (0.5 the middle)
+    float     m_cast = 0.5f;               ///< the last cast's strength 0 .. 1 (how far)
+    float     m_good = 0.0f;               ///< ... how near the middle it was pressed 0 .. 1 (a longer fish)
+    int       m_fish = 0;                  ///< what bites next (FishE)
+    float     m_cm = 0.0f;                 ///< ... its length
+    float     m_biteAt = 0.0f;             ///< WAIT: the bite comes at this m_time
+    float     m_nibble[3] = {};            ///< ... the twitches before it (m_time; <= 0 none)
+    float     m_dip = 0.0f;                ///< the float under water: 0 bobbing .. 0.4 a twitch .. 1 right down
+    float     m_mark = 0.0f;               ///< REEL: the marker 0 .. 1
+    float     m_zone = 0.5f;               ///< ... the zone's middle
+    float     m_home = 0.0f;               ///< ... how far in the catch is 0 .. 1
+    float     m_out = 0.0f;                ///< ... seconds outside the zone in one go
+    bool      m_inside = false;            ///< ... the marker is in the zone now
+    bool      m_hold = false;              ///< ... the button is held now
+    bool      m_new = false;               ///< SHOW: its first time
+    bool      m_record = false;            ///< ... longer than ever
+    int       m_misses = 0;                ///< bites missed in a row (the float stays under longer then)
+    int       m_catches = 0;               ///< landed since sitting down
+    int       m_note = 0;                  ///< the bottle's message
+    Rng       m_rng{ 1 };                  ///< its dice
 };
 
 /**

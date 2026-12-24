@@ -29,15 +29,22 @@ struct RodS
     Vector3 m_dir;     ///< the rod
 };
 
-const RodS Hold = { 9.0f, 0.0f, 4.0f, { -0.13f, -0.31f, 0.27f }, { -0.02f, 0.46f, 0.88f } };      ///< waiting, the butt in the lap
-const RodS Back = { -3.0f, 14.0f, 6.0f, { 0.10f, -0.07f, 0.24f }, { 0.50f, 0.78f, -0.42f } };     ///< swung back beside the head
-const RodS Out = { 21.0f, -8.0f, 12.0f, { -0.14f, -0.16f, 0.42f }, { 0.00f, 0.10f, 0.99f } };     ///< thrown out over the water
-const RodS Pull = { -11.0f, 4.0f, -2.0f, { -0.11f, -0.20f, 0.25f }, { 0.04f, 0.84f, 0.54f } };     ///< against the fish
+const RodS Hold = {
+    9.0f, 0.0f, 4.0f, { -0.13f, -0.31f, 0.27f }, { -0.02f, 0.46f, 0.88f }
+};   ///< waiting, the butt in the lap
+const RodS Back = {
+    -3.0f, 14.0f, 6.0f, { 0.10f, -0.07f, 0.24f }, { 0.50f, 0.78f, -0.42f }
+};   ///< swung back beside the head
+const RodS Out = {
+    21.0f, -8.0f, 12.0f, { -0.14f, -0.16f, 0.42f }, { 0.00f, 0.10f, 0.99f }
+};   ///< thrown out over the water
+const RodS Pull = { -11.0f, 4.0f, -2.0f, { -0.11f, -0.20f, 0.25f }, { 0.04f, 0.84f, 0.54f } };   ///< against the fish
 
 /** @brief a towards b by w. */
 RodS mix( const RodS &a, const RodS &b, float w )
 {
-    return { lerpf( a.m_lean, b.m_lean, w ), lerpf( a.m_turn, b.m_turn, w ), lerpf( a.m_pitch, b.m_pitch, w ), Vector3Lerp( a.m_lead, b.m_lead, w ),
+    return { lerpf( a.m_lean, b.m_lean, w ), lerpf( a.m_turn, b.m_turn, w ), lerpf( a.m_pitch, b.m_pitch, w ),
+             Vector3Lerp( a.m_lead, b.m_lead, w ),
              Vector3Normalize( Vector3Lerp( Vector3Normalize( a.m_dir ), Vector3Normalize( b.m_dir ), w ) ) };
 }
 
@@ -81,9 +88,11 @@ Golfer::ExprS fishFace( const FishPoseS &f, const Golfer::ExprS &base )
     calm.m_mouthOpen *= 0.4f;
     calm.m_lookY = -0.15f;
     ExprS tense = calm;   // set on it: the brows down, the lips pressed (the gap-toothed one's tongue shows)
-    tense.m_open = 0.92f, tense.m_browUp = -0.45f, tense.m_worry = -0.55f, tense.m_smile = 0.12f, tense.m_mouthOpen = 0.0f, tense.m_mouthSide = 0.35f;
+    tense.m_open = 0.92f, tense.m_browUp = -0.45f, tense.m_worry = -0.55f, tense.m_smile = 0.12f,
+    tense.m_mouthOpen = 0.0f, tense.m_mouthSide = 0.35f;
     ExprS wow = calm;   // astonished: big eyes, a round mouth
-    wow.m_open = 1.22f, wow.m_browUp = 1.0f, wow.m_worry = 0.15f, wow.m_smile = 0.1f, wow.m_round = 0.95f, wow.m_mouthOpen = 0.6f;
+    wow.m_open = 1.22f, wow.m_browUp = 1.0f, wow.m_worry = 0.15f, wow.m_smile = 0.1f, wow.m_round = 0.95f,
+    wow.m_mouthOpen = 0.6f;
     ExprS joy = calm;   // beaming
     joy.m_shape = 1.0f, joy.m_browUp = 0.65f, joy.m_smile = 1.0f, joy.m_mouthOpen = 0.75f, joy.m_blush = 0.6f;
     ExprS wry = calm;   // a wry smile: one brow up, the mouth to one side
@@ -92,7 +101,8 @@ Golfer::ExprS fishFace( const FishPoseS &f, const Golfer::ExprS &base )
     e = mixExpr( e, wry, clampf( f.m_wry, 0.0f, 1.0f ) );
     e = mixExpr( e, wow, clampf( f.m_wow, 0.0f, 1.0f ) );
     e = mixExpr( e, joy, clampf( f.m_joy, 0.0f, 1.0f ) );
-    e.m_shape = clampf( ( e.m_shape - 0.40f ) / 0.2f, 0.0f, 1.0f );   // the laughing eyes come and go at once, no grey between
+    e.m_shape =
+        clampf( ( e.m_shape - 0.40f ) / 0.2f, 0.0f, 1.0f );   // the laughing eyes come and go at once, no grey between
     return e;
 }
 

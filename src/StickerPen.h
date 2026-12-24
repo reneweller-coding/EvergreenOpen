@@ -40,12 +40,17 @@ struct PenS
     void tri( Vector2 a, Vector2 b, Vector2 d, Color k ) const
     {
         const float cross = ( b.x - a.x ) * ( d.y - a.y ) - ( b.y - a.y ) * ( d.x - a.x );
-        if ( cross > 0.0f ) DrawTriangle( a, d, b, c( k ) );
-        else DrawTriangle( a, b, d, c( k ) );
+        if ( cross > 0.0f )
+            DrawTriangle( a, d, b, c( k ) );
+        else
+            DrawTriangle( a, b, d, c( k ) );
     }
 
     /** @brief A triangle in the frame. */
-    void tri( float x1, float y1, float x2, float y2, float x3, float y3, Color k ) const { tri( p( x1, y1 ), p( x2, y2 ), p( x3, y3 ), k ); }
+    void tri( float x1, float y1, float x2, float y2, float x3, float y3, Color k ) const
+    {
+        tri( p( x1, y1 ), p( x2, y2 ), p( x3, y3 ), k );
+    }
 
     /** @brief A filled ellipse turned by ang within the frame. */
     void ell( float x, float y, float rx, float ry, Color k, float ang = 0.0f, int seg = 22 ) const
@@ -67,7 +72,10 @@ struct PenS
     void circ( float x, float y, float r, Color k ) const { DrawCircleV( p( x, y ), r * m_r, c( k ) ); }
 
     /** @brief A line. */
-    void line( float x1, float y1, float x2, float y2, float w, Color k ) const { DrawLineEx( p( x1, y1 ), p( x2, y2 ), w * m_r, c( k ) ); }
+    void line( float x1, float y1, float x2, float y2, float w, Color k ) const
+    {
+        DrawLineEx( p( x1, y1 ), p( x2, y2 ), w * m_r, c( k ) );
+    }
 
     /** @brief An arc (a0 .. a1, rad, 0 = right, y down). */
     void arc( float x, float y, float r, float a0, float a1, float w, Color k, int seg = 14 ) const
@@ -75,7 +83,8 @@ struct PenS
         for ( int i = 0; i < seg; ++i )
         {
             const float u0 = a0 + ( a1 - a0 ) * i / seg, u1 = a0 + ( a1 - a0 ) * ( i + 1 ) / seg;
-            line( x + std::cos( u0 ) * r, y + std::sin( u0 ) * r, x + std::cos( u1 ) * r, y + std::sin( u1 ) * r, w, k );
+            line( x + std::cos( u0 ) * r, y + std::sin( u0 ) * r, x + std::cos( u1 ) * r, y + std::sin( u1 ) * r, w,
+                  k );
             circ( x + std::cos( u1 ) * r, y + std::sin( u1 ) * r, w * 0.5f, k );
         }
     }

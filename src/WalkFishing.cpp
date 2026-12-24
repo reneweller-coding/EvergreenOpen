@@ -34,12 +34,12 @@ using namespace menu;
 namespace
 {
 
-constexpr float RodLength = 1.95f;    ///< from the lead hand to the tip (m; the figures are small)
-constexpr float HangLine = 0.62f;     ///< the float hangs this far under the tip (m)
-constexpr float SeatReach = 2.0f;     ///< the water this near can be fished (m)
-constexpr float HintReach = 26.0f;    ///< a fishing place this near is pointed at (m)
-constexpr float GoSpeed = 1.25f;      ///< walking to the seat (m/s)
-constexpr float FigureScale = 0.70f;  ///< a catch's length in the small figures' world
+constexpr float RodLength = 1.95f;     ///< from the lead hand to the tip (m; the figures are small)
+constexpr float HangLine = 0.62f;      ///< the float hangs this far under the tip (m)
+constexpr float SeatReach = 2.0f;      ///< the water this near can be fished (m)
+constexpr float HintReach = 26.0f;     ///< a fishing place this near is pointed at (m)
+constexpr float GoSpeed = 1.25f;       ///< walking to the seat (m/s)
+constexpr float FigureScale = 0.70f;   ///< a catch's length in the small figures' world
 
 /** @brief The rod this frame, in the world. */
 struct RodFrameS
@@ -61,7 +61,8 @@ struct RodFrameS
 /** @return a direction in the world */
 Vector3 turnBy( const Matrix &m, Vector3 v )
 {
-    return Vector3Normalize( { m.m0 * v.x + m.m4 * v.y + m.m8 * v.z, m.m1 * v.x + m.m5 * v.y + m.m9 * v.z, m.m2 * v.x + m.m6 * v.y + m.m10 * v.z } );
+    return Vector3Normalize( { m.m0 * v.x + m.m4 * v.y + m.m8 * v.z, m.m1 * v.x + m.m5 * v.y + m.m9 * v.z,
+                               m.m2 * v.x + m.m6 * v.y + m.m10 * v.z } );
 }
 
 /** @return a matrix from its axes and place */
@@ -100,9 +101,13 @@ Vector3 leadSide( const WalkFishingS &w, float yaw )
 float footing( const Terrain &t, const FishSpotS &s, Vector3 p )
 {
     const Vector3 f = s.forward();
-    const float   along = ( p.x - s.m_from.x ) * f.x + ( p.z - s.m_from.z ) * f.z, len = Vector3Distance( { s.m_seat.x, 0, s.m_seat.z }, { s.m_from.x, 0, s.m_from.z } );
-    const float   ground = t.heightAt( p.x, p.z );
-    return s.m_jetty && along > -0.1f ? lerpf( ground, std::max( ground, s.m_seat.y ), clampf( ( along + 0.1f ) / 0.25f, 0.0f, 1.0f ) * ( along < len + 1.0f ? 1.0f : 0.0f ) ) : ground;
+    const float   along = ( p.x - s.m_from.x ) * f.x + ( p.z - s.m_from.z ) * f.z,
+                len = Vector3Distance( { s.m_seat.x, 0, s.m_seat.z }, { s.m_from.x, 0, s.m_from.z } );
+    const float ground = t.heightAt( p.x, p.z );
+    return s.m_jetty && along > -0.1f
+               ? lerpf( ground, std::max( ground, s.m_seat.y ),
+                        clampf( ( along + 0.1f ) / 0.25f, 0.0f, 1.0f ) * ( along < len + 1.0f ? 1.0f : 0.0f ) )
+               : ground;
 }
 
 /** @brief Where the things beside a seat stand. */
@@ -222,7 +227,10 @@ bool Cosy::fishSoakDone() const
 
 int Cosy::fishSoakStep() const
 {
-    return m_walkStep == WalkStepE::FISH ? 1000 + 100 * static_cast<int>( m_fish->m_phase ) + static_cast<int>( m_fish->m_game.m_step ) + 10000 * m_fish->m_game.m_catches : 0;
+    return m_walkStep == WalkStepE::FISH
+               ? 1000 + 100 * static_cast<int>( m_fish->m_phase ) + static_cast<int>( m_fish->m_game.m_step ) +
+                     10000 * m_fish->m_game.m_catches
+               : 0;
 }
 
 bool Cosy::fishNear( Game &g )
@@ -234,7 +242,8 @@ bool Cosy::fishNear( Game &g )
     // A marked place close by goes first, then whatever the bank offers here.
     w.m_near = false;
     for ( const FishSpotS &s : w.m_places )
-        if ( Vector2Distance( { s.m_from.x, s.m_from.z }, { m_at.x, m_at.z } ) < SeatReach + 0.3f ) w.m_here = s, w.m_near = true;
+        if ( Vector2Distance( { s.m_from.x, s.m_from.z }, { m_at.x, m_at.z } ) < SeatReach + 0.3f )
+            w.m_here = s, w.m_near = true;
     if ( !w.m_near ) w.m_near = fishSpotNear( g.m_terrain, { m_at.x, m_at.z }, SeatReach, w.m_here );
     return w.m_near;
 }
@@ -254,7 +263,8 @@ void Cosy::fishSit( Game &g )
         w.m_feet = w.m_spot.m_seat + F * ( 0.45f * legs );
         w.m_feet.y = w.m_spot.m_level + 0.03f;
         w.m_groundL = w.m_groundR = 0.0f;
-        w.m_way = { w.m_spot.m_from, w.m_spot.m_seat - F * 1.5f - lead * 0.32f, w.m_spot.m_seat - F * 0.55f - lead * 0.12f, w.m_stand };   // past the bucket
+        w.m_way = { w.m_spot.m_from, w.m_spot.m_seat - F * 1.5f - lead * 0.32f,
+                    w.m_spot.m_seat - F * 0.55f - lead * 0.12f, w.m_stand };   // past the bucket
     }
     else
     {
@@ -263,7 +273,8 @@ void Cosy::fishSit( Game &g )
         for ( float sd : { 1.0f, -1.0f } )
         {
             const Vector3 p = w.m_feet + F * ( 0.17f * legs ) + lead * ( 0.10f * sd );
-            ( sd > 0.0f ? w.m_groundL : w.m_groundR ) = clampf( g.m_terrain.heightAt( p.x, p.z ) - w.m_feet.y, -0.30f, 0.06f );
+            ( sd > 0.0f ? w.m_groundL : w.m_groundR ) =
+                clampf( g.m_terrain.heightAt( p.x, p.z ) - w.m_feet.y, -0.30f, 0.06f );
         }
         w.m_way = { w.m_stand };
     }
@@ -271,7 +282,8 @@ void Cosy::fishSit( Game &g )
     w.m_when.m_theme = course( m_course ).m_look.m_theme;
     w.m_when.m_season = static_cast<int>( activeSeason() );
     w.m_when.m_mood = static_cast<int>( g.moodFor( course( m_course ) ) );
-    fishStart( w.m_game, static_cast<uint64_t>( g.m_time * 997.0f ) + 77u * static_cast<uint64_t>( g.m_settings.m_stats["fish_casts"] ) + 5u );
+    fishStart( w.m_game, static_cast<uint64_t>( g.m_time * 997.0f ) +
+                             77u * static_cast<uint64_t>( g.m_settings.m_stats["fish_casts"] ) + 5u );
     w.m_phase = FishPhaseE::GO;
     w.m_time = 0.0f;
     w.m_down = 0.0f;
@@ -286,7 +298,9 @@ void Cosy::fishSit( Game &g )
     m_walkStep = WalkStepE::FISH;
     m_stepTime = 0.0f;
     m_speed = 0.0f;
-    if ( g.m_settings.m_stats["fish_casts"] < 1.0f ) say( L( "Am Wasser", "By the water" ), L( "Auswerfen, warten, bis der Schwimmer ganz abtaucht, dann drücken.", "Cast, wait until the float goes right under, then press." ) );
+    if ( g.m_settings.m_stats["fish_casts"] < 1.0f )
+        say( L( "Am Wasser", "By the water" ), L( "Auswerfen, warten, bis der Schwimmer ganz abtaucht, dann drücken.",
+                                                  "Cast, wait until the float goes right under, then press." ) );
 }
 
 void Cosy::fishStand( Game &g )
@@ -306,10 +320,10 @@ void Cosy::fishStand( Game &g )
 
 void Cosy::fishFrame( Game &g, float dt, bool action )
 {
-    WalkFishingS   &w = *m_fish;
-    const InputS   &in = g.m_in;
+    WalkFishingS    &w = *m_fish;
+    const InputS    &in = g.m_in;
     const FishSpotS &s = w.m_spot;
-    const Terrain  &t = g.m_terrain;
+    const Terrain   &t = g.m_terrain;
     w.m_time += dt;
     w.m_said += dt;
     w.m_beat += dt;
@@ -345,7 +359,8 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
             if ( std::fabs( turn ) < 0.02f )
             {
                 m_speed = 0.0f;
-                if ( w.m_phase == FishPhaseE::GO ) w.m_phase = FishPhaseE::DOWN, w.m_time = 0.0f;
+                if ( w.m_phase == FishPhaseE::GO )
+                    w.m_phase = FishPhaseE::DOWN, w.m_time = 0.0f;
                 else
                 {
                     w.m_phase = FishPhaseE::NONE;
@@ -356,7 +371,8 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
             }
         }
         m_camYaw += std::remainder( m_yaw - m_camYaw, 2.0f * Pi ) * ( 1.0f - std::exp( -2.0f * dt ) );
-        const bool away = !m_demo && ( in.down( ActionE::CLUB_DOWN ) || IsKeyDown( KEY_S ) || in.pressed( ActionE::BACK ) );
+        const bool away =
+            !m_demo && ( in.down( ActionE::CLUB_DOWN ) || IsKeyDown( KEY_S ) || in.pressed( ActionE::BACK ) );
         if ( w.m_phase == FishPhaseE::GO && away && w.m_time > 0.4f ) fishStand( g );
         return;
     }
@@ -370,7 +386,8 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
         if ( w.m_time >= 0.75f )
         {
             w.m_time = 0.0f;
-            if ( down ) w.m_phase = FishPhaseE::PLAY;
+            if ( down )
+                w.m_phase = FishPhaseE::PLAY;
             else
             {
                 w.m_phase = FishPhaseE::BACK;
@@ -388,15 +405,18 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
         // Touch: the whole screen but the round buttons and "Aufstehen"; down counts at once, held is held.
         const Vector2 p = GetMousePosition();
         bool          free = !CheckCollisionPointRec( p, fishUpButton() );
-        for ( const TouchControlS &c : g.m_touch.controls() ) free = free && Vector2Distance( p, c.m_centre ) > c.m_radius * 1.15f;
+        for ( const TouchControlS &c : g.m_touch.controls() )
+            free = free && Vector2Distance( p, c.m_centre ) > c.m_radius * 1.15f;
         press = IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) && free;
         hold = IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && free;
-        if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( p, fishUpButton() ) && fishMayStand() )
+        if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( p, fishUpButton() ) &&
+             fishMayStand() )
         {
             fishStand( g );
             return;
         }
-        press = press || ( in.pressed( ActionE::SWING ) && !IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) && !hold );   // a key all the same
+        press = press || ( in.pressed( ActionE::SWING ) && !IsMouseButtonReleased( MOUSE_BUTTON_LEFT ) &&
+                           !hold );   // a key all the same
     }
     if ( m_demo ) fishHands( w.m_game, press, hold );
     if ( const int f = wishedFish(); f >= 0 && w.m_game.m_step == FishStepE::WAIT && w.m_game.m_fish != f )
@@ -407,16 +427,24 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
         w.m_game.m_biteAt = 1.6f, w.m_game.m_nibble[0] = 0.7f, w.m_game.m_nibble[1] = w.m_game.m_nibble[2] = 0.0f;
     }
     const FishStepE before = w.m_game.m_step;
-    const unsigned  ev = fishUpdate( w.m_game, w.m_when, m_demo && !wishedPlace() ? nullptr : &g.m_settings, dt, press, hold );
+    const unsigned  ev =
+        fishUpdate( w.m_game, w.m_when, m_demo && !wishedPlace() ? nullptr : &g.m_settings, dt, press, hold );
     const FishingS &q = w.m_game;
-    auto            ring = [&]( Vector3 at, float size, float life, float wait = 0.0f ) { w.m_rings.push_back( { { at.x, s.m_level + 0.012f, at.z }, -wait, size, life } ); };
-    auto            splash = [&]( Vector3 at, float k )
+    auto            ring = [&]( Vector3 at, float size, float life, float wait = 0.0f )
+    { w.m_rings.push_back( { { at.x, s.m_level + 0.012f, at.z }, -wait, size, life } ); };
+    auto splash = [&]( Vector3 at, float k )
     {
         for ( int i = 0; i < 3; ++i ) ring( at, ( 0.35f + 0.28f * i ) * k + 0.12f, 1.0f + 0.25f * i, 0.13f * i );
         for ( int i = 0; i < static_cast<int>( 6 + 9 * k ); ++i )
         {
-            const float a = 2.0f * Pi * i / ( 6 + 9 * k ) + 0.6f * std::sin( i * 7.1f ), v = ( 0.45f + 0.35f * std::fabs( std::sin( i * 3.7f ) ) ) * ( 0.7f + 0.5f * k );
-            w.m_drops.push_back( { { at.x, s.m_level + 0.02f, at.z }, { std::sin( a ) * v * 0.7f, ( 1.3f + 0.9f * std::fabs( std::sin( i * 5.3f ) ) ) * ( 0.7f + 0.4f * k ), std::cos( a ) * v * 0.7f }, 0.012f + 0.010f * std::fabs( std::sin( i * 2.9f ) ), 0.0f } );
+            const float a = 2.0f * Pi * i / ( 6 + 9 * k ) + 0.6f * std::sin( i * 7.1f ),
+                        v = ( 0.45f + 0.35f * std::fabs( std::sin( i * 3.7f ) ) ) * ( 0.7f + 0.5f * k );
+            w.m_drops.push_back(
+                { { at.x, s.m_level + 0.02f, at.z },
+                  { std::sin( a ) * v * 0.7f, ( 1.3f + 0.9f * std::fabs( std::sin( i * 5.3f ) ) ) * ( 0.7f + 0.4f * k ),
+                    std::cos( a ) * v * 0.7f },
+                  0.012f + 0.010f * std::fabs( std::sin( i * 2.9f ) ),
+                  0.0f } );
         }
     };
     if ( ev & FISH_EV_CAST )
@@ -474,7 +502,8 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
     if ( ev & FISH_EV_HOME )
     {
         w.m_drawCatch = false;
-        if ( fishInfo( q.m_fish ).m_find ) g.m_audio.play( SoundE::MINI_RAIL, 0.4f );   // into the bucket
+        if ( fishInfo( q.m_fish ).m_find )
+            g.m_audio.play( SoundE::MINI_RAIL, 0.4f );   // into the bucket
         else
         {
             g.m_audio.play( SoundE::PLOP, 0.9f );
@@ -482,8 +511,10 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
         }
     }
     if ( before != FishStepE::LAND && q.m_step == FishStepE::LAND ) w.m_drawCatch = true;
-    if ( before == FishStepE::CAST && q.m_step == FishStepE::WAIT && !w.m_made[q.m_fish] ) w.m_fish[q.m_fish] = makeFish( q.m_fish ), w.m_made[q.m_fish] = true;
-    if ( !w.m_made[q.m_fish] && q.m_step >= FishStepE::BITE ) w.m_fish[q.m_fish] = makeFish( q.m_fish ), w.m_made[q.m_fish] = true;
+    if ( before == FishStepE::CAST && q.m_step == FishStepE::WAIT && !w.m_made[q.m_fish] )
+        w.m_fish[q.m_fish] = makeFish( q.m_fish ), w.m_made[q.m_fish] = true;
+    if ( !w.m_made[q.m_fish] && q.m_step >= FishStepE::BITE )
+        w.m_fish[q.m_fish] = makeFish( q.m_fish ), w.m_made[q.m_fish] = true;
     // Looking round, getting up (not with a catch in the hands).
     if ( !m_demo )
     {
@@ -497,10 +528,12 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
             }
         if ( IsMouseButtonDown( MOUSE_BUTTON_RIGHT ) ) turn += GetMouseDelta().x * 0.25f;
         w.m_orbit = clampf( w.m_orbit + turn * 0.9f * dt, -1.1f, 1.1f );
-        const bool away = in.down( ActionE::CLUB_DOWN ) || in.down( ActionE::CLUB_UP ) || IsKeyDown( KEY_S ) || IsKeyDown( KEY_W ) || in.pressed( ActionE::BACK );
+        const bool away = in.down( ActionE::CLUB_DOWN ) || in.down( ActionE::CLUB_UP ) || IsKeyDown( KEY_S ) ||
+                          IsKeyDown( KEY_W ) || in.pressed( ActionE::BACK );
         if ( away && w.m_time > 0.6f && fishMayStand() ) fishStand( g );
     }
-    else if ( q.m_catches >= 2 && q.m_step == FishStepE::READY && q.m_time > 1.0f ) fishStand( g );
+    else if ( q.m_catches >= 2 && q.m_step == FishStepE::READY && q.m_time > 1.0f )
+        fishStand( g );
 }
 
 bool Cosy::fishMayStand() const
@@ -525,8 +558,7 @@ void Cosy::fishPose( Game &g, SwingPoseS &pose, float dt )
     FishPoseS    want;   // where the pose goes from here
     want.m_reel = 0.0f;
     float rate = 6.0f;
-    if ( w.m_phase == FishPhaseE::PLAY )
-        switch ( q.m_step )
+    if ( w.m_phase == FishPhaseE::PLAY ) switch ( q.m_step )
         {
         case FishStepE::READY:
             want.m_back = 0.20f * q.m_bar;   // the rod sways with the bar
@@ -568,8 +600,10 @@ void Cosy::fishPose( Game &g, SwingPoseS &pose, float dt )
         }
         case FishStepE::SHOW:
             want.m_show = 1.0f;
-            if ( info.m_find ) want.m_wow = t < 0.7f ? 0.9f : 0.0f, want.m_wry = t < 0.7f ? 0.0f : 1.0f;
-            else want.m_wow = t < 0.6f ? 0.8f : 0.0f, want.m_joy = t < 0.6f ? 0.0f : 1.0f;
+            if ( info.m_find )
+                want.m_wow = t < 0.7f ? 0.9f : 0.0f, want.m_wry = t < 0.7f ? 0.0f : 1.0f;
+            else
+                want.m_wow = t < 0.6f ? 0.8f : 0.0f, want.m_joy = t < 0.6f ? 0.0f : 1.0f;
             want.m_turn = t < 0.8f ? 0.0f : 24.0f;
             break;
         case FishStepE::RELEASE:
@@ -610,9 +644,9 @@ void Cosy::fishPose( Game &g, SwingPoseS &pose, float dt )
     pose.m_groundR = w.m_groundR * w.m_down;
     pose.m_fish = p;
     // The eyes: on the float; with a catch in the hands on it, then on whoever looks.
-    const Matrix  inv = MatrixInvert( walkMatrix( g, m_yaw ) );
-    const bool    held = q.m_step == FishStepE::LAND || q.m_step == FishStepE::SHOW || q.m_step == FishStepE::RELEASE;
-    Vector3       look = held ? w.m_catch : w.m_float;
+    const Matrix inv = MatrixInvert( walkMatrix( g, m_yaw ) );
+    const bool   held = q.m_step == FishStepE::LAND || q.m_step == FishStepE::SHOW || q.m_step == FishStepE::RELEASE;
+    Vector3      look = held ? w.m_catch : w.m_float;
     if ( q.m_step == FishStepE::SHOW && t > 0.9f && std::fmod( t, 3.4f ) > 0.9f ) look = g.m_camera.camera().position;
     pose.m_gaze = Vector3Transform( look, inv );
     pose.m_gazeW = w.m_down * ( w.m_said < 0.9f ? 0.3f : 1.0f );
@@ -632,11 +666,13 @@ namespace
 /** @return the rod resting: its end on the ground beside the seat, the blank over the fork's head, out over the water */
 RodFrameS restingRod( const GearS &gear, Vector3 forward )
 {
-    const Vector3 fork = gear.m_fork + Vector3{ 0.0f, 0.375f, 0.0f }, butt = gear.m_butt + Vector3{ 0.0f, 0.065f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
-    RodFrameS     r;
+    const Vector3 fork = gear.m_fork + Vector3{ 0.0f, 0.375f, 0.0f },
+                  butt = gear.m_butt + Vector3{ 0.0f, 0.065f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
+    RodFrameS r;
     r.m_dir = Vector3Normalize( fork - butt );
     r.m_at = butt + r.m_dir * 0.22f;
-    r.m_up = Vector3Normalize( std::fabs( r.m_dir.y ) > 0.985f ? forward * -1.0f : up - r.m_dir * Vector3DotProduct( up, r.m_dir ) );
+    r.m_up = Vector3Normalize( std::fabs( r.m_dir.y ) > 0.985f ? forward * -1.0f
+                                                               : up - r.m_dir * Vector3DotProduct( up, r.m_dir ) );
     r.m_bend = { 0.0f, -0.05f, 0.0f };
     return r;
 }
@@ -659,9 +695,13 @@ RodFrameS rodFrame( const WalkFishingS &w, const Golfer &golfer, const Matrix &g
     r.m_up = Vector3Normalize( up - r.m_dir * Vector3DotProduct( up, r.m_dir ) );
     if ( std::fabs( r.m_dir.y ) > 0.985f ) r.m_up = Vector3Normalize( F * -1.0f );
     // The bend: towards where the line pulls, a trace of its own weight.
-    const Vector3 tip = r.m_at + r.m_dir * RodLength, pull = ( w.m_hang ? w.m_float : w.m_game.m_step == FishStepE::REEL ? w.m_hook : w.m_float ) - tip;
+    const Vector3 tip = r.m_at + r.m_dir * RodLength, pull = ( w.m_hang                             ? w.m_float
+                                                               : w.m_game.m_step == FishStepE::REEL ? w.m_hook
+                                                                                                    : w.m_float ) -
+                                                             tip;
     const Vector3 d = Vector3Length( pull ) > 0.01f ? Vector3Normalize( pull ) : Vector3{ 0.0f, -1.0f, 0.0f };
-    r.m_bend = ( d - r.m_dir * Vector3DotProduct( d, r.m_dir ) ) * ( w.m_bend * 0.85f ) + Vector3{ 0.0f, -0.035f, 0.0f };
+    r.m_bend =
+        ( d - r.m_dir * Vector3DotProduct( d, r.m_dir ) ) * ( w.m_bend * 0.85f ) + Vector3{ 0.0f, -0.035f, 0.0f };
     return r;
 }
 
@@ -669,10 +709,10 @@ RodFrameS rodFrame( const WalkFishingS &w, const Golfer &golfer, const Matrix &g
 
 void Cosy::fishMotion( Game &g, const Matrix &gm, float dt )
 {
-    WalkFishingS   &w = *m_fish;
-    const FishingS &q = w.m_game;
+    WalkFishingS    &w = *m_fish;
+    const FishingS  &q = w.m_game;
     const FishSpotS &s = w.m_spot;
-    const float     t = q.m_time, now = q.m_clock;
+    const float      t = q.m_time, now = q.m_clock;
     w.m_terrain = &g.m_terrain;
     // rings and drops
     for ( FishRingS &r : w.m_rings ) r.m_age += dt;
@@ -683,13 +723,15 @@ void Cosy::fishMotion( Game &g, const Matrix &gm, float dt )
 
     // How hard the line pulls.
     float bend = 0.05f;
-    if ( w.m_phase == FishPhaseE::PLAY )
-        switch ( q.m_step )
+    if ( w.m_phase == FishPhaseE::PLAY ) switch ( q.m_step )
         {
         case FishStepE::CAST: bend = t < 0.45f * FishRulesS::CastTime ? 0.12f + 0.25f * w.m_pose.m_back : 0.10f; break;
         case FishStepE::WAIT: bend = 0.06f + 0.18f * q.m_dip; break;
         case FishStepE::BITE: bend = 0.34f + 0.05f * std::sin( t * 11.0f ); break;
-        case FishStepE::REEL: bend = ( q.m_hold ? 0.80f : 0.46f ) + 0.07f * std::sin( t * 8.0f ) * ( 0.3f + fishInfo( q.m_fish ).m_lively ); break;
+        case FishStepE::REEL:
+            bend =
+                ( q.m_hold ? 0.80f : 0.46f ) + 0.07f * std::sin( t * 8.0f ) * ( 0.3f + fishInfo( q.m_fish ).m_lively );
+            break;
         case FishStepE::LAND: bend = 0.5f * ( 1.0f - ramp( t, 0.2f, 0.6f ) ); break;
         default: break;
         }
@@ -700,7 +742,8 @@ void Cosy::fishMotion( Game &g, const Matrix &gm, float dt )
     const Vector3 F = s.forward(), S = leadSide( w, s.m_yaw );
     const bool    playing = w.m_phase == FishPhaseE::PLAY;
     const float   fly = FishRulesS::CastTime * FishRulesS::CastFly;
-    const bool    hang = !playing || q.m_step == FishStepE::READY || q.m_step >= FishStepE::LAND || ( q.m_step == FishStepE::CAST && t < fly );
+    const bool    hang = !playing || q.m_step == FishStepE::READY || q.m_step >= FishStepE::LAND ||
+                      ( q.m_step == FishStepE::CAST && t < fly );
     if ( hang && !w.m_hang ) w.m_floatVel = { 0.0f, 1.2f, 0.0f };
     if ( hang )
     {
@@ -723,7 +766,8 @@ void Cosy::fishMotion( Game &g, const Matrix &gm, float dt )
             }
             w.m_float = p;
         }
-        if ( Vector3Distance( w.m_float, tip ) > 3.0f && dt > 0.0f && q.m_step != FishStepE::LAND ) w.m_float = tip + Vector3{ 0.0f, -line, 0.0f }, w.m_floatVel = {};
+        if ( Vector3Distance( w.m_float, tip ) > 3.0f && dt > 0.0f && q.m_step != FishStepE::LAND )
+            w.m_float = tip + Vector3{ 0.0f, -line, 0.0f }, w.m_floatVel = {};
         const float floor = std::max( s.m_level, g.m_terrain.heightAt( w.m_float.x, w.m_float.z ) ) + 0.10f;
         if ( w.m_float.y < floor ) w.m_float.y = floor, w.m_floatVel.y = std::max( 0.0f, w.m_floatVel.y );
     }
@@ -741,20 +785,26 @@ void Cosy::fishMotion( Game &g, const Matrix &gm, float dt )
         const Vector2 flow = g.m_terrain.flowAt( w.m_float.x, w.m_float.z );
         const float   k = std::hypot( flow.x, flow.y );
         w.m_drift = approach( w.m_drift, k > 0.05f ? 0.55f : 0.0f, 0.25f, dt );
-        const Vector3 rest = s.floatAt( q.m_cast ) + ( k > 0.05f ? Vector3{ flow.x / k, 0.0f, flow.y / k } * w.m_drift : Vector3{ 0, 0, 0 } );
-        const float   sea = s.m_water == WATER_SEA ? 1.9f : s.m_water == WATER_POND ? 0.8f : 1.2f;
+        const Vector3 rest = s.floatAt( q.m_cast ) +
+                             ( k > 0.05f ? Vector3{ flow.x / k, 0.0f, flow.y / k } * w.m_drift : Vector3{ 0, 0, 0 } );
+        const float sea = s.m_water == WATER_SEA ? 1.9f : s.m_water == WATER_POND ? 0.8f : 1.2f;
         if ( q.m_step == FishStepE::REEL )
         {
             // In towards the bank with a swerve to the left and the right; the float cuts through the water ahead of it.
             const Vector3 home = s.m_seat + F * ( s.m_jetty ? 0.85f : std::max( 1.15f, s.m_near - 0.75f ) );
             const float   u = smooth01( q.m_home ) * 0.35f + q.m_home * 0.65f, lively = fishInfo( q.m_fish ).m_lively;
-            Vector3       p = Vector3Lerp( rest, home, u ) + S * ( ( 0.10f + 0.55f * lively ) * std::sin( t * ( 1.3f + 0.7f * lively ) ) * ( 1.0f - u * 0.7f ) );
+            Vector3       p =
+                Vector3Lerp( rest, home, u ) +
+                S * ( ( 0.10f + 0.55f * lively ) * std::sin( t * ( 1.3f + 0.7f * lively ) ) * ( 1.0f - u * 0.7f ) );
             p.y = s.m_level - lerpf( 0.42f, 0.10f, u );
             w.m_hook = Vector3Lerp( w.m_hook, p, 1.0f - std::exp( -6.0f * dt ) );
             const Vector3 to = Vector3Normalize( tip - w.m_hook );
-            w.m_float = Vector3Lerp( w.m_float, w.m_hook + to * ( ( s.m_level + 0.02f - w.m_hook.y ) / std::max( 0.25f, to.y ) + 0.02f ), 1.0f - std::exp( -9.0f * dt ) );
+            w.m_float = Vector3Lerp(
+                w.m_float, w.m_hook + to * ( ( s.m_level + 0.02f - w.m_hook.y ) / std::max( 0.25f, to.y ) + 0.02f ),
+                1.0f - std::exp( -9.0f * dt ) );
             w.m_float.y = std::min( w.m_float.y, s.m_level + 0.05f );
-            if ( dt > 0.0f && std::fmod( t, 0.34f ) < dt ) w.m_rings.push_back( { { w.m_float.x, s.m_level + 0.012f, w.m_float.z }, 0.0f, 0.42f, 1.0f } );
+            if ( dt > 0.0f && std::fmod( t, 0.34f ) < dt )
+                w.m_rings.push_back( { { w.m_float.x, s.m_level + 0.012f, w.m_float.z }, 0.0f, 0.42f, 1.0f } );
         }
         else
         {
@@ -767,26 +817,39 @@ void Cosy::fishMotion( Game &g, const Matrix &gm, float dt )
     w.m_hang = hang;
 
     // The catch: out of the water on the line, into the hands, held, let go.
-    const Vector3 pl = Vector3Transform( g.m_golfer.palm( true ), gm ), pr = Vector3Transform( g.m_golfer.palm( false ), gm );
+    const Vector3 pl = Vector3Transform( g.m_golfer.palm( true ), gm ),
+                  pr = Vector3Transform( g.m_golfer.palm( false ), gm );
     const int     f = q.m_fish;
     const float   len = drawnLength( f, q.m_cm );
-    const Vector3 inHands = ( pl + pr ) * 0.5f + Vector3{ 0.0f, ( w.m_made[f] ? w.m_fish[f].m_under : 0.15f ) * len * ( fishInfo( f ).m_find ? 1.0f : 0.78f ), 0.0f };   // (a body is slimmer where the hands are)
+    const Vector3 inHands = ( pl + pr ) * 0.5f + Vector3{
+        0.0f, ( w.m_made[f] ? w.m_fish[f].m_under : 0.15f ) * len * ( fishInfo( f ).m_find ? 1.0f : 0.78f ), 0.0f
+    };   // (a body is slimmer where the hands are)
     if ( q.m_step == FishStepE::LAND )
     {
         const float u = t / FishRulesS::LandTime;
-        w.m_catch = Vector3Lerp( w.m_hook, inHands, ramp( u, 0.10f, 0.86f ) ) + Vector3{ 0.0f, 0.42f * std::sin( Pi * ramp( u, 0.0f, 0.9f ) ), 0.0f };
-        if ( dt > 0.0f && u > 0.08f && std::fmod( t, 0.05f ) < dt ) w.m_drops.push_back( { w.m_catch - Vector3{ 0.0f, 0.4f * len, 0.0f }, { 0.15f * std::sin( t * 90.0f ), 0.0f, 0.15f * std::cos( t * 70.0f ) }, 0.012f, 0.0f } );
+        w.m_catch = Vector3Lerp( w.m_hook, inHands, ramp( u, 0.10f, 0.86f ) ) +
+                    Vector3{ 0.0f, 0.42f * std::sin( Pi * ramp( u, 0.0f, 0.9f ) ), 0.0f };
+        if ( dt > 0.0f && u > 0.08f && std::fmod( t, 0.05f ) < dt )
+            w.m_drops.push_back( { w.m_catch - Vector3{ 0.0f, 0.4f * len, 0.0f },
+                                   { 0.15f * std::sin( t * 90.0f ), 0.0f, 0.15f * std::cos( t * 70.0f ) },
+                                   0.012f,
+                                   0.0f } );
     }
-    else if ( q.m_step == FishStepE::SHOW ) w.m_catch = inHands;
+    else if ( q.m_step == FishStepE::SHOW )
+        w.m_catch = inHands;
     else if ( q.m_step == FishStepE::RELEASE )
     {
         const float at = FishRulesS::GiveTime * FishRulesS::GiveAt;
-        if ( t < at ) w.m_catch = inHands, w.m_flyFrom = inHands;
+        if ( t < at )
+            w.m_catch = inHands, w.m_flyFrom = inHands;
         else
         {
             // A little leap out of the hands: a fish into the water, a find into the bucket.
             const float   u = clampf( ( t - at ) / 0.34f, 0.0f, 1.0f );
-            const Vector3 to = fishInfo( f ).m_find ? bucketAt( g ) + Vector3{ 0.0f, 0.16f, 0.0f } : s.m_seat + F * ( s.m_jetty ? 0.95f : std::max( 1.25f, s.m_near - 0.55f ) ) + Vector3{ 0.0f, s.m_level - 0.06f - s.m_seat.y, 0.0f };
+            const Vector3 to = fishInfo( f ).m_find
+                                   ? bucketAt( g ) + Vector3{ 0.0f, 0.16f, 0.0f }
+                                   : s.m_seat + F * ( s.m_jetty ? 0.95f : std::max( 1.25f, s.m_near - 0.55f ) ) +
+                                         Vector3{ 0.0f, s.m_level - 0.06f - s.m_seat.y, 0.0f };
             w.m_catch = Vector3Lerp( w.m_flyFrom, to, u ) + Vector3{ 0.0f, 0.75f * u * ( 1.0f - u ), 0.0f };
         }
     }
@@ -804,8 +867,9 @@ void Cosy::fishCompanion( const Game &g, CompanionFrameS &f )
     if ( !m_fish || !fishSits() ) return;
     const WalkFishingS &w = *m_fish;
     const FishSpotS    &s = w.m_spot;
-    const Vector3       F = s.forward(), T = leadSide( w, s.m_yaw ) * -1.0f;   // the trail side: clear of the rod's swing
-    f.m_sitBy = w.m_phase == FishPhaseE::DOWN || w.m_phase == FishPhaseE::PLAY || ( w.m_phase == FishPhaseE::GO && !s.m_jetty ) || ( w.m_phase == FishPhaseE::GO && w.m_way.size() < 2 );
+    const Vector3 F = s.forward(), T = leadSide( w, s.m_yaw ) * -1.0f;   // the trail side: clear of the rod's swing
+    f.m_sitBy = w.m_phase == FishPhaseE::DOWN || w.m_phase == FishPhaseE::PLAY ||
+                ( w.m_phase == FishPhaseE::GO && !s.m_jetty ) || ( w.m_phase == FishPhaseE::GO && w.m_way.size() < 2 );
     f.m_deck = s.m_jetty;
     if ( s.m_jetty )
     {
@@ -826,13 +890,16 @@ void Cosy::fishCamera( const Game &g, CamInputS &ci ) const
     const FishingS  &q = w.m_game;
     const Vector3    F = s.forward(), S = leadSide( w, s.m_yaw );
     const Vector3    base = { s.m_seat.x, s.m_seat.y, s.m_seat.z };
-    auto             place = [&]( float side, float ahead, float up ) { return base + S * side + F * ahead + Vector3{ 0.0f, up, 0.0f }; };
+    auto             place = [&]( float side, float ahead, float up )
+    { return base + S * side + F * ahead + Vector3{ 0.0f, up, 0.0f }; };
     // Waiting: from behind over the lead shoulder, the figure on one side, the float out there on the other. With a
     // catch: from the front over the water, the face and the catch.
     Vector3 pos = place( 1.55f, -2.10f, 1.42f ), target = place( -0.15f, 1.9f, 0.10f );
     ci.m_freeFov = 46.0f;
     ci.m_freeRate = 2.6f;
-    const bool held = w.m_phase == FishPhaseE::PLAY && ( ( q.m_step == FishStepE::LAND && q.m_time > 0.35f ) || q.m_step == FishStepE::SHOW || ( q.m_step == FishStepE::RELEASE && q.m_time < 1.45f ) );
+    const bool held = w.m_phase == FishPhaseE::PLAY &&
+                      ( ( q.m_step == FishStepE::LAND && q.m_time > 0.35f ) || q.m_step == FishStepE::SHOW ||
+                        ( q.m_step == FishStepE::RELEASE && q.m_time < 1.45f ) );
     if ( held )
     {
         pos = place( 1.20f, 2.05f, 0.95f );
@@ -843,7 +910,8 @@ void Cosy::fishCamera( const Game &g, CamInputS &ci ) const
     if ( const float o = w.m_orbit; std::fabs( o ) > 0.001f )
     {
         const Vector3 d = pos - base;
-        pos = base + Vector3{ d.x * std::cos( o ) + d.z * std::sin( o ), d.y, d.z * std::cos( o ) - d.x * std::sin( o ) };
+        pos =
+            base + Vector3{ d.x * std::cos( o ) + d.z * std::sin( o ), d.y, d.z * std::cos( o ) - d.x * std::sin( o ) };
     }
     static const char *close = std::getenv( "EVERGREEN_FISH_CAM" );
     if ( close )
@@ -856,7 +924,9 @@ void Cosy::fishCamera( const Game &g, CamInputS &ci ) const
         if ( c == "front" ) pos = place( 0.9f, 2.2f, 0.8f ), target = place( 0.0f, 0.1f, 0.5f );
         if ( c == "back" ) pos = place( 0.7f, -2.3f, 1.2f ), target = place( 0.0f, 0.3f, 0.5f );
         if ( c == "hands" ) pos = place( 0.75f, 1.05f, 0.75f ), target = place( 0.05f, 0.12f, 0.46f );
-        if ( c == "float" ) pos = Vector3{ w.m_float.x, s.m_level, w.m_float.z } - F * 1.1f + S * 0.5f + Vector3{ 0.0f, 0.45f, 0.0f }, target = { w.m_float.x, s.m_level + 0.03f, w.m_float.z };
+        if ( c == "float" )
+            pos = Vector3{ w.m_float.x, s.m_level, w.m_float.z } - F * 1.1f + S * 0.5f + Vector3{ 0.0f, 0.45f, 0.0f },
+            target = { w.m_float.x, s.m_level + 0.03f, w.m_float.z };
     }
     pos.y = std::max( { pos.y, s.m_level + 0.35f, g.m_terrain.heightAt( pos.x, pos.z ) + 0.35f } );
     ci.m_freePos = pos;
@@ -874,31 +944,46 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
     const FishingS &q = w.m_game;
     ToonList        list;
     w.m_left = g.m_settings.m_leftHanded[0];
-    const bool      sat = fishSits();
-    const bool      here = sat && w.m_phase != FishPhaseE::NONE;
-    const bool      rodOut = here && w.m_phase != FishPhaseE::GO && w.m_phase != FishPhaseE::BACK;
+    const bool sat = fishSits();
+    const bool here = sat && w.m_phase != FishPhaseE::NONE;
+    const bool rodOut = here && w.m_phase != FishPhaseE::GO && w.m_phase != FishPhaseE::BACK;
     // The rod: the cork, the reel under it with its turning crank, the blank in pieces along its bend, thinner towards
     // the tip.
     auto rodDraw = [&]( const RodFrameS &rod, int pieces )
     {
         list.add( k.m_grip, alongY( rod.m_dir, rod.m_up, rod.m_at ), 0, 0.004f );
-        const Vector3 reelAt = rod.m_at + rod.m_dir * 0.075f - rod.m_up * 0.060f, x = Vector3CrossProduct( rod.m_dir, rod.m_up );
-        const Matrix  reel = frameOf( x, rod.m_dir, rod.m_up, reelAt );
+        const Vector3 reelAt = rod.m_at + rod.m_dir * 0.075f - rod.m_up * 0.060f,
+                      x = Vector3CrossProduct( rod.m_dir, rod.m_up );
+        const Matrix reel = frameOf( x, rod.m_dir, rod.m_up, reelAt );
         list.add( k.m_reel, reel, 0, 0.0035f );
-        list.add( k.m_crank, MatrixMultiply( MatrixRotateX( w.m_pose.m_crank ), w.m_left ? frameOf( x * -1.0f, rod.m_dir * -1.0f, rod.m_up, reelAt ) : reel ), 0, 0.003f );
+        list.add( k.m_crank,
+                  MatrixMultiply( MatrixRotateX( w.m_pose.m_crank ),
+                                  w.m_left ? frameOf( x * -1.0f, rod.m_dir * -1.0f, rod.m_up, reelAt ) : reel ),
+                  0, 0.003f );
         Vector3 a = rod.at( 0.08f );
         for ( int i = 0; i < pieces; ++i )
         {
             const Vector3 e = rod.at( lerpf( 0.08f, RodLength, static_cast<float>( i + 1 ) / pieces ) ), d = e - a;
-            const float   l = Vector3Length( d ), th = lerpf( 0.0105f, 0.0036f, std::pow( static_cast<float>( i ) / pieces, 0.8f ) );
-            list.add( k.m_segment, MatrixMultiply( MatrixScale( th, l * 1.02f, th ), alongY( d / std::max( l, 1e-4f ), rod.m_up, a ) ), 0, 0.0038f );
+            const float   l = Vector3Length( d ),
+                        th = lerpf( 0.0105f, 0.0036f, std::pow( static_cast<float>( i ) / pieces, 0.8f ) );
+            list.add(
+                k.m_segment,
+                MatrixMultiply( MatrixScale( th, l * 1.02f, th ), alongY( d / std::max( l, 1e-4f ), rod.m_up, a ) ), 0,
+                0.0038f );
             a = e;
         }
     };
     auto gear = [&]( const GearS &q2, const FishSpotS &s, bool fork, bool rod )
     {
-        list.add( k.m_bucket, MatrixMultiply( MatrixRotateY( s.m_yaw + 2.6f ), MatrixTranslate( q2.m_bucket.x, q2.m_bucket.y, q2.m_bucket.z ) ), 0, 0.006f );
-        if ( fork ) list.add( k.m_fork, MatrixMultiply( MatrixRotateY( s.m_yaw ), MatrixTranslate( q2.m_fork.x, q2.m_fork.y, q2.m_fork.z ) ), 0, 0.004f );
+        list.add( k.m_bucket,
+                  MatrixMultiply( MatrixRotateY( s.m_yaw + 2.6f ),
+                                  MatrixTranslate( q2.m_bucket.x, q2.m_bucket.y, q2.m_bucket.z ) ),
+                  0, 0.006f );
+        if ( fork )
+            list.add(
+                k.m_fork,
+                MatrixMultiply( MatrixRotateY( s.m_yaw ), MatrixTranslate( q2.m_fork.x, q2.m_fork.y, q2.m_fork.z ) ), 0,
+                0.004f );
         if ( fork && rod ) rodDraw( restingRod( q2, s.forward() ), 4 );
     };
     // The marked places: a bucket and the fork, waiting (near ones only; the one in use is drawn with its rod).
@@ -925,27 +1010,44 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
             for ( int i = 1; i <= n; ++i )
             {
                 const float   u = static_cast<float>( i ) / n;
-                const Vector3 e = Vector3Lerp( p0, p1, u ) + Vector3{ 0.0f, -sag * 4.0f * u * ( 1.0f - u ), 0.0f }, d = e - p;
-                const float   l = Vector3Length( d ), th = std::max( 0.0016f, Vector3Distance( cam.position, e ) * 0.00052f );
-                if ( l > 1e-4f ) list.add( k.m_line, MatrixMultiply( MatrixScale( th, l, th ), alongY( d / l, { 0.13f, 0.21f, 0.97f }, p ) ), 0, 0.0f );
+                const Vector3 e = Vector3Lerp( p0, p1, u ) + Vector3{ 0.0f, -sag * 4.0f * u * ( 1.0f - u ), 0.0f },
+                              d = e - p;
+                const float l = Vector3Length( d ),
+                            th = std::max( 0.0016f, Vector3Distance( cam.position, e ) * 0.00052f );
+                if ( l > 1e-4f )
+                    list.add( k.m_line,
+                              MatrixMultiply( MatrixScale( th, l, th ), alongY( d / l, { 0.13f, 0.21f, 0.97f }, p ) ),
+                              0, 0.0f );
                 p = e;
             }
         };
-        const bool lineOut = w.m_pose.m_take > 0.85f;   // the line and the float once the rod is in the hands
-        const bool under = !w.m_hang && q.m_step == FishStepE::REEL;
-        const bool carrying = w.m_drawCatch && q.m_step == FishStepE::LAND && q.m_time < 0.55f * FishRulesS::LandTime;
-        const float far = Vector3Distance( cam.position, w.m_float ), big = clampf( far / 3.6f, 1.0f, 1.9f );   // larger with distance: it must be read
+        const bool  lineOut = w.m_pose.m_take > 0.85f;   // the line and the float once the rod is in the hands
+        const bool  under = !w.m_hang && q.m_step == FishStepE::REEL;
+        const bool  carrying = w.m_drawCatch && q.m_step == FishStepE::LAND && q.m_time < 0.55f * FishRulesS::LandTime;
+        const float far = Vector3Distance( cam.position, w.m_float ),
+                    big = clampf( far / 3.6f, 1.0f, 1.9f );   // larger with distance: it must be read
         const Vector3 eye = w.m_float + Vector3{ 0.0f, 0.05f * big, 0.0f };
-        if ( carrying ) line( tip, w.m_catch, 0.0f, 3 );
-        else if ( lineOut ) line( tip, eye, w.m_hang ? 0.0f : under ? 0.02f : q.m_step == FishStepE::CAST ? 0.10f : 0.22f * ( 1.0f - 0.8f * q.m_dip ), w.m_hang ? 3 : 12 );
+        if ( carrying )
+            line( tip, w.m_catch, 0.0f, 3 );
+        else if ( lineOut )
+            line( tip, eye,
+                  w.m_hang                      ? 0.0f
+                  : under                       ? 0.02f
+                  : q.m_step == FishStepE::CAST ? 0.10f
+                                                : 0.22f * ( 1.0f - 0.8f * q.m_dip ),
+                  w.m_hang ? 3 : 12 );
         if ( !carrying && lineOut )
         {
             // The float: upright on the water, leaning with the line while it is drawn in, swinging with it in the air.
-            Vector3 up = w.m_hang ? Vector3Normalize( tip - w.m_float ) : Vector3Normalize( Vector3{ 0.10f * std::sin( q.m_clock * 1.3f ), 1.0f, 0.10f * std::cos( q.m_clock * 1.7f ) } );
+            Vector3 up = w.m_hang ? Vector3Normalize( tip - w.m_float )
+                                  : Vector3Normalize( Vector3{ 0.10f * std::sin( q.m_clock * 1.3f ), 1.0f,
+                                                               0.10f * std::cos( q.m_clock * 1.7f ) } );
             if ( under ) up = Vector3Normalize( Vector3Lerp( up, Vector3Normalize( tip - w.m_float ), 0.65f ) );
             if ( w.m_hang && Vector3Length( tip - w.m_float ) < 0.02f ) up = { 0.0f, 1.0f, 0.0f };
-            const float   sz = w.m_hang ? 0.9f : big;
-            list.add( k.m_float, MatrixMultiply( MatrixScale( sz, sz, sz ), alongY( up, { 0.0f, 0.0f, 1.0f }, w.m_float ) ), 0, 0.0035f );
+            const float sz = w.m_hang ? 0.9f : big;
+            list.add( k.m_float,
+                      MatrixMultiply( MatrixScale( sz, sz, sz ), alongY( up, { 0.0f, 0.0f, 1.0f }, w.m_float ) ), 0,
+                      0.0035f );
         }
         if ( under ) line( w.m_float, w.m_hook, 0.0f, 2 );
         // The catch.
@@ -953,17 +1055,23 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
         const float len = drawnLength( f, q.m_cm );
         if ( w.m_made[f] && ( w.m_drawCatch || under ) )
         {
-            const bool find = fishInfo( f ).m_find;
+            const bool    find = fishInfo( f ).m_find;
             const Vector3 S = turnBy( gm, { 1.0f, 0.0f, 0.0f } ), F = w.m_spot.forward();   // the figure's lead side
             // Lying across the hands, its head to the lead side, its flank to the front; a calm wriggle.
-            const float   wag = find ? 0.0f : 0.10f * std::sin( q.m_clock * 9.0f ) * ( 0.25f + 0.75f * std::pow( 0.5f + 0.5f * std::sin( q.m_clock * 1.7f ), 3.0f ) );
-            Vector3       z = Vector3Normalize( S + F * wag + Vector3{ 0.0f, 0.06f * std::sin( q.m_clock * 2.2f ), 0.0f } ), y = { 0.0f, 1.0f, 0.0f }, at = w.m_catch;
-            if ( f == static_cast<int>( FishE::FLOUNDER ) ) y = Vector3Normalize( Vector3{ 0.0f, 0.62f, 0.0f } + F * 0.78f );   // its upper side shown
+            const float wag =
+                find ? 0.0f
+                     : 0.10f * std::sin( q.m_clock * 9.0f ) *
+                           ( 0.25f + 0.75f * std::pow( 0.5f + 0.5f * std::sin( q.m_clock * 1.7f ), 3.0f ) );
+            Vector3 z = Vector3Normalize( S + F * wag + Vector3{ 0.0f, 0.06f * std::sin( q.m_clock * 2.2f ), 0.0f } ),
+                    y = { 0.0f, 1.0f, 0.0f }, at = w.m_catch;
+            if ( f == static_cast<int>( FishE::FLOUNDER ) )
+                y = Vector3Normalize( Vector3{ 0.0f, 0.62f, 0.0f } + F * 0.78f );   // its upper side shown
             if ( q.m_step == FishStepE::LAND )
             {
                 // on the line head up, then over into the hands
                 const float   v = ramp( q.m_time / FishRulesS::LandTime, 0.38f, 0.90f );
-                const Vector3 hz = Vector3Normalize( Vector3{ 0.0f, 1.0f, 0.0f } + S * 0.12f * std::sin( q.m_clock * 13.0f ) );
+                const Vector3 hz =
+                    Vector3Normalize( Vector3{ 0.0f, 1.0f, 0.0f } + S * 0.12f * std::sin( q.m_clock * 13.0f ) );
                 z = Vector3Normalize( Vector3Lerp( hz, z, v ) );
                 y = Vector3Normalize( Vector3Lerp( F, y, v ) );
                 at = at - Vector3{ 0.0f, 0.42f * len * ( 1.0f - v ), 0.0f };
@@ -971,7 +1079,10 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
             if ( q.m_step == FishStepE::RELEASE && q.m_time > FishRulesS::GiveTime * FishRulesS::GiveAt )
             {
                 const float v = clampf( ( q.m_time - FishRulesS::GiveTime * FishRulesS::GiveAt ) / 0.34f, 0.0f, 1.0f );
-                if ( !find ) z = Vector3Normalize( Vector3Lerp( z, Vector3Normalize( F * 0.75f + Vector3{ 0.0f, 0.75f - 1.9f * v, 0.0f } ), std::min( 1.0f, v * 2.2f ) ) );
+                if ( !find )
+                    z = Vector3Normalize(
+                        Vector3Lerp( z, Vector3Normalize( F * 0.75f + Vector3{ 0.0f, 0.75f - 1.9f * v, 0.0f } ),
+                                     std::min( 1.0f, v * 2.2f ) ) );
             }
             if ( under )
             {
@@ -983,7 +1094,8 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
                 y = { 0.0f, 1.0f, 0.0f };
             }
             const Vector3 xa = Vector3Normalize( Vector3CrossProduct( y, z ) );
-            const Matrix  m = MatrixMultiply( MatrixScale( len, len, len ), frameOf( xa, Vector3CrossProduct( z, xa ), z, at ) );
+            const Matrix  m =
+                MatrixMultiply( MatrixScale( len, len, len ), frameOf( xa, Vector3CrossProduct( z, xa ), z, at ) );
             list.add( w.m_fish[f].m_body, m, 0, 0.0042f );
             if ( w.m_fish[f].m_eyes.vertexCount > 0 ) list.add( w.m_fish[f].m_eyes, m, 1, 0.0f );
         }
@@ -998,12 +1110,18 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
         for ( const FishRingS &q2 : f.m_rings )
         {
             if ( q2.m_age <= 0.0f ) continue;
-            const float u = q2.m_age / q2.m_life, rr = q2.m_size * ( 0.12f + 0.88f * ( 1.0f - ( 1.0f - u ) * ( 1.0f - u ) ) );
-            r.draw( f.m_tackle.m_ring, LitModeE::UNLIT, MatrixMultiply( MatrixScale( rr, 1.0f, rr ), MatrixTranslate( q2.m_at.x, q2.m_at.y, q2.m_at.z ) ),
-                    { 255, 255, 255, static_cast<unsigned char>( 190.0f * ( 1.0f - u ) * std::min( 1.0f, u * 10.0f ) ) } );
+            const float u = q2.m_age / q2.m_life,
+                        rr = q2.m_size * ( 0.12f + 0.88f * ( 1.0f - ( 1.0f - u ) * ( 1.0f - u ) ) );
+            r.draw(
+                f.m_tackle.m_ring, LitModeE::UNLIT,
+                MatrixMultiply( MatrixScale( rr, 1.0f, rr ), MatrixTranslate( q2.m_at.x, q2.m_at.y, q2.m_at.z ) ),
+                { 255, 255, 255, static_cast<unsigned char>( 190.0f * ( 1.0f - u ) * std::min( 1.0f, u * 10.0f ) ) } );
         }
         for ( const FishDropS &d : f.m_drops )
-            r.draw( f.m_tackle.m_drop, LitModeE::UNLIT, MatrixMultiply( MatrixScale( d.m_r, d.m_r * 1.25f, d.m_r ), MatrixTranslate( d.m_at.x, d.m_at.y, d.m_at.z ) ), { 236, 248, 255, 225 } );
+            r.draw( f.m_tackle.m_drop, LitModeE::UNLIT,
+                    MatrixMultiply( MatrixScale( d.m_r, d.m_r * 1.25f, d.m_r ),
+                                    MatrixTranslate( d.m_at.x, d.m_at.y, d.m_at.z ) ),
+                    { 236, 248, 255, 225 } );
     };
 }
 
@@ -1031,18 +1149,22 @@ bool Cosy::fishHud( Game &g )
         const FishSpotS *best = nullptr;
         float            d = HintReach;
         for ( const FishSpotS &s : w.m_places )
-            if ( const float q = Vector2Distance( { s.m_from.x, s.m_from.z }, { m_at.x, m_at.z } ); q < d ) d = q, best = &s;
+            if ( const float q = Vector2Distance( { s.m_from.x, s.m_from.z }, { m_at.x, m_at.z } ); q < d )
+                d = q, best = &s;
         if ( !best ) return false;
-        const std::string t = TextFormat( L( "Angelplatz in %d m", "Fishing place in %d m" ), static_cast<int>( std::lround( d ) ) );
-        const float       tw = ui.width( t, S( 20 ) ), x = W * 0.5f - tw * 0.5f - S( 34 ), y = H - S( 152 );
+        const std::string t =
+            TextFormat( L( "Angelplatz in %d m", "Fishing place in %d m" ), static_cast<int>( std::lround( d ) ) );
+        const float tw = ui.width( t, S( 20 ) ), x = W * 0.5f - tw * 0.5f - S( 34 ), y = H - S( 152 );
         ui.panel( { x, y, tw + S( 84 ), S( 38 ) }, Paper );
         drawFishIcon( { x + S( 24 ), y + S( 19 ) }, S( 13 ), { 72, 134, 186, 255 } );
         ui.text( t, x + S( 44 ), y + S( 8 ), S( 20 ), Ink, AlignE::LEFT, false );
         // the arrow turns with the camera
-        const Vector3 C = Vector3Normalize( Vector3{ cam.target.x - cam.position.x, 0.0f, cam.target.z - cam.position.z } );
+        const Vector3 C =
+            Vector3Normalize( Vector3{ cam.target.x - cam.position.x, 0.0f, cam.target.z - cam.position.z } );
         const float   a = std::atan2( best->m_from.x - m_at.x, best->m_from.z - m_at.z ) - std::atan2( C.x, C.z );
         const Vector2 c = { x + tw + S( 64 ), y + S( 19 ) }, u = { -std::sin( a ), -std::cos( a ) }, v = { -u.y, u.x };
-        DrawTriangle( c + u * S( 11 ), c - u * S( 7 ) - v * S( 8 ), c - u * S( 7 ) + v * S( 8 ), { 72, 134, 186, 255 } );
+        DrawTriangle( c + u * S( 11 ), c - u * S( 7 ) - v * S( 8 ), c - u * S( 7 ) + v * S( 8 ),
+                      { 72, 134, 186, 255 } );
         return false;
     }
     if ( std::getenv( "EVERGREEN_FISH_CAM" ) ) return true;   // the close-ups of a test run: the picture alone
@@ -1050,7 +1172,10 @@ bool Cosy::fishHud( Game &g )
     const bool      play = w.m_phase == FishPhaseE::PLAY;
     // The place: which water, how many of the page are found, what may bite here now.
     {
-        const char *water = w.m_when.m_water == WATER_SEA ? L( "Am Meer", "By the sea" ) : w.m_when.m_water == WATER_RIVER ? L( "Am Fluss", "By the river" ) : w.m_when.m_water == WATER_BROOK ? L( "Am Bach", "By the brook" ) : L( "Am Teich", "By the pond" );
+        const char                               *water = w.m_when.m_water == WATER_SEA ? L( "Am Meer", "By the sea" )
+                                                          : w.m_when.m_water == WATER_RIVER ? L( "Am Fluss", "By the river" )
+                                                          : w.m_when.m_water == WATER_BROOK ? L( "Am Bach", "By the brook" )
+                                                                                            : L( "Am Teich", "By the pond" );
         std::vector<std::pair<std::string, bool>> list;
         for ( int f = 0; f < FishCount; ++f )
             if ( fishBites( f, w.m_when ) )
@@ -1061,11 +1186,14 @@ bool Cosy::fishHud( Game &g )
         const Rectangle p = { S( 20 ), S( 18 ), S( 250 ), S( 78 ) + S( 24 ) * static_cast<float>( list.size() ) };
         ui.panel( p, Paper );
         ui.text( water, p.x + S( 16 ), p.y + S( 8 ), S( 26 ), Ink, AlignE::LEFT, false );
-        ui.text( TextFormat( L( "Am Wasser: %d von %d", "By the water: %d of %d" ), fishFound( g.m_settings ), FishCount ), p.x + S( 16 ), p.y + S( 42 ), S( 18 ), Leaf, AlignE::LEFT, false );
+        ui.text(
+            TextFormat( L( "Am Wasser: %d von %d", "By the water: %d of %d" ), fishFound( g.m_settings ), FishCount ),
+            p.x + S( 16 ), p.y + S( 42 ), S( 18 ), Leaf, AlignE::LEFT, false );
         for ( size_t i = 0; i < list.size(); ++i )
         {
             const float y = p.y + S( 70 ) + S( 24 ) * static_cast<float>( i );
-            drawFishIcon( { p.x + S( 26 ), y + S( 10 ) }, S( 9 ), list[i].second ? Color{ 72, 134, 186, 255 } : Color{ 190, 180, 166, 255 } );
+            drawFishIcon( { p.x + S( 26 ), y + S( 10 ) }, S( 9 ),
+                          list[i].second ? Color{ 72, 134, 186, 255 } : Color{ 190, 180, 166, 255 } );
             ui.text( list[i].first, p.x + S( 44 ), y, S( 18 ), list[i].second ? Ink : Soft, AlignE::LEFT, false );
         }
     }
@@ -1077,12 +1205,15 @@ bool Cosy::fishHud( Game &g )
     if ( play && ( q.m_step == FishStepE::BITE || ( q.m_step == FishStepE::WAIT && w.m_beat < 0.9f ) ) )
     {
         Vector2 p = GetWorldToScreen( { w.m_float.x, w.m_spot.m_level + 0.30f, w.m_float.z }, cam );
-        p.x = clampf( p.x - safe.m_left, S( 80 ), W - S( 80 ) ), p.y = clampf( p.y - safe.m_top, S( 110 ), H - S( 260 ) );
+        p.x = clampf( p.x - safe.m_left, S( 80 ), W - S( 80 ) ),
+        p.y = clampf( p.y - safe.m_top, S( 110 ), H - S( 260 ) );
         if ( q.m_step == FishStepE::BITE )
         {
-            const float pop = 1.0f + 0.35f * std::exp( -q.m_time * 7.0f ) + 0.05f * std::sin( q.m_time * 12.0f ), r = S( 40 ) * pop;
+            const float pop = 1.0f + 0.35f * std::exp( -q.m_time * 7.0f ) + 0.05f * std::sin( q.m_time * 12.0f ),
+                        r = S( 40 ) * pop;
             const Vector2 c = { p.x, p.y - S( 44 ) };
-            DrawTriangle( { c.x - r * 0.35f, c.y + r * 0.85f }, { c.x, c.y + r * 1.45f }, { c.x + r * 0.35f, c.y + r * 0.85f }, Ink );
+            DrawTriangle( { c.x - r * 0.35f, c.y + r * 0.85f }, { c.x, c.y + r * 1.45f },
+                          { c.x + r * 0.35f, c.y + r * 0.85f }, Ink );
             DrawCircleV( c, r + S( 5 ), Ink );
             DrawCircleV( c, r, Sun );
             DrawRectangleRounded( { c.x - r * 0.13f, c.y - r * 0.62f, r * 0.26f, r * 0.78f }, 0.8f, 6, Ink );
@@ -1097,8 +1228,7 @@ bool Cosy::fishHud( Game &g )
             for ( int i = -1; i <= 1; ++i ) DrawCircleV( { c.x + S( 9 ) * i, c.y }, S( 3 ), Fade( Ink, a ) );
         }
     }
-    if ( play )
-        switch ( q.m_step )
+    if ( play ) switch ( q.m_step )
         {
         case FishStepE::READY:
         {
@@ -1110,28 +1240,42 @@ bool Cosy::fishHud( Game &g )
             ui.text( L( "weit", "far" ), b.x + b.width, by - S( 1 ), S( 17 ), Soft, AlignE::RIGHT, false );
             DrawRectangleRounded( b, 1.0f, 10, { 206, 226, 238, 255 } );
             DrawRectangleRounded( { cx - S( 48 ), b.y, S( 96 ), b.height }, 0.5f, 8, { 150, 206, 150, 255 } );
-            for ( float x : { -48.0f, 48.0f } ) DrawRectangleRec( { cx + S( x ) - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, Ink );
+            for ( float x : { -48.0f, 48.0f } )
+                DrawRectangleRec( { cx + S( x ) - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, Ink );
             drawFloatIcon( { b.x + S( 12 ) + ( b.width - S( 24 ) ) * q.m_bar, b.y + b.height * 0.5f }, S( 19 ) );
             act = std::string( key ) + ": " + L( "auswerfen", "cast" );
             break;
         }
         case FishStepE::CAST: act = L( "Hui …", "Whoosh …" ); break;
         case FishStepE::WAIT:
-            act = w.m_said < 2.2f ? ( w.m_saidWhat == FISH_EV_MISS ? L( "Weg war er. Er kommt wieder.", "It let go. It will be back." ) : L( "Zu früh – nur ein Zupfen. Noch warten.", "Too early – only a nibble. Wait a little." ) )
-                  : w.m_beat < 1.2f ? L( "Es zupft … noch warten", "A nibble … wait" )
-                                    : L( "Warten, bis der Schwimmer ganz abtaucht", "Wait until the float goes right under" );
+            act = w.m_said < 2.2f ? ( w.m_saidWhat == FISH_EV_MISS
+                                          ? L( "Weg war er. Er kommt wieder.", "It let go. It will be back." )
+                                          : L( "Zu früh – nur ein Zupfen. Noch warten.",
+                                               "Too early – only a nibble. Wait a little." ) )
+                  : w.m_beat < 1.2f
+                      ? L( "Es zupft … noch warten", "A nibble … wait" )
+                      : L( "Warten, bis der Schwimmer ganz abtaucht", "Wait until the float goes right under" );
             break;
-        case FishStepE::BITE: act = touch ? L( "Jetzt tippen!", "Tap now!" ) : pad ? L( "Jetzt! A drücken", "Now! Press A" ) : L( "Jetzt! Leertaste drücken", "Now! Press Space" ); break;
+        case FishStepE::BITE:
+            act = touch ? L( "Jetzt tippen!", "Tap now!" )
+                  : pad ? L( "Jetzt! A drücken", "Now! Press A" )
+                        : L( "Jetzt! Leertaste drücken", "Now! Press Space" );
+            break;
         case FishStepE::REEL:
         {
             // The line's pull: the pointer rises while held; the comfortable stretch is hatched, not only green.
             const Rectangle b = { cx - S( 220 ), by + S( 8 ), S( 440 ), S( 30 ) };
             ui.panel( { b.x - S( 20 ), by - S( 14 ), b.width + S( 40 ), S( 92 ) }, Paper );
             DrawRectangleRounded( b, 1.0f, 10, { 226, 218, 204, 255 } );
-            const float     zx0 = b.x + b.width * clampf( q.m_zone - FishRulesS::ZoneHalf, 0.0f, 1.0f ), zx1 = b.x + b.width * clampf( q.m_zone + FishRulesS::ZoneHalf, 0.0f, 1.0f );
-            DrawRectangleRounded( { zx0, b.y, zx1 - zx0, b.height }, 0.6f, 8, q.m_inside ? Color{ 132, 200, 124, 255 } : Color{ 176, 208, 164, 255 } );
-            for ( float x = zx0 + S( 12 ); x < zx1 - S( 10 ); x += S( 14 ) ) DrawLineEx( { x - S( 4 ), b.y + b.height - S( 5 ) }, { x + S( 4 ), b.y + S( 5 ) }, S( 2.5f ), { 255, 255, 255, 120 } );
-            for ( float x : { zx0, zx1 } ) DrawRectangleRec( { x - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, Ink );
+            const float zx0 = b.x + b.width * clampf( q.m_zone - FishRulesS::ZoneHalf, 0.0f, 1.0f ),
+                        zx1 = b.x + b.width * clampf( q.m_zone + FishRulesS::ZoneHalf, 0.0f, 1.0f );
+            DrawRectangleRounded( { zx0, b.y, zx1 - zx0, b.height }, 0.6f, 8,
+                                  q.m_inside ? Color{ 132, 200, 124, 255 } : Color{ 176, 208, 164, 255 } );
+            for ( float x = zx0 + S( 12 ); x < zx1 - S( 10 ); x += S( 14 ) )
+                DrawLineEx( { x - S( 4 ), b.y + b.height - S( 5 ) }, { x + S( 4 ), b.y + S( 5 ) }, S( 2.5f ),
+                            { 255, 255, 255, 120 } );
+            for ( float x : { zx0, zx1 } )
+                DrawRectangleRec( { x - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, Ink );
             const float mx = b.x + b.width * q.m_mark;
             DrawTriangle( { mx - S( 11 ), b.y - S( 14 ) }, { mx, b.y + S( 4 ) }, { mx + S( 11 ), b.y - S( 14 ) }, Ink );
             DrawRectangleRounded( { mx - S( 3.5f ), b.y - S( 2 ), S( 7 ), b.height + S( 4 ) }, 0.8f, 6, Ink );
@@ -1142,10 +1286,13 @@ bool Cosy::fishHud( Game &g )
             const float fx = lerpf( lx1, lx0, q.m_home );
             DrawLineEx( { fx, ly }, { lx1, ly }, S( 3 ), Leaf );
             drawFishIcon( { fx, ly }, S( 13 ), { 72, 134, 186, 255 } );
-            act = q.m_inside || q.m_time < 0.8f ? ( touch ? L( "Finger halten und loslassen: im Feld bleiben", "Hold and let go: stay in the field" )
-                                                         : TextFormat( L( "%s halten und loslassen: im Feld bleiben", "Hold and let go of %s: stay in the field" ), key ) )
-                  : q.m_mark < q.m_zone ? L( "Halten: Schnur einholen", "Hold: take in line" )
-                                        : L( "Loslassen: Schnur geben", "Let go: give it line" );
+            act = q.m_inside || q.m_time < 0.8f ? ( touch ? L( "Finger halten und loslassen: im Feld bleiben",
+                                                               "Hold and let go: stay in the field" )
+                                                          : TextFormat( L( "%s halten und loslassen: im Feld bleiben",
+                                                                           "Hold and let go of %s: stay in the field" ),
+                                                                        key ) )
+                  : q.m_mark < q.m_zone         ? L( "Halten: Schnur einholen", "Hold: take in line" )
+                                                : L( "Loslassen: Schnur geben", "Let go: give it line" );
             break;
         }
         case FishStepE::LAND: break;
@@ -1155,7 +1302,8 @@ bool Cosy::fishHud( Game &g )
             const FishS      &f = fishInfo( q.m_fish );
             const bool        note = q.m_fish == static_cast<int>( FishE::BOTTLE );
             const std::string len = fishLength( q.m_fish, q.m_cm );
-            const float       cw = S( note ? 640 : 470 ), ch = S( 118 ), x = cx - cw * 0.5f, y = H - S( 242 ) + S( 24 ) * ( 1.0f - ramp( q.m_time, 0.0f, 0.35f ) );
+            const float       cw = S( note ? 640 : 470 ), ch = S( 118 ), x = cx - cw * 0.5f,
+                        y = H - S( 242 ) + S( 24 ) * ( 1.0f - ramp( q.m_time, 0.0f, 0.35f ) );
             ui.panel( { x, y, cw, ch }, Paper );
             StickerS st;
             st.m_id = std::string( "fish:" ) + f.m_id;
@@ -1169,23 +1317,41 @@ bool Cosy::fishHud( Game &g )
             drawSticker( ui, st, lk );
             const float tx = x + S( 128 );
             ui.text( fishName( q.m_fish ), tx, y + S( 12 ), S( 32 ), Ink, AlignE::LEFT, false );
-            if ( !len.empty() ) ui.text( len, x + cw - S( 24 ), y + S( 14 ), S( 30 ), { 72, 134, 186, 255 }, AlignE::RIGHT, false );
-            std::string news = q.m_new ? L( "Neu fürs Stickerheft!", "New for the sticker book!" ) : q.m_record ? L( "Neuer Rekord!", "A new record!" ) : "";
-            if ( news.empty() && !f.m_find ) news = TextFormat( L( "Dein Rekord: %s", "Your record: %s" ), fishLength( q.m_fish, fishRecord( g.m_settings, q.m_fish ) ).c_str() );
+            if ( !len.empty() )
+                ui.text( len, x + cw - S( 24 ), y + S( 14 ), S( 30 ), { 72, 134, 186, 255 }, AlignE::RIGHT, false );
+            std::string news = q.m_new      ? L( "Neu fürs Stickerheft!", "New for the sticker book!" )
+                               : q.m_record ? L( "Neuer Rekord!", "A new record!" )
+                                            : "";
+            if ( news.empty() && !f.m_find )
+                news = TextFormat( L( "Dein Rekord: %s", "Your record: %s" ),
+                                   fishLength( q.m_fish, fishRecord( g.m_settings, q.m_fish ) ).c_str() );
             if ( news.empty() ) news = L( "Schon wieder!", "Another one!" );
-            ui.text( news, tx, y + S( 50 ), S( 22 ), q.m_new || q.m_record ? Color{ 196, 112, 24, 255 } : Soft, AlignE::LEFT, false );
-            ui.text( note ? fishNote( q.m_note ) : f.m_find ? L( "Kommt mit in den Eimer.", "It goes into the bucket." ) : L( "Gleich geht es zurück ins Wasser.", "Back into the water in a moment." ), tx, y + S( 80 ), S( 18 ), Soft, AlignE::LEFT, false );
-            if ( q.m_time > 0.7f ) act = std::string( key ) + ": " + ( f.m_find ? L( "in den Eimer legen", "put it into the bucket" ) : L( "wieder freilassen", "let it go again" ) );
+            ui.text( news, tx, y + S( 50 ), S( 22 ), q.m_new || q.m_record ? Color{ 196, 112, 24, 255 } : Soft,
+                     AlignE::LEFT, false );
+            ui.text( note       ? fishNote( q.m_note )
+                     : f.m_find ? L( "Kommt mit in den Eimer.", "It goes into the bucket." )
+                                : L( "Gleich geht es zurück ins Wasser.", "Back into the water in a moment." ),
+                     tx, y + S( 80 ), S( 18 ), Soft, AlignE::LEFT, false );
+            if ( q.m_time > 0.7f )
+                act = std::string( key ) + ": " +
+                      ( f.m_find ? L( "in den Eimer legen", "put it into the bucket" )
+                                 : L( "wieder freilassen", "let it go again" ) );
             break;
         }
-        case FishStepE::RELEASE: act = fishInfo( q.m_fish ).m_find ? L( "Ordentlich aufgeräumt.", "All tidied up." ) : L( "Mach's gut!", "Off you go!" ); break;
+        case FishStepE::RELEASE:
+            act = fishInfo( q.m_fish ).m_find ? L( "Ordentlich aufgeräumt.", "All tidied up." )
+                                              : L( "Mach's gut!", "Off you go!" );
+            break;
         }
-    if ( w.m_said < 1.8f && w.m_saidWhat == FISH_EV_SLIP && q.m_step == FishStepE::READY ) act = L( "Abgehakt. Macht nichts, gleich noch einmal.", "Slipped off. Never mind, have another go." );
+    if ( w.m_said < 1.8f && w.m_saidWhat == FISH_EV_SLIP && q.m_step == FishStepE::READY )
+        act = L( "Abgehakt. Macht nichts, gleich noch einmal.", "Slipped off. Never mind, have another go." );
     if ( !act.empty() )
     {
         const bool  now = play && q.m_step == FishStepE::BITE;
         const float size = S( now ? 30 : 22 ), tw = ui.width( act, size );
-        ui.panel( { cx - tw * 0.5f - S( 18 ), H - S( 106 ) - ( now ? S( 8 ) : 0.0f ), tw + S( 36 ), S( now ? 54 : 40 ) }, now ? Sun : Paper );
+        ui.panel(
+            { cx - tw * 0.5f - S( 18 ), H - S( 106 ) - ( now ? S( 8 ) : 0.0f ), tw + S( 36 ), S( now ? 54 : 40 ) },
+            now ? Sun : Paper );
         ui.text( act, cx, H - S( 99 ) - ( now ? S( 4 ) : 0.0f ), size, Ink, AlignE::CENTER, false );
     }
     if ( !m_demo && play && fishMayStand() )
@@ -1198,8 +1364,10 @@ bool Cosy::fishHud( Game &g )
         }
         else
         {
-            hint = pad ? L( "Rechter Stick schauen · B aufstehen · LT streicheln · Select Foto · Start Pause", "Right stick look · B stand up · LT pet · Select photo · Start pause" )
-                       : L( "Q/E schauen · W/S aufstehen · H streicheln · F12 Foto · P Pause", "Q/E look · W/S stand up · H pet · F12 photo · P pause" );
+            hint = pad ? L( "Rechter Stick schauen · B aufstehen · LT streicheln · Select Foto · Start Pause",
+                            "Right stick look · B stand up · LT pet · Select photo · Start pause" )
+                       : L( "Q/E schauen · W/S aufstehen · H streicheln · F12 Foto · P Pause",
+                            "Q/E look · W/S stand up · H pet · F12 photo · P pause" );
             ui.text( hint, cx, H - S( 30 ), S( 17 ), { 255, 252, 240, 230 }, AlignE::CENTER );
         }
     }

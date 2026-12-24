@@ -43,7 +43,10 @@ constexpr int   RowCount = static_cast<int>( sizeof( Rows ) / sizeof( Rows[0] ) 
 constexpr float RowTime = 4.0f, Settle = 2.0f, Each = 0.2f;
 
 /** @return the row shown at a time */
-const RowS &rowAt( float time ) { return Rows[std::clamp( static_cast<int>( time / RowTime ), 0, RowCount - 1 )]; }
+const RowS &rowAt( float time )
+{
+    return Rows[std::clamp( static_cast<int>( time / RowTime ), 0, RowCount - 1 )];
+}
 
 const char *sheet()
 {
@@ -62,7 +65,8 @@ void faceSheetPose( float time, int &character, SwingPoseS &pose )
 {
     const RowS &r = rowAt( time );
     const float in = std::fmod( time, RowTime ) - Settle;
-    character = std::clamp( static_cast<int>( std::floor( std::max( in, 0.0f ) / Each + 0.01f ) ), 0, characterCount() - 1 );
+    character =
+        std::clamp( static_cast<int>( std::floor( std::max( in, 0.0f ) / Each + 0.01f ) ), 0, characterCount() - 1 );
     pose.m_phase = r.m_phase;
     pose.m_top = 1.0f;
     pose.m_carry = r.m_carry;

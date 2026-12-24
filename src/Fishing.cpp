@@ -29,30 +29,40 @@ constexpr unsigned Morning = 1, Midday = 2, Afternoon = 4, Evening = 8;
 
 /// The twelve of the page "Am Wasser" (FishE's order).
 const FishS Fish[FishCount] = {
-    { "roach", "Rotauge", "Roach", "Teich und Bach, das ganze Jahr.", "Ponds and brooks, all year round.", WATER_POND | WATER_BROOK, -1, AllYear, AllDay, 13.0f, 34.0f,
-      3.0f, 2.3f, 0.15f, false },
-    { "perch", "Flussbarsch", "Perch", "Teich und Fluss, mittags und nachmittags.", "Ponds and the river, midday and afternoon.", WATER_POND | WATER_RIVER, -1, AllYear,
-      Midday | Afternoon, 16.0f, 43.0f, 2.4f, 1.9f, 0.4f, false },
-    { "carp", "Karpfen", "Carp", "Teich, im Sommer und Herbst, nachmittags und abends.", "Ponds in summer and autumn, afternoon and evening.", WATER_POND, -1, Summer | Autumn,
-      Afternoon | Evening, 38.0f, 88.0f, 1.8f, 1.8f, 0.55f, false },
-    { "pike", "Hecht", "Pike", "Teich, im Herbst und Winter, morgens und abends.", "Ponds in autumn and winter, morning and evening.", WATER_POND, -1, Autumn | Winter,
-      Morning | Evening, 48.0f, 112.0f, 1.8f, 1.5f, 0.8f, false },
-    { "trout", "Bachforelle", "Brown trout", "Bach, vom Frühling bis Herbst, morgens und abends.", "Brooks from spring to autumn, morning and evening.", WATER_BROOK, -1,
-      Spring | Summer | Autumn, Morning | Evening, 18.0f, 52.0f, 2.4f, 1.6f, 0.7f, false },
-    { "catfish", "Wels", "Catfish", "Im Fluss am Rebenhang, abends im Sommer und Herbst.", "The river at Rebenhang, summer and autumn evenings.", WATER_RIVER, -1, Summer | Autumn,
-      Evening, 85.0f, 184.0f, 2.0f, 2.0f, 0.75f, false },
-    { "koi", "Koi", "Koi", "In den Teichen im Kirschgarten, außer im Winter.", "The ponds of Kirschgarten, except in winter.", WATER_POND, static_cast<int>( ThemeE::ORCHARD ),
+    { "roach", "Rotauge", "Roach", "Teich und Bach, das ganze Jahr.", "Ponds and brooks, all year round.",
+      WATER_POND | WATER_BROOK, -1, AllYear, AllDay, 13.0f, 34.0f, 3.0f, 2.3f, 0.15f, false },
+    { "perch", "Flussbarsch", "Perch", "Teich und Fluss, mittags und nachmittags.",
+      "Ponds and the river, midday and afternoon.", WATER_POND | WATER_RIVER, -1, AllYear, Midday | Afternoon, 16.0f,
+      43.0f, 2.4f, 1.9f, 0.4f, false },
+    { "carp", "Karpfen", "Carp", "Teich, im Sommer und Herbst, nachmittags und abends.",
+      "Ponds in summer and autumn, afternoon and evening.", WATER_POND, -1, Summer | Autumn, Afternoon | Evening, 38.0f,
+      88.0f, 1.8f, 1.8f, 0.55f, false },
+    { "pike", "Hecht", "Pike", "Teich, im Herbst und Winter, morgens und abends.",
+      "Ponds in autumn and winter, morning and evening.", WATER_POND, -1, Autumn | Winter, Morning | Evening, 48.0f,
+      112.0f, 1.8f, 1.5f, 0.8f, false },
+    { "trout", "Bachforelle", "Brown trout", "Bach, vom Frühling bis Herbst, morgens und abends.",
+      "Brooks from spring to autumn, morning and evening.", WATER_BROOK, -1, Spring | Summer | Autumn,
+      Morning | Evening, 18.0f, 52.0f, 2.4f, 1.6f, 0.7f, false },
+    { "catfish", "Wels", "Catfish", "Im Fluss am Rebenhang, abends im Sommer und Herbst.",
+      "The river at Rebenhang, summer and autumn evenings.", WATER_RIVER, -1, Summer | Autumn, Evening, 85.0f, 184.0f,
+      2.0f, 2.0f, 0.75f, false },
+    { "koi", "Koi", "Koi", "In den Teichen im Kirschgarten, außer im Winter.",
+      "The ponds of Kirschgarten, except in winter.", WATER_POND, static_cast<int>( ThemeE::ORCHARD ),
       Spring | Summer | Autumn, AllDay, 30.0f, 72.0f, 2.2f, 2.0f, 0.45f, false },
-    { "mackerel", "Makrele", "Mackerel", "Im Meer am Dünenkamm, morgens und mittags im Sommer.", "The sea at Dünenkamm, summer mornings and middays.", WATER_SEA, -1, Summer,
-      Morning | Midday, 24.0f, 47.0f, 2.6f, 1.6f, 0.65f, false },
-    { "flounder", "Flunder", "Flounder", "Im Meer am Dünenkamm, das ganze Jahr.", "The sea at Dünenkamm, all year round.", WATER_SEA, -1, AllYear, AllDay, 17.0f, 45.0f, 2.8f, 2.2f,
-      0.25f, false },
-    { "shoe", "Alter Schuh", "Old shoe", "Liegt in jedem Gewässer. Größe 43, links.", "Lies in any water. Size 9, the left one.", WATER_ANY, -1, AllYear, AllDay, 29.0f, 29.0f, 0.7f,
-      2.6f, 0.0f, true },
-    { "golf_ball", "Verlorener Golfball", "Lost golf ball", "In Teich, Bach und Fluss. Irgendwem fehlt er.", "Ponds, brooks and the river. Somebody misses it.",
-      WATER_POND | WATER_BROOK | WATER_RIVER, -1, AllYear, AllDay, 4.3f, 4.3f, 0.8f, 2.6f, 0.0f, true },
-    { "bottle", "Flaschenpost", "Message in a bottle", "Im Meer oder im Fluss, zu jeder Zeit.", "In the sea or the river, at any time.", WATER_SEA | WATER_RIVER, -1, AllYear, AllDay, 26.0f,
-      26.0f, 0.8f, 2.6f, 0.0f, true },
+    { "mackerel", "Makrele", "Mackerel", "Im Meer am Dünenkamm, morgens und mittags im Sommer.",
+      "The sea at Dünenkamm, summer mornings and middays.", WATER_SEA, -1, Summer, Morning | Midday, 24.0f, 47.0f, 2.6f,
+      1.6f, 0.65f, false },
+    { "flounder", "Flunder", "Flounder", "Im Meer am Dünenkamm, das ganze Jahr.",
+      "The sea at Dünenkamm, all year round.", WATER_SEA, -1, AllYear, AllDay, 17.0f, 45.0f, 2.8f, 2.2f, 0.25f, false },
+    { "shoe", "Alter Schuh", "Old shoe", "Liegt in jedem Gewässer. Größe 43, links.",
+      "Lies in any water. Size 9, the left one.", WATER_ANY, -1, AllYear, AllDay, 29.0f, 29.0f, 0.7f, 2.6f, 0.0f,
+      true },
+    { "golf_ball", "Verlorener Golfball", "Lost golf ball", "In Teich, Bach und Fluss. Irgendwem fehlt er.",
+      "Ponds, brooks and the river. Somebody misses it.", WATER_POND | WATER_BROOK | WATER_RIVER, -1, AllYear, AllDay,
+      4.3f, 4.3f, 0.8f, 2.6f, 0.0f, true },
+    { "bottle", "Flaschenpost", "Message in a bottle", "Im Meer oder im Fluss, zu jeder Zeit.",
+      "In the sea or the river, at any time.", WATER_SEA | WATER_RIVER, -1, AllYear, AllDay, 26.0f, 26.0f, 0.8f, 2.6f,
+      0.0f, true },
 };
 
 /** @return the catches as album entries */
@@ -65,10 +75,13 @@ int fishEntries()
 AlbumEntryS fishEntry( int i )
 {
     const FishS &f = fishInfo( i );
-    return { std::string( "fish:" ) + f.m_id, "Am Wasser", "By the water", f.m_nameDe, f.m_nameEn, f.m_howDe, f.m_howEn };
+    return {
+        std::string( "fish:" ) + f.m_id, "Am Wasser", "By the water", f.m_nameDe, f.m_nameEn, f.m_howDe, f.m_howEn
+    };
 }
 
-const AlbumRegistrarS g_fish( "fish", &fishEntries, &fishEntry );   ///< the catches in the album (kept like the animals)
+const AlbumRegistrarS g_fish( "fish", &fishEntries,
+                              &fishEntry );   ///< the catches in the album (kept like the animals)
 
 /** @return the water's depth at a point (m; 0 on dry ground) */
 float depthAt( const Terrain &t, float x, float z )
@@ -87,7 +100,8 @@ float soft( float x )
 /** @return which water lies at a wet point */
 unsigned waterKind( const Terrain &t, Vector2 p )
 {
-    if ( !t.hole().m_bands.empty() && t.bandDistance( p.x, p.y ) < 0.5f ) return t.seaAt( p.x, p.y ) ? WATER_SEA : WATER_RIVER;
+    if ( !t.hole().m_bands.empty() && t.bandDistance( p.x, p.y ) < 0.5f )
+        return t.seaAt( p.x, p.y ) ? WATER_SEA : WATER_RIVER;
     // a pond's hollow covers its place; anything else that is wet is a brook
     for ( const PondS &q : t.hole().m_ponds )
         if ( outlineMeasure( p, q.m_centre, q.m_radii, q.m_angle, q.m_lobe ) < 1.12f ) return WATER_POND;
@@ -130,7 +144,8 @@ bool seatClear( const Terrain &t, Vector2 p )
     static thread_local std::vector<int> near;
     t.treesNear( p.x, p.y, 2.0f, near );
     for ( int i : near )
-        if ( Vector2Distance( { t.trees()[i].m_pos.x, t.trees()[i].m_pos.z }, p ) < t.trees()[i].m_trunk + 0.9f ) return false;
+        if ( Vector2Distance( { t.trees()[i].m_pos.x, t.trees()[i].m_pos.z }, p ) < t.trees()[i].m_trunk + 0.9f )
+            return false;
     return true;
 }
 
@@ -139,10 +154,12 @@ bool petSeat( const Terrain &t, Vector3 seat, Vector2 ahead, Vector2 side, Vecto
 {
     for ( float back = 0.05f; back < 1.0f; back += 0.15f )
     {
-        const Vector2 p = { seat.x + side.x * 0.92f - ahead.x * back, seat.z + side.y * 0.92f - ahead.y * back };   // room for a hop of joy
+        const Vector2 p = { seat.x + side.x * 0.92f - ahead.x * back,
+                            seat.z + side.y * 0.92f - ahead.y * back };   // room for a hop of joy
         out = { p.x, seat.y, p.y };
         bool dry = t.waterLevelAt( p.x, p.y ) == Terrain::NoWater;
-        for ( float a = 0.0f; a < 6.2f; a += 0.785f ) dry = dry && t.waterLevelAt( p.x + std::sin( a ) * 0.4f, p.y + std::cos( a ) * 0.4f ) == Terrain::NoWater;
+        for ( float a = 0.0f; a < 6.2f; a += 0.785f )
+            dry = dry && t.waterLevelAt( p.x + std::sin( a ) * 0.4f, p.y + std::cos( a ) * 0.4f ) == Terrain::NoWater;
         if ( dry ) return std::fabs( t.heightAt( p.x, p.y ) - seat.y ) < 0.6f;
     }
     return false;
@@ -160,14 +177,20 @@ bool bankSeat( const Terrain &t, Vector2 from, float yaw, float reach, FishSpotS
     for ( float back = 0.55f; back < 1.25f; back += 0.1f )
     {
         const Vector2 s = { from.x + d.x * ( edge - back ), from.y + d.y * ( edge - back ) };
-        const float   y = t.heightAt( s.x, s.y ), lv = t.waterLevelAt( from.x + d.x * ( edge + 0.3f ), from.y + d.y * ( edge + 0.3f ) );
+        const float   y = t.heightAt( s.x, s.y ),
+                    lv = t.waterLevelAt( from.x + d.x * ( edge + 0.3f ), from.y + d.y * ( edge + 0.3f ) );
         if ( lv == Terrain::NoWater || y - lv < 0.06f || y - lv > 0.95f ) continue;
         const SurfaceE g = t.surfaceAt( s.x, s.y );
-        if ( g == SurfaceE::WATER || g == SurfaceE::BUNKER || g == SurfaceE::PUTTING_GREEN || g == SurfaceE::FRINGE || g == SurfaceE::TEE || g == SurfaceE::OB ) continue;
-        const float drop = y - t.heightAt( s.x + d.x * 0.4f, s.y + d.y * 0.4f );            // under the feet
-        const float tilt = std::fabs( t.heightAt( s.x + d.y * 0.3f, s.y - d.x * 0.3f ) - t.heightAt( s.x - d.y * 0.3f, s.y + d.x * 0.3f ) );
+        if ( g == SurfaceE::WATER || g == SurfaceE::BUNKER || g == SurfaceE::PUTTING_GREEN || g == SurfaceE::FRINGE ||
+             g == SurfaceE::TEE || g == SurfaceE::OB )
+            continue;
+        const float drop = y - t.heightAt( s.x + d.x * 0.4f, s.y + d.y * 0.4f );   // under the feet
+        const float tilt = std::fabs( t.heightAt( s.x + d.y * 0.3f, s.y - d.x * 0.3f ) -
+                                      t.heightAt( s.x - d.y * 0.3f, s.y + d.x * 0.3f ) );
         if ( drop > 0.34f || drop < -0.06f || tilt > 0.22f || !seatClear( t, s ) ) continue;
-        if ( Vector3 pet; !petSeat( t, { s.x, y, s.y }, d, { d.y, -d.x }, pet ) || !petSeat( t, { s.x, y, s.y }, d, { -d.y, d.x }, pet ) ) continue;
+        if ( Vector3 pet; !petSeat( t, { s.x, y, s.y }, d, { d.y, -d.x }, pet ) ||
+                          !petSeat( t, { s.x, y, s.y }, d, { -d.y, d.x }, pet ) )
+            continue;
         float lo = 0.0f, hi = 0.0f;
         if ( !openWater( t, s, d, back, lo, hi ) ) continue;
         out = FishSpotS{};
@@ -179,7 +202,8 @@ bool bankSeat( const Terrain &t, Vector2 from, float yaw, float reach, FishSpotS
         const Vector2 w = { s.x + d.x * ( lo + hi ) * 0.5f, s.y + d.y * ( lo + hi ) * 0.5f };
         out.m_water = waterKind( t, w );
         out.m_level = t.waterLevelAt( w.x, w.y );
-        if ( out.m_level > y - 0.06f || out.m_level < y - 1.05f ) continue;   // a brook's step: the water there lies otherwise
+        if ( out.m_level > y - 0.06f || out.m_level < y - 1.05f )
+            continue;   // a brook's step: the water there lies otherwise
         return true;
     }
     return false;
@@ -252,8 +276,8 @@ bool fishBites( int f, const FishTimeS &w )
 {
     if ( f < 0 || f >= FishCount ) return false;
     const FishS &k = Fish[f];
-    return ( k.m_water & w.m_water ) && ( k.m_theme < 0 || k.m_theme == static_cast<int>( w.m_theme ) ) && ( k.m_seasons >> std::clamp( w.m_season, 0, 3 ) & 1u ) &&
-           ( k.m_moods >> std::clamp( w.m_mood, 0, 3 ) & 1u );
+    return ( k.m_water & w.m_water ) && ( k.m_theme < 0 || k.m_theme == static_cast<int>( w.m_theme ) ) &&
+           ( k.m_seasons >> std::clamp( w.m_season, 0, 3 ) & 1u ) && ( k.m_moods >> std::clamp( w.m_mood, 0, 3 ) & 1u );
 }
 
 Vector3 FishSpotS::forward() const
@@ -271,7 +295,8 @@ bool fishSpotNear( const Terrain &t, Vector2 at, float reach, FishSpotS &out )
 {
     // A jetty's start close by goes first (the walk leads along its planks).
     for ( const DecorSpotS &s : t.hole().m_decor )
-        if ( FishSpotS j; ( s.m_kind == "jetty" || s.m_kind == "pond_bank" ) && Vector2Distance( s.m_pos, at ) < 24.0f && jettySeat( t, s, j ) &&
+        if ( FishSpotS j; ( s.m_kind == "jetty" || s.m_kind == "pond_bank" ) &&
+                          Vector2Distance( s.m_pos, at ) < 24.0f && jettySeat( t, s, j ) &&
                           Vector2Distance( { j.m_from.x, j.m_from.z }, at ) < reach + 0.4f )
         {
             out = j;
@@ -338,7 +363,8 @@ std::vector<FishSpotS> fishPlaces( const Terrain &t )
                 if ( depthAt( t, p.x, p.y ) < 0.02f ) continue;
                 // back a little onto the bank, then the seat
                 const float b = std::max( 0.0f, u - 1.2f );
-                if ( FishSpotS s; bankNear( t, { c.x + along.y * b * sd, c.y - along.x * b * sd }, 1.8f, s ) ) add( s, s.m_far > 4.5f ? 5.0f : 0.0f );
+                if ( FishSpotS s; bankNear( t, { c.x + along.y * b * sd, c.y - along.x * b * sd }, 1.8f, s ) )
+                    add( s, s.m_far > 4.5f ? 5.0f : 0.0f );
                 break;
             }
     }
@@ -397,7 +423,8 @@ void wait( FishingS &s, const FishTimeS &when, const SettingsS *settings, bool a
     }
     s.m_biteAt = s.m_rng.range( again ? 2.4f : 3.6f, again ? 4.8f : 7.4f );
     const int n = 1 + s.m_rng.below( again ? 1 : 3 );
-    for ( int i = 0; i < 3; ++i ) s.m_nibble[i] = i < n ? s.m_biteAt * ( i + 1.0f ) / ( n + 1.0f ) + s.m_rng.range( -0.25f, 0.25f ) : 0.0f;
+    for ( int i = 0; i < 3; ++i )
+        s.m_nibble[i] = i < n ? s.m_biteAt * ( i + 1.0f ) / ( n + 1.0f ) + s.m_rng.range( -0.25f, 0.25f ) : 0.0f;
 }
 
 /** @brief The catch is in the hands: the album, the record, the counters ("fish_..." in the stats). */
@@ -471,7 +498,8 @@ unsigned fishUpdate( FishingS &s, const FishTimeS &when, SettingsS *settings, fl
                 if ( passed( n ) ) ev |= FISH_EV_NIBBLE;
                 // two quick little tugs
                 const float a = t - n;
-                if ( a >= 0.0f && a < 0.55f ) dip = std::max( dip, 0.42f * std::fabs( std::sin( a / 0.55f * 2.0f * Pi ) ) );
+                if ( a >= 0.0f && a < 0.55f )
+                    dip = std::max( dip, 0.42f * std::fabs( std::sin( a / 0.55f * 2.0f * Pi ) ) );
             }
         s.m_dip = dip;
         if ( press && t > 0.4f && t < s.m_biteAt - 0.05f )
@@ -492,7 +520,8 @@ unsigned fishUpdate( FishingS &s, const FishTimeS &when, SettingsS *settings, fl
     case FishStepE::BITE:
     {
         s.m_dip = soft( t / 0.16f );
-        const float under = Fish[s.m_fish].m_bite + 0.5f * std::min( s.m_misses, 3 );   // missed: the next one stays longer
+        const float under =
+            Fish[s.m_fish].m_bite + 0.5f * std::min( s.m_misses, 3 );   // missed: the next one stays longer
         if ( press )
         {
             enter( s, FishStepE::REEL );
@@ -518,8 +547,10 @@ unsigned fishUpdate( FishingS &s, const FishTimeS &when, SettingsS *settings, fl
         s.m_zone = 0.5f + ( 0.06f + 0.16f * f.m_lively ) * std::sin( t * ( 0.55f + 0.35f * f.m_lively ) + s.m_cm );
         s.m_inside = std::fabs( s.m_mark - s.m_zone ) <= R::ZoneHalf;
         s.m_dip = 0.75f + 0.2f * std::sin( t * 7.0f ) * f.m_lively;
-        if ( s.m_inside ) s.m_home += dt / R::ReelTime, s.m_out = 0.0f;
-        else if ( t > 1.5f ) s.m_out += dt;
+        if ( s.m_inside )
+            s.m_home += dt / R::ReelTime, s.m_out = 0.0f;
+        else if ( t > 1.5f )
+            s.m_out += dt;
         if ( s.m_home >= 1.0f )
         {
             s.m_home = 1.0f;
@@ -612,10 +643,13 @@ std::string fishBookLine( const std::string &sticker, const SettingsS &s )
     {
         const FishS &i = fishInfo( f );
         if ( sticker != std::string( "fish:" ) + i.m_id ) continue;
-        const auto it = s.m_stats.find( std::string( "fish_n_" ) + i.m_id );
-        const int  n = it == s.m_stats.end() ? 1 : std::max( 1, static_cast<int>( it->second + 0.5f ) );
-        const std::string often = n == 1 ? L( "einmal gefangen", "once" ) : std::to_string( n ) + L( "-mal gefangen", " times" );
-        return fishRecord( s, f ) > 0.0f ? std::string( L( "Rekord: ", "Record: " ) ) + fishLength( f, fishRecord( s, f ) ) + " · " + often : often;
+        const auto        it = s.m_stats.find( std::string( "fish_n_" ) + i.m_id );
+        const int         n = it == s.m_stats.end() ? 1 : std::max( 1, static_cast<int>( it->second + 0.5f ) );
+        const std::string often =
+            n == 1 ? L( "einmal gefangen", "once" ) : std::to_string( n ) + L( "-mal gefangen", " times" );
+        return fishRecord( s, f ) > 0.0f
+                   ? std::string( L( "Rekord: ", "Record: " ) ) + fishLength( f, fishRecord( s, f ) ) + " · " + often
+                   : often;
     }
     return "";
 }
@@ -624,11 +658,17 @@ const char *fishNote( int n )
 {
     switch ( ( n % 5 + 5 ) % 5 )
     {
-    case 0: return L( "„Falls jemand meinen Ball findet: Er war gut geschlagen.“", "\"Should anyone find my ball: it was well struck.\"" );
-    case 1: return L( "„Heute nichts gefangen. Es war trotzdem herrlich.“", "\"Caught nothing today. It was lovely all the same.\"" );
+    case 0:
+        return L( "„Falls jemand meinen Ball findet: Er war gut geschlagen.“",
+                  "\"Should anyone find my ball: it was well struck.\"" );
+    case 1:
+        return L( "„Heute nichts gefangen. Es war trotzdem herrlich.“",
+                  "\"Caught nothing today. It was lovely all the same.\"" );
     case 2: return L( "„Grüße von der anderen Seite des Wassers!“", "\"Greetings from the other side of the water!\"" );
     case 3: return L( "„Gutschein für eine Pause. Gilt jetzt.“", "\"Good for one rest. Valid now.\"" );
-    default: return L( "„Wer das liest, hat Geduld. Glückwunsch!“", "\"Whoever reads this has patience. Congratulations!\"" );
+    default:
+        return L( "„Wer das liest, hat Geduld. Glückwunsch!“",
+                  "\"Whoever reads this has patience. Congratulations!\"" );
     }
 }
 
