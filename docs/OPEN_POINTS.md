@@ -205,7 +205,8 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
   neue Bäume allein würde die Prüfung nicht bemerken.
 - *Bildzeit* (`--bench`, hohe Grafik, 1280x800, RTX 5090, gegen 0.7.0 im Wechsel, je drei Läufe, Median): vom Abschlag 3,3 bis
   3,8 ms statt 3,1 bis 3,7, im Überflug 2,6 bis 3,6 statt 2,0 bis 3,2; davon GPU höchstens 0,7 ms mehr (Spiegel an Löchern, die
-  jetzt Wasser haben). Auf dem Steam Deck nicht gemessen.
+  jetzt Wasser haben). Niedrige Grafik (vier Löcher): am Abschlag gleich, der Überflug 0,15 bis 0,25 ms GPU mehr, weil
+  er höher fliegt und mehr sieht; er bleibt billiger als der Abschlag. Auf dem Steam Deck nicht gemessen.
 - Angesehen in versteckten Fenstern: alle acht vom Abschlag, vor dem Grün, am Grün, aus der Luft, bei Nacht, zur Weihnachtszeit
   und in anderen Jahreszeiten, auf Englisch bei 1280x720 mit niedriger Grafik und mit `--touch`. Am Kuttertal steht die Tafel
   halb hinter dem Schlagbalken; am Touchscreen verdecken die Knöpfe sie meist.
