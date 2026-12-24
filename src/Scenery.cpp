@@ -754,6 +754,7 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
     if ( const GrassLookS g = grassLook( look.m_theme, season ); g.m_on )
     {
         p.m_semi = g.m_semi, p.m_rough = g.m_rough, p.m_forest = g.m_forest;
+        if ( look.m_theme == ThemeE::LINKS ) p.m_ground.m_litter = 0.0f;   // no woods, no fallen leaves
         p.m_ground.m_fairway = lin( g.m_fairway.r / 255.0f, g.m_fairway.g / 255.0f, g.m_fairway.b / 255.0f, WHITE );
         p.m_ground.m_green = lin( g.m_green.r / 255.0f, g.m_green.g / 255.0f, g.m_green.b / 255.0f, WHITE );
     }

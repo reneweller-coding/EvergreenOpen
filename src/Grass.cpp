@@ -313,7 +313,7 @@ GrassLookS nativeLook( ThemeE theme )
         break;
     case ThemeE::ALPINE:
         // The flower meadows of the valley: tall and full of blossoms.
-        g.m_fairway = { 100, 168, 66, 255 }, g.m_green = { 114, 188, 88, 255 };
+        g.m_fairway = { 96, 156, 66, 255 }, g.m_green = { 112, 180, 90, 255 };
         g.m_semi = { 86, 148, 56, 255 }, g.m_rough = { 70, 120, 48, 255 }, g.m_forest = { 68, 90, 48, 255 };
         g.m_roughTall = 0.21f;
         g.m_flower[0] = { 158, 100, 224, 255 }, g.m_flower[1] = { 255, 214, 50, 255 },
@@ -345,7 +345,7 @@ GrassLookS nativeLook( ThemeE theme )
     case ThemeE::VINEYARD:
         // Between the terraces: dry late-summer grass over stony earth, vine leaves in it.
         g.m_fairway = { 114, 162, 62, 255 }, g.m_green = { 122, 182, 82, 255 };
-        g.m_semi = { 128, 142, 62, 255 }, g.m_rough = { 144, 126, 64, 255 }, g.m_forest = { 118, 96, 56, 255 };
+        g.m_semi = { 128, 142, 62, 255 }, g.m_rough = { 134, 126, 62, 255 }, g.m_forest = { 118, 96, 56, 255 };
         g.m_tip = { 1.48f, 1.42f, 1.10f };
         g.m_straw = { 0.86f, 0.74f, 0.42f }, g.m_strawShare = 0.5f;
         g.m_flower[0] = { 224, 51, 36, 255 }, g.m_flower[1] = { 102, 138, 240, 255 },
@@ -395,13 +395,14 @@ GrassLookS grassLook( ThemeE theme, SeasonE season )
         break;
     case SeasonE::AUTUMN:
         // Yellowing, straw in the rough, the woods' leaves in it.
-        g.m_fairway = blend( g.m_fairway, { 124, 156, 56, 255 }, 0.45f );
+        g.m_fairway = blend( g.m_fairway, { 116, 156, 58, 255 }, 0.45f );
         g.m_semi = blend( g.m_semi, { 124, 138, 58, 255 }, 0.5f );
         g.m_rough = blend( g.m_rough, { 124, 110, 52, 255 }, 0.55f );
         g.m_forest = blend( g.m_forest, { 112, 84, 48, 255 }, 0.6f );
         g.m_strawShare = std::min( g.m_strawShare + 0.2f, 0.6f );
         for ( int k = 0; k < 3; ++k ) g.m_leaf[k] = GrassLookS{}.m_leaf[k];
         g.m_leaves = 0.13f;
+        if ( theme == ThemeE::LINKS ) g.m_leaves = 0.0f;   // no woods there
         g.m_bloom = { 0.78f, 0.46f, 0.29f };
         break;
     case SeasonE::WINTER:

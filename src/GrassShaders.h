@@ -115,10 +115,11 @@ void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout f
     if ( paint > 0.0 ) rough *= 1.0 + ( texture( detailTex, p * 0.29 ).g - 0.5 ) * 0.5 * paint * ( 0.3 + 0.7 * wild );
     if ( heathland && detail < 0.5 )
     {
-        // Low: no plants stand there, the cushions are painted (out of the noise at hand).
-        vec3 mauve = mix( mix( vec3( 0.34, 0.30, 0.21 ), vec3( 0.52, 0.33, 0.49 ), landLook.x ), vec3( 0.52, 0.31, 0.21 ), landLook.y );
-        float cush = smoothstep( 0.40, 0.58, g );
-        rough = mix( rough, atNight( mix( vec3( 0.25, 0.26, 0.16 ), mauve * ( 0.86 + 0.5 * smoothstep( 0.52, 0.74, g ) ), cush ) ), 0.85 * smoothstep( 0.1, 0.5, tone.a ) );
+        // Low: no plants stand there, the cushions are painted: one finer noise more, evened out where it gets too fine.
+        vec3 mauve = mix( mix( vec3( 0.34, 0.30, 0.21 ), vec3( 0.47, 0.31, 0.43 ), landLook.x ), vec3( 0.49, 0.31, 0.21 ), landLook.y );
+        float cush = mix( 0.5, noise( p * 3.7 + 3.0 ), 1.0 - smoothstep( 0.12, 0.45, fw ) ) * 0.62 + g * 0.38;
+        vec3 heath = mix( vec3( 0.29, 0.28, 0.19 ), mauve * ( 0.82 + 0.5 * cush ), smoothstep( 0.30, 0.66, cush ) );
+        rough = mix( rough, atNight( heath ), 0.85 * smoothstep( 0.1, 0.5, tone.a ) );
     }
     if ( detail > 0.5 && mown < 0.999 )
     {
@@ -180,7 +181,7 @@ void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout f
     if ( seasonLook.x > 0.0 )
     {
         cover = snowAt( p, wild, fragUv2.x, dm ) * smoothstep( 0.3, 0.62, n.y );
-        cover *= 1.0 - 0.45 * smoothstep( 0.55, 0.75, noise( p * 6.5 ) ) * near;
+        cover *= 1.0 - 0.22 * smoothstep( 0.55, 0.75, noise( p * 6.5 ) ) * near;
         rough = mix( rough, vec3( 0.86, 0.89, 0.94 ) * ( 0.95 + 0.07 * noise( p * 0.9 ) ), cover );
         float glit = step( 0.985, hash( floor( p * 30.0 ) ) ) * near * cover;
         spec = max( spec, glit * 0.9 );
