@@ -15,7 +15,10 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Bilder mit `--touch` (2400x1080, 1280x800, 1280x720), nie mit einem Finger. Die Schwelle (2,5 mm) und das zeilenweise
   Mitgehen der Liste sind Schätzungen.
 - **Echtes Telefon:** nur der Emulator (Software-GPU, ~1 Bild/s). Bildrate, Akku, Wärme, Ton, Kerben, arm64-Code: ungetestet.
-- **Steam Deck:** in dieser Durchsicht nicht angefasst; Bildzeiten hier nur vom PC (Abschnitt 4).
+- **Steam Deck:** 0.7.0 ist drauf (2026-12-24). Gemessen bei 1280x800, hoher Grafik, Median / 95 % in ms: Lindenhain 2 am Tag
+  7,5 / 9 bis 10, Finale allein 7,0 / 8,4, Finale im Team 7,0 / 10,6, volle Terrasse 7,1 / 8,0 (mit Silvester 7,4 / 8,0), Angeln
+  6,8 / 7,7, Loch mit anschließenden schönsten Schlägen 7,0 / 9,1; 16,7 wären erlaubt. Neun Prüfreihen laufen dort durch. Eine Kopie
+  des echten Spielstands behält beim Laden und Speichern alle 209 Zeilen. Von Hand gespielt hat es dort niemand.
 - **Ton:** Musik, Regen, Tiere, Glöckchen beim Einlochen und die Lautstärken sind nur gemessen (`docs/AUDIO.md`), von
   niemandem gehört.
 - **Farbenblind-Modus:** Trennbarkeit der Farbpaare rechnerisch (Sim `save`, Machado-Simulation) und per Bild (Balken,
@@ -147,7 +150,7 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Beim Hinsetzen verschwindet der Putter von einem Bild aufs nächste. Der Griff nach der Rute und der Wechsel zum Fang
   sind in den Bildfolgen glatt, dauern aber nur ein paar Zehntel.
 - Im Fotomodus bleibt der sitzende Angler bei „Pose!“ dem Wasser zugewandt; nur der Begleiter schaut in die Kamera.
-- Bildzeiten nur am PC gemessen (Angeln wie Spaziergang, knapp 4 ms), nicht auf dem Deck oder einem Telefon.
+- Bildzeiten am PC (Angeln wie Spaziergang, knapp 4 ms) und auf dem Deck (6,8 ms) gemessen, nicht auf einem Telefon.
 - Gras der Umgebung wächst an manchen Stegen durch die Planken (schon vorher so).
 - Das Regal im Clubhaus hat Platz für acht verdiente Belohnungen: wer mehr hat, sieht die acht neuesten.
 - Der Rock (Tilda, eigene Figuren) folgt jetzt im Sitzen den Schenkeln; in sehr tiefen Posen steht der Saum seitlich ab.
