@@ -91,7 +91,7 @@ int runShaderCheck( const LaunchS &launch )
         // The composite holds the depth of field; the lit programs the water's mirror (clip plane, mirrored winding)
         // and the weather (wet sheen, rain rings, drifting mist); the sky the rainbow.
         { "composite+dof", DefaultVs, CompositeFs }, { "critter toon", CritterVs, CritterFs },
-        { "foliage", FoliageVs, FoliageFs }, { "foliage depth", FoliageDepthVs, FoliageDepthFs }, { "distance", DefaultVs, DistanceFs }, { "contact", DefaultVs, ContactFs }, { "contact soft", DefaultVs, ContactSoftFs },
+        { "foliage", FoliageVs, FoliageFs }, { "foliage depth", FoliageDepthVs, FoliageDepthFs }, { "distance", DefaultVs, DistanceFs }, { "contact", DefaultVs, ContactFs },
         { "sun shafts", DefaultVs, ShaftFs }, { "cloud bake", DefaultVs, CloudBakeFs }, { "sky heaps", SkyVs, SkyHeapsFs },
         { "ground", LitVs, ground.c_str() },
         { "grass blades", blades.c_str(), GrassFs },

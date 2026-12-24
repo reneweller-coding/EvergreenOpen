@@ -265,7 +265,7 @@ void lightMood( LightS &l, const CourseLookS &look, MoodE mood )
 void LightPost::init()
 {
     const RenderProfileS &p = renderProfile();
-    if ( p.m_contact > 0.0f ) m_contact = load( nullptr, ContactFs ), m_contactSoft = load( nullptr, ContactSoftFs );
+    if ( p.m_contact > 0.0f ) m_contact = load( nullptr, ContactFs );
     if ( p.m_contact > 0.0f || p.m_shafts > 0.0f ) m_distance = load( nullptr, DistanceFs );
     if ( p.m_shafts > 0.0f ) m_shaft = load( nullptr, ShaftFs );
     if ( p.m_moods )
@@ -293,11 +293,11 @@ void LightPost::bakeClouds()
 
 void LightPost::shutdown()
 {
-    for ( Shader *s : { &m_distance, &m_contact, &m_contactSoft, &m_shaft, &m_sky.shader } )
+    for ( Shader *s : { &m_distance, &m_contact, &m_shaft, &m_sky.shader } )
         if ( s->id > 0 ) UnloadShader( *s ), *s = {};
     if ( m_sky.maps ) UnloadTexture( m_sky.maps[MATERIAL_MAP_DIFFUSE].texture );
     m_sky.maps = nullptr;
-    for ( RenderTexture2D *t : { &m_halfDistance, &m_halfRaw, &m_half, &m_quarterA, &m_quarterB } )
+    for ( RenderTexture2D *t : { &m_halfDistance, &m_half, &m_quarterA, &m_quarterB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t ), *t = {};
 }
 
@@ -315,7 +315,7 @@ void LightPost::ensure( int w, int h )
     make( m_halfDistance, w / 2, h / 2, One );
     if ( m_halfDistance.id == 0 ) make( m_halfDistance, w / 2, h / 2, Four );
     SetTextureFilter( m_halfDistance.texture, TEXTURE_FILTER_POINT );
-    if ( m_contact.id > 0 ) make( m_halfRaw, w / 2, h / 2, Four ), make( m_half, w / 2, h / 2, Four );
+    if ( m_contact.id > 0 ) make( m_half, w / 2, h / 2, Four );
     if ( m_shaft.id > 0 ) make( m_quarterA, w / 4, h / 4, Bytes ), make( m_quarterB, w / 4, h / 4, Bytes );
 }
 
@@ -331,11 +331,10 @@ void LightPost::render( const Texture2D &depth, const Camera3D &camera, const Li
     const Vector4 lens = { NearPlane, FarPlane, 0.5f / tanHalf, 1.0f / aspect };
     SetShaderValue( m_distance, uniformAt( m_distance, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
     fill( m_halfDistance, m_distance, depth );
-    if ( m_contact.id > 0 && m_halfRaw.id > 0 && m_half.id > 0 )
+    if ( m_contact.id > 0 && m_half.id > 0 )
     {
         SetShaderValue( m_contact, uniformAt( m_contact, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
-        fill( m_halfRaw, m_contact, m_halfDistance.texture );
-        fill( m_half, m_contactSoft, m_halfRaw.texture );
+        fill( m_half, m_contact, m_halfDistance.texture );   // the composite evens its pattern out (contactAt() there)
         m_contactOut = m_half.texture;
     }
     if ( quality < 2 || m_shaft.id == 0 || m_quarterA.id == 0 || m_quarterB.id == 0 ) return;
