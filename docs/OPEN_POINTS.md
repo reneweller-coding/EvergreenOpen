@@ -26,12 +26,15 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 
 ## 2. Je Thema: was offen oder eingeschränkt ist
 
-**Bäume und Licht** (0.8, Zweig `licht`, erst die Probe für Lindenhain und Silbersee)
+**Bäume und Licht** (0.8, Zweig `licht`, alle acht Plätze)
 
-- Blattbüschel-Kronen, eigene Lichtstimmung, Kontaktschatten, Sonnenstrahlen und Wolkenhimmel gibt es nur auf diesen beiden
-  Plätzen; im Winter und auf „niedrig“ bleiben dort die alten Bäume. Hecken, Obstbäume, Kiefern, Pappeln, Weiden: alt.
-- Auf dem Steam Deck und auf einem Telefon nie gemessen; die Zahlen kommen vom PC mit dem Profil des Decks.
-- In Bewegung hat es niemand gesehen (Flimmern der Blattränder, Wechsel zur fernen Fassung): geprüft sind nur Standbilder.
+- Der billigere Schattendurchgang und die übrigen Baumformen sind auf dem Steam Deck noch nicht gemessen; die Zahlen kommen vom
+  PC mit dem Profil des Decks. Auf keinem Telefon ausprobiert: dort bleiben die einfachen Kronen von 0.7 (`m_leaves` 0).
+- Bewegung ist nur an Bildfolgen (zehn Bilder je Sekunde) von Lindenhain, Goldbuche und Kirschgarten geprüft, nie am laufenden
+  Bildschirm: Flimmern feiner Blattränder und der Wechsel zur fernen Fassung verdienen einen Blick am Gerät.
+- Steht die Kamera dicht unter oder in einer Krone, sind die Büschel als flache Bilder zu erkennen.
+- Trockenmauern und im Winter die fernen Rebzeilen sind noch die einfachen Körper von 0.7.
+- Die Stimmung gilt voll nur zur eigenen Tageszeit des Platzes; bei anderer gewählter Zeit bleibt ein Fünftel davon.
 
 **Spielstand-Sicherung** (am Windows- und Linux-Programm über das echte Menü durchgefahren, siehe Abschnitt 4)
 

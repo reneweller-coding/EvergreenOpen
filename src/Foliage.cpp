@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <utility>
 #include <vector>
 
@@ -25,7 +26,7 @@ constexpr float KindBark = 9.0f, KindCore = 10.0f, KindBough = 11.0f;
 /// What a normal's z says about a card of the shadow map that is a whole crown: turned as it likes, or upright (bare).
 constexpr float CrownTurned = -2.0f, CrownUpright = -3.0f;
 
-/// The vine row's meshes hang below their origin (the instance stands them on the ground): so the wind leaves them still.
+/// The vine row's meshes hang below their origin (the instance puts them on the ground): the wind leaves them still.
 constexpr float VineTop = 1.75f, VineSeg = 3.2f;
 
 /** @brief A round (or flat, or tall) body the clusters lie on: for their light and their colours. */
@@ -182,7 +183,7 @@ private:
     }
 
     /**
-     * @brief The shadow map's crown: one card, as large as the body looks from the sun, with a leafy rim and gaps in it.
+     * @brief The shadow map's crown: one card, as large as the body looks from the sun, with a leafy rim and gaps.
      * @param[in] body  the crown
      * @param[in] tile  its picture (TILE_SHADE ..)
      */
@@ -420,7 +421,7 @@ private:
             heaps.push_back( { c + Vector3{ std::cos( a ) * R * o, R * sq * 0.55f, std::sin( a ) * R * o },
                                R * m_rng.range( 0.43f, 0.5f ) } );
         }
-        // Far away it shows between fewer clusters: the leaves' own colour, not their shade. (Blossom is pale to its heart.)
+        // Far away it shows between fewer clusters: the leaves' colour, not their shade. (Blossom is pale to its heart.)
         const float deep = m_spec.m_blossom ? 1.35f : 1.0f;
         if ( near )
             core( c, R * 0.62f, sq, scaleColor( dark, deep ), scaleColor( dim, deep ), 5, 8 );

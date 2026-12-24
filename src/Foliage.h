@@ -82,7 +82,7 @@ inline bool foliageSolidShade( FoliageE kind )
 
 /**
  * @param[in] mb  a builder that holds a tree of buildFoliage()
- * @return its outline as points: the clusters' cards with their corners turned outwards (as they are seen from the side)
+ * @return its outline as points: the clusters' cards with their corners turned outwards (as seen from the side)
  */
 std::vector<Vector3> foliageShape( const MeshBuilder &mb );
 
