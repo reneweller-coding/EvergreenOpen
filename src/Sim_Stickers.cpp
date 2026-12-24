@@ -60,7 +60,7 @@ void stickersSuite( SimLog &log, unsigned seed )
         }
         log.check( stickerPageIndex( pg.m_id ) == p, "page %s found by its id", pg.m_id.c_str() );
     }
-    log.check( coursePages == courseCount() && momentPages == 5 && stickerBookPages( false ) == pages - 1, "the book: %d course pages, %d moment pages", coursePages, momentPages );
+    log.check( coursePages == courseCount() && momentPages == 6 && stickerBookPages( false ) == pages - 2, "the book: %d course pages, %d moment pages", coursePages, momentPages );
     log.check( named && idsOk, "every page and sticker is named in both languages, ids unique (%zu moments)", moments.size() );
     log.check( rewardsMatch, "a course page holds its landscape's animals and earns its album reward; the moment pages earn the new ones" );
 

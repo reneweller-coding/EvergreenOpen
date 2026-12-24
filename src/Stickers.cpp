@@ -74,6 +74,14 @@ const MomentS Moments[] = {
     { "xmas_birdie", 4, StickerIconE::XMAS_TREE, "", "Birdie am Christbaum", "Christmas birdie", "Zur Weihnachtszeit ein Loch unter Par gespielt.", "Played a hole under par at Christmas time." },
     { "xmas_candy", 4, StickerIconE::XMAS_CANDY, "", "Süßer Schlag", "Sweet stroke", "Zur Weihnachtszeit mit dem Ball „Zuckerstange“ gespielt.", "Played the \"Candy cane\" ball at Christmas time." },
     { "xmas_cap", 4, StickerIconE::XMAS_CAP, "", "Zipfelmütze", "Pointed cap", "Den Begleiter in seiner Zipfelmütze gestreichelt.", "Petted the companion in its pointed cap." },
+    { "feast_fireworks", 5, StickerIconE::FEAST_FIREWORK, "", "Prosit Neujahr", "Happy New Year", "An Silvester das Feuerwerk nach dem letzten Loch gesehen.", "Watched the fireworks after the last hole at New Year's Eve." },
+    { "feast_pig", 5, StickerIconE::FEAST_PIG, "", "Schwein gehabt", "Lucky pig", "An Silvester ein Loch unter Par gespielt.", "Played a hole under par at New Year's Eve." },
+    { "feast_egg", 5, StickerIconE::FEAST_EGG, "", "Erstes Osterei", "First Easter egg", "Zu Ostern ein bemaltes Ei gefunden.", "Found a painted egg at Easter." },
+    { "feast_hare", 5, StickerIconE::FEAST_HARE, "", "Dem Hasen auf der Spur", "On the hare's trail", "Alle Eier eines Lochs gefunden – zu Fuß geht es am besten.", "Found every egg of a hole – it is easiest on foot." },
+    { "feast_basket", 5, StickerIconE::FEAST_BASKET, "", "Volles Körbchen", "Full basket", "Dreißig Ostereier gesammelt.", "Collected thirty Easter eggs." },
+    { "feast_lantern", 5, StickerIconE::FEAST_LANTERN, "", "Laternenlicht", "Lantern light", "Zum Laternenfest ein Loch in der Dämmerung gespielt.", "Played a hole at dusk at the lantern festival." },
+    { "feast_walk", 5, StickerIconE::FEAST_WALK, "", "Ich geh mit meiner Laterne", "Walking with my lantern", "Den Begleiter mit seiner Laterne gestreichelt.", "Petted the companion with its lantern." },
+    { "feast_birthday", 5, StickerIconE::FEAST_CAKE, "", "Geburtstagsrunde", "Birthday round", "Am Geburtstag ein Loch gespielt.", "Played a hole on the birthday." },
 };
 constexpr int MomentCount = static_cast<int>( sizeof( Moments ) / sizeof( Moments[0] ) );
 
@@ -88,7 +96,8 @@ const struct
                     { "page:rounds", "Besondere Runden", "Special rounds", REWARD_BUNTING, { 238, 244, 236, 255 } },
                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } },
                     { "page:photos", "Fotoaufgaben", "Photo tasks", -1, { 236, 240, 248, 255 } },
-                    { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true } };
+                    { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true },
+                    { "page:feasts", "Feste", "Feasts", REWARD_FEAST_BASKET, { 250, 244, 232, 255 }, true } };
 constexpr int MomentPageCount = static_cast<int>( sizeof( MomentPages ) / sizeof( MomentPages[0] ) );
 
 /** @return a landscape's page tint */
