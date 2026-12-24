@@ -9,6 +9,7 @@
 #include "Clubs.h"
 #include "Game.h"
 #include "Impact.h"
+#include "Rumble.h"
 #include "MiniEvents.h"
 #include "Training.h"
 
@@ -42,7 +43,8 @@ ImpactLevelE levelOf( const SettingsS &s )
 int Game::favouriteClubHere( int from ) const
 {
     const Vector3 ball = m_play.ballPos(), pin = drillAimPoint( m_terrain.pin() );
-    return favouriteClub( golfer().m_favourite, from >= 0 ? from : m_setup.m_club, m_play.lie(), m_play.onTee(), Vector2Distance( { ball.x, ball.z }, { pin.x, pin.z } ) );
+    return favouriteClub( golfer().m_favourite, from >= 0 ? from : m_setup.m_club, m_play.lie(), m_play.onTee(),
+                          Vector2Distance( { ball.x, ball.z }, { pin.x, pin.z } ) );
 }
 
 void Game::favouriteCheck()
@@ -51,16 +53,20 @@ void Game::favouriteCheck()
     if ( m_setup.m_favourite != FavouriteE::NONE && !computerTurn() )
     {
         const bool putt = m_setup.m_type == ShotTypeE::PUTT;
-        if ( ( !putt && m_setup.m_type != ShotTypeE::NORMAL ) || m_setup.m_powerShot || favouriteClubHere() != m_setup.m_club )
+        if ( ( !putt && m_setup.m_type != ShotTypeE::NORMAL ) || m_setup.m_powerShot ||
+             favouriteClubHere() != m_setup.m_club )
             m_setup.m_favourite = FavouriteE::NONE, m_setup.m_side = 0;
     }
     if ( !computerTurn() ) m_setup.m_lead = 0.0f;
-    m_swing.m_can = !computerTurn() && golfer().m_favourite != FavouriteE::NONE && m_swing.m_charge[place( m_player )].full() && favouriteClubHere() >= 0;
+    m_swing.m_can = !computerTurn() && golfer().m_favourite != FavouriteE::NONE &&
+                    m_swing.m_charge[place( m_player )].full() && favouriteClubHere() >= 0;
 }
 
 void Game::favouriteAim()
 {
-    if ( computerTurn() || ( m_setup.m_favourite != FavouriteE::BEND && m_setup.m_favourite != FavouriteE::WIND_READER ) ) return;
+    if ( computerTurn() ||
+         ( m_setup.m_favourite != FavouriteE::BEND && m_setup.m_favourite != FavouriteE::WIND_READER ) )
+        return;
     BallWorldS w = m_play.world();
     w.m_windTime = m_shotWindTime;
     m_setup.m_lead = favouriteLead( w, m_play.ballPos(), m_setup, golfer(), m_play.lie(), m_pinPower.m_power );
@@ -72,7 +78,8 @@ void Game::favouritePlanned( const Vector3 &rest )
     m_swing.m_planned = true;
     m_swing.m_planAim = m_setup.m_aim;
     m_swing.m_planRest = std::atan2( rest.x - b.x, rest.z - b.z );
-    if ( m_setup.m_favourite == FavouriteE::WIND_READER ) m_setup.m_aim = m_swing.m_planRest;   // it allows for the wind itself
+    if ( m_setup.m_favourite == FavouriteE::WIND_READER )
+        m_setup.m_aim = m_swing.m_planRest;   // it allows for the wind itself
 }
 
 void Game::favouriteSet( int side )
@@ -82,7 +89,8 @@ void Game::favouriteSet( int side )
     {
         const int c = favouriteClubHere();
         if ( c < 0 ) return;
-        if ( m_setup.m_favourite == FavouriteE::NONE ) m_swing.m_clubBefore = m_setup.m_club, m_swing.m_typeBefore = m_setup.m_type;
+        if ( m_setup.m_favourite == FavouriteE::NONE )
+            m_swing.m_clubBefore = m_setup.m_club, m_swing.m_typeBefore = m_setup.m_type;
         m_setup.m_club = c;
         m_setup.m_type = c == putterIndex() ? ShotTypeE::PUTT : ShotTypeE::NORMAL;
         m_setup.m_powerShot = false;
@@ -100,8 +108,10 @@ void Game::favouriteSet( int side )
     // The planned line allows for the wind: the wind reader does that itself, so it aims at where the plan ends.
     if ( golfer().m_favourite == FavouriteE::WIND_READER && m_swing.m_planned )
     {
-        if ( on && m_setup.m_aim == m_swing.m_planAim ) m_setup.m_aim = m_swing.m_planRest;
-        else if ( !on && m_setup.m_aim == m_swing.m_planRest ) m_setup.m_aim = m_swing.m_planAim;
+        if ( on && m_setup.m_aim == m_swing.m_planAim )
+            m_setup.m_aim = m_swing.m_planRest;
+        else if ( !on && m_setup.m_aim == m_swing.m_planRest )
+            m_setup.m_aim = m_swing.m_planAim;
     }
     clubChanged();
 }
@@ -122,7 +132,9 @@ void Game::favouriteKeys()
     }
     if ( !m_in.pressed( ActionE::POWER_SHOT ) ) return;
     // A gamepad and a finger have one button for both: off, the power shot, the favourite, off. On the keyboard each has its key.
-    const bool both = ( m_in.m_gamepad && m_settings.m_bind.m_pad[static_cast<int>( ActionE::FAVOURITE )] == GAMEPAD_BUTTON_UNKNOWN ) || m_touch.enabled();
+    const bool both = ( m_in.m_gamepad &&
+                        m_settings.m_bind.m_pad[static_cast<int>( ActionE::FAVOURITE )] == GAMEPAD_BUTTON_UNKNOWN ) ||
+                      m_touch.enabled();
     if ( on && both )
     {
         favouriteSet( next() );
@@ -154,7 +166,8 @@ void Game::favouriteStruck( const SwingResultS &r )
     const bool  used = m_setup.m_favourite != FavouriteE::NONE;
     const float mark = m_pinPower.m_reach ? m_pinPower.m_power : 1.0f;
     const bool  clean = golfer().m_favourite != FavouriteE::NONE &&
-                       favouriteClean( r, m_setup.m_type == ShotTypeE::PUTT, m_play.distanceToPin(), m_settings.m_assists.m_twoClick, mark );
+                        favouriteClean( r, m_setup.m_type == ShotTypeE::PUTT, m_play.distanceToPin(),
+                                        m_settings.m_assists.m_twoClick, mark );
     if ( m_swing.m_charge[place( m_player )].strike( used, clean ) ) m_swing.m_since = 0.0f;
     if ( used && recording() ) m_settings.count( "favourites" );
 }
@@ -172,11 +185,14 @@ void Game::strokeFrame( float dt )
     m_swing.m_frame += ( clampf( dt, 0.002f, 0.1f ) - m_swing.m_frame ) * 0.1f;
     m_swing.m_since += dt;
     m_swing.m_struck += dt;
+    rumbleUpdate( dt );
     if ( m_swing.m_pulseIn > 0.0f && ( m_swing.m_pulseIn -= dt ) <= 0.0f ) rumbleWith( m_swing.m_pulse );
-    const SwingModeE mode = static_cast<SwingModeE>( std::clamp( m_settings.m_swingMode, 0, static_cast<int>( SwingModeE::COUNT ) - 1 ) );
-    const bool       minigolf = m_cosy.active() && m_cosy.mode() == CosyModeE::MINIGOLF;
-    const bool       aiming = m_screen == ScreenE::AIM || ( m_screen == ScreenE::SWING && m_swing.m_stroke.active() );
-    m_swing.m_draws = mode != SwingModeE::CLICK && aiming && !minigolf && !m_demo && !m_best.active() && !m_show.photo() && !computerTurn() && m_launch.m_meterPower < 0.0f;
+    const SwingModeE mode =
+        static_cast<SwingModeE>( std::clamp( m_settings.m_swingMode, 0, static_cast<int>( SwingModeE::COUNT ) - 1 ) );
+    const bool minigolf = m_cosy.active() && m_cosy.mode() == CosyModeE::MINIGOLF;
+    const bool aiming = m_screen == ScreenE::AIM || ( m_screen == ScreenE::SWING && m_swing.m_stroke.active() );
+    m_swing.m_draws = mode != SwingModeE::CLICK && aiming && !minigolf && !m_demo && !m_best.active() &&
+                      !m_show.photo() && !computerTurn() && m_launch.m_meterPower < 0.0f;
     if ( !m_swing.m_draws ) m_swing.m_stroke.reset();
     m_input.setStroke( m_swing.m_draws, mode == SwingModeE::DRAW_LEFT );
 }
@@ -184,7 +200,8 @@ void Game::strokeFrame( float dt )
 bool Game::strokeAim( float dt )
 {
     if ( !m_swing.m_draws ) return false;
-    if ( m_swing.m_stroke.update( m_in.m_stroke, dt, m_meter.tolerance() ) != SwingStroke::EventE::STARTED ) return false;
+    if ( m_swing.m_stroke.update( m_in.m_stroke, dt, m_meter.tolerance() ) != SwingStroke::EventE::STARTED )
+        return false;
     if ( joysHoldSwing() )   // the squirrel has the ball (MiniEvents.h)
     {
         joysHurry();
@@ -205,8 +222,10 @@ bool Game::strokeSwing( float dt )
     SwingStroke &s = m_swing.m_stroke;
     if ( !s.active() ) return false;
     const bool putt = m_setup.m_type == ShotTypeE::PUTT;
-    const bool leave = m_in.pressed( ActionE::PAUSE ) || m_in.pressed( ActionE::BACK ) || m_in.pressed( ActionE::TAKE_BACK );
-    const auto e = m_swing.m_draws ? s.update( m_in.m_stroke, dt, m_meter.tolerance() ) : SwingStroke::EventE::CANCELLED;
+    const bool leave =
+        m_in.pressed( ActionE::PAUSE ) || m_in.pressed( ActionE::BACK ) || m_in.pressed( ActionE::TAKE_BACK );
+    const auto e =
+        m_swing.m_draws ? s.update( m_in.m_stroke, dt, m_meter.tolerance() ) : SwingStroke::EventE::CANCELLED;
     if ( e == SwingStroke::EventE::CANCELLED || ( leave && !s.through() ) )
     {
         // Led back, let go or thought better of: the club stands at the ball again, nothing is counted.
@@ -238,7 +257,8 @@ bool Game::strokeSwing( float dt )
         m_pose.m_top = 1.0f;
         m_pose.m_phase = s.drawn();
         const float mark = m_meter.recommend();
-        if ( mark > 0.0f && !m_swing.m_passed && s.drawn() >= mark ) m_swing.m_passed = true, rumbleWith( { 0.0f, 0.22f, 0.04f } );   // felt: here is the pin
+        if ( mark > 0.0f && !m_swing.m_passed && s.drawn() >= mark )
+            m_swing.m_passed = true, rumbleWith( { 0.0f, 0.22f, 0.04f } );   // felt: here is the pin
         if ( m_swing.m_passed && s.drawn() < mark - 0.06f ) m_swing.m_passed = false;
     }
     m_previewDirty = true;
@@ -248,7 +268,9 @@ bool Game::strokeSwing( float dt )
 bool Game::spinSettled()
 {
     // The stick is still forward from the swing: it turns the ball only after it stood in the middle once.
-    if ( m_swing.m_settle && std::fabs( m_in.m_impact.x ) + std::fabs( m_in.m_impact.y ) + std::fabs( m_in.m_aim ) < 0.05f ) m_swing.m_settle = false;
+    if ( m_swing.m_settle &&
+         std::fabs( m_in.m_impact.x ) + std::fabs( m_in.m_impact.y ) + std::fabs( m_in.m_aim ) < 0.05f )
+        m_swing.m_settle = false;
     return !m_swing.m_settle;
 }
 
@@ -260,7 +282,7 @@ void Game::rumbleWith( const RumbleS &r ) const
     for ( int i = 0; i < 4; ++i )
         if ( IsGamepadAvailable( i ) )
         {
-            SetGamepadVibration( i, r.m_low, r.m_high, r.m_time );
+            rumblePlay( r.m_low, r.m_high, r.m_time );
             break;
         }
 }

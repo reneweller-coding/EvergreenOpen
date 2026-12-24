@@ -30,6 +30,7 @@
 #include "PhotoFrames.h"
 #include "MeshBuilder.h"
 #include "Records.h"
+#include "Rumble.h"
 #include "Scorecard.h"
 #include "Season.h"
 #include "Stats.h"
@@ -230,6 +231,7 @@ void Game::init()
 void Game::shutdown()
 {
     steamShutdown();
+    rumbleStop();
     m_best.shutdown();
     m_cosy.shutdown( *this );   // the garden's meshes
     eventShutdown();   // the tournament field's worker ends before anything it reads goes away
@@ -1039,7 +1041,7 @@ void Game::rumble( float strength, float seconds ) const
     for ( int i = 0; i < 4; ++i )
         if ( IsGamepadAvailable( i ) )
         {
-            SetGamepadVibration( i, strength, strength * 0.6f, seconds );
+            rumblePlay( strength, strength * 0.6f, seconds );   // (Rumble.h: raylib has none on the desktop)
             break;
         }
 }

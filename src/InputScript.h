@@ -17,6 +17,8 @@
  *                         the drawn swing (swing_mode 1, 2) drawn with the mouse or the finger
  *     draw [P [X [T]]]    a drawn swing: power P (0: the mark's), X beside the line (0.1: a tenth of the range to the right),
  *                         T seconds on the way through (0.34 is even); "draw P 0 0" is led slowly back
+ *     pad on|off          a gamepad is there: "draw" and "swing" draw with its stick (swing_mode 1 the right, 2 the left one)
+ *     stick X Y S [lb]    its right stick held at X (right), Y (back) for S seconds, with LB
  *     play N              N holes with swings like that, on to the next hole (the round counts: records, medals, ghost);
  *                         New Year's fireworks after the last hole are left to the script
  *     tap X Y, drag X Y X2 Y2   the mouse, or with --touch the finger, in pixels
@@ -87,6 +89,7 @@ private:
     int                m_downFor = 0;         ///< ... in so many frames
     bool               m_mouseDown = false;   ///< the button or finger is down
     int                m_holesLeft = -1;      ///< play N
+    bool               m_pad = false;         ///< a gamepad is there
     float              m_strokeTime = -1.0f;  ///< a drawn swing: seconds since it began (< 0: not yet)
     StrokeCurveS       m_curve;               ///< ... its movement
     Vector2            m_strokeFrom{};        ///< ... where the button went down
@@ -98,6 +101,7 @@ private:
     void next( int idle = 8 );
     bool swingStep( Game &game );
     bool drawStep( Game &game, float power, float side, float through );
+    void letGo();
 };
 
 }   // namespace evergreen

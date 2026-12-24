@@ -74,7 +74,8 @@ struct FavouriteChargeS
     bool strike( bool used, bool clean )
     {
         m_before = m_now;
-        if ( used ) m_now = 0;
+        if ( used )
+            m_now = 0;
         else if ( clean && !full() )
         {
             ++m_now;

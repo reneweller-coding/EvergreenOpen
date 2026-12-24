@@ -71,25 +71,25 @@ struct SoundLayerS
 /** @brief What was struck. */
 struct StrikeFactsS
 {
-    SwingResultS m_swing;                        ///< the swing
-    ClubKindE    m_club = ClubKindE::IRON;       ///< with what
-    SurfaceE     m_lie = SurfaceE::FAIRWAY;      ///< from where
-    bool         m_putt = false;                 ///< a putt
-    bool         m_computer = false;             ///< by a computer golfer
+    SwingResultS m_swing;                     ///< the swing
+    ClubKindE    m_club = ClubKindE::IRON;    ///< with what
+    SurfaceE     m_lie = SurfaceE::FAIRWAY;   ///< from where
+    bool         m_putt = false;              ///< a putt
+    bool         m_computer = false;          ///< by a computer golfer
 };
 
 /** @brief What it does. */
 struct StrikeFeelS
 {
-    StrikeE     m_kind = StrikeE::DECENT;       ///< how it was met
-    float       m_hold = 0.0f;                  ///< the moment of contact is held so long (s)
-    float       m_nudge = 0.0f;                 ///< the camera's nudge (rad, downwards)
-    float       m_body = 1.0f;                  ///< factor on the strength of the club's own sound
-    SoundLayerS m_layers[ImpactLayers];         ///< the sounds under it
-    RumbleS     m_rumble;                       ///< the gamepad
-    int         m_sparks = 0;                   ///< sparks
-    int         m_turf = 0;                     ///< bits of grass and earth more than the divot's
-    bool        m_ring = false;                 ///< a ring runs out over the grass
+    StrikeE     m_kind = StrikeE::DECENT;   ///< how it was met
+    float       m_hold = 0.0f;              ///< the moment of contact is held so long (s)
+    float       m_nudge = 0.0f;             ///< the camera's nudge (rad, downwards)
+    float       m_body = 1.0f;              ///< factor on the strength of the club's own sound
+    SoundLayerS m_layers[ImpactLayers];     ///< the sounds under it
+    RumbleS     m_rumble;                   ///< the gamepad
+    int         m_sparks = 0;               ///< sparks
+    int         m_turf = 0;                 ///< bits of grass and earth more than the divot's
+    bool        m_ring = false;             ///< a ring runs out over the grass
 };
 
 /** @return how the ball was met */
@@ -153,12 +153,12 @@ void impactHoleOut( Vector3 cup, bool joy, ImpactLevelE level );
 /** @brief How the ball's trail looks (ballTrailRibbon(), BallLook.h). */
 struct FlightTrailS
 {
-    Color m_color = WHITE;    ///< with its strength
-    float m_width = 0.05f;    ///< width (m)
-    float m_grow = 0.004f;    ///< more per metre from the camera
-    bool  m_twined = false;   ///< two strands that wind about each other (BallTrailE::RIBBON)
-    bool  m_perfect = false;  ///< after a perfect strike: a little brighter, its core warm
-    Vector3 m_from{};         ///< where the shot began: the strands' turns are counted from there
+    Color   m_color = WHITE;     ///< with its strength
+    float   m_width = 0.05f;     ///< width (m)
+    float   m_grow = 0.004f;     ///< more per metre from the camera
+    bool    m_twined = false;    ///< two strands that wind about each other (BallTrailE::RIBBON)
+    bool    m_perfect = false;   ///< after a perfect strike: a little brighter, its core warm
+    Vector3 m_from{};            ///< where the shot began: the strands' turns are counted from there
 };
 
 constexpr float FlightTrailTime = 0.75f;   ///< the trail's length (s of flight), whatever the frame rate

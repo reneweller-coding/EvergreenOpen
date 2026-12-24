@@ -30,6 +30,7 @@
 #include <raylib.h>
 
 #include <array>
+#include <cstddef>
 
 namespace evergreen
 {
