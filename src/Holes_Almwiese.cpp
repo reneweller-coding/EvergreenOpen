@@ -280,7 +280,7 @@ HoleSpecS blumenmeer()
     makeMaster( h, { { -7, 238 }, { -31, 376 } }, { { -7, 238 }, { 10, 461 } }, { -34, 418 }, { 56, 474 },
                 "Meisterloch: vor dem Bach ablegen oder drüber aufs Grün?",
                 "Master hole: lay up before the brook or go for the green?" );
-    setMark( h, "chapel", -40, 510, 168, 16 );
+    setMark( h, "chapel", -40, 510, 168, 22 );
     addClearing( h, -38, 484, 14 );
     addClearing( h, 58, 180, 18 );
     addClearing( h, 60, 210, 16 );

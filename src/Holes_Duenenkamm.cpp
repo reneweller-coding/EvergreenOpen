@@ -310,7 +310,7 @@ HoleSpecS brandungspfad()
     addDecor( h, -30, 300, "gulls", 0 );
     addDecor( h, 62, 420, "bench", 90 );
     h.m_wind = { 200, 5.0f, 0.4f };
-    makeMaster( h, { { 68, 205 }, { 24, 382 } }, { { -18, 238 }, { -8, 456 } }, { -44, 172 }, { 16, 172 },
+    makeMaster( h, { { 68, 205 }, { 15, 400 } }, { { -18, 238 }, { -8, 456 } }, { -44, 172 }, { 16, 172 },
                 "Meisterloch: links ist viel Platz, das Tal am Strand ist kürzer.",
                 "Master hole: room on the left, but the beach valley is shorter." );
     setMark( h, "cutter", -36, 300, 65, 14 );

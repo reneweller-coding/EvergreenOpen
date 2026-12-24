@@ -464,7 +464,7 @@ HoleSpecS kelterbalkon()
     valley( h, 66.0f );
     h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 14, 120 }, 0, 0 }, { { 23, 185 }, 0, 0 }, { { 23, 190 }, 24, 0 }, { { 23, 236 }, 26, 0 }, { { 18, 262 }, 20, 0 } } };
     addPlateau( h, -36, 144, 30, 70, 12.2f, 3, 7 );
-    addPlateau( h, 4, 124, 46, 52, 12.2f, 0, 15 );
+    addPlateau( h, 7, 124, 50, 52, 12.2f, 0, 15 );
     addPlateau( h, 24, 212, 15, 27, 19.5f, 0, 11 );
     addPlateau( h, 18, 294, 27, 21, 26.5f, 0, 10 );
     // The terraces' faces: dry-stone walls with vines between them, the old cistern pond at their foot.

@@ -30,7 +30,7 @@ class Terrain;
 
 constexpr Color MasterSafe = { 116, 200, 255, 255 };   ///< the safe way's colour (map, flyover, sign, legend)
 constexpr Color MasterBold = { 255, 140, 40, 255 };    ///< the bold way's
-constexpr float MasterReach = 45.0f;                   ///< a bold stroke ends this near its landing spot or the green (m)
+constexpr float MasterReach = 45.0f;   ///< a bold stroke ends this near its landing spot or the green (m)
 
 /**
  * @param[in] course  a course's index

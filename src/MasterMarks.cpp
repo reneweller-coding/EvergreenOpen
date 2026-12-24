@@ -23,12 +23,12 @@ namespace evergreen
 namespace
 {
 
-const Color Snow = { 230, 236, 244, 255 };        ///< on the roofs in winter
-const Color Lit = { 255, 204, 124, 250 };         ///< a window (LitModeE::LAMP: dark by day, warm at dusk)
-const Color Beam = { 118, 82, 56, 255 };          ///< dark wood
-const Color Plank = { 178, 128, 84, 255 };        ///< wood
-const Color Stone = { 186, 178, 162, 255 };       ///< grey stone
-const Color White = { 242, 238, 226, 255 };       ///< plaster
+const Color Snow = { 230, 236, 244, 255 };    ///< on the roofs in winter
+const Color Lit = { 255, 204, 124, 250 };     ///< a window (LitModeE::LAMP: dark by day, warm at dusk)
+const Color Beam = { 118, 82, 56, 255 };      ///< dark wood
+const Color Plank = { 178, 128, 84, 255 };    ///< wood
+const Color Stone = { 186, 178, 162, 255 };   ///< grey stone
+const Color White = { 242, 238, 226, 255 };   ///< plaster
 
 /** @brief The parts of a landmark in its own frame: x to the right, z out of its front, y up from the ground. */
 struct KitS
@@ -58,8 +58,10 @@ struct KitS
             for ( int i = 0; i < cols; ++i )
             {
                 const float   n = static_cast<float>( cols ), o = j % 2 ? 0.5f : 0.0f;
-                const Vector3 p = Vector3Lerp( a, b, std::max( 0.0f, ( static_cast<float>( i ) - o ) / n ) ) + up * static_cast<float>( j );
-                const Vector3 q = Vector3Lerp( a, b, i == cols - 1 ? 1.0f : ( static_cast<float>( i + 1 ) - o ) / n ) + up * static_cast<float>( j );
+                const Vector3 p = Vector3Lerp( a, b, std::max( 0.0f, ( static_cast<float>( i ) - o ) / n ) ) +
+                                  up * static_cast<float>( j );
+                const Vector3 q = Vector3Lerp( a, b, i == cols - 1 ? 1.0f : ( static_cast<float>( i + 1 ) - o ) / n ) +
+                                  up * static_cast<float>( j );
                 m_mb.quad( p, q, q + up, p + up, shade( col, by ) );
             }
     }
@@ -67,16 +69,21 @@ struct KitS
     /** @brief Four walls of courses round a middle, from y up. */
     void walls( Vector3 c, float hx, float hz, float h, int rows, int cols, Color col, float by = 0.06f )
     {
-        const Vector3 p[4] = { { c.x - hx, c.y, c.z + hz }, { c.x + hx, c.y, c.z + hz }, { c.x + hx, c.y, c.z - hz }, { c.x - hx, c.y, c.z - hz } };
+        const Vector3 p[4] = { { c.x - hx, c.y, c.z + hz },
+                               { c.x + hx, c.y, c.z + hz },
+                               { c.x + hx, c.y, c.z - hz },
+                               { c.x - hx, c.y, c.z - hz } };
         for ( int k = 0; k < 4; ++k )
         {
             const float len = k % 2 ? hz : hx;
-            courses( p[k], p[( k + 1 ) % 4], h, rows, std::max( 1, static_cast<int>( cols * len / std::max( hx, hz ) + 0.5f ) ), col, by );
+            courses( p[k], p[( k + 1 ) % 4], h, rows,
+                     std::max( 1, static_cast<int>( cols * len / std::max( hx, hz ) + 0.5f ) ), col, by );
         }
     }
 
     /** @brief A shape turned on a lathe: radius and height from below up, a colour from each point to the next. */
-    void turned( Vector3 c, const std::vector<Vector2> &line, const std::vector<Color> &cols, int sides, float by = 0.0f )
+    void turned( Vector3 c, const std::vector<Vector2> &line, const std::vector<Color> &cols, int sides,
+                 float by = 0.0f )
     {
         for ( size_t k = 0; k + 1 < line.size(); ++k )
         {
@@ -85,9 +92,11 @@ struct KitS
             for ( int i = 0; i < sides; ++i )
             {
                 const Color   col = by > 0.0f ? shade( cols[k % cols.size()], by ) : cols[k % cols.size()];
-                const float   a0 = 2.0f * Pi * static_cast<float>( i ) / static_cast<float>( sides ), a1 = 2.0f * Pi * static_cast<float>( i + 1 ) / static_cast<float>( sides );
+                const float   a0 = 2.0f * Pi * static_cast<float>( i ) / static_cast<float>( sides ),
+                              a1 = 2.0f * Pi * static_cast<float>( i + 1 ) / static_cast<float>( sides );
                 const Vector3 d0 = { std::sin( a0 ), 0, std::cos( a0 ) }, d1 = { std::sin( a1 ), 0, std::cos( a1 ) };
-                const Vector3 n0 = Vector3Normalize( d0 * n2.x + Vector3{ 0, n2.y, 0 } ), n1 = Vector3Normalize( d1 * n2.x + Vector3{ 0, n2.y, 0 } );
+                const Vector3 n0 = Vector3Normalize( d0 * n2.x + Vector3{ 0, n2.y, 0 } ),
+                              n1 = Vector3Normalize( d1 * n2.x + Vector3{ 0, n2.y, 0 } );
                 const Vector3 p00 = c + d0 * a.x + Vector3{ 0, a.y, 0 }, p10 = c + d1 * a.x + Vector3{ 0, a.y, 0 };
                 const Vector3 p01 = c + d0 * b.x + Vector3{ 0, b.y, 0 }, p11 = c + d1 * b.x + Vector3{ 0, b.y, 0 };
                 m_mb.vertex( p00, n0, col ), m_mb.vertex( p10, n1, col ), m_mb.vertex( p11, n1, col );
@@ -105,7 +114,8 @@ struct KitS
         for ( int k = 0; k <= rows; ++k )
         {
             const float t = static_cast<float>( k ) / static_cast<float>( rows );
-            line.push_back( { r * ( 1.0f - t ) * ( 1.0f + 0.12f * ( 1.0f - t ) ), h * t } );   // a little flare at the eaves
+            line.push_back(
+                { r * ( 1.0f - t ) * ( 1.0f + 0.12f * ( 1.0f - t ) ), h * t } );   // a little flare at the eaves
             cols.push_back( k % 2 ? a : b );
         }
         turned( c, line, cols, sides, 0.05f );
@@ -124,22 +134,35 @@ struct KitS
             for ( int k = 0; k < rows; ++k )
                 for ( int i = 0; i < 6; ++i )
                 {
-                    const float   u0 = static_cast<float>( k ) / static_cast<float>( rows ), u1 = static_cast<float>( k + 1 ) / static_cast<float>( rows );
-                    const float   z0 = lerpf( zb, zf, static_cast<float>( i ) / 6.0f ), z1 = lerpf( zb, zf, static_cast<float>( i + 1 ) / 6.0f );
-                    const Vector3 lo = Vector3Lerp( eave, ridge, u0 ) + Vector3{ 0, 0.10f, 0 }, hi = Vector3Lerp( eave, ridge, u1 ) + Vector3{ 0, 0.06f, 0 };
-                    const Vector3 p0 = { lo.x, lo.y, z0 }, p1 = { lo.x, lo.y, z1 }, q0 = { hi.x, hi.y, z0 }, q1 = { hi.x, hi.y, z1 };
+                    const float   u0 = static_cast<float>( k ) / static_cast<float>( rows ),
+                                  u1 = static_cast<float>( k + 1 ) / static_cast<float>( rows );
+                    const float   z0 = lerpf( zb, zf, static_cast<float>( i ) / 6.0f ),
+                                  z1 = lerpf( zb, zf, static_cast<float>( i + 1 ) / 6.0f );
+                    const Vector3 lo = Vector3Lerp( eave, ridge, u0 ) + Vector3{ 0, 0.10f, 0 },
+                                  hi = Vector3Lerp( eave, ridge, u1 ) + Vector3{ 0, 0.06f, 0 };
+                    const Vector3 p0 = { lo.x, lo.y, z0 }, p1 = { lo.x, lo.y, z1 }, q0 = { hi.x, hi.y, z0 },
+                                  q1 = { hi.x, hi.y, z1 };
                     const Color   col = shade( k % 2 ? a : b, 0.04f );
-                    if ( sd > 0.0f ) m_mb.quad( p1, p0, q0, q1, col );
-                    else m_mb.quad( p0, p1, q1, q0, col );
+                    if ( sd > 0.0f )
+                        m_mb.quad( p1, p0, q0, q1, col );
+                    else
+                        m_mb.quad( p0, p1, q1, q0, col );
                     const Vector3 step = { 0, 0.09f, 0 };   // the row's edge over the one below
-                    if ( sd > 0.0f ) m_mb.quad( p1 - step, p0 - step, p0, p1, scaleColor( col, 0.8f ) );
-                    else m_mb.quad( p0 - step, p1 - step, p1, p0, scaleColor( col, 0.8f ) );
+                    if ( sd > 0.0f )
+                        m_mb.quad( p1 - step, p0 - step, p0, p1, scaleColor( col, 0.8f ) );
+                    else
+                        m_mb.quad( p0 - step, p1 - step, p1, p0, scaleColor( col, 0.8f ) );
                 }
             // the underside and the edges
-            const Vector3 e0 = { eave.x, eave.y, zb }, e1 = { eave.x, eave.y, zf }, r0 = { c.x, ridge.y, zb }, r1 = { c.x, ridge.y, zf };
+            const Vector3 e0 = { eave.x, eave.y, zb }, e1 = { eave.x, eave.y, zf }, r0 = { c.x, ridge.y, zb },
+                          r1 = { c.x, ridge.y, zf };
             const Vector3 up = { 0, 0.12f, 0 };
-            if ( sd > 0.0f ) m_mb.quad( e0, e1, r1, r0, Beam ), m_mb.quad( e1, e1 + up, r1 + up, r1, Beam ), m_mb.quad( e0 + up, e0, r0, r0 + up, Beam ), m_mb.quad( e1, e0, e0 + up, e1 + up, Beam );
-            else m_mb.quad( e1, e0, r0, r1, Beam ), m_mb.quad( e1 + up, e1, r1, r1 + up, Beam ), m_mb.quad( e0, e0 + up, r0 + up, r0, Beam ), m_mb.quad( e0, e1, e1 + up, e0 + up, Beam );
+            if ( sd > 0.0f )
+                m_mb.quad( e0, e1, r1, r0, Beam ), m_mb.quad( e1, e1 + up, r1 + up, r1, Beam ),
+                    m_mb.quad( e0 + up, e0, r0, r0 + up, Beam ), m_mb.quad( e1, e0, e0 + up, e1 + up, Beam );
+            else
+                m_mb.quad( e1, e0, r0, r1, Beam ), m_mb.quad( e1 + up, e1, r1, r1 + up, Beam ),
+                    m_mb.quad( e0, e0 + up, r0 + up, r0, Beam ), m_mb.quad( e0, e1, e1 + up, e0 + up, Beam );
         }
     }
 
@@ -166,19 +189,41 @@ struct KitS
 /** @brief A round temple by the water: three steps, eight columns, a soft green dome. */
 void temple( KitS &k )
 {
-    const Color marble = { 246, 240, 226, 255 }, cool = { 222, 218, 208, 255 }, dome = k.m_winter ? Snow : Color{ 122, 178, 160, 255 },
+    const Color marble = { 246, 240, 226, 255 }, cool = { 222, 218, 208, 255 },
+                dome = k.m_winter ? Snow : Color{ 122, 178, 160, 255 },
                 domeHi = k.m_winter ? Color{ 244, 248, 252, 255 } : Color{ 156, 204, 184, 255 };
-    k.turned( {}, { { 5.0f, -1.6f }, { 5.0f, 0.25f }, { 4.5f, 0.25f }, { 4.5f, 0.5f }, { 4.0f, 0.5f }, { 4.0f, 0.75f }, { 0.0f, 0.75f } },
+    k.turned( {},
+              { { 5.0f, -1.6f },
+                { 5.0f, 0.25f },
+                { 4.5f, 0.25f },
+                { 4.5f, 0.5f },
+                { 4.0f, 0.5f },
+                { 4.0f, 0.75f },
+                { 0.0f, 0.75f } },
               { cool, marble, cool, marble, cool, marble }, 32 );
     for ( int i = 0; i < 8; ++i )
     {
         const float   a = ( static_cast<float>( i ) + 0.5f ) * Pi / 4.0f;
         const Vector3 p = { std::sin( a ) * 3.35f, 0.75f, std::cos( a ) * 3.35f };
-        k.turned( p, { { 0.42f, 0.0f }, { 0.42f, 0.18f }, { 0.31f, 0.26f }, { 0.30f, 1.6f }, { 0.25f, 4.1f }, { 0.36f, 4.25f }, { 0.42f, 4.45f } }, { marble }, 12 );
+        k.turned( p,
+                  { { 0.42f, 0.0f },
+                    { 0.42f, 0.18f },
+                    { 0.31f, 0.26f },
+                    { 0.30f, 1.6f },
+                    { 0.25f, 4.1f },
+                    { 0.36f, 4.25f },
+                    { 0.42f, 4.45f } },
+                  { marble }, 12 );
     }
     // the ring over them, the dome with its little lantern
     const float y = 5.2f;
-    k.turned( {}, { { 2.9f, y }, { 3.95f, y }, { 3.95f, y + 0.55f }, { 4.25f, y + 0.6f }, { 4.25f, y + 0.85f }, { 3.6f, y + 0.95f } },
+    k.turned( {},
+              { { 2.9f, y },
+                { 3.95f, y },
+                { 3.95f, y + 0.55f },
+                { 4.25f, y + 0.6f },
+                { 4.25f, y + 0.85f },
+                { 3.6f, y + 0.95f } },
               { cool, marble, cool, marble, cool }, 32 );
     std::vector<Vector2> line;
     std::vector<Color>   cols;
@@ -189,16 +234,23 @@ void temple( KitS &k )
         cols.push_back( mixColor( dome, domeHi, static_cast<float>( i ) / 9.0f ) );
     }
     k.turned( {}, line, cols, 32 );
-    k.turned( {}, { { 0.55f, y + 3.7f }, { 0.5f, y + 4.3f }, { 0.7f, y + 4.4f }, { 0.1f, y + 5.0f }, { 0.0f, y + 5.6f } }, { marble, cool, dome, { 232, 190, 90, 255 } }, 12 );
+    k.turned( {},
+              { { 0.55f, y + 3.7f }, { 0.5f, y + 4.3f }, { 0.7f, y + 4.4f }, { 0.1f, y + 5.0f }, { 0.0f, y + 5.6f } },
+              { marble, cool, dome, { 232, 190, 90, 255 } }, 12 );
     // a statue's plinth with a lamp in the middle
-    k.turned( { 0, 0.75f, 0 }, { { 0.7f, 0.0f }, { 0.7f, 0.2f }, { 0.45f, 0.3f }, { 0.42f, 1.2f }, { 0.6f, 1.35f }, { 0.0f, 1.4f } }, { cool, marble }, 14 );
-    for ( int i = 0; i < 2; ++i ) k.m_glass.box( { 0, 2.45f, 0 }, i ? Vector3{ 0.2f, 0, 0.2f } : Vector3{ 0.28f, 0, 0 }, { 0, 0.34f, 0 }, i ? Vector3{ -0.2f, 0, 0.2f } : Vector3{ 0, 0, 0.28f }, Lit );
+    k.turned( { 0, 0.75f, 0 },
+              { { 0.7f, 0.0f }, { 0.7f, 0.2f }, { 0.45f, 0.3f }, { 0.42f, 1.2f }, { 0.6f, 1.35f }, { 0.0f, 1.4f } },
+              { cool, marble }, 14 );
+    for ( int i = 0; i < 2; ++i )
+        k.m_glass.box( { 0, 2.45f, 0 }, i ? Vector3{ 0.2f, 0, 0.2f } : Vector3{ 0.28f, 0, 0 }, { 0, 0.34f, 0 },
+                       i ? Vector3{ -0.2f, 0, 0.2f } : Vector3{ 0, 0, 0.28f }, Lit );
 }
 
 /** @brief A red boathouse on stilts at the shore, white corners, its gate open to the water, a jetty and a boat. */
 void boathouse( KitS &k )
 {
-    const Color red = { 170, 52, 42, 255 }, white = { 244, 240, 230, 255 }, tar = { 74, 72, 76, 255 }, tar2 = { 92, 88, 90, 255 };
+    const Color red = { 170, 52, 42, 255 }, white = { 244, 240, 230, 255 }, tar = { 74, 72, 76, 255 },
+                tar2 = { 92, 88, 90, 255 };
     const float hx = 3.6f, hz = 5.2f, y0 = 0.9f, h = 3.3f;
     for ( float x : { -hx + 0.2f, 0.0f, hx - 0.2f } )
         for ( float z : { -hz + 0.3f, 0.0f, hz - 0.3f } ) k.box( { x, -1.2f, z }, { 0.16f, 2.1f, 0.16f }, Beam );
@@ -218,23 +270,37 @@ void boathouse( KitS &k )
     k.box( { 0, y0 + 2.66f, hz + 0.06f }, { 1.74f, 0.09f, 0.06f }, white );
     k.window( { 0, y0 + h + 0.95f, hz + 0.03f }, 0.8f, 0.8f, 0.0f, white );
     for ( float z : { -2.6f, 0.4f, 3.2f } )
-        for ( float s : { -1.0f, 1.0f } ) k.window( { s * ( hx + 0.03f ), y0 + 1.9f, z }, 0.9f, 1.0f, s * Pi * 0.5f, white );
+        for ( float s : { -1.0f, 1.0f } )
+            k.window( { s * ( hx + 0.03f ), y0 + 1.9f, z }, 0.9f, 1.0f, s * Pi * 0.5f, white );
     k.window( { 1.4f, y0 + 1.9f, -hz - 0.03f }, 0.9f, 1.0f, Pi, white );
     // the jetty out over the water, a rowing boat at it
-    for ( int i = 0; i < 18; ++i ) k.box( { -2.7f, y0 - 0.05f, hz + 0.5f + 0.4f * static_cast<float>( i ) }, { 0.7f, 0.05f, 0.17f }, k.shade( i % 2 ? Plank : Color{ 200, 156, 108, 255 } ) );
+    for ( int i = 0; i < 18; ++i )
+        k.box( { -2.7f, y0 - 0.05f, hz + 0.5f + 0.4f * static_cast<float>( i ) }, { 0.7f, 0.05f, 0.17f },
+               k.shade( i % 2 ? Plank : Color{ 200, 156, 108, 255 } ) );
     for ( float z : { 1.6f, 4.4f, 7.2f } )
         for ( float x : { -3.35f, -2.05f } ) k.box( { x, -0.6f, hz + z }, { 0.1f, 1.7f, 0.1f }, Beam );
     const Vector3 b = { -0.7f, 0.12f, hz + 4.6f };
     for ( int i = 0; i < 8; ++i )
     {
-        auto rim = [&]( int j, float s ) { const float t = static_cast<float>( j ) / 4.0f - 1.0f; return b + Vector3{ s * 0.62f * std::sqrt( std::max( 0.0f, 1.0f - t * t * 0.96f ) ), 0.3f + 0.22f * t * t, t * 1.9f }; };
-        auto keel = [&]( int j ) { const float t = static_cast<float>( j ) / 4.0f - 1.0f; return b + Vector3{ 0, -0.25f + 0.25f * t * t, t * 1.7f }; };
+        auto rim = [&]( int j, float s )
+        {
+            const float t = static_cast<float>( j ) / 4.0f - 1.0f;
+            return b + Vector3{ s * 0.62f * std::sqrt( std::max( 0.0f, 1.0f - t * t * 0.96f ) ), 0.3f + 0.22f * t * t,
+                                t * 1.9f };
+        };
+        auto keel = [&]( int j )
+        {
+            const float t = static_cast<float>( j ) / 4.0f - 1.0f;
+            return b + Vector3{ 0, -0.25f + 0.25f * t * t, t * 1.7f };
+        };
         for ( float s : { -1.0f, 1.0f } )
             for ( bool in : { false, true } )
             {
                 const Color c = in ? Color{ 214, 170, 118, 255 } : Color{ 250, 246, 236, 255 };
-                if ( ( s > 0.0f ) != in ) k.m_mb.quad( keel( i + 1 ), keel( i ), rim( i, s ), rim( i + 1, s ), c );
-                else k.m_mb.quad( keel( i ), keel( i + 1 ), rim( i + 1, s ), rim( i, s ), c );
+                if ( ( s > 0.0f ) != in )
+                    k.m_mb.quad( keel( i + 1 ), keel( i ), rim( i, s ), rim( i + 1, s ), c );
+                else
+                    k.m_mb.quad( keel( i ), keel( i + 1 ), rim( i + 1, s ), rim( i, s ), c );
             }
     }
     for ( float z : { -0.7f, 0.5f } ) k.box( b + Vector3{ 0, 0.18f, z }, { 0.56f, 0.03f, 0.13f }, Plank );
@@ -243,14 +309,20 @@ void boathouse( KitS &k )
 /** @brief An old fishing cutter high on the beach: blue hull, white wheelhouse, mast and rigging, props against its side. */
 void cutter( KitS &k )
 {
-    const Color blue = { 46, 96, 148, 255 }, white = { 244, 240, 230, 255 }, red = { 178, 62, 48, 255 }, deck = { 190, 150, 104, 255 }, dark = { 70, 58, 50, 255 };
+    const Color blue = { 46, 96, 148, 255 }, white = { 244, 240, 230, 255 }, red = { 178, 62, 48, 255 },
+                deck = { 190, 150, 104, 255 }, dark = { 70, 58, 50, 255 };
     // The hull from ribs: half its width and the rail's height along the ship (the bow at +z).
     const int n = 14;
-    auto      half = []( float t ) { return 1.95f * std::pow( std::max( 0.0f, 1.0f - std::pow( std::fabs( t * 1.02f - 0.02f ), 2.6f ) ), 0.62f ) * ( t < 0.0f ? 1.0f - 0.12f * t * t : 1.0f ); };
-    auto      rail = []( float t ) { return 2.35f + 0.95f * std::pow( std::max( t, 0.0f ), 2.0f ) + 0.35f * t * t; };
-    auto      at = [&]( int i, int j, float s )   // j: 0 keel, 1 bilge, 2 water line, 3 rail
+    auto      half = []( float t )
     {
-        const float t = 2.0f * static_cast<float>( i ) / static_cast<float>( n ) - 1.0f, w = half( t ), y = rail( t ), rake = t > 0.0f ? 0.7f * t * t : 0.2f * t;
+        return 1.95f * std::pow( std::max( 0.0f, 1.0f - std::pow( std::fabs( t * 1.02f - 0.02f ), 2.6f ) ), 0.62f ) *
+               ( t < 0.0f ? 1.0f - 0.12f * t * t : 1.0f );
+    };
+    auto rail = []( float t ) { return 2.35f + 0.95f * std::pow( std::max( t, 0.0f ), 2.0f ) + 0.35f * t * t; };
+    auto at = [&]( int i, int j, float s )   // j: 0 keel, 1 bilge, 2 water line, 3 rail
+    {
+        const float t = 2.0f * static_cast<float>( i ) / static_cast<float>( n ) - 1.0f, w = half( t ), y = rail( t ),
+                    rake = t > 0.0f ? 0.7f * t * t : 0.2f * t;
         switch ( j )
         {
         case 0: return Vector3{ 0.0f, 0.15f + 0.35f * std::max( t, 0.0f ) * t, t * 4.7f };
@@ -265,46 +337,58 @@ void cutter( KitS &k )
         {
             for ( int j = 0; j < 3; ++j )
             {
-                const Vector3 a = at( i, j, s ), b = at( i + 1, j, s ), c = at( i + 1, j + 1, s ), d = at( i, j + 1, s );
+                const Vector3 a = at( i, j, s ), b = at( i + 1, j, s ), c = at( i + 1, j + 1, s ),
+                              d = at( i, j + 1, s );
                 const Color   col = k.shade( strake[j], 0.05f );
-                if ( s > 0.0f ) k.m_mb.quad( b, a, d, c, col );
-                else k.m_mb.quad( a, b, c, d, col );
+                if ( s > 0.0f )
+                    k.m_mb.quad( b, a, d, c, col );
+                else
+                    k.m_mb.quad( a, b, c, d, col );
             }
             // the white rail on top, the deck inside
             const Vector3 a = at( i, 3, s ), b = at( i + 1, 3, s );
             k.m_mb.tube( a, b, 0.09f, 6, white );
-            const Vector3 da = { 0, a.y - 0.45f, a.z }, db = { 0, b.y - 0.45f, b.z }, ea = { a.x * 0.96f, a.y - 0.45f, a.z }, eb = { b.x * 0.96f, b.y - 0.45f, b.z };
-            if ( s > 0.0f ) k.m_mb.quad( ea, eb, db, da, k.shade( deck ) ), k.m_mb.quad( ea, a, b, eb, white );
-            else k.m_mb.quad( eb, ea, da, db, k.shade( deck ) ), k.m_mb.quad( a, ea, eb, b, white );
+            const Vector3 da = { 0, a.y - 0.45f, a.z }, db = { 0, b.y - 0.45f, b.z },
+                          ea = { a.x * 0.96f, a.y - 0.45f, a.z }, eb = { b.x * 0.96f, b.y - 0.45f, b.z };
+            if ( s > 0.0f )
+                k.m_mb.quad( ea, eb, db, da, k.shade( deck ) ), k.m_mb.quad( ea, a, b, eb, white );
+            else
+                k.m_mb.quad( eb, ea, da, db, k.shade( deck ) ), k.m_mb.quad( a, ea, eb, b, white );
         }
     // the wheelhouse aft, the hatch, the mast with its boom, stays and a pennant
     const float y = 1.95f;
     k.walls( { 0, y, -2.1f }, 1.05f, 1.15f, 2.0f, 1, 6, white, 0.03f );
     k.box( { 0, y + 2.08f, -2.1f }, { 1.3f, 0.09f, 1.42f }, k.m_winter ? Snow : red );
     for ( float x : { -0.52f, 0.52f } ) k.window( { x, y + 1.4f, -0.93f }, 0.6f, 0.62f, 0.0f, Beam, false );
-    for ( float s : { -1.0f, 1.0f } ) k.window( { s * 1.07f, y + 1.4f, -2.0f }, 0.9f, 0.62f, s * Pi * 0.5f, Beam, false );
+    for ( float s : { -1.0f, 1.0f } )
+        k.window( { s * 1.07f, y + 1.4f, -2.0f }, 0.9f, 0.62f, s * Pi * 0.5f, Beam, false );
     k.box( { 0, y + 0.25f, 1.3f }, { 0.75f, 0.28f, 0.95f }, Plank );
     const Vector3 foot = { 0, y, 0.05f }, top = { 0, 10.2f, 0.05f };
     k.m_mb.tube( foot, top, 0.11f, 8, Color{ 206, 160, 104, 255 } );
     k.m_mb.tube( foot + Vector3{ 0, 1.6f, 0 }, { 0, 6.4f, 3.8f }, 0.07f, 6, Color{ 206, 160, 104, 255 } );
-    for ( const Vector3 &e : { at( n, 3, 1.0f ), at( 0, 3, 1.0f ), at( 6, 3, 1.0f ), at( 6, 3, -1.0f ) } ) k.m_mb.tube( top - Vector3{ 0, 0.3f, 0 }, e, 0.022f, 4, dark );
+    for ( const Vector3 &e : { at( n, 3, 1.0f ), at( 0, 3, 1.0f ), at( 6, 3, 1.0f ), at( 6, 3, -1.0f ) } )
+        k.m_mb.tube( top - Vector3{ 0, 0.3f, 0 }, e, 0.022f, 4, dark );
     const Vector3 p = top - Vector3{ 0, 0.15f, 0 };
     k.m_mb.triangle( p, p + Vector3{ 0.1f, -0.3f, -1.3f }, p - Vector3{ 0, 0.55f, 0 }, red );
     k.m_mb.triangle( p, p - Vector3{ 0, 0.55f, 0 }, p + Vector3{ 0.1f, -0.3f, -1.3f }, red );
     // nets over the rail, props and an anchor in the sand
-    for ( int i = 0; i < 5; ++i ) k.box( { 1.9f, 2.25f, -0.6f + 0.42f * static_cast<float>( i ) }, { 0.1f, 0.4f + 0.06f * static_cast<float>( i % 2 ), 0.2f }, k.shade( { 74, 128, 112, 255 }, 0.12f ) );
+    for ( int i = 0; i < 5; ++i )
+        k.box( { 1.9f, 2.25f, -0.6f + 0.42f * static_cast<float>( i ) },
+               { 0.1f, 0.4f + 0.06f * static_cast<float>( i % 2 ), 0.2f }, k.shade( { 74, 128, 112, 255 }, 0.12f ) );
     for ( float s : { -1.0f, 1.0f } )
         for ( float z : { -2.4f, 1.6f } ) k.m_mb.tube( { s * 2.9f, -0.4f, z }, { s * 1.7f, 1.7f, z }, 0.09f, 6, Beam );
     k.m_mb.tube( { 1.7f, 0.05f, 5.9f }, { 0.9f, 0.9f, 6.6f }, 0.06f, 6, dark );
     k.m_mb.tube( { 1.3f, 0.02f, 5.5f }, { 2.1f, 0.12f, 6.2f }, 0.06f, 6, dark );
-    k.m_glass.box( top - Vector3{ 0, 1.4f, -0.2f }, { 0.12f, 0, 0 }, { 0, 0.16f, 0 }, { 0, 0, 0.12f }, Lit );   // the riding light
+    k.m_glass.box( top - Vector3{ 0, 1.4f, -0.2f }, { 0.12f, 0, 0 }, { 0, 0.16f, 0 }, { 0, 0, 0.12f },
+                   Lit );   // the riding light
 }
 
 /** @brief A castle on its hill: a keep, a hall with a steep roof, two round towers with pointed caps, walls with battlements. */
 void castle( KitS &k )
 {
-    const Color stone = { 206, 194, 168, 255 }, stone2 = { 190, 178, 154, 255 }, roof = { 72, 92, 126, 255 }, roof2 = { 90, 110, 144, 255 };
-    auto battlements = [&]( Vector3 c, float hx, float hz, Color col )
+    const Color stone = { 206, 194, 168, 255 }, stone2 = { 190, 178, 154, 255 }, roof = { 72, 92, 126, 255 },
+                roof2 = { 90, 110, 144, 255 };
+    auto        battlements = [&]( Vector3 c, float hx, float hz, Color col )
     {
         const float s = 0.8f;
         for ( float x = -hx; x <= hx + 0.01f; x += 2.0f * hx / std::max( 2.0f, std::round( hx / s ) ) )
@@ -340,7 +424,8 @@ void castle( KitS &k )
     {
         const Vector3 a = staff + Vector3{ 0, 6.9f, 0 }, d = { 3.4f, 0.1f, 0.3f }, u = { 0, -1.0f, 0 };
         k.m_mb.quad( i ? a + u : a, i ? a : a + u, i ? a + d : a + d + u, i ? a + d + u : a + d, { 196, 54, 48, 255 } );
-        k.m_mb.quad( i ? a + u * 2.0f : a + u, i ? a + u : a + u * 2.0f, i ? a + d + u : a + d + u * 2.0f, i ? a + d + u * 2.0f : a + d + u, { 246, 214, 110, 255 } );
+        k.m_mb.quad( i ? a + u * 2.0f : a + u, i ? a + u : a + u * 2.0f, i ? a + d + u : a + d + u * 2.0f,
+                     i ? a + d + u * 2.0f : a + d + u, { 246, 214, 110, 255 } );
     }
     // two round towers at the front corners
     for ( float s : { -1.0f, 1.0f } )
@@ -348,7 +433,8 @@ void castle( KitS &k )
         const Vector3        c = { s * wx, -5.0f, wz - 1.0f };
         const float          h = s < 0.0f ? 17.0f : 20.0f, r = 3.1f;
         std::vector<Vector2> line;
-        for ( int i = 0; i <= 11; ++i ) line.push_back( { r - 0.02f * static_cast<float>( i ), h * static_cast<float>( i ) / 11.0f } );
+        for ( int i = 0; i <= 11; ++i )
+            line.push_back( { r - 0.02f * static_cast<float>( i ), h * static_cast<float>( i ) / 11.0f } );
         line.push_back( { r + 0.45f, h + 0.6f } );
         line.push_back( { r + 0.45f, h + 1.8f } );
         k.turned( c, line, { stone }, 18, 0.05f );
@@ -361,7 +447,8 @@ void castle( KitS &k )
 /** @brief A small white chapel with a shingled roof and an onion top on its tower. */
 void chapel( KitS &k )
 {
-    const Color roof = { 122, 84, 62, 255 }, roof2 = { 104, 70, 52, 255 }, copper = k.m_winter ? Snow : Color{ 96, 154, 132, 255 }, gold = { 236, 190, 84, 255 };
+    const Color roof = { 122, 84, 62, 255 }, roof2 = { 104, 70, 52, 255 },
+                copper = k.m_winter ? Snow : Color{ 96, 154, 132, 255 }, gold = { 236, 190, 84, 255 };
     const float hx = 2.7f, hz = 4.2f, h = 3.6f;
     k.box( { 0, -0.6f, 0 }, { hx + 0.15f, 1.0f, hz + 0.15f }, Stone );
     k.walls( { 0, 0.3f, 0 }, hx, hz, h - 0.3f, 1, 1, White, 0.0f );
@@ -375,9 +462,12 @@ void chapel( KitS &k )
     {
         const float   a = static_cast<float>( i ) * Pi * 0.5f;
         const Vector3 o = { std::sin( a ), 0, std::cos( a ) };
-        k.m_mb.box( Vector3{ t.x, 7.2f, t.z } + o * 1.36f, Vector3{ o.z, 0, -o.x } * 0.38f, { 0, 0.62f, 0 }, o * 0.03f, { 70, 54, 46, 255 } );   // the bell's openings
+        k.m_mb.box( Vector3{ t.x, 7.2f, t.z } + o * 1.36f, Vector3{ o.z, 0, -o.x } * 0.38f, { 0, 0.62f, 0 }, o * 0.03f,
+                    { 70, 54, 46, 255 } );   // the bell's openings
     }
-    std::vector<Vector2> line = { { 1.75f, 8.35f }, { 1.45f, 8.8f }, { 1.0f, 9.15f }, { 1.12f, 9.6f }, { 1.3f, 10.1f }, { 1.2f, 10.6f }, { 0.75f, 11.1f }, { 0.28f, 11.5f }, { 0.1f, 12.0f }, { 0.05f, 12.6f } };
+    std::vector<Vector2> line = { { 1.75f, 8.35f }, { 1.45f, 8.8f }, { 1.0f, 9.15f },  { 1.12f, 9.6f },
+                                  { 1.3f, 10.1f },  { 1.2f, 10.6f }, { 0.75f, 11.1f }, { 0.28f, 11.5f },
+                                  { 0.1f, 12.0f },  { 0.05f, 12.6f } };
     k.turned( t, line, { scaleColor( copper, 0.86f ), copper, scaleColor( copper, 0.94f ), copper }, 18 );
     k.box( { t.x, 13.0f, t.z }, { 0.05f, 0.55f, 0.05f }, gold );
     k.box( { t.x, 13.15f, t.z }, { 0.28f, 0.05f, 0.05f }, gold );
@@ -386,7 +476,8 @@ void chapel( KitS &k )
     k.box( { 0, 0.12f, hz + 1.4f }, { 1.0f, 0.12f, 0.5f }, Stone );
     k.window( { 0, 4.3f, hz + 0.97f }, 0.6f, 0.9f, 0.0f, { 212, 202, 184, 255 } );
     for ( float s : { -1.0f, 1.0f } )
-        for ( float z : { -2.6f, 0.0f } ) k.window( { s * ( hx + 0.02f ), 2.1f, z }, 0.75f, 1.6f, s * Pi * 0.5f, { 212, 202, 184, 255 } );
+        for ( float z : { -2.6f, 0.0f } )
+            k.window( { s * ( hx + 0.02f ), 2.1f, z }, 0.75f, 1.6f, s * Pi * 0.5f, { 212, 202, 184, 255 } );
     k.window( { 0, 3.0f, -hz - 0.02f }, 0.9f, 1.3f, Pi, { 212, 202, 184, 255 } );
 }
 
@@ -395,19 +486,27 @@ void gardenBridge( KitS &k )
 {
     const Color white = { 246, 244, 236, 255 }, rail = { 226, 92, 78, 255 }, deck = { 206, 164, 116, 255 };
     const float half = 8.0f, rise = 2.3f, w = 1.25f;
-    auto        y = [&]( float x ) { const float t = x / half; return rise * ( 1.0f - t * t ) + 0.25f; };
-    const int   n = 26;
+    auto        y = [&]( float x )
+    {
+        const float t = x / half;
+        return rise * ( 1.0f - t * t ) + 0.25f;
+    };
+    const int n = 26;
     for ( int i = 0; i < n; ++i )
     {
-        const float   x0 = lerpf( -half, half, static_cast<float>( i ) / n ), x1 = lerpf( -half, half, static_cast<float>( i + 1 ) / n );
-        const Vector3 a = { x0, y( x0 ), 0 }, b = { x1, y( x1 ), 0 }, u = Vector3Normalize( b - a ), up = { -u.y, u.x, 0 };
+        const float   x0 = lerpf( -half, half, static_cast<float>( i ) / n ),
+                      x1 = lerpf( -half, half, static_cast<float>( i + 1 ) / n );
+        const Vector3 a = { x0, y( x0 ), 0 }, b = { x1, y( x1 ), 0 }, u = Vector3Normalize( b - a ),
+                      up = { -u.y, u.x, 0 };
         const Vector3 c = ( a + b ) * 0.5f;
         const Color   col = k.m_winter ? mixColor( deck, Snow, 0.7f ) : deck;
         k.m_mb.box( c, ( b - a ) * 0.47f, up * 0.06f, { 0, 0, w }, k.shade( col ) );
         for ( float s : { -1.0f, 1.0f } )
         {
-            k.m_mb.box( c + Vector3{ 0, -0.22f, s * w }, ( b - a ) * 0.52f, up * 0.2f, { 0, 0, 0.1f }, white );   // the arched beam
-            k.m_mb.box( c + Vector3{ 0, 1.05f, s * w }, ( b - a ) * 0.52f, up * 0.07f, { 0, 0, 0.08f }, rail );   // the handrail
+            k.m_mb.box( c + Vector3{ 0, -0.22f, s * w }, ( b - a ) * 0.52f, up * 0.2f, { 0, 0, 0.1f },
+                        white );   // the arched beam
+            k.m_mb.box( c + Vector3{ 0, 1.05f, s * w }, ( b - a ) * 0.52f, up * 0.07f, { 0, 0, 0.08f },
+                        rail );   // the handrail
             k.m_mb.box( c + Vector3{ 0, 0.55f, s * w }, ( b - a ) * 0.52f, up * 0.03f, { 0, 0, 0.035f }, white );
             if ( i % 2 == 0 ) k.box( a + Vector3{ 0, 0.55f, s * w }, { 0.06f, 0.52f, 0.06f }, white );
         }
@@ -418,23 +517,27 @@ void gardenBridge( KitS &k )
             const Vector3 p = { x, 0.0f, s * w };
             k.box( p + Vector3{ 0, 0.3f, 0 }, { 0.15f, 1.3f, 0.15f }, white );
             k.m_glass.box( p + Vector3{ 0, 1.85f, 0 }, { 0.15f, 0, 0 }, { 0, 0.2f, 0 }, { 0, 0, 0.15f }, Lit );
-            k.turned( p + Vector3{ 0, 2.05f, 0 }, { { 0.3f, 0.0f }, { 0.0f, 0.24f } }, { k.m_winter ? Snow : rail }, 8 );
+            k.turned( p + Vector3{ 0, 2.05f, 0 }, { { 0.3f, 0.0f }, { 0.0f, 0.24f } }, { k.m_winter ? Snow : rail },
+                      8 );
         }
 }
 
 /** @brief A windmill on the heath: a brick foot, a thatched body with eight sides, a gallery, a cap; the sails turn. */
 void windmill( KitS &k )
 {
-    const Color brick = { 164, 84, 62, 255 }, thatch = { 148, 124, 88, 255 }, thatch2 = { 130, 108, 76, 255 }, white = { 244, 240, 230, 255 }, green = { 58, 98, 74, 255 };
+    const Color          brick = { 164, 84, 62, 255 }, thatch = { 148, 124, 88, 255 }, thatch2 = { 130, 108, 76, 255 },
+                         white = { 244, 240, 230, 255 }, green = { 58, 98, 74, 255 };
     std::vector<Vector2> foot;
-    for ( int i = 0; i <= 7; ++i ) foot.push_back( { 4.1f - 0.06f * static_cast<float>( i ), -1.6f + 0.68f * static_cast<float>( i ) } );
+    for ( int i = 0; i <= 7; ++i )
+        foot.push_back( { 4.1f - 0.06f * static_cast<float>( i ), -1.6f + 0.68f * static_cast<float>( i ) } );
     k.turned( {}, foot, { brick }, 24, 0.09f );
     // the gallery round it
     k.turned( {}, { { 3.4f, 3.05f }, { 5.1f, 3.15f }, { 5.1f, 3.3f }, { 3.4f, 3.32f } }, { Beam, white, Plank }, 24 );
     for ( int i = 0; i < 16; ++i )
     {
         const float   a = static_cast<float>( i ) * Pi / 8.0f, a1 = a + Pi / 8.0f;
-        const Vector3 p = { std::sin( a ) * 5.0f, 3.3f, std::cos( a ) * 5.0f }, q = { std::sin( a1 ) * 5.0f, 3.3f, std::cos( a1 ) * 5.0f }, up = { 0, 0.95f, 0 };
+        const Vector3 p = { std::sin( a ) * 5.0f, 3.3f, std::cos( a ) * 5.0f },
+                      q = { std::sin( a1 ) * 5.0f, 3.3f, std::cos( a1 ) * 5.0f }, up = { 0, 0.95f, 0 };
         k.m_mb.tube( p, p + up, 0.055f, 5, white );
         k.m_mb.tube( p + up, q + up, 0.055f, 5, white );
         k.m_mb.tube( p + up * 0.5f, q + up * 0.5f, 0.03f, 4, white );
@@ -453,7 +556,8 @@ void windmill( KitS &k )
         for ( int j = 0; j < 9; ++j )
         {
             const Vector2 p = body[static_cast<size_t>( j )], q = body[static_cast<size_t>( j ) + 1];
-            k.m_mb.tube( { std::sin( a ) * p.x, p.y, std::cos( a ) * p.x }, { std::sin( a ) * q.x, q.y, std::cos( a ) * q.x }, 0.09f, 5, white );
+            k.m_mb.tube( { std::sin( a ) * p.x, p.y, std::cos( a ) * p.x },
+                         { std::sin( a ) * q.x, q.y, std::cos( a ) * q.x }, 0.09f, 5, white );
         }
     }
     // the cap, boat-shaped, its tail beams
@@ -462,7 +566,10 @@ void windmill( KitS &k )
     {
         const float t0 = static_cast<float>( j ) / 5.0f, t1 = static_cast<float>( j + 1 ) / 5.0f;
         auto        rim = [&]( float t, float a )
-        { return Vector3{ std::sin( a ) * 2.45f * std::sqrt( 1.0f - t * t ), 11.7f + 2.5f * t, std::cos( a ) * 2.9f * std::sqrt( 1.0f - t * t * 0.8f ) }; };
+        {
+            return Vector3{ std::sin( a ) * 2.45f * std::sqrt( 1.0f - t * t ), 11.7f + 2.5f * t,
+                            std::cos( a ) * 2.9f * std::sqrt( 1.0f - t * t * 0.8f ) };
+        };
         for ( int i = 0; i < 20; ++i )
         {
             const float a0 = static_cast<float>( i ) * Pi / 10.0f, a1 = static_cast<float>( i + 1 ) * Pi / 10.0f;
@@ -509,12 +616,15 @@ void windmill( KitS &k )
 /** @brief A round tower in the vines: warm stone, a pointed tile roof, a gallery of windows under it, a weathercock. */
 void vineTower( KitS &k )
 {
-    const Color stone = { 214, 192, 150, 255 }, roof = { 190, 92, 62, 255 }, roof2 = { 168, 76, 52, 255 }, gold = { 236, 190, 84, 255 };
+    const Color          stone = { 214, 192, 150, 255 }, roof = { 190, 92, 62, 255 }, roof2 = { 168, 76, 52, 255 },
+                         gold = { 236, 190, 84, 255 };
     std::vector<Vector2> line;
-    for ( int i = 0; i <= 11; ++i ) line.push_back( { 2.75f - 0.04f * static_cast<float>( i ), -2.2f + 0.95f * static_cast<float>( i ) } );
+    for ( int i = 0; i <= 11; ++i )
+        line.push_back( { 2.75f - 0.04f * static_cast<float>( i ), -2.2f + 0.95f * static_cast<float>( i ) } );
     k.turned( {}, line, { stone }, 20, 0.07f );
     const float y = 8.25f;
-    k.turned( {}, { { 2.3f, y }, { 2.85f, y + 0.35f }, { 2.85f, y + 0.6f }, { 2.6f, y + 0.65f }, { 2.6f, y + 2.0f } }, { scaleColor( stone, 0.9f ), White, White, White }, 20 );
+    k.turned( {}, { { 2.3f, y }, { 2.85f, y + 0.35f }, { 2.85f, y + 0.6f }, { 2.6f, y + 0.65f }, { 2.6f, y + 2.0f } },
+              { scaleColor( stone, 0.9f ), White, White, White }, 20 );
     for ( int i = 0; i < 8; ++i )
     {
         const float a = static_cast<float>( i ) * Pi / 4.0f;
@@ -540,8 +650,9 @@ struct MarkKindS
     float m_scale;                 ///< how much larger it stands on the course than it is built
 };
 
-const MarkKindS Marks[] = { { "temple", temple, 9, 1.3f },      { "boathouse", boathouse, 9, 1.0f },          { "cutter", cutter, 10, 1.4f },
-                            { "castle", castle, 30, 1.0f },     { "chapel", chapel, 11, 1.7f },               { "gardenbridge", gardenBridge, 9, 1.3f },
+const MarkKindS Marks[] = { { "temple", temple, 9, 1.3f },      { "boathouse", boathouse, 9, 1.0f },
+                            { "cutter", cutter, 10, 1.4f },     { "castle", castle, 30, 1.0f },
+                            { "chapel", chapel, 11, 1.7f },     { "gardenbridge", gardenBridge, 9, 1.3f },
                             { "windmill", windmill, 17, 1.4f }, { "vinetower", vineTower, 13, 1.35f } };
 
 /** @return a landmark's scale on the course */
@@ -596,7 +707,10 @@ public:
         if ( !m_terrain || !m_built ) return;
         if ( m_solid.vertexCount > 0 ) r.draw( m_solid, LitModeE::PLAIN, m_at );
         if ( m_sails.vertexCount > 0 )
-            r.draw( m_sails, LitModeE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateZ( -m_turn ), MatrixTranslate( m_hub.x, m_hub.y, m_hub.z ) ), m_at ) );
+            r.draw(
+                m_sails, LitModeE::PLAIN,
+                MatrixMultiply(
+                    MatrixMultiply( MatrixRotateZ( -m_turn ), MatrixTranslate( m_hub.x, m_hub.y, m_hub.z ) ), m_at ) );
         if ( r.inShadowPass() )
         {
             if ( m_board.vertexCount > 0 ) r.draw( m_board, LitModeE::PLAIN );
@@ -615,7 +729,8 @@ public:
         const std::string &k = critterCloseupKind( &ang );
         if ( !m_terrain || !m_built || k.rfind( "master:", 0 ) != 0 ) return false;
         const bool  sign = k == "master:sign";
-        const float a = ang * DegToRad + ( sign ? m_boardYaw : m_terrain->hole().m_master.m_markAngle * DegToRad ), size = sign ? 1.5f : m_size;
+        const float a = ang * DegToRad + ( sign ? m_boardYaw : m_terrain->hole().m_master.m_markAngle * DegToRad ),
+                    size = sign ? 1.5f : m_size;
         const float d = size * ( sign ? 1.6f : 1.9f );
         target = ( sign ? m_boardAt : markFoot( *m_terrain ) ) + Vector3{ 0.0f, size * ( sign ? 0.85f : 0.45f ), 0.0f };
         pos = target + Vector3{ std::sin( a ) * d, sign ? 0.15f : d * 0.22f, std::cos( a ) * d };
@@ -625,17 +740,17 @@ public:
     ~MasterLayer() override { unloadHole(); }
 
 private:
-    const Terrain   *m_terrain = nullptr;   ///< the hole (none: not a master hole)
-    bool             m_built = false;       ///< the meshes are there
+    const Terrain   *m_terrain = nullptr;               ///< the hole (none: not a master hole)
+    bool             m_built = false;                   ///< the meshes are there
     Mesh             m_solid{}, m_glass{}, m_sails{};   ///< the landmark
     Mesh             m_board{}, m_relief{};             ///< the board at the tee, the small hole on it
     Matrix           m_at = MatrixIdentity();           ///< the landmark's place
-    Vector3          m_hub{};               ///< the sails' hub in its frame
-    float            m_turn = 0.6f;         ///< how far they have turned (rad)
-    float            m_size = 10.0f;        ///< the landmark's size (m)
-    Vector3          m_boardAt{};           ///< the board's foot
-    float            m_boardYaw = 0.0f;     ///< which way it looks
-    mutable ToonList m_toon;                ///< the board in the furniture's style
+    Vector3          m_hub{};                           ///< the sails' hub in its frame
+    float            m_turn = 0.6f;                     ///< how far they have turned (rad)
+    float            m_size = 10.0f;                    ///< the landmark's size (m)
+    Vector3          m_boardAt{};                       ///< the board's foot
+    float            m_boardYaw = 0.0f;                 ///< which way it looks
+    mutable ToonList m_toon;                            ///< the board in the furniture's style
 
     void build( const Terrain &t, int graphics )
     {
@@ -653,7 +768,8 @@ private:
                 m_size = kind.m_size * kind.m_scale;
                 const Vector3 p = markFoot( t );
                 const Matrix  size = MatrixScale( kind.m_scale, kind.m_scale, kind.m_scale );
-                m_at = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( m.m_markAngle * DegToRad ) ), MatrixTranslate( p.x, p.y, p.z ) );
+                m_at = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( m.m_markAngle * DegToRad ) ),
+                                       MatrixTranslate( p.x, p.y, p.z ) );
             }
         board( t, graphics );
     }
@@ -664,12 +780,14 @@ private:
         if ( !decorNearTee( t, 7.0f, 1.0f, false, m_boardAt ) ) return;
         const Vector3 tee = t.tee();
         m_boardYaw = std::atan2( tee.x - m_boardAt.x, tee.z - 4.0f - m_boardAt.z );
-        const Matrix at = MatrixMultiply( MatrixRotateY( m_boardYaw ), MatrixTranslate( m_boardAt.x, m_boardAt.y, m_boardAt.z ) );
+        const Matrix at =
+            MatrixMultiply( MatrixRotateY( m_boardYaw ), MatrixTranslate( m_boardAt.x, m_boardAt.y, m_boardAt.z ) );
         // What the board shows: both ways and the green with some land round them.
         Vector2 lo = { 1e9f, 1e9f }, hi = { -1e9f, -1e9f };
         for ( bool bold : { false, true } )
             for ( const Vector2 &p : masterLine( t.hole(), bold ) )
-                lo = { std::min( lo.x, p.x ), std::min( lo.y, p.y ) }, hi = { std::max( hi.x, p.x ), std::max( hi.y, p.y ) };
+                lo = { std::min( lo.x, p.x ), std::min( lo.y, p.y ) },
+                hi = { std::max( hi.x, p.x ), std::max( hi.y, p.y ) };
         for ( const PondS &p : t.hole().m_ponds )
         {
             const float r = std::min( std::max( p.m_radii.x, p.m_radii.y ), 60.0f ) * 0.8f;
@@ -681,33 +799,42 @@ private:
         const float tall = 1.36f, scale = std::min( tall / ( hi.y - lo.y ), 1.5f / ( hi.x - lo.x ) );
         const float wide = std::max( ( hi.x - lo.x ) * scale, 0.72f ), hgt = ( hi.y - lo.y ) * scale, y0 = 0.62f;
         const float mx = ( lo.x + hi.x ) * 0.5f;
-        lo.x = std::max( mx - wide * 0.5f / scale, t.gridMin().x + 1.0f ), hi.x = std::min( mx + wide * 0.5f / scale, t.gridMax().x - 1.0f );
+        lo.x = std::max( mx - wide * 0.5f / scale, t.gridMin().x + 1.0f ),
+        hi.x = std::min( mx + wide * 0.5f / scale, t.gridMax().x - 1.0f );
         // The hole's place on the board: +x is the player's left, so it goes to the left there.
-        auto place = [&]( float x, float z, float out ) { return Vector3Transform( { -( x - mx ) * scale, y0 + ( z - lo.y ) * scale, out }, at ); };
-        const int   nz = graphics > 0 ? 64 : 34, nx = std::max( 8, static_cast<int>( static_cast<float>( nz ) * ( hi.x - lo.x ) / ( hi.y - lo.y ) ) );
+        auto place = [&]( float x, float z, float out )
+        { return Vector3Transform( { -( x - mx ) * scale, y0 + ( z - lo.y ) * scale, out }, at ); };
+        const int   nz = graphics > 0 ? 64 : 34,
+                    nx = std::max( 8, static_cast<int>( static_cast<float>( nz ) * ( hi.x - lo.x ) / ( hi.y - lo.y ) ) );
         const float dx = ( hi.x - lo.x ) / static_cast<float>( nx ), dz = ( hi.y - lo.y ) / static_cast<float>( nz );
         float       low = 1e9f, high = -1e9f;
         for ( float z = lo.y; z <= hi.y; z += 8.0f )
-            for ( float x = lo.x; x <= hi.x; x += 8.0f ) low = std::min( low, t.heightAt( x, z ) ), high = std::max( high, t.heightAt( x, z ) );
+            for ( float x = lo.x; x <= hi.x; x += 8.0f )
+                low = std::min( low, t.heightAt( x, z ) ), high = std::max( high, t.heightAt( x, z ) );
         const float lift = std::min( 0.09f / std::max( high - low, 1.0f ), scale * 2.5f );
-        auto        h = [&]( float x, float z ) { return 0.045f + ( std::max( t.heightAt( x, z ), t.waterLevelAt( x, z ) ) - low ) * lift; };
+        auto        h = [&]( float x, float z )
+        { return 0.045f + ( std::max( t.heightAt( x, z ), t.waterLevelAt( x, z ) ) - low ) * lift; };
         MeshBuilder relief;
         for ( int j = 0; j < nz; ++j )
             for ( int i = 0; i < nx; ++i )
             {
-                const float x0 = lo.x + dx * static_cast<float>( i ), z0 = lo.y + dz * static_cast<float>( j ), x1 = x0 + dx, z1 = z0 + dz;
-                relief.quad( place( x1, z0, h( x1, z0 ) ), place( x0, z0, h( x0, z0 ) ), place( x0, z1, h( x0, z1 ) ), place( x1, z1, h( x1, z1 ) ),
-                             mapColor( t, x0 + dx * 0.5f, z0 + dz * 0.5f ) );
+                const float x0 = lo.x + dx * static_cast<float>( i ), z0 = lo.y + dz * static_cast<float>( j ),
+                            x1 = x0 + dx, z1 = z0 + dz;
+                relief.quad( place( x1, z0, h( x1, z0 ) ), place( x0, z0, h( x0, z0 ) ), place( x0, z1, h( x0, z1 ) ),
+                             place( x1, z1, h( x1, z1 ) ), mapColor( t, x0 + dx * 0.5f, z0 + dz * 0.5f ) );
             }
         // The trees as little knobs, both ways as beads, the flag.
         const float knob = graphics > 0 ? 7.0f : 13.0f;
         Vector2     last = { -1e9f, -1e9f };
         for ( const TreeS &tr : t.trees() )
         {
-            if ( tr.m_pos.x < lo.x + 3.0f || tr.m_pos.x > hi.x - 3.0f || tr.m_pos.z < lo.y + 3.0f || tr.m_pos.z > hi.y - 3.0f ) continue;
+            if ( tr.m_pos.x < lo.x + 3.0f || tr.m_pos.x > hi.x - 3.0f || tr.m_pos.z < lo.y + 3.0f ||
+                 tr.m_pos.z > hi.y - 3.0f )
+                continue;
             if ( Vector2Distance( last, { tr.m_pos.x, tr.m_pos.z } ) < knob ) continue;
             last = { tr.m_pos.x, tr.m_pos.z };
-            dot( relief, place( tr.m_pos.x, tr.m_pos.z, h( tr.m_pos.x, tr.m_pos.z ) ), std::max( 0.014f, scale * 3.6f ), tr.m_conifer ? Color{ 40, 84, 58, 255 } : Color{ 64, 116, 52, 255 } );
+            dot( relief, place( tr.m_pos.x, tr.m_pos.z, h( tr.m_pos.x, tr.m_pos.z ) ), std::max( 0.014f, scale * 3.6f ),
+                 tr.m_conifer ? Color{ 40, 84, 58, 255 } : Color{ 64, 116, 52, 255 } );
         }
         for ( bool bold : { false, true } )
         {
@@ -718,8 +845,10 @@ private:
                 const int   n = std::max( 2, static_cast<int>( len / ( bold ? 0.034f : 0.05f ) ) );
                 for ( int i = k == 0 ? 1 : 0; i < n; ++i )
                 {
-                    const Vector2 p = Vector2Lerp( way[k], way[k + 1], static_cast<float>( i ) / static_cast<float>( n ) );
-                    dot( relief, place( p.x, p.y, h( p.x, p.y ) + 0.02f ), i == 0 ? 0.026f : 0.013f, bold ? MasterBold : MasterSafe );
+                    const Vector2 p =
+                        Vector2Lerp( way[k], way[k + 1], static_cast<float>( i ) / static_cast<float>( n ) );
+                    dot( relief, place( p.x, p.y, h( p.x, p.y ) + 0.02f ), i == 0 ? 0.026f : 0.013f,
+                         bold ? MasterBold : MasterSafe );
                 }
             }
         }
@@ -740,7 +869,8 @@ private:
         {
             s.box( { sd * ( hw + 0.05f ), top * 0.5f + 0.03f, 0 }, { 0.05f, top * 0.5f + 0.1f, 0.055f }, 0.025f, dark );
             s.box( { 0, sd > 0.0f ? top + 0.03f : y0 - 0.03f, 0.02f }, { hw + 0.03f, 0.035f, 0.055f }, 0.02f, dark );
-            s.box( { sd * ( hw + 0.14f ) * 0.52f, top + 0.24f, 0.02f }, { ( hw + 0.14f ) * 0.56f, 0.025f, 0.15f }, 0.018f, { 206, 88, 66, 255 }, 0.004f, { 0, 0, -sd * 0.3f } );
+            s.box( { sd * ( hw + 0.14f ) * 0.52f, top + 0.24f, 0.02f }, { ( hw + 0.14f ) * 0.56f, 0.025f, 0.15f },
+                   0.018f, { 206, 88, 66, 255 }, 0.004f, { 0, 0, -sd * 0.3f } );
         }
         s.ellipsoid( { 0, top + 0.44f, 0.02f }, { 0.075f, 0.075f, 0.075f }, gold, 0.01f );
         s.cone( { 0, top + 0.33f, 0.02f }, { 0, top + 0.38f, 0.02f }, 0.045f, 0.03f, gold, 0.01f );
@@ -774,7 +904,8 @@ private:
     }
 };
 
-const DecorRegistrarS g_masterLayer( []() -> std::unique_ptr<DecorLayer> { return std::make_unique<MasterLayer>(); } );   ///< registers it
+const DecorRegistrarS g_masterLayer( []() -> std::unique_ptr<DecorLayer>
+                                     { return std::make_unique<MasterLayer>(); } );   ///< registers it
 
 }   // namespace
 
@@ -805,12 +936,18 @@ std::vector<ObstacleS> masterObstacles( const Terrain &t, std::vector<ObstacleS>
             add( std::sin( a ) * 3.35f, std::cos( a ) * 3.35f, 0, 0, 5.0f, 0.34f );
         }
     }
-    else if ( m.m_mark == "boathouse" ) add( 0, 0, 3.5f, 5.1f, 4.6f, 0.2f );
-    else if ( m.m_mark == "cutter" ) add( 0, 0, 1.5f, 4.6f, 2.0f, 0.35f );
-    else if ( m.m_mark == "castle" ) add( 0, 0, 17.0f, 11.0f, 12.0f, 0.2f );
-    else if ( m.m_mark == "chapel" ) add( 0, 0.4f, 2.7f, 4.6f, 5.0f, 0.2f );
-    else if ( m.m_mark == "windmill" ) add( 0, 0, 0, 0, 8.0f, 3.6f );
-    else if ( m.m_mark == "vinetower" ) add( 0, 0, 0, 0, 8.0f, 2.7f );
+    else if ( m.m_mark == "boathouse" )
+        add( 0, 0, 3.5f, 5.1f, 4.6f, 0.2f );
+    else if ( m.m_mark == "cutter" )
+        add( 0, 0, 1.5f, 4.6f, 2.0f, 0.35f );
+    else if ( m.m_mark == "castle" )
+        add( 0, 0, 17.0f, 11.0f, 12.0f, 0.2f );
+    else if ( m.m_mark == "chapel" )
+        add( 0, 0.4f, 2.7f, 4.6f, 5.0f, 0.2f );
+    else if ( m.m_mark == "windmill" )
+        add( 0, 0, 0, 0, 8.0f, 3.6f );
+    else if ( m.m_mark == "vinetower" )
+        add( 0, 0, 0, 0, 8.0f, 2.7f );
     return list;
 }
 
