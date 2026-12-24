@@ -1104,8 +1104,12 @@ void Game::frame( float realDt, bool render )
                                     : m_menuUi.rowsTappable()                             ? TouchModeE::MENU_ROWS
                                                                                           : TouchModeE::MENU;
         tv.m_mirror = m_settings.m_touchMirror;
-        tv.m_mode = m_demo ? TouchModeE::OFF : menu ? menuMode : m_screen == ScreenE::AIM ? TouchModeE::AIM
+        const bool rival = !m_cosy.active() && ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && computerTurn();
+        tv.m_mode = m_demo || m_show.photo() ? TouchModeE::OFF : menu ? menuMode : rival ? TouchModeE::WATCH : m_screen == ScreenE::AIM ? TouchModeE::AIM
                     : m_screen == ScreenE::SWING ? TouchModeE::SWING : TouchModeE::TAP;
+        tv.m_concede = rival && m_screen == ScreenE::AIM && eventCanConcede( m_round, m_player, m_play );
+        tv.m_hud = Ui::scale();
+        tv.m_map = m_touch.enabled() ? mapColumnWidth( m_ui, m_minimap ) : 0.0f;
         tv.m_putt = m_setup.m_type == ShotTypeE::PUTT;
         tv.m_clubs = !( m_cosy.active() && m_cosy.mode() == CosyModeE::MINIGOLF );   // minigolf has only the putter
         tv.m_powerOn = m_setup.m_powerShot;
@@ -1353,7 +1357,9 @@ void Game::updateAim( float dt )
             say( L( "Geschenkt!", "Conceded!" ), TextFormat( L( "Du schenkst %s den Putt.", "You give %s the putt." ), golfer().m_name.c_str() ), Friendly );
             return;
         }
-        if ( m_screenTime > ( m_in.down( ActionE::SKIP ) ? 0.25f : 1.1f ) && !joysHoldSwing() )
+        // A finger needs a moment longer to find the button that concedes the putt.
+        const float wait = m_in.down( ActionE::SKIP ) ? 0.25f : !m_demo && m_touch.enabled() && eventCanConcede( m_round, m_player, m_play ) ? 2.6f : 1.1f;
+        if ( m_screenTime > wait && !joysHoldSwing() )
         {
             m_meter.click();
             m_audio.play( SoundE::METER, 0.0f );

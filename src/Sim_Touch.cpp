@@ -5,6 +5,7 @@
  */
 #include "Menu.h"
 #include "MenuUtil.h"
+#include "PhotoPad.h"
 #include "Sim.h"
 #include "Touch.h"
 
@@ -22,10 +23,210 @@ PointerS on( const TouchControlS &c, int id = 1 )
     return { id, c.m_centre };
 }
 
+/** @return the round controls of a list that lie on a panel (their rims, a pixel forgiven) */
+int onPanel( const std::vector<TouchControlS> &list, Rectangle r )
+{
+    int n = 0;
+    for ( const TouchControlS &c : list ) n += CheckCollisionCircleRec( c.m_centre, c.m_radius - 1.0f, r );
+    return n;
+}
+
+/** @brief The buttons and the HUD's panels: the line under the hole's panel (a drill, the ghost, the match), the shot panel, the map. */
+void panels( SimLog &log )
+{
+    struct ScreenS { float w, h, dpi; Vector4 safe; const char *name; };
+    const ScreenS screens[] = { { 1280, 800, 299, { 0, 0, 0, 0 }, "1280x800" },
+                                { 1280, 720, 269, { 0, 0, 0, 0 }, "1280x720" },
+                                { 1920, 1200, 448, { 0, 0, 0, 0 }, "1920x1200 small" },
+                                { 1920, 1200, 240, { 0, 0, 0, 0 }, "1920x1200 tablet" },
+                                { 1920, 1080, 420, { 60, 0, 0, 0 }, "1920x1080 with a notch" },
+                                { 2400, 1080, 420, { 90, 0, 0, 20 }, "2400x1080 with a notch" } };
+    for ( const ScreenS &s : screens )
+    {
+        int   lineHit = 0, shotHit = 0, mapHit = 0, own = 0, small = 0, outside = 0;
+        for ( const float text : { 1.0f, 1.12f } )
+        {
+            const float W = s.w - s.safe.x - s.safe.z, H = s.h - s.safe.y - s.safe.w;   // the HUD's area
+            const float shortMm = std::min( s.w, s.h ) / s.dpi * 25.4f;
+            const float k = H / 800.0f * std::clamp( 1.0f + ( 110.0f - shortMm ) / 42.0f * 0.15f, 1.0f, 1.15f ) * text;
+            auto        hud = [&]( float x, float y, float w, float h ) { return Rectangle{ s.safe.x + x, s.safe.y + y, w * k, h * k }; };
+            // The rival's turn: the match's line has a second row then; two players make the hole's panel longer.
+            auto watch = Touch::layout( TouchModeE::WATCH, true, s.w, s.h, s.dpi, s.safe, true, k, true, 216.0f * k );
+            for ( int side = 0; side < 2; ++side )
+            {
+                lineHit += onPanel( watch, hud( 20.0f * k, 196.0f * k, 300.0f, 68.0f ) );
+                shotHit += onPanel( watch, hud( side ? W - 320.0f * k : 20.0f * k, H - 186.0f * k, 300.0f, 166.0f ) );
+                mapHit += onPanel( watch, hud( W - 216.0f * k, 12.0f * k, 202.0f, 312.0f ) );
+                Touch::mirror( watch, s.w, s.safe, 216.0f * k );
+            }
+            for ( const bool putt : { false, true } )
+            {
+                for ( float map = 80.0f; map <= 190.0f; map += 5.0f )   // the maps' widths of the 144 holes: 79 to 190
+                {
+                    const auto list = Touch::layout( TouchModeE::AIM, putt, s.w, s.h, s.dpi, s.safe, true, k, false, ( map + 26.0f ) * k );
+                    float      pinLeft = 0.0f;
+                    for ( const TouchControlS &c : list )
+                        if ( c.m_id == ControlE::PIN ) pinLeft = c.m_centre.x - c.m_radius - s.safe.x;
+                    // Beside the hole's panel where there is room (holeLineRect()), else under it.
+                    const bool beside = 328.0f * k + 270.0f * k <= pinLeft - 4.0f * k;
+                    lineHit += onPanel( list, beside ? hud( 328.0f * k, 18.0f * k, 270.0f, 112.0f ) : hud( 20.0f * k, 142.0f * k, 300.0f, 112.0f ) );
+                    shotHit += onPanel( list, hud( 20.0f * k, H - 186.0f * k, 300.0f, 166.0f ) );
+                    mapHit += onPanel( list, hud( W - ( map + 26.0f ) * k, 12.0f * k, map + 12.0f, 312.0f ) );
+                    for ( const TouchControlS &c : list ) small += c.m_radius * 2.0f < 9.0f * s.dpi / 25.4f - 0.01f;
+                    auto swapped = list;
+                    Touch::mirror( swapped, s.w, s.safe, ( map + 26.0f ) * k );
+                    mapHit += onPanel( swapped, hud( W - ( map + 26.0f ) * k, 12.0f * k, map + 12.0f, 312.0f ) );
+                    shotHit += onPanel( swapped, hud( W - 320.0f * k, H - 186.0f * k, 300.0f, 166.0f ) );
+                    for ( size_t i = 0; i < list.size(); ++i )
+                        for ( size_t j = i + 1; j < list.size(); ++j )
+                            own += std::hypot( list[i].m_centre.x - list[j].m_centre.x, list[i].m_centre.y - list[j].m_centre.y ) < list[i].m_radius + list[j].m_radius - 1.0f;
+                    for ( size_t i = 0; i < swapped.size(); ++i )
+                    {
+                        const TouchControlS &a = swapped[i];
+                        outside += a.m_centre.x - a.m_radius < s.safe.x || a.m_centre.x + a.m_radius > s.w - s.safe.z;
+                        for ( size_t j = i + 1; j < swapped.size(); ++j )
+                            if ( std::hypot( a.m_centre.x - swapped[j].m_centre.x, a.m_centre.y - swapped[j].m_centre.y ) < a.m_radius + swapped[j].m_radius - 1.0f )
+                            {
+                                if ( own++ == 0 )
+                                    log.info( "%s: mirrored, map %.0f, text %.2f: controls %d and %d overlap", s.name, map, text, static_cast<int>( a.m_id ), static_cast<int>( swapped[j].m_id ) );
+                            }
+                    }
+                }
+            }
+        }
+        log.check( lineHit == 0, "%s: no button on the drill's, the ghost's or the match's line (%d)", s.name, lineHit );
+        log.check( shotHit == 0, "%s: no button on the shot panel (%d)", s.name, shotHit );
+        log.check( mapHit == 0, "%s: no button on the hole's map, however wide, mirrored or not (%d)", s.name, mapHit );
+        log.check( own == 0 && small == 0 && outside == 0, "%s: the buttons lie apart, on the screen, 9 mm at least, mirrored or not (%d, %d, %d)", s.name, own, outside, small );
+    }
+}
+
+/** @brief The rival's turn in match play: conceding its putt. */
+void conceding( SimLog &log )
+{
+    const float   W = 1280, H = 800, dpi = 299, dt = 1.0f / 60.0f;
+    Touch         t;
+    t.init( true );
+    auto frame = [&]( const std::vector<PointerS> &f, const TouchViewS &v )
+    {
+        InputS i;
+        t.process( i, dt, v, f, W, H, dpi, { 0, 0, 0, 0 } );
+        return i;
+    };
+    auto find = [&]( ControlE id )
+    {
+        for ( const TouchControlS &c : t.controls() )
+            if ( c.m_id == id ) return c;
+        return TouchControlS{};
+    };
+    TouchViewS aim, watch;
+    aim.m_mode = TouchModeE::AIM;
+    aim.m_putt = true;
+    watch.m_mode = TouchModeE::WATCH;
+    watch.m_putt = true;
+    frame( {}, aim );
+    const TouchControlS swing = find( ControlE::SWING );
+    log.check( find( ControlE::CONCEDE ).m_radius == 0.0f, "the own putt cannot be given" );
+    frame( {}, watch );
+    log.check( find( ControlE::CONCEDE ).m_radius == 0.0f && find( ControlE::PAUSE ).m_radius > 0.0f && find( ControlE::SWING ).m_radius == 0.0f,
+               "the rival's turn: pause, no swing button, nothing to concede off the green" );
+    watch.m_concede = true;
+    frame( {}, watch );
+    const TouchControlS give = find( ControlE::CONCEDE );
+    log.check( give.m_radius * 2.0f >= 9.0f * dpi / 25.4f, "on the green: the button for conceding the putt" );
+    log.check( std::hypot( give.m_centre.x - swing.m_centre.x, give.m_centre.y - swing.m_centre.y ) > give.m_radius + swing.m_radius, "it is not where the swing button was" );
+    const InputS hit = frame( { on( give ) }, watch );
+    log.check( hit.pressed( ActionE::SHOT_TYPE ) && !hit.pressed( ActionE::SWING ) && !hit.down( ActionE::SKIP ), "a tap on it concedes, once" );
+    log.check( !frame( { on( give ) }, watch ).pressed( ActionE::SHOT_TYPE ), "held, it concedes no second one" );
+    frame( {}, watch );
+    const InputS hold = frame( { { 4, { 300, 300 } } }, watch );
+    log.check( hold.down( ActionE::SKIP ) && !hold.pressed( ActionE::SHOT_TYPE ), "a finger held elsewhere plays the turn faster" );
+    TouchViewS flight;
+    flight.m_mode = TouchModeE::TAP;
+    log.check( frame( { { 4, { 300, 300 } } }, flight ).down( ActionE::SKIP ), "... and goes on doing so while the ball rolls" );
+    frame( {}, flight );
+    // A finger that is down when the button comes concedes nothing.
+    watch.m_concede = false;
+    frame( {}, watch );
+    frame( { on( give ) }, watch );
+    watch.m_concede = true;
+    log.check( !frame( { on( give ) }, watch ).pressed( ActionE::SHOT_TYPE ), "a finger resting there when it comes concedes nothing" );
+}
+
+/** @brief The photo mode's fingers (PhotoPad.h). */
+void photo( SimLog &log )
+{
+    struct ScreenS { float w, h, dpi, k; const char *name; };
+    for ( const ScreenS &s : { ScreenS{ 1280, 800, 299, 1.15f, "1280x800" }, ScreenS{ 1280, 720, 269, 1.035f, "1280x720" }, ScreenS{ 2400, 1080, 420, 1.55f, "2400x1080" },
+                               ScreenS{ 1280, 800, 299, 1.288f, "1280x800, large text" }, ScreenS{ 1920, 1200, 240, 1.5f, "tablet" } } )
+    {
+        // The column as photoButton() places it.
+        std::vector<Rectangle> column;
+        for ( int i = 0; i < 5; ++i ) column.push_back( { s.w - 246.0f * s.k, s.h * 0.52f - 145.0f * s.k + i * 60.0f * s.k, 176.0f * s.k, 50.0f * s.k } );
+        const PhotoPadLayoutS p = PhotoPad::layout( s.w, s.h, s.dpi, s.k, column );
+        const Rectangle       help = { 0, s.h - 50.0f * s.k, s.w, 34.0f * s.k }, card = { s.w * 0.5f - 260.0f * s.k, 46.0f * s.k, 520.0f * s.k, 74.0f * s.k };
+        const float           mm = s.dpi / 25.4f;
+        bool                  clear = p.m_zoomR >= 4.5f * mm && p.m_stickR >= 9.0f * mm && p.m_stick.x - p.m_stickR >= 0.0f && p.m_closer.x + p.m_zoomR <= s.w;
+        for ( const Rectangle &r : { help, card, column[4] } )
+            clear = clear && !CheckCollisionCircleRec( p.m_stick, p.m_stickR, r ) && !CheckCollisionCircleRec( p.m_wider, p.m_zoomR, r ) && !CheckCollisionCircleRec( p.m_closer, p.m_zoomR, r );
+        log.check( clear && p.m_closer.x - p.m_wider.x >= 2.0f * p.m_zoomR, "%s: the photo mode's stick and zoom buttons are clear of its buttons, card and help", s.name );
+        if ( s.w != 1280 || s.h != 720 ) continue;
+
+        PhotoPad pad;
+        auto     frame = [&]( const std::vector<PointerS> &f ) { return pad.process( f, p, s.dpi, column, 1.0f / 60.0f ); };
+        auto     still = []( const PhotoPadOutS &o ) { return o.m_walk.x == 0.0f && o.m_walk.y == 0.0f && o.m_look.x == 0.0f && o.m_look.y == 0.0f && o.m_zoom == 1.0f && o.m_button < 0; };
+        // The finger that opened the mode is still down: nothing until it lifts.
+        const Vector2 shoot = { column[3].x + 20.0f, column[3].y + 20.0f };
+        bool          none = still( frame( { { 1, shoot } } ) );
+        none = none && still( frame( { { 1, { 500, 300 } } } ) );
+        log.check( none, "a finger down as the photo mode opens does nothing" );
+        frame( {} );
+        log.check( frame( { { 1, shoot } } ).m_button == 3 && frame( { { 1, shoot } } ).m_button < 0, "a button of the column, once a tap" );
+        frame( {} );
+        // Walking.
+        const Vector2 forward = { p.m_stick.x, p.m_stick.y - p.m_stickR };
+        PhotoPadOutS  o = frame( { { 2, forward } } );
+        log.check( o.m_walk.y > 0.99f && std::fabs( o.m_walk.x ) < 0.01f && o.m_look.x == 0.0f, "the stick up walks forward" );
+        o = frame( { { 2, { p.m_stick.x + 5.0f * p.m_stickR, p.m_stick.y } } } );
+        log.check( o.m_walk.x > 0.99f && o.m_walk.x <= 1.0001f && o.m_look.x == 0.0f, "a finger that slides off the stick keeps it, no faster than full" );
+        o = frame( { { 2, { p.m_stick.x + 0.1f * p.m_stickR, p.m_stick.y } } } );
+        log.check( still( o ), "the stick's middle stands still" );
+        // Walking and looking at once.
+        frame( { { 2, forward }, { 3, { 600, 300 } } } );
+        o = frame( { { 2, forward }, { 3, { 640, 290 } } } );
+        log.check( o.m_walk.y > 0.99f && o.m_look.x > 0.0f && o.m_look.y > 0.0f && o.m_zoom == 1.0f, "one thumb walks while the other finger looks around" );
+        log.check( frame( { { 2, forward }, { 3, { 640, 290 } }, { 4, shoot } } ).m_button == 3, "... and a third one takes the photo" );
+        frame( {} );
+        // The zoom.
+        o = frame( { { 5, p.m_closer } } );
+        const PhotoPadOutS wide = ( frame( {} ), frame( { { 5, p.m_wider } } ) );
+        log.check( o.m_zoom < 1.0f && wide.m_zoom > 1.0f && std::fabs( o.m_zoom * wide.m_zoom - 1.0f ) < 1e-4f, "the zoom buttons: closer, and wider by as much" );
+        frame( {} );
+        float zoom = 1.0f, look = 0.0f;
+        for ( int i = 0; i <= 30; ++i )
+        {
+            o = frame( { { 6, { 500.0f - 3.0f * i, 300 } }, { 7, { 600.0f + 3.0f * i, 300 } } } );
+            zoom *= o.m_zoom, look += std::fabs( o.m_look.x ) + std::fabs( o.m_look.y );
+        }
+        log.check( std::fabs( zoom - 100.0f / 280.0f ) < 1e-3f && look == 0.0f, "two fingers apart from 100 to 280 px: the picture %.2f times as wide, the view holds still", zoom );
+        o = frame( { { 7, { 690, 300 } } } );
+        log.check( still( o ), "one finger lifts: no jump" );
+        o = frame( { { 7, { 700, 300 } } } );
+        log.check( o.m_look.x > 0.0f && o.m_look.x < 0.1f, "... and the other looks around again" );
+        frame( {} );
+        float worst = 1.0f;
+        for ( int i = 0; i < 20; ++i ) worst = std::min( worst, frame( { { 6, { 500, 300 } }, { 7, { i % 2 ? 500.5f : 560.0f, 300 } } } ).m_zoom );
+        log.check( worst > 0.5f && std::isfinite( worst ), "fingers on top of each other do not throw the lens about" );
+    }
+}
+
 /** @brief The suite. */
 void touchSuite( SimLog &log, unsigned seed )
 {
     (void)seed;
+    panels( log );
+    conceding( log );
+    photo( log );
     struct ScreenS { float w, h, dpi; const char *name; };
     const ScreenS screens[] = { { 1280, 720, 269, "1280x720 (desktop test)" }, { 2400, 1080, 420, "phone 2400x1080" },
                                 { 1920, 1200, 240, "tablet 1920x1200" }, { 1600, 720, 300, "tall phone 1600x720" } };
@@ -34,10 +235,10 @@ void touchSuite( SimLog &log, unsigned seed )
     {
         const float mm = s.dpi / 25.4f;
         bool        big = true, inside = true, apart = true;
-        for ( TouchModeE mode : { TouchModeE::AIM, TouchModeE::SWING, TouchModeE::MENU, TouchModeE::MENU_ROWS, TouchModeE::TAP } )
+        for ( TouchModeE mode : { TouchModeE::AIM, TouchModeE::SWING, TouchModeE::MENU, TouchModeE::MENU_ROWS, TouchModeE::TAP, TouchModeE::WATCH } )
             for ( bool putt : { false, true } )
             {
-                const auto list = Touch::layout( mode, putt, s.w, s.h, s.dpi, notch );
+                const auto list = Touch::layout( mode, putt, s.w, s.h, s.dpi, notch, true, 0.0f, true );
                 for ( size_t i = 0; i < list.size(); ++i )
                 {
                     const TouchControlS &c = list[i];
@@ -303,6 +504,14 @@ void touchSuite( SimLog &log, unsigned seed )
         v.m_mode = TouchModeE::OFF;
         const InputS i = frame( { { 8, { 300, 200 } } }, v );
         log.check( !i.pressed( ActionE::SWING ) && t.controls().empty(), "the computer's play has no touch controls" );
+        // The photo mode's "Back" lies where the swing button is: the tap that closes it must not swing.
+        frame( {}, v );
+        frame( { on( *swing ) }, v );
+        const InputS after = frame( { on( *swing ) }, aim );
+        frame( {}, aim );
+        const InputS fresh = frame( { on( *swing ) }, aim );
+        frame( {}, aim );
+        log.check( !after.pressed( ActionE::SWING ) && !after.down( ActionE::SWING ) && fresh.pressed( ActionE::SWING ), "a finger that closed the photo mode does not swing; the next tap does" );
     }
 }
 

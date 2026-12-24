@@ -726,11 +726,11 @@ void drawEventHud( const HudContextS &h )
         line = matchStatusText( g_s.m_match, L( "Du", "You" ), rivalName( g_s.m_rival ) );
         if ( g_s.m_match.m_played > 0 ) line += TextFormat( L( " · noch %d", " · %d to play" ), matchHolesLeft( g_s.m_match ) );
         if ( h.m_round->m_computer[std::clamp( h.m_player, 0, 3 )] && h.m_lie == SurfaceE::PUTTING_GREEN && h.m_aiming && !h.m_demo )
-            hint = h.m_touch     ? ""   // no button for it there
+            hint = h.m_touch     ? ""   // a button of its own (ControlE::CONCEDE)
                    : h.m_gamepad ? L( "X: Putt schenken", "X: concede the putt" )
                                  : L( "Tab: Putt schenken", "Tab: concede the putt" );
         if ( h.m_round->m_computer[std::clamp( h.m_player, 0, 3 )] && !h.m_demo && hint.empty() )
-            hint = h.m_touch     ? h.m_flying ? L( "Finger halten: schneller", "Hold a finger: faster" ) : ""
+            hint = h.m_touch     ? L( "Finger halten: schneller", "Hold a finger: faster" )
                    : h.m_gamepad ? L( "LB halten: schneller", "Hold LB: faster" )
                                  : L( "X halten: schneller", "Hold X: faster" );
     }

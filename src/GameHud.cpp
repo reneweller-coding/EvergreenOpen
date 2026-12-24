@@ -992,12 +992,13 @@ void photoHelp( const HudContextS &h )
     if ( !h.m_show || h.m_show->capturing() ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
-    const std::string t = h.m_touch   ? L( "Fotomodus · Ziehen: umschauen · Karte antippen: nächste Aufgabe", "Photo mode · drag to look around · tap the card for the next task" )
+    const std::string t = h.m_touch   ? L( "Fotomodus · Ziehen: umschauen · zwei Finger: Zoom · Karte antippen: nächste Aufgabe", "Photo mode · drag to look around · two fingers zoom · tap the card for the next task" )
                           : h.m_gamepad ? L( "Fotomodus · Sticks bewegen/schauen · Trigger Zoom · Y Unschärfe · Kreuz Filter/Rahmen · X Pose · R3 nächste Aufgabe · A Foto · B zurück",
                                            "Photo mode · sticks move/look · triggers zoom · Y depth of field · d-pad filter/frame · X pose · R3 next task · A photo · B back" )
                                       : L( "Fotomodus · WASD/R/F bewegen · Pfeile/rechte Maustaste schauen · Rad Zoom · T Unschärfe · 1 Filter · 2 Rahmen · 3 Pose · 4 nächste Aufgabe · Leertaste Foto · F12 zurück",
                                            "Photo mode · WASD/R/F move · arrows/right mouse look · wheel zoom · T depth of field · 1 filter · 2 frame · 3 pose · 4 next task · Space photo · F12 back" );
     drawPhotoButtons( ui, h.m_show->photoFilter(), h.m_show->photoFrame(), h.m_show->photoPose() >= 0.0f );   // PhotoFrames.h (mouse, touch)
+    h.m_show->drawPhotoPad( ui );   // PhotoPad.h (touch)
     photoCardDraw( ui );   // the photo task (PhotoTasks.h)
     const float size = std::min( S( 18 ), S( 18 ) * ( W - S( 60 ) ) / std::max( 1.0f, ui.width( t, S( 18 ) ) ) );
     const float tw = ui.width( t, size );
@@ -1298,6 +1299,14 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
     for ( const TouchControlS &c : *h.m_touchControls )
         if ( CheckCollisionCircleRec( { c.m_centre.x - in.m_left, c.m_centre.y - in.m_top }, c.m_radius + margin, r ) ) return false;
     return true;
+}
+
+float mapColumnWidth( const Ui &ui, const Texture2D &map )
+{
+    if ( map.id == 0 || map.height <= 0 ) return 0.0f;
+    const std::string weather = weatherHud().m_name;
+    return std::max( S( 300 ) * static_cast<float>( map.width ) / static_cast<float>( map.height ) + S( 26 ),
+                     weather.empty() ? 0.0f : ui.width( weather, S( 20 ) ) + S( 42 ) );
 }
 
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least )

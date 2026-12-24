@@ -8,6 +8,7 @@
  *           shorter; shot type; power shot; look ahead; pause; the spin pad (drag the dot on the ball).
  *  - SWING: the meter runs: a tap anywhere is the click (the swing button too).
  *  - TAP:   flyovers, results, hole done: a tap anywhere is "go on", a finger held is "skip" (fast forward).
+ *  - WATCH: the rival's turn in match play: a finger held is "faster"; pause; on the green a button concedes the putt.
  *  - MENU:  title, options, scorecard, pause: a d-pad, OK and Back (the menus draw their own lines; Ui exposes no
  *           hit rectangles, so these are the fallback).
  * Every control is a circle of at least 9 mm (the screen's density from Platform.h), kept inside the safe area.
@@ -34,7 +35,8 @@ enum class TouchModeE
     AIM,     ///< setting up a shot
     SWING,   ///< the meter runs
     TAP,     ///< anything that waits for a tap (flyover, flight, result, hole done)
-    MENU_ROWS   ///< a menu page whose rows take taps themselves: only Back (no d-pad over the rows)
+    MENU_ROWS,  ///< a menu page whose rows take taps themselves: only Back (no d-pad over the rows)
+    WATCH       ///< the computer's turn: a finger held is "faster", pause, conceding its putt in a match
 };
 
 /** @brief The game's state that the layer needs. */
@@ -47,6 +49,9 @@ struct TouchViewS
     bool       m_clubs = true;             ///< the club buttons (+/-) are shown; minigolf has only the putter
     bool       m_mirror = false;           ///< the play controls on the other side (swing button left; settings touch_mirror)
     Vector2    m_impact = { 0, 0 };        ///< the impact point now (-1..1, x right, y up): the spin pad's dot
+    bool       m_concede = false;          ///< watching: the rival's putt can be conceded now
+    float      m_hud = 0.0f;               ///< the HUD's scale (Ui::scale()), 0 = a phone's usual one
+    float      m_map = 0.0f;               ///< how far the hole's map and the weather reach in from the right (pixels)
 };
 
 /** @brief One finger. */
@@ -74,8 +79,12 @@ enum class ControlE : int
     RIGHT,
     OK,
     BACK,
+    CONCEDE,     ///< gives the rival's putt (match play)
     COUNT
 };
+
+/** @brief The fingers on the screen now (Android; elsewhere the mouse with its left button down is one). */
+std::vector<PointerS> touchFingers();
 
 /** @brief A round control on the screen. */
 struct TouchControlS
@@ -135,10 +144,13 @@ public:
      * @param[in] dpi     pixels per inch
      * @param[in] safe    the safe area's margins in pixels (left, top, right, bottom)
      * @param[in] clubs   the club +/- buttons are shown (aiming only)
+     * @param[in] hud     the HUD's scale (0: a phone's usual one): where the panels at the left leave room for the clubs
+     * @param[in] concede watching: the button for conceding the putt is shown
+     * @param[in] map     how far the hole's map and the weather reach in from the right (0: not in the way)
      * @return the controls
      */
     static std::vector<TouchControlS> layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe,
-                                              bool clubs = true );
+                                              bool clubs = true, float hud = 0.0f, bool concede = false, float map = 0.0f );
 
     /**
      * @brief Swaps the thumbs' sides of the play controls (not the small buttons at the top, not the menus'): the swing
@@ -146,8 +158,9 @@ public:
      * @param[in,out] c       the controls of layout()
      * @param[in]     width   screen width in pixels
      * @param[in]     safe    the safe area's margins (left, top, right, bottom)
+     * @param[in]     map     how far the map and the weather reach in from the right (0: a narrow map)
      */
-    static void mirror( std::vector<TouchControlS> &c, float width, Vector4 safe );
+    static void mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, float map = 0.0f );
 
     /**
      * @brief How far from the safe area's left edge the Back circle of the menu pages reaches (with a gap): the menus

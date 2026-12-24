@@ -135,6 +135,14 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin );
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least );
 
 /**
+ * @param[in] ui   text
+ * @param[in] map  the hole's map
+ * @return how far the map and the weather's name under it reach in from the right edge (pixels): the mirrored club buttons
+ *         stand left of that (Touch::mirror())
+ */
+float mapColumnWidth( const Ui &ui, const Texture2D &map );
+
+/**
  * @brief Makes the minimap's picture of a hole.
  * @param[in] t  the hole
  * @return the texture (the hole runs upwards)

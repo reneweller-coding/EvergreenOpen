@@ -14,6 +14,7 @@
 #include "Ball.h"
 #include "CameraRig.h"
 #include "Clubs.h"
+#include "PhotoPad.h"
 #include "Renderer.h"
 #include "Round.h"
 #include "Shot.h"
@@ -190,6 +191,8 @@ public:
      * @return the photo mode is still on
      */
     bool photoUpdate( float dt, Vector3 start, Vector3 target, const Terrain &terrain );
+    /** @brief Draws the photo mode's touch controls (nothing without touch). */
+    void drawPhotoPad( const Ui &ui ) const;
     /** @return true when the photo key went down (opens the mode) */
     bool photoKey() const;
     /**
@@ -385,6 +388,7 @@ private:
     bool        m_photo = false, m_capture = false, m_wantPhoto = false, m_photoOpened = false;
     Vector3     m_photoPos{};
     float       m_photoYaw = 0.0f, m_photoPitch = 0.0f, m_photoFov = 45.0f, m_photoDof = 1.0f;
+    PhotoPad    m_photoPad;            ///< the fingers: walking, zoom, looking around (PhotoPad.h)
     bool        m_photoDrag = false;   ///< a finger (the left button) that went down beside the buttons turns the camera
     float       m_flash = 0.0f;
     std::string m_lastPhoto;
