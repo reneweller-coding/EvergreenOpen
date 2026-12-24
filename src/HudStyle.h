@@ -13,7 +13,6 @@
 #include "Clubs.h"
 #include "GameHud.h"
 #include "MathUtil.h"
-#include "Surface.h"
 #include "Ui.h"
 
 #include <raylib.h>
@@ -113,9 +112,6 @@ inline void flag( Vector2 foot, float size, float a = 1.0f, float dirn = 1.0f )
 
 /** @brief The club's silhouette (GameHud.cpp). @param[in] c its middle @param[in] s its size @param[in] kind which @param[in] col its colour */
 void clubPicture( Vector2 c, float s, ClubKindE kind, Color col );
-
-/** @brief The lie as a little picture (GameHud.cpp). @param[in] c its middle @param[in] s its size @param[in] lie which */
-void liePicture( Vector2 c, float s, SurfaceE lie );
 
 /** @brief The slim display's pieces along the lower edge (pixels). */
 struct StripS

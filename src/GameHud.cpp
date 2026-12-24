@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <vector>
 
 namespace evergreen
@@ -1358,11 +1359,6 @@ void drawPlayerMark( Vector2 p, int player, Color shirt, float scale )
 void hud::clubPicture( Vector2 c, float s, ClubKindE kind, Color col )
 {
     clubIcon( c, s, kind, col );
-}
-
-void hud::liePicture( Vector2 c, float s, SurfaceE lie )
-{
-    lieIcon( c, s, lie );
 }
 
 /** @brief The slim display: the lower edge of what stands under the hole's line in this picture (pixels; holeLineRect()). */
