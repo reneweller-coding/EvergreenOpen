@@ -33,6 +33,8 @@
 namespace evergreen
 {
 
+class Terrain;
+
 constexpr float  GhostStep = 0.1f;             ///< seconds between two points of a path
 constexpr size_t GhostMaxBytes = 128 * 1024;   ///< the largest file (a usual round of 18 holes: about 25 KB)
 constexpr int    GhostMaxPoints = 900;         ///< the most points of a shot (90 s; only its end is added after that)
@@ -190,5 +192,14 @@ bool ghostSave( const GhostRunS &run );
  * @return fewer strokes, or there was none, or (the daily round) it is another day's
  */
 bool ghostBetter( const GhostRunS &run, const GhostRunS &old );
+
+/**
+ * @brief Whether a ghost was played on the ground as it is now: every stroke starts, and every ball that was not lost
+ *        rests, on it. A hole laid out anew since (the master holes of 0.8) leaves its old ghost out.
+ * @param[in] hole     the ghost's hole
+ * @param[in] terrain  the hole today
+ * @return it fits
+ */
+bool ghostFits( const GhostHoleS &hole, const Terrain &terrain );
 
 }   // namespace evergreen
