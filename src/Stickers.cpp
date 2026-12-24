@@ -91,7 +91,7 @@ const struct
     const char *m_id, *m_nameDe, *m_nameEn;
     int         m_reward;
     Color       m_paper;
-    bool        m_extra = false;   ///< seasonal: not needed for the whole book
+    bool        m_extra = false;   ///< seasonal, or added later: not needed for the whole book
 } MomentPages[] = { { "page:shots", "Schöne Schläge", "Lovely shots", REWARD_GOLD_FRAME, { 248, 240, 222, 255 } },
                     { "page:rounds", "Besondere Runden", "Special rounds", REWARD_BUNTING, { 238, 244, 236, 255 } },
                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } },

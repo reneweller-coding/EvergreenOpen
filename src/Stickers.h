@@ -105,7 +105,7 @@ struct StickerPageS
     int                   m_course = -1;   ///< COURSE: the course's index
     int                   m_reward = -1;   ///< the album reward a full page earns (AlbumRewardE), -1 none
     Color                 m_paper{ 250, 244, 228, 255 };       ///< the page's tint
-    bool                  m_extra = false;   ///< a seasonal page: it does not count for the whole book's reward
+    bool                  m_extra = false;   ///< a seasonal page, or one added later: it does not count for the whole book's reward
     std::vector<StickerS> m_stickers;      ///< its stickers, in the order they are placed
 };
 
