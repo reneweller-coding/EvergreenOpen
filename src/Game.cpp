@@ -2068,7 +2068,6 @@ void Game::drawScene()
     }
     if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE && !m_best.active() ) drawOtherBalls( cam );
     if ( showGolfer && !charPage && !replay && !m_show.photo() ) ghostDraw( m_renderer, cam, m_terrain, m_play.ballPos(), m_setup.m_type == ShotTypeE::PUTT, m_time );
-    if ( m_screen == ScreenE::INTRO ) masterWaysDraw( m_renderer, m_terrain, m_screenTime / CameraRig::flyoverTime( m_terrain ), m_time );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( m_screen == ScreenE::AIM && m_settings.m_assists.m_guideLine && !m_show.photo() && !m_launch.m_closeup && !computerTurn() ) drawGuideLine();
     if ( m_screen == ScreenE::AIM && m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT && !m_show.photo() && !m_launch.m_closeup && !computerTurn() )
@@ -2098,6 +2097,7 @@ void Game::drawScene()
     if ( !club && !charPage ) nightPinGlow( m_renderer, m_terrain );
     m_show.draw3D( m_renderer, m_terrain );
     m_scenery.drawWater( m_renderer );
+    if ( m_screen == ScreenE::INTRO ) masterWaysDraw( m_renderer, m_terrain, m_screenTime / CameraRig::flyoverTime( m_terrain ), m_time );   // after the water: they fly over it
     m_show.lens( m_renderer, cam );
     m_renderer.end();
 }

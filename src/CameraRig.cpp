@@ -7,7 +7,6 @@
 
 #include "Master.h"
 
-
 #include <algorithm>
 #include <cmath>
 

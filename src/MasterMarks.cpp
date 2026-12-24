@@ -777,8 +777,23 @@ private:
     /** @brief The board on two posts under a little roof, the hole on it as a relief with both ways. */
     void board( const Terrain &t, int graphics )
     {
-        if ( !decorNearTee( t, 7.0f, 1.0f, false, m_boardAt ) ) return;
+        // Far enough out to stand beside the shot's panel in the aim camera's picture, not behind it.
+        // Right of every line of play, and beside the shot's panel in the aim camera's picture instead of behind it.
         const Vector3 tee = t.tee();
+        bool          found = false;
+        for ( float out = 1.0f; out < 12.0f && !found; out += 1.0f )
+        {
+            if ( !decorNearTee( t, 8.0f, out, false, m_boardAt ) ) continue;
+            const Vector2 to = { m_boardAt.x - tee.x, m_boardAt.z - tee.z };
+            auto          right = [&]( Vector2 p )   // metres right of the line from the tee to p
+            {
+                const Vector2 d = Vector2Normalize( { p.x - tee.x, p.y - tee.z } );
+                return to.y * d.x - to.x * d.y;
+            };
+            found = right( { t.pin().x, t.pin().z } ) > 7.4f && right( masterLine( t.hole(), false )[1] ) > 3.5f &&
+                    right( masterLine( t.hole(), true )[1] ) > 3.5f;
+        }
+        if ( !found && !decorNearTee( t, 7.0f, 1.0f, false, m_boardAt ) ) return;
         m_boardYaw = std::atan2( tee.x - m_boardAt.x, tee.z - 4.0f - m_boardAt.z );
         const Matrix at =
             MatrixMultiply( MatrixRotateY( m_boardYaw ), MatrixTranslate( m_boardAt.x, m_boardAt.y, m_boardAt.z ) );
