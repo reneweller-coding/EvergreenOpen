@@ -57,13 +57,6 @@ int pinPoints( float d, bool holed, bool green )
     return green ? 1 : 0;
 }
 
-/** @return a counter of the settings */
-float stat( const SettingsS &s, const std::string &k )
-{
-    auto it = s.m_stats.find( k );
-    return it == s.m_stats.end() ? 0.0f : it->second;
-}
-
 /** @return a record, 0 when there is none */
 int best( const SettingsS &s, const std::string &k )
 {

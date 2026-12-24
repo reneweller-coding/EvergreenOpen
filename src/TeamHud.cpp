@@ -45,12 +45,6 @@ const std::string &nameOf( const RoundS &r, int p )
     return r.m_hasLook[p] ? r.m_look[p].m_name : character( r.m_character[p] ).m_name;
 }
 
-/** @return a player's colour */
-Color shirtOf( const RoundS &r, int p )
-{
-    return r.m_hasLook[p] ? r.m_look[p].m_shirt : character( r.m_character[p] ).m_shirt;
-}
-
 /** @return "Mira + Tom" */
 std::string membersText( const RoundS &r, int team )
 {
