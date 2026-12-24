@@ -51,12 +51,14 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - **Nicht auf dem Steam Deck und nicht auf einem Telefon gemessen**, nur auf dem PC (auch mit dem Profil des Decks über
   `EVERGREEN_RP`). Die Halme kosten vor allem Eckpunkte; eine kleine Grafikeinheit trifft das anders als die des PCs.
   Stellschrauben: `m_grass` und `m_grassReach` im Render-Profil. Für Telefone ist noch nichts eingestellt.
-- Ein Loch dieser beiden Plätze ist auf dem PC etwa 0,1 bis 0,15 s später fertig gebaut als in 0.7.
-- Nacht nur an einem Bild geprüft (Lindenhain 2): lesbar, aber die Laternen beleuchten die Halme nicht eigens. Regen ist im
-  Shader berücksichtigt, aber nicht angesehen. Farbenblindheit ist nicht geprüft.
+- Ein Loch dieser beiden Plätze ist auf dem PC etwa 0,1 bis 0,2 s später fertig gebaut als in 0.7.
+- Nacht und Regen nur an wenigen Standbildern geprüft: lesbar, aber die Laternen beleuchten die Halme nicht eigens, und die
+  Heide wird nachts sehr blau. Farbenblindheit ist nicht geprüft.
+- Aus nächster Nähe wirkt der Boden im Semirough und unter der Heide streifig verwischt.
 - Halme werfen keinen Schatten und stehen nicht im Spiegelbild. Tiere und die Golftasche drücken das Gras nicht nieder,
   nur Ball, Figur und Puttlinie.
-- Ob die gestrichelte Ziellinie und die Ringe im hohen Rough immer frei zu sehen sind, ist nur an den Probebildern geprüft.
+- Ob die gestrichelte Ziellinie und die Ringe im hohen Rough immer frei zu sehen sind, ist nur an den Probebildern geprüft;
+  ebenso, ob der Ball nach jeder Landung und in jeder Kamera frei zu sehen bleibt.
 
 **Tagesrunde**
 
