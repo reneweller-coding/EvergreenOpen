@@ -148,6 +148,8 @@ bool eventRequestFromEnv( const SettingsS &s, int c )
     const int         cr = c >= 0 ? c : s.m_course;
     if ( n == "tournament" ) eventRequestTournament( cr, 18, false, 1, 1, 11, 7 );
     else if ( n == "tournament9" ) eventRequestTournament( cr, 9, false, 1, 1, 11, 7 );
+    else if ( n == "tournament3" ) eventRequestTournament( cr, 3, true, 1, 1, 11, 7 );   // the last three holes: soon at the end
+    else if ( n == "match3" ) eventRequestMatch( cr, 3, true, std::max( 0, rivalIndex( "greta" ) ), 7 );
     else if ( n == "match9" ) eventRequestMatch( cr, 9, false, std::max( 0, rivalIndex( "greta" ) ), 7 );
     else if ( n == "match" ) eventRequestMatch( cr, 18, false, std::max( 0, rivalIndex( "greta" ) ), 7 );
     else if ( n == "career" ) return eventRequestCareer( s, 7 );

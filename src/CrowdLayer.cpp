@@ -455,8 +455,6 @@ void CrowdLayer::update( float dt, const DecorContextS &ctx )
         }
     }
     const bool cut = Vector3Distance( lastEye, m_eye ) > 2.5f;   // another camera: no fading, it is as it is
-    const bool play =
-        f.m_phase == CompanionPhaseE::AIM || f.m_phase == CompanionPhaseE::SWING || f.m_phase == CompanionPhaseE::INTRO;
     const Vector3 golfer = { ctx.m_golfer.x, ctx.m_golfer.y + 0.6f, ctx.m_golfer.z };
     const bool    cup = Vector3Distance( m_ball, m_pin ) < 60.0f;
     auto          hides = [&]( Vector3 at, float height )
@@ -472,7 +470,6 @@ void CrowdLayer::update( float dt, const DecorContextS &ctx )
         gone =
             cut ? ( hide ? 1.0f : 0.0f ) : clampf( gone + ( hide ? dt : -dt ) / ( hide ? 0.18f : 0.45f ), 0.0f, 1.0f );
     };
-    (void)play;
     for ( PersonS &p : m_people )
     {
         s.m_dog = p.m_dog;
