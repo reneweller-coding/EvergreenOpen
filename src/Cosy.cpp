@@ -170,7 +170,7 @@ void Cosy::beginHud( Game &g )
     const SafeAreaS safe = safeArea();
     Ui::setInset( { safe.m_left, safe.m_top, safe.m_right, safe.m_bottom } );
     Ui::setTouch( g.m_touch.enabled() );
-    Ui::setTextScale( std::min( Ui::textSizeFactor( g.m_settings.m_textSize ), g.m_touch.enabled() ? 1.12f : 1.25f ) );
+    Ui::setTextScale( hudTextScale( g.m_settings, g.m_touch.enabled(), 1.12f ) );
     rlDrawRenderBatchActive();
     rlPushMatrix();
     rlTranslatef( safe.m_left, safe.m_top, 0.0f );
@@ -179,7 +179,8 @@ void Cosy::beginHud( Game &g )
 
 void Cosy::endHud( Game &g )
 {
-    toastsDraw( g.m_ui );
+    if ( !m_toasted ) toastsDraw( g.m_ui );
+    m_toasted = false;
     rlDrawRenderBatchActive();
     rlPopMatrix();
     g.m_touch.draw( g.m_ui );

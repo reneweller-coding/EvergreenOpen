@@ -16,6 +16,7 @@
 #include "FeastHud.h"
 #include "Feasts.h"
 #include "Game.h"
+#include "GameHud.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Platform.h"
@@ -537,12 +538,6 @@ void Cosy::walkHud( Game &g )
     const float        W = Ui::viewW(), H = Ui::viewH();
     const CourseSpecS &c = course( m_course );
     if ( fishHud( g ) ) return;   // sitting by the water: the fishing's own panels
-    const Rectangle    p = { S( 20 ), S( 18 ), S( 320 ), S( 92 ) };
-    ui.panel( p, Paper );
-    ui.text( courseName( c ), p.x + S( 16 ), p.y + S( 8 ), S( 26 ), Ink, AlignE::LEFT, false );
-    ui.text( TextFormat( L( "Loch %d · Spaziergang", "Hole %d · a walk" ), m_hole + 1 ), p.x + S( 16 ), p.y + S( 42 ), S( 20 ), Leaf, AlignE::LEFT, false );
-    ui.text( holeName( c.m_holes[m_hole] ), p.x + S( 16 ), p.y + S( 66 ), S( 16 ), Soft, AlignE::LEFT, false );
-    feastBasketLine( ui, p.x, p.y + p.height + S( 10 ), false );   // Easter's eggs found on foot
     // What the action key does here.
     const Terrain    &t = g.m_terrain;
     const DecorSpotS *seat = seatNear( t, m_at, SitReach );
@@ -562,7 +557,20 @@ void Cosy::walkHud( Game &g )
     else act = touch ? L( "Tippen: einen Ball hinlegen und schlagen", "Tap: drop a ball and play it" )
              : pad   ? L( "A: einen Ball hinlegen und schlagen", "A: drop a ball and play it" )
                      : L( "Leertaste: einen Ball hinlegen und schlagen", "Space: drop a ball and play it" );
-    if ( !m_demo && m_walkStep != WalkStepE::PAUSE )
+    if ( slimHud( g.m_settings ) )
+        walkSlim( g, m_demo || m_walkStep == WalkStepE::PAUSE ? std::string() : act );
+    else
+    {
+        const Rectangle    p = { S( 20 ), S( 18 ), S( 320 ), S( 92 ) };
+        ui.panel( p, Paper );
+        ui.text( courseName( c ), p.x + S( 16 ), p.y + S( 8 ), S( 26 ), Ink, AlignE::LEFT, false );
+        ui.text( TextFormat( L( "Loch %d · Spaziergang", "Hole %d · a walk" ), m_hole + 1 ), p.x + S( 16 ), p.y + S( 42 ), S( 20 ), Leaf, AlignE::LEFT, false );
+        ui.text( holeName( c.m_holes[m_hole] ), p.x + S( 16 ), p.y + S( 66 ), S( 18 ), Soft, AlignE::LEFT, false );
+        feastBasketLine( ui, p.x, p.y + p.height + S( 10 ), false );   // Easter's eggs found on foot
+    }
+    if ( m_demo )
+        ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
+    else if ( !slimHud( g.m_settings ) && m_walkStep != WalkStepE::PAUSE )
     {
         const float tw = ui.width( act, S( 22 ) );
         ui.panel( { W * 0.5f - tw * 0.5f - S( 18 ), H - S( 104 ), tw + S( 36 ), S( 40 ) }, Paper );
@@ -572,10 +580,8 @@ void Cosy::walkHud( Game &g )
                                             "Left stick walk · right stick look · LB run · X next hole · LT pet · Select photo · Start pause" )
                                        : L( "WASD/Pfeile gehen · Q/E schauen · Umschalt laufen · Tab nächstes Loch · H streicheln · F12 Foto · P Pause",
                                             "WASD/arrows walk · Q/E look · Shift run · Tab next hole · H pet · F12 photo · P pause" );
-        ui.text( hint, W * 0.5f, H - S( 30 ), S( 17 ), { 255, 252, 240, 230 }, AlignE::CENTER );
+        ui.text( hint, W * 0.5f, H - S( 30 ), S( 18 ), { 255, 252, 240, 230 }, AlignE::CENTER );
     }
-    else if ( m_demo )
-        ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
     drawBanner( g );
     if ( m_walkStep == WalkStepE::PAUSE )
     {

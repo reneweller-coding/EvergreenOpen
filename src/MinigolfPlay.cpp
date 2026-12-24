@@ -13,6 +13,7 @@
 #include "BallLook.h"
 #include "Clubs.h"
 #include "Game.h"
+#include "GameHud.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "MenuUtil.h"
@@ -780,7 +781,7 @@ void Cosy::miniCardDraw( Game &g, bool final )
     {
         if ( i == m_lane && !final ) DrawRectangleRounded( { x0 + colW * i + S( 2 ), y - S( 4 ), colW - S( 4 ), rowH * ( m_players + 1 ) + S( 6 ) }, 0.2f, 6, Pick );
         ui.text( TextFormat( "%d", i + 1 ), x0 + colW * ( i + 0.5f ), y, S( 20 ), Soft, AlignE::CENTER, false );
-        ui.text( TextFormat( "%d", m_lanes[i].m_par ), x0 + colW * ( i + 0.5f ), y + S( 22 ), S( 15 ), Soft, AlignE::CENTER, false );
+        ui.text( TextFormat( "%d", m_lanes[i].m_par ), x0 + colW * ( i + 0.5f ), y + S( 22 ), S( 18 ), Soft, AlignE::CENTER, false );
     }
     ui.text( L( "Summe", "Total" ), x0 + colW * MiniHoleCount + S( 40 ), y, S( 20 ), Soft, AlignE::CENTER, false );
     y += rowH + S( 6 );
@@ -818,15 +819,33 @@ void Cosy::miniCardDraw( Game &g, bool final )
 
 void Cosy::miniHud( Game &g )
 {
-    const Ui        &ui = g.m_ui;
-    const float      W = Ui::viewW(), H = Ui::viewH();
-    const MiniHoleS &h = m_lanes[m_lane];
+    const float W = Ui::viewW(), H = Ui::viewH();
     if ( m_mini == MiniStepE::LANE_DONE || m_mini == MiniStepE::CARD )
     {
         miniCardDraw( g, m_mini == MiniStepE::CARD );
         drawBanner( g );
         return;
     }
+    if ( slimHud( g.m_settings ) )
+        miniSlim( g );
+    else
+        miniPanels( g );
+    if ( m_demo ) g.m_ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
+    drawBanner( g );
+    if ( m_mini == MiniStepE::PAUSE )
+    {
+        static const char *const de[4] = { "Weiter", "Fotomodus", "Bahn überspringen", "Zurück zum Menü" };
+        static const char *const en[4] = { "Continue", "Photo mode", "Skip the lane", "Back to the menu" };
+        const char *lines[4] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ), L( de[3], en[3] ) };
+        drawPause( g, lines, 4 );
+    }
+}
+
+void Cosy::miniPanels( Game &g )
+{
+    const Ui        &ui = g.m_ui;
+    const float      W = Ui::viewW(), H = Ui::viewH();
+    const MiniHoleS &h = m_lanes[m_lane];
     // The lane's panel: number, name, par, whose turn, the strokes.
     const Rectangle p = { S( 20 ), S( 18 ), S( 300 ), S( m_players > 1 ? 136 : 112 ) };
     ui.panel( p, Paper );
@@ -887,16 +906,7 @@ void Cosy::miniHud( Game &g )
                                                        "Stick aim · A putt · RS straight · Y overview · LT pet · Start pause" )
                                                   : L( "Pfeile zielen (X fein) · Leertaste schlagen · F gerade · C Überblick · H streicheln · F12 Foto · P Pause",
                                                        "Arrows aim (X fine) · Space putt · F straight · C overview · H pet · F12 photo · P pause" );
-        ui.text( hint, W * 0.5f, H - S( 28 ), S( 17 ), { 255, 252, 240, 230 }, AlignE::CENTER );
-    }
-    if ( m_demo ) ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
-    drawBanner( g );
-    if ( m_mini == MiniStepE::PAUSE )
-    {
-        static const char *const de[4] = { "Weiter", "Fotomodus", "Bahn überspringen", "Zurück zum Menü" };
-        static const char *const en[4] = { "Continue", "Photo mode", "Skip the lane", "Back to the menu" };
-        const char *lines[4] = { L( de[0], en[0] ), L( de[1], en[1] ), L( de[2], en[2] ), L( de[3], en[3] ) };
-        drawPause( g, lines, 4 );
+        ui.text( hint, W * 0.5f, H - S( 28 ), S( 18 ), { 255, 252, 240, 230 }, AlignE::CENTER );
     }
 }
 

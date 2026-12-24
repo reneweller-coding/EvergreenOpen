@@ -309,7 +309,7 @@ void Menu::drawGhostPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             const float       cx = x + cell * ( static_cast<float>( i % 9 ) + 0.5f ),
                               cy = y + S( 76 ) * static_cast<float>( i / 9 );
             const int         d = h.m_strokes - h.m_par;
-            ui.text( TextFormat( "%d", h.m_hole + 1 ), cx, cy, S( 15 ), Soft, AlignE::CENTER, false );
+            ui.text( TextFormat( "%d", h.m_hole + 1 ), cx, cy, S( 18 ), Soft, AlignE::CENTER, false );
             if ( d < 0 )
                 DrawCircleV( { cx, cy + S( 33 ) }, S( 14 ), Leaf );
             else

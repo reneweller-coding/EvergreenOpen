@@ -777,13 +777,14 @@ private:
     /** @brief The board on two posts under a little roof, the hole on it as a relief with both ways. */
     void board( const Terrain &t, int graphics )
     {
-        // Far enough out to stand beside the shot's panel in the aim camera's picture, not behind it.
-        // Right of every line of play, and beside the shot's panel in the aim camera's picture instead of behind it.
+        // Right of every line of play, and far enough ahead to stand in the aiming camera's picture over the display's
+        // pieces at its lower right (the keys, the bar), not behind them.
         const Vector3 tee = t.tee();
         bool          found = false;
-        for ( float out = 1.0f; out < 12.0f && !found; out += 1.0f )
+        for ( int k = 0; k < 55 && !found; ++k )
         {
-            if ( !decorNearTee( t, 8.0f, out, false, m_boardAt ) ) continue;
+            static constexpr float along[] = { 14.0f, 12.0f, 16.0f, 10.0f, 8.0f };
+            if ( !decorNearTee( t, along[k / 11], 1.0f + static_cast<float>( k % 11 ), false, m_boardAt ) ) continue;
             const Vector2 to = { m_boardAt.x - tee.x, m_boardAt.z - tee.z };
             auto          right = [&]( Vector2 p )   // metres right of the line from the tee to p
             {

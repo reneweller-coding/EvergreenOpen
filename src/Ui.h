@@ -76,6 +76,9 @@ public:
      */
     void panel( Rectangle r, Color fill ) const;
 
+    /// The smallest text there is (design pixels): a capital of 10 pixels on the Deck, where Valve asks for 9 at least.
+    static constexpr float LeastText = 18.0f;
+
     /** @return pixels per design pixel (the design is 1280 x 800, the Steam Deck's screen; the inner height times the user
      *          scale and the text size) */
     static float scale();

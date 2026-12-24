@@ -179,7 +179,16 @@ namespace
 /** @brief The slim display's toast in a round: in the column under the hole's line (Game leaves toastsDraw() out then). */
 void slimToast( const HudContextS &h )
 {
-    if ( !h.m_slim || g_toasts.empty() || hudQuiet() || h.m_photo || h.m_between ) return;
+    if ( h.m_slim && !hudQuiet() && !h.m_photo && !h.m_between ) toastsSlim( h );
+}
+
+const HudRegistrarS g_slimToast( "toasts", 86, &slimToast );   ///< registers it, under the discoveries
+
+}   // namespace
+
+void toastsSlim( const HudContextS &h )
+{
+    if ( g_toasts.empty() ) return;
     const ToastS &t = g_toasts.front();
     const float   a = std::max( 0.0f, std::min( std::min( 1.0f, t.m_age / 0.3f ), std::min( 1.0f, ( ToastTime - t.m_age ) / 0.4f ) ) );
     std::vector<hud::SlipRowS> rows = { { t.m_title, hud::Cream, 21.0f } };
@@ -190,10 +199,6 @@ void slimToast( const HudContextS &h )
     DrawCircleV( c, hud::px( 13 ), hud::faded( t.m_color, a ) );
     h.m_ui->text( "*", c.x, c.y - hud::px( 11 ), hud::px( 26 ), hud::faded( WHITE, a ), AlignE::CENTER, false );
 }
-
-const HudRegistrarS g_slimToast( "toasts", 86, &slimToast );   ///< registers it, under the discoveries
-
-}   // namespace
 
 void toastsDraw( const Ui &ui, bool bottom, const Rectangle *card )
 {

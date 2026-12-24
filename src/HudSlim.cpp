@@ -410,6 +410,7 @@ void slimWeather( const HudContextS &h )
     const Rectangle map = mapPlace( h );
     Rectangle r = { Ui::viewW() - px( Edge - 4.0f ) - w - px( 26 ), map.y + map.height + px( 4 + Gap ), w + px( 26 ),
                     px( 30 ) + px( 22 ) * static_cast<float>( how.size() ) };
+    if ( h.m_touch && h.m_lookAhead ) return;   // the map is large and the swing button below it
     // A touch button is there: left of the buttons, else it waits for a moment without them.
     for ( int k = 0; k < 30 && !clearOfTouch( h, r, px( 5 ) ); ++k ) r.x -= px( 10 );
     if ( !clearOfTouch( h, r, px( 5 ) ) ) return;
@@ -570,41 +571,7 @@ void slimMeter( const HudContextS &h )
     const bool  rising = m.state() == SwingMeter::StateE::RISING;
     const float at = rising ? m.marker() : m.power();   // the power now, or the one set
 
-    glass( s.m_bar );
-    // The bar: from the impact line to full power; while the meter runs, what is reached shines and the rest waits.
-    DrawRectangleRounded( { x0, y, bw, bh }, 1.0f, 10, { 255, 255, 255, 30 } );
-    const Color low = paletteColor( PaletteE::METER_LOW ), top = paletteColor( PaletteE::METER_FULL );
-    auto        stretch = [&]( float a, float b, float alpha )
-    {
-        if ( b <= a ) return;
-        DrawRectangleGradientEx( { X( a ), y, X( b ) - X( a ), bh }, faded( mixColor( low, top, a ), alpha ),
-                                 faded( mixColor( low, top, a ), alpha ), faded( mixColor( low, top, b ), alpha ),
-                                 faded( mixColor( low, top, b ), alpha ) );
-    };
-    const float reached = clampf( at, 0.0f, 0.985f );   // the round end is drawn by itself
-    if ( runs )
-        stretch( 0.0f, reached, 1.0f ), stretch( reached, 0.985f, 0.42f );
-    else
-        stretch( 0.0f, 0.985f, 0.94f );
-    {
-        const Color end = faded( top, runs && at < 0.985f ? 0.42f : runs ? 1.0f : 0.94f );
-        DrawCircleSector( { X( 1.0f ) - bh * 0.5f, y + bh * 0.5f }, bh * 0.5f, -90.0f, 90.0f, 12, end );
-        if ( X( 1.0f ) - bh * 0.5f > X( 0.985f ) )
-            DrawRectangleRec( { X( 0.985f ), y, X( 1.0f ) - bh * 0.5f - X( 0.985f ), bh }, end );
-    }
-    for ( const float q : { 0.25f, 0.5f, 0.75f } )
-        DrawRectangleRec( { X( q ) - px( 1 ), y, px( 2 ), bh }, { 255, 255, 255, 150 } );
-    // The accuracy window round the impact line, its perfect middle softly glowing.
-    const float w = m.window(), glow = 0.5f + 0.5f * std::sin( static_cast<float>( GetTime() ) * 5.0f );
-    DrawRectangleRounded( { X( -w ), y - px( 3 ), X( w ) - X( -w ), bh + px( 6 ) }, 0.45f, 6,
-                          paletteColor( PaletteE::METER_WINDOW ) );
-    DrawRectangleRounded(
-        { X( -w * 0.25f ) - px( 3 ), y - px( 5 ), X( w * 0.25f ) - X( -w * 0.25f ) + px( 6 ), bh + px( 10 ) }, 0.5f, 6,
-        faded( { 255, 236, 150, 255 }, 0.25f + 0.25f * glow ) );
-    DrawRectangleRec( { X( -w * 0.25f ), y - px( 3 ), X( w * 0.25f ) - X( -w * 0.25f ), bh + px( 6 ) },
-                      paletteColor( PaletteE::METER_PERFECT ) );
-    DrawRectangleRec( { X( 0.0f ) - px( 1 ), y - px( 5 ), px( 2 ), bh + px( 10 ) }, WHITE );
-    if ( colourAid() ) barShapes( X( -w ), X( w ), X( 0.0f ), X( -w * 0.25f ), X( w * 0.25f ), y, bh );
+    powerBar( s, m );
     // The scale: metres at the quarters (on a short bar only the half) and, brighter, at full power.
     const float sy = y + bh + px( 14 ), one = ui.width( metres( full ), pt( 18 ) );
     const bool  tight = X( 0.75f ) + one * 0.5f + px( 8 ) > X( 1.0f ) - ui.width( metres( full ), px( 20 ) ) || X( 0.25f ) - X( 0.0f ) < one + px( 8 );
@@ -622,16 +589,7 @@ void slimMeter( const HudContextS &h )
     }
     if ( m.state() == SwingMeter::StateE::FALLING || m.state() == SwingMeter::StateE::DONE )
     {
-        // The power set.
-        const float mx = X( m.power() );
-        DrawRectangleRounded( { mx - px( 3 ), y - px( 6 ), px( 6 ), bh + px( 12 ) }, 1.0f, 4, { 24, 30, 26, 255 } );
-        DrawRectangleRounded( { mx - px( 2 ), y - px( 5 ), px( 4 ), bh + px( 10 ) }, 1.0f, 4,
-                              onGlass( paletteColor( PaletteE::METER_SET ) ) );
-        if ( colourAid() )   // the set power wears a point, so it is not taken for the running marker
-        {
-            DrawTriangle( { mx - px( 7 ), y - px( 11 ) }, { mx, y - px( 3 ) }, { mx + px( 7 ), y - px( 11 ) }, WHITE );
-            DrawTriangle( { mx - px( 7 ), y - px( 11 ) }, { mx + px( 7 ), y - px( 11 ) }, { mx, y - px( 3 ) }, WHITE );
-        }
+        powerSet( s, m );
     }
     // The live read-out: where the ball would go at this power; frozen at the power set, with the distance to the pin.
     std::string big, small;
@@ -709,11 +667,7 @@ void slimMeter( const HudContextS &h )
     }
     if ( runs )
     {
-        // The marker: white with a dark rim, readable on every part of the bar.
-        const float mx = X( m.marker() );
-        DrawRectangleRounded( { mx - px( 4.5f ), y - px( 7.5f ), px( 9 ), bh + px( 15 ) }, 1.0f, 6,
-                              { 22, 30, 26, 255 } );
-        DrawRectangleRounded( { mx - px( 2.8f ), y - px( 5.8f ), px( 5.6f ), bh + px( 11.6f ) }, 1.0f, 6, WHITE );
+        powerMarker( s, m );
         const Rectangle b = { liveX, rowY - px( 3 ), liveW, rowH + px( 3 ) };
         glass( b, 1.0f, 0.0f, { 18, 28, 24, 214 } );
         textAt( ui, big, b.x + px( 12 ), b.y + b.height * 0.5f, px( 28 ), fits ? tint : Cream );
@@ -754,6 +708,100 @@ void keyCap( const Ui &ui, const std::string &key, float right, float cy, float 
     textAt( ui, key, right - w * 0.5f, cy, pt( 18 ), faded( { 36, 48, 40, 255 }, a ), AlignE::CENTER );
 }
 
+}   // namespace
+
+void hud::powerBar( const StripS &s, const SwingMeter &m )
+{
+    const float     x0 = s.m_x0, bw = s.m_w, y = s.m_y, bh = s.m_h;
+    const BarScaleS X = { x0, bw };
+    const bool      rising = m.state() == SwingMeter::StateE::RISING, runs = m.state() != SwingMeter::StateE::IDLE;
+    const float     at = rising ? m.marker() : m.power();   // the power now, or the one set
+    glass( s.m_bar );
+    // The bar: from the impact line to full power; while the meter runs, what is reached shines and the rest waits.
+    DrawRectangleRounded( { x0, y, bw, bh }, 1.0f, 10, { 255, 255, 255, 30 } );
+    const Color low = paletteColor( PaletteE::METER_LOW ), top = paletteColor( PaletteE::METER_FULL );
+    auto        stretch = [&]( float a, float b, float alpha )
+    {
+        if ( b <= a ) return;
+        DrawRectangleGradientEx( { X( a ), y, X( b ) - X( a ), bh }, faded( mixColor( low, top, a ), alpha ),
+                                 faded( mixColor( low, top, a ), alpha ), faded( mixColor( low, top, b ), alpha ),
+                                 faded( mixColor( low, top, b ), alpha ) );
+    };
+    const float reached = clampf( at, 0.0f, 0.985f );   // the round end is drawn by itself
+    if ( runs )
+        stretch( 0.0f, reached, 1.0f ), stretch( reached, 0.985f, 0.42f );
+    else
+        stretch( 0.0f, 0.985f, 0.94f );
+    {
+        const Color end = faded( top, runs && at < 0.985f ? 0.42f : runs ? 1.0f : 0.94f );
+        DrawCircleSector( { X( 1.0f ) - bh * 0.5f, y + bh * 0.5f }, bh * 0.5f, -90.0f, 90.0f, 12, end );
+        if ( X( 1.0f ) - bh * 0.5f > X( 0.985f ) )
+            DrawRectangleRec( { X( 0.985f ), y, X( 1.0f ) - bh * 0.5f - X( 0.985f ), bh }, end );
+    }
+    for ( const float q : { 0.25f, 0.5f, 0.75f } )
+        DrawRectangleRec( { X( q ) - px( 1 ), y, px( 2 ), bh }, { 255, 255, 255, 150 } );
+    // The accuracy window round the impact line, its perfect middle softly glowing.
+    const float w = m.window(), glow = 0.5f + 0.5f * std::sin( static_cast<float>( GetTime() ) * 5.0f );
+    DrawRectangleRounded( { X( -w ), y - px( 3 ), X( w ) - X( -w ), bh + px( 6 ) }, 0.45f, 6,
+                          paletteColor( PaletteE::METER_WINDOW ) );
+    DrawRectangleRounded(
+        { X( -w * 0.25f ) - px( 3 ), y - px( 5 ), X( w * 0.25f ) - X( -w * 0.25f ) + px( 6 ), bh + px( 10 ) }, 0.5f, 6,
+        faded( { 255, 236, 150, 255 }, 0.25f + 0.25f * glow ) );
+    DrawRectangleRec( { X( -w * 0.25f ), y - px( 3 ), X( w * 0.25f ) - X( -w * 0.25f ), bh + px( 6 ) },
+                      paletteColor( PaletteE::METER_PERFECT ) );
+    DrawRectangleRec( { X( 0.0f ) - px( 1 ), y - px( 5 ), px( 2 ), bh + px( 10 ) }, WHITE );
+    if ( colourAid() ) barShapes( X( -w ), X( w ), X( 0.0f ), X( -w * 0.25f ), X( w * 0.25f ), y, bh );
+}
+
+void hud::powerSet( const StripS &s, const SwingMeter &m )
+{
+    const float     y = s.m_y, bh = s.m_h;
+    const BarScaleS X = { s.m_x0, s.m_w };
+    // The power set.
+    const float mx = X( m.power() );
+    DrawRectangleRounded( { mx - px( 3 ), y - px( 6 ), px( 6 ), bh + px( 12 ) }, 1.0f, 4, { 24, 30, 26, 255 } );
+    DrawRectangleRounded( { mx - px( 2 ), y - px( 5 ), px( 4 ), bh + px( 10 ) }, 1.0f, 4,
+                          onGlass( paletteColor( PaletteE::METER_SET ) ) );
+    if ( colourAid() )   // the set power wears a point, so it is not taken for the running marker
+    {
+        DrawTriangle( { mx - px( 7 ), y - px( 11 ) }, { mx, y - px( 3 ) }, { mx + px( 7 ), y - px( 11 ) }, WHITE );
+        DrawTriangle( { mx - px( 7 ), y - px( 11 ) }, { mx + px( 7 ), y - px( 11 ) }, { mx, y - px( 3 ) }, WHITE );
+    }
+}
+
+void hud::powerMarker( const StripS &s, const SwingMeter &m )
+{
+    const float     y = s.m_y, bh = s.m_h;
+    const BarScaleS X = { s.m_x0, s.m_w };
+    // The marker: white with a dark rim, readable on every part of the bar.
+    const float mx = X( m.marker() );
+    DrawRectangleRounded( { mx - px( 4.5f ), y - px( 7.5f ), px( 9 ), bh + px( 15 ) }, 1.0f, 6,
+                          { 22, 30, 26, 255 } );
+    DrawRectangleRounded( { mx - px( 2.8f ), y - px( 5.8f ), px( 5.6f ), bh + px( 11.6f ) }, 1.0f, 6, WHITE );
+}
+
+Rectangle hud::keyCard( const Ui &ui, const std::vector<KeyRowS> &rows, float side, float bottom, bool left, float a )
+{
+    float caps = 0.0f, words = 0.0f;
+    for ( const KeyRowS &r : rows )
+        caps = std::max( caps, r.first.empty() ? 0.0f : capWidth( ui, r.first ) ),
+        words = std::max( words, ui.width( r.second, pt( 18 ) ) );
+    const float rowH = px( 28 ), w = px( 14 ) + caps + px( 10 ) + words + px( 16 ),
+                hh = rowH * static_cast<float>( rows.size() ) + px( 12 );
+    const Rectangle r = { left ? side : side - w, bottom - hh, w, hh };
+    glass( r, a );
+    for ( size_t i = 0; i < rows.size(); ++i )
+    {
+        const float cy = r.y + px( 6 ) + rowH * ( static_cast<float>( i ) + 0.5f );
+        if ( !rows[i].first.empty() ) keyCap( ui, rows[i].first, r.x + px( 14 ) + caps, cy, a );
+        textAt( ui, rows[i].second, r.x + px( 24 ) + caps, cy, pt( 18 ), faded( Cream, a ) );
+    }
+    return r;
+}
+
+namespace
+{
+
 /**
  * @brief What the keys do: a small card at the right over the bar on the first holes and when the player hesitates for a
  *        while; taking a shot back whenever it is possible; a replay's key after a shot.
@@ -762,9 +810,8 @@ void slimKeys( const HudContextS &h )
 {
     hud::g_keys = {};
     if ( h.m_demo || h.m_touch || quiet( h ) || !h.m_settings ) return;
-    using RowS = std::pair<std::string, std::string>;   // the key, what it does
-    std::vector<RowS> rows;
-    const Ui         &ui = *h.m_ui;
+    std::vector<KeyRowS> rows;
+    const Ui            &ui = *h.m_ui;
     const BindingsS  &b = h.m_settings->m_bind;
     const float       W = Ui::viewW(), H = Ui::viewH();
     auto              key = [&]( ActionE a )
@@ -840,23 +887,9 @@ void slimKeys( const HudContextS &h )
                           TextFormat( L( "Schlag zurück (%d)", "Take back (%d)" ), h.m_mulligansLeft ) } );
     if ( rows.empty() ) return;
     if ( h.m_aiming && h.m_canTakeBack ) alpha = 1.0f;
-    float caps = 0.0f, words = 0.0f;
-    for ( const RowS &r : rows )
-        caps = std::max( caps, r.first.empty() ? 0.0f : capWidth( ui, r.first ) ),
-        words = std::max( words, ui.width( r.second, pt( 18 ) ) );
-    const float rowH = px( 28 ), w = px( 14 ) + caps + px( 10 ) + words + px( 16 ),
-                hh = rowH * static_cast<float>( rows.size() ) + px( 12 );
     // Over the rows of bubbles, on the side the golfer does not stand on.
-    const Rectangle r = { h.m_leftHanded ? px( Edge ) : W - px( Edge ) - w,
-                          strip( h ).m_bar.y - px( 2.0f * BubbleRow ) - hh, w, hh };
-    hud::g_keys = r;
-    glass( r, alpha );
-    for ( size_t i = 0; i < rows.size(); ++i )
-    {
-        const float cy = r.y + px( 6 ) + rowH * ( static_cast<float>( i ) + 0.5f );
-        if ( !rows[i].first.empty() ) keyCap( ui, rows[i].first, r.x + px( 14 ) + caps, cy, alpha );
-        textAt( ui, rows[i].second, r.x + px( 24 ) + caps, cy, pt( 18 ), faded( Cream, alpha ) );
-    }
+    hud::g_keys = keyCard( ui, rows, h.m_leftHanded ? px( Edge ) : W - px( Edge ),
+                           strip( h ).m_bar.y - px( 2.0f * BubbleRow ), h.m_leftHanded, alpha );
 }
 
 const HudRegistrarS g_hole( "slim:hole", 10, &slimHole );            ///< the hole's line

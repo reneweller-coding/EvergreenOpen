@@ -385,10 +385,10 @@ void drawLeaderboard( const Ui &ui, Rectangle r, const std::vector<LeaderRowS> &
 {
     const float rowH = S( 34 );
     float       y = r.y;
-    ui.text( L( "Platz", "Pos" ), r.x + S( 14 ), y, S( 17 ), Soft, AlignE::LEFT, false );
-    ui.text( L( "Name", "Name" ), r.x + S( 90 ), y, S( 17 ), Soft, AlignE::LEFT, false );
-    ui.text( L( "Gesamt", "Score" ), r.x + r.width - S( 150 ), y, S( 17 ), Soft, AlignE::RIGHT, false );
-    ui.text( L( "Loch", "Thru" ), r.x + r.width - S( 20 ), y, S( 17 ), Soft, AlignE::RIGHT, false );
+    ui.text( L( "Platz", "Pos" ), r.x + S( 14 ), y, S( 18 ), Soft, AlignE::LEFT, false );
+    ui.text( L( "Name", "Name" ), r.x + S( 90 ), y, S( 18 ), Soft, AlignE::LEFT, false );
+    ui.text( L( "Gesamt", "Score" ), r.x + r.width - S( 150 ), y, S( 18 ), Soft, AlignE::RIGHT, false );
+    ui.text( L( "Loch", "Thru" ), r.x + r.width - S( 20 ), y, S( 18 ), Soft, AlignE::RIGHT, false );
     y += S( 26 );
     int meAt = -1;
     for ( size_t i = 0; i < board.size(); ++i )
@@ -462,7 +462,7 @@ bool eventDrawBetween( const Ui &ui, const RoundS &round, float time )
         for ( int i = 0; i < n; ++i )
         {
             const Vector2 c = { x0 + cell * ( i + 0.5f ), cy };
-            ui.text( TextFormat( "%d", i + 1 ), c.x, cy - S( 34 ), S( 15 ), Soft, AlignE::CENTER, false );
+            ui.text( TextFormat( "%d", i + 1 ), c.x, cy - S( 36 ), S( 18 ), Soft, AlignE::CENTER, false );
             if ( i >= static_cast<int>( round.m_card[0].size() ) || i >= static_cast<int>( round.m_card[1].size() ) )
             {
                 DrawCircleLinesV( c, cell * 0.32f, { 190, 178, 160, 255 } );

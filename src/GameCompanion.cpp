@@ -58,7 +58,7 @@ void Game::companionFrame( DecorContextS &ctx )
             const float   px = std::max( 36.0f, std::fabs( s.y - edge.y ) * 1.6f );
             bool          onControl = false;
             for ( const TouchControlS &c : m_touch.controls() )
-                onControl = onControl || Vector2Distance( tap, c.m_centre ) < c.m_radius;
+                onControl = onControl || c.holds( tap );
             if ( !onControl && Vector2Distance( tap, s ) < px ) f.m_pet = true;
         }
     }

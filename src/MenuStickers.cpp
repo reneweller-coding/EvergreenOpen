@@ -301,7 +301,7 @@ void Menu::drawBook( const MenuEnvS &env )
             else if ( !( flying && m_arriveT >= PressAt ) )
                 drawStickerSlot( ui, c, r, { 150, 136, 120, 255 } );
             const std::string name = stickerFound( st.m_id ) && !waiting ? L( st.m_nameDe.c_str(), st.m_nameEn.c_str() ) : "???";
-            const float       size = S( 16 );
+            const float       size = S( 18 );
             ui.text( name, c.x, c.y + r * 1.08f, std::min( size, size * ( r * 2.6f ) / std::max( 1.0f, ui.width( name, size ) ) ), selected ? Ink : Soft,
                      AlignE::CENTER, false );
         }
@@ -341,7 +341,7 @@ void Menu::drawBook( const MenuEnvS &env )
         DrawRing( { page.x - S( 4 ), y }, S( 7 ), S( 10 ), 90.0f, 270.0f, 10, { 170, 170, 180, 255 } );
     }
     // The page's corners and its number.
-    ui.text( TextFormat( L( "Seite %d / %d", "Page %d / %d" ), m_book + 1, n + 1 ), page.x + page.width * 0.5f, page.y + page.height - S( 30 ), S( 17 ), Soft, AlignE::CENTER,
+    ui.text( TextFormat( L( "Seite %d / %d", "Page %d / %d" ), m_book + 1, n + 1 ), page.x + page.width * 0.5f, page.y + page.height - S( 30 ), S( 18 ), Soft, AlignE::CENTER,
              false );
     const Color corner = { 120, 108, 96, 200 };
     DrawTriangle( { page.x + S( 30 ), page.y + page.height - S( 22 ) }, { page.x + S( 44 ), page.y + page.height - S( 12 ) },

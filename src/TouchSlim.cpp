@@ -86,6 +86,8 @@ std::vector<TouchControlS> Touch::slimLayout( const TouchViewS &view, float widt
         const Rectangle r = { right - wide, top, wide, map.y - top + map.height + frame };
         out.push_back( { ControlE::LOOK, { r.x + r.width * 0.5f, r.y + r.height * 0.5f }, std::min( r.width, r.height ) * 0.5f, { r.width * 0.5f, r.height * 0.5f } } );
     }
+    else
+        add( ControlE::LOOK, px, pin.y + ( 2.0f * SmallSize + 1.0f ) * mm, SmallSize );   // minigolf has none: a button for the overview
     // Power and the kind of shot in an arc round the swing button: flat where the picture is free, steep where the golfer
     // stands; always over the bar with its bubbles and clear of what is at the top.
     if ( !( view.m_look && atRight ) && ( !view.m_putt || view.m_fav ) )
@@ -236,7 +238,7 @@ void Touch::drawSlim( const Ui &ui ) const
         const bool    held = m_down[static_cast<int>( c.m_id )];
         const float   r = c.m_radius;
         const Vector2 o = c.m_centre;
-        if ( c.m_id == ControlE::LOOK )
+        if ( c.m_id == ControlE::LOOK && c.m_half.x > 0.0f )
         {
             // The map is the button; a small glass at its corner says so.
             const Vector2 q = { m_view.m_mapBox.x + m_view.m_mapBox.width - 1.9f * mm, m_view.m_mapBox.y + m_view.m_mapBox.height - 1.9f * mm };
@@ -269,6 +271,13 @@ void Touch::drawSlim( const Ui &ui ) const
             const float a = r * 0.42f, t = r * 0.13f;
             DrawRectangleRounded( { o.x - a, o.y - t * 0.5f, 2.0f * a, t }, 1.0f, 4, Cream );
             if ( c.m_id == ControlE::CLUB_LONGER ) DrawRectangleRounded( { o.x - t * 0.5f, o.y - a, t, 2.0f * a }, 1.0f, 4, Cream );
+            break;
+        }
+        case ControlE::LOOK:
+        {
+            const Vector2 lens = { o.x - r * 0.12f, o.y - r * 0.12f };
+            DrawRing( lens, r * 0.27f, r * 0.38f, 0.0f, 360.0f, 32, Cream );
+            DrawLineEx( { lens.x + r * 0.27f, lens.y + r * 0.27f }, { lens.x + r * 0.58f, lens.y + r * 0.58f }, r * 0.14f, Cream );
             break;
         }
         case ControlE::SPIN: spinBall( o, r * 0.72f, m_view.m_impact, 0.2f ); break;

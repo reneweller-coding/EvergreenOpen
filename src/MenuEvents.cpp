@@ -518,7 +518,7 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
                     if ( row.m_pos == place ) names += ( names.empty() ? "" : " · " ) + row.m_name;
                 if ( names.empty() ) continue;
                 const float nw = ui.width( names, S( 20 ) );
-                ui.text( names, b.x + b.width * 0.5f, b.y - S( 30 ), nw > bw + S( 20 ) ? S( 16 ) : S( 20 ), Ink, AlignE::CENTER, false );
+                ui.text( names, b.x + b.width * 0.5f, b.y - S( 30 ), nw > bw + S( 20 ) ? S( 18 ) : S( 20 ), Ink, AlignE::CENTER, false );
             }
             y = base + S( 20 );
             drawLeaderboard( ui, { p.x + p.width * 0.52f, p.y + S( 22 ), p.width * 0.48f - S( 30 ), p.height - S( 44 ) }, res.m_board,
@@ -541,7 +541,7 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             for ( int i = 0; i < res.m_match.m_total; ++i )
             {
                 const Vector2 c = { rx + cell * ( i + 0.5f ), ry + S( 30 ) };
-                ui.text( TextFormat( "%d", i + 1 ), c.x, ry, S( 15 ), Soft, AlignE::CENTER, false );
+                ui.text( TextFormat( "%d", i + 1 ), c.x, ry, S( 18 ), Soft, AlignE::CENTER, false );
                 if ( i >= static_cast<int>( res.m_match.m_results.size() ) )
                     DrawCircleLinesV( c, cell * 0.3f, { 190, 178, 160, 255 } );
                 else
@@ -574,13 +574,13 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             float                    size = S( 21 ), step = 0.0f, high = 0.0f;
             std::vector<std::string> said;
             y += S( 6 );
-            for ( ; size >= S( 16 ); size -= S( 1 ) )
+            for ( ; size >= S( 18 ); size -= S( 1 ) )
             {
                 said = wrap( ui, res.m_says, size, lx + lw - tx );
                 step = size * 1.28f, high = std::max( 2.0f * rim, step * static_cast<float>( said.size() ) );
                 if ( y + high < p.y + p.height - S( 12 ) - below ) break;
             }
-            if ( size >= S( 16 ) )
+            if ( size >= S( 18 ) )
             {
                 storyPortrait( { lx + rim, y + high * 0.5f }, rim, res.m_sayer );
                 float ty = y + ( high - step * static_cast<float>( said.size() ) ) * 0.5f;

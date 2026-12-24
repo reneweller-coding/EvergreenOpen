@@ -286,7 +286,7 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
         const int   col = i % 9, rowi = i / 9;
         const float cx = x + col * cell, cy = y + rowi * S( 56 );
         const int   b = bestOf( st, "hole:" + c.m_id + ":" + std::to_string( i + 1 ) );
-        ui.text( TextFormat( "%d", i + 1 ), cx + cell * 0.5f, cy, S( 15 ), Soft, AlignE::CENTER, false );
+        ui.text( TextFormat( "%d", i + 1 ), cx + cell * 0.5f, cy, S( 18 ), Soft, AlignE::CENTER, false );
         ui.text( b > 0 ? TextFormat( "%d", b ) : "–", cx + cell * 0.5f, cy + S( 17 ), S( 22 ), b > 0 && b < c.m_holes[i].m_par ? Leaf : b > 0 ? Ink : Soft,
                  AlignE::CENTER, false );
     }
@@ -434,7 +434,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         ui.text( hello, cx, H * 0.16f + S( 226 ), S( 28 ), { 255, 250, 235, 235 }, AlignE::CENTER );
         const std::string go = env.m_touch ? L( "Zum Starten tippen", "Tap to start" ) : env.m_in && env.m_in->m_gamepad ? L( "A drücken", "Press A" ) : L( "Leertaste oder Klick", "Press Space or click" );
         ui.text( go, cx, H * 0.16f + S( 292 ), S( 30 ), { 255, 252, 240, static_cast<unsigned char>( 255 * pulse ) }, AlignE::CENTER );
-        ui.text( "v" EVERGREEN_VERSION, W * 0.5f, H - S( 34 ), S( 16 ), { 255, 252, 240, 150 }, AlignE::CENTER );   // CMake's project version
+        ui.text( "v" EVERGREEN_VERSION, W * 0.5f, H - S( 34 ), S( 18 ), { 255, 252, 240, 150 }, AlignE::CENTER );   // CMake's project version
         return;
     }
     case PageE::MAIN:

@@ -403,7 +403,7 @@ void shotPanel( const HudContextS &h )
                                               number( h.m_carry, h.m_carry < 10.0f ? 1 : 0 ).c_str() );
         const std::string pin = TextFormat( L( "Fahne %s m", "Pin %s m" ), number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
         float             size = S( 22 );
-        while ( size > S( 16 ) && ui.width( reach, size ) + ui.width( pin, size ) > S( 262 ) ) size -= S( 1 );
+        while ( size > S( 18 ) && ui.width( reach, size ) + ui.width( pin, size ) > S( 262 ) ) size -= S( 1 );
         ui.text( reach, x + S( 16 ), y + S( 52 ) + ( S( 22 ) - size ) * 0.5f, size, Ink, AlignE::LEFT, false );
         ui.text( pin, x + S( 284 ), y + S( 52 ) + ( S( 22 ) - size ) * 0.5f, size, Ink, AlignE::RIGHT, false );
     }
@@ -1481,6 +1481,12 @@ void hud::clubPicture( Vector2 c, float s, ClubKindE kind, Color col )
 static Rectangle g_under{};       ///< the slim display: what the column under the hole's line took so far in this picture (pixels)
 static Rectangle g_underLast{};   ///< ... and in the last one
 
+void hud::beginColumn()
+{
+    g_underLast = g_under;
+    g_under = {};
+}
+
 Rectangle hud::underHoleTaken()
 {
     return g_underLast;
@@ -1579,8 +1585,7 @@ void drawHud( const HudContextS &h0 )
         photoHelp( h );
         return;
     }
-    g_underLast = g_under;
-    g_under = {};
+    hud::beginColumn();
     // Toasts in the round go under the wind panel (and under a standing note), never over the gauges.
     if ( h.m_toastY <= 0.0f )
         h.m_toastY = S( !h.m_note.empty() && ( h.m_aiming || h.m_swinging ) ? ( aimOffsetShown( h ) ? 220 : 182 ) : aimOffsetShown( h ) ? 166 : 128 );

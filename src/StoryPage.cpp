@@ -186,9 +186,9 @@ void Menu::drawFriendPage( const MenuEnvS &env, const std::vector<RowS> &rs )
                           S( 19 ) ) +
                 S( 12 );
             const char     *t = L( "neu", "new" );
-            const Rectangle tag = { at, y - S( 1 ), ui.width( t, S( 17 ) ) + S( 18 ), S( 24 ) };
+            const Rectangle tag = { at, y - S( 1 ), ui.width( t, S( 18 ) ) + S( 18 ), S( 24 ) };
             DrawRectangleRounded( tag, 1.0f, 8, Sun );
-            ui.text( t, tag.x + tag.width * 0.5f, tag.y + S( 3 ), S( 17 ), White, AlignE::CENTER, false );
+            ui.text( t, tag.x + tag.width * 0.5f, tag.y + S( 3 ), S( 18 ), White, AlignE::CENTER, false );
         }
         y += S( 34 );
         lines( story->m_step[chapter].text(), S( 25 ), Ink, 1.36f );

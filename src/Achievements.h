@@ -84,6 +84,11 @@ void toastShow( const std::string &title, const std::string &sub, Color color, b
  */
 void toastsUpdate( float dt );
 
+struct HudContextS;
+
+/** @brief The same as a slip of the slim display, in the column under the hole's line. @param[in] h the snapshot */
+void toastsSlim( const HudContextS &h );
+
 /**
  * @brief Draws the toasts.
  * @param[in] ui      text and panels

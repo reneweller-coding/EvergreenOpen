@@ -263,7 +263,7 @@ void Menu::drawDailyWeek( const MenuEnvS &env, Rectangle p ) const
         const float   cx = f.x + f.width * 0.5f;
         const Vector2 c = { cx, f.y + S( 43 ) };
         const float   rad = S( 16 );
-        ui.text( TextFormat( "%s %d", cupDayName( k ), d.m_date % 100 ), cx, f.y + S( 4 ), S( 17 ),
+        ui.text( TextFormat( "%s %d", cupDayName( k ), d.m_date % 100 ), cx, f.y + S( 4 ), S( 18 ),
                  d.m_open || d.m_strokes > 0 ? Ink : Color{ 176, 166, 152, 255 }, AlignE::CENTER, false );
         if ( d.m_strokes > 0 )
         {
@@ -273,7 +273,7 @@ void Menu::drawDailyWeek( const MenuEnvS &env, Rectangle p ) const
                 DrawCircleV( c, rad, Leaf );
             ui.text( TextFormat( "%d", d.m_strokes ), c.x, c.y - S( 11 ), S( 21 ), d.m_late ? Leaf : White,
                      AlignE::CENTER, false );
-            ui.text( relText( d.m_strokes - d.m_par ), cx, f.y + S( 63 ), S( 17 ), d.m_strokes <= d.m_par ? Leaf : Soft,
+            ui.text( relText( d.m_strokes - d.m_par ), cx, f.y + S( 63 ), S( 18 ), d.m_strokes <= d.m_par ? Leaf : Soft,
                      AlignE::CENTER, false );
         }
         else
@@ -282,7 +282,7 @@ void Menu::drawDailyWeek( const MenuEnvS &env, Rectangle p ) const
             if ( d.m_open )
                 for ( Vector2 h : { Vector2{ S( 6.5f ), S( 1.6f ) }, Vector2{ S( 1.6f ), S( 6.5f ) } } )
                     DrawRectangleRec( { c.x - h.x, c.y - h.y, h.x * 2.0f, h.y * 2.0f }, Soft );
-            ui.text( TextFormat( "Par %d", d.m_par ), cx, f.y + S( 63 ), S( 15 ),
+            ui.text( TextFormat( "Par %d", d.m_par ), cx, f.y + S( 63 ), S( 18 ),
                      d.m_open ? Soft : Color{ 190, 181, 167, 255 }, AlignE::CENTER, false );
         }
     }

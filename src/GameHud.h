@@ -103,6 +103,8 @@ struct HudContextS
     float             m_idle = 0.0f;           ///< ... since the player last did something about it
     bool              m_between = false;       ///< between two holes: the scorecard or a leaderboard may lie over the picture
     Vector2           m_thumbs{};              ///< touch: how far the thumbs' zones reach in from the left and the right (HUD pixels, Touch::thumbs())
+    float             m_ballLift = 0.0f;       ///< the ball lies this high on its peg (m; on a tee, until the strike)
+    Color             m_ballColor = WHITE;     ///< the ball's main colour (BallLook.h)
     Camera3D          m_camera{};              ///< what the picture was taken with (the ring round the ball)
     Rectangle         m_figure{};              ///< where the golfer stands in the picture (HUD pixels; width 0: not shown): kept free
 };

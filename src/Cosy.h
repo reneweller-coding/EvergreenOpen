@@ -21,6 +21,7 @@
 #include <future>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace evergreen
@@ -33,6 +34,7 @@ struct SwingPoseS;
 struct CompanionFrameS;
 struct CamInputS;
 struct WalkFishingS;
+struct HudContextS;
 
 /** @brief A cosy mode. */
 enum class CosyModeE : int
@@ -226,6 +228,8 @@ private:
     bool photo( Game &g, float dt, const CharacterS &who );
     float photoYaw( const Game &g, float yaw ) const;
     void photoHud( Game &g );
+    HudContextS slimContext( Game &g ) const;   ///< what the slim display's pieces ask for (CosyHud.cpp)
+    bool m_toasted = false;                     ///< the slim display has drawn the messages already in this picture
 
     // Minigolf (MinigolfPlay.cpp).
     void miniStart( Game &g );
@@ -239,6 +243,8 @@ private:
     void miniUpdateMark( int bounceLimit );
     void miniDraw( Game &g );
     void miniHud( Game &g );
+    void miniPanels( Game &g );   ///< the detailed display
+    void miniSlim( Game &g );     ///< the slim one (CosyHud.cpp)
     void miniCardDraw( Game &g, bool final );
     Vector3 miniWorld( Vector2 p, float lift = 0.0f ) const;
     void miniRecords( Game &g );
@@ -252,6 +258,7 @@ private:
     void walkMove( Game &g, float dt );
     void walkDraw( Game &g );
     void walkHud( Game &g );
+    void walkSlim( Game &g, const std::string &act );   ///< the slim display (CosyHud.cpp)
     bool walkFree( const Game &g, Vector3 p ) const;
     void walkBasket( const Game &g ) const;   ///< Easter: eggs are found on foot (Feasts.h)
 
@@ -267,6 +274,7 @@ private:
     void fishCamera( const Game &g, CamInputS &ci ) const;
     void fishDraw( Game &g, const Camera3D &cam, const Matrix &gm );
     bool fishHud( Game &g );
+    Rectangle fishSlim( Game &g, const char *water, const std::vector<std::pair<std::string, bool>> &list );   ///< what bites here, slim (CosyHud.cpp)
     void fishFree();
     bool fishMayStand() const;
     bool fishDemoWants() const;

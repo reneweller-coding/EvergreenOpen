@@ -1256,7 +1256,7 @@ void Game::frame( float realDt, bool render )
         tv.m_typeName = shotTypeName( m_setup.m_type );
         tv.m_look = m_look && m_screen == ScreenE::AIM;
         tv.m_golferRight = leftHanded();
-        if ( tv.m_slim && m_touch.enabled() )
+        if ( tv.m_slim && m_touch.enabled() && tv.m_clubs )   // minigolf has no map
         {
             // The map as it was drawn last; before the first time, as it will be.
             const Rectangle r = hud::mapDrawn();
@@ -1913,6 +1913,8 @@ void Game::draw()
     }
     h.m_slim = slimHud( m_settings );
     h.m_camera = cam;
+    h.m_ballLift = m_pose.m_tee ? Golfer::TeeLift : 0.0f;
+    if ( const std::vector<Color> c = ballLookColours( ballLookOf( m_settings, m_player ) ); !c.empty() ) h.m_ballColor = c.front();
     h.m_between = m_screen == ScreenE::HOLE_DONE;
     h.m_lookAhead = m_look;
     h.m_aimTime = m_screen == ScreenE::AIM ? m_screenTime : 99.0f;

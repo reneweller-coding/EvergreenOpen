@@ -12,6 +12,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
+#include <set>
 #include <vector>
 
 namespace evergreen
@@ -140,8 +142,21 @@ float Ui::width( const std::string &text, float size ) const
     return MeasureTextEx( m_font, text.c_str(), size, 0.0f ).x;
 }
 
+/** @brief To look for: EVERGREEN_TEXTS=1 prints every text drawn smaller than LeastText once (numbers as #). */
+static void noteSmall( const std::string &text, float size )
+{
+    static const bool on = std::getenv( "EVERGREEN_TEXTS" ) != nullptr;
+    if ( !on || size >= ( Ui::LeastText - 0.05f ) * Ui::scale() ) return;
+    static std::set<std::string> seen;
+    std::string                  key = text;
+    for ( char &c : key )
+        if ( c >= '0' && c <= '9' ) c = '#';
+    if ( seen.insert( key ).second ) std::printf( "small text %.1f: %s\n", size / Ui::scale(), key.c_str() );
+}
+
 void Ui::text( const std::string &text, float x, float y, float size, Color color, AlignE align, bool shadow ) const
 {
+    noteSmall( text, size );
     if ( align != AlignE::LEFT )
     {
         const float w = width( text, size );

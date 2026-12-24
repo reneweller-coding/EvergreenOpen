@@ -427,7 +427,7 @@ void Menu::drawEditorPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         ui.panel( { px, py, pw, S( 116 ) }, { 252, 247, 236, 200 } );
         for ( int i = 0; i < 4; ++i )
         {
-            ui.text( names[i], px + S( 14 ), py + S( 9 ) + i * S( 25 ), S( 17 ), Ink, AlignE::LEFT, false );
+            ui.text( names[i], px + S( 14 ), py + S( 9 ) + i * S( 25 ), S( 18 ), Ink, AlignE::LEFT, false );
             bar( px + S( 110 ), py + S( 14 ) + i * S( 25 ), pw - S( 124 ), S( 10 ), vals[i], cols[i] );
         }
     }
@@ -439,7 +439,7 @@ void Menu::drawEditorPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         const bool      hover = CheckCollisionPointRec( Ui::mouse(), b );
         DrawRectangleRounded( b, 0.5f, 8, on ? Leaf : hover ? Pick : Paper );
         float size = S( 22 );
-        while ( size > S( 13 ) && ui.width( actName( i ), size ) > b.width - S( 8 ) ) size -= S( 1 );
+        while ( size > S( 18 ) && ui.width( actName( i ), size ) > b.width - S( 8 ) ) size -= S( 1 );
         ui.text( actName( i ), b.x + b.width * 0.5f, b.y + ( b.height - size ) * 0.5f, size, on ? White : Ink, AlignE::CENTER, false );
     }
     // The selected row's hint under the golfer.
@@ -563,7 +563,7 @@ void Menu::drawNamePage( const MenuEnvS &env ) const
     ui.text( m_nameEdit, f.x + S( 20 ), f.y + S( 14 ), S( 44 ), Ink, AlignE::LEFT, false );
     if ( std::fmod( env.m_time, 1.0f ) < 0.6f ) DrawRectangle( static_cast<int>( f.x + S( 24 ) + tw ), static_cast<int>( f.y + S( 16 ) ), static_cast<int>( S( 3 ) ),
                                                                 static_cast<int>( S( 44 ) ), Leaf );
-    ui.text( TextFormat( "%d / %d", codepoints( m_nameEdit ), NameMax ), f.x + f.width - S( 16 ), f.y + f.height + S( 4 ), S( 16 ), Soft, AlignE::RIGHT, false );
+    ui.text( TextFormat( "%d / %d", codepoints( m_nameEdit ), NameMax ), f.x + f.width - S( 16 ), f.y + f.height + S( 4 ), S( 18 ), Soft, AlignE::RIGHT, false );
     for ( int k = 0; k < KeyCount; ++k )
     {
         const Rectangle r = keyRect( k );

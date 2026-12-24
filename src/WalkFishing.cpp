@@ -15,6 +15,7 @@
 #include "Cosy.h"
 #include "Critters.h"
 #include "Game.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Platform.h"
@@ -406,7 +407,7 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
         const Vector2 p = GetMousePosition();
         bool          free = !CheckCollisionPointRec( p, fishUpButton() );
         for ( const TouchControlS &c : g.m_touch.controls() )
-            free = free && Vector2Distance( p, c.m_centre ) > c.m_radius * 1.15f;
+            free = free && !c.holds( p, 1.15f );
         press = IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) && free;
         hold = IsMouseButtonDown( MOUSE_BUTTON_LEFT ) && free;
         if ( IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) && CheckCollisionPointRec( p, fishUpButton() ) &&
@@ -1142,6 +1143,10 @@ bool Cosy::fishHud( Game &g )
     const bool      pad = g.m_in.m_gamepad, touch = g.m_touch.enabled();
     const Camera3D  cam = g.m_camera.camera();
     const SafeAreaS safe = safeArea();
+    // The slim display's glass or the detailed one's paper.
+    const hud::PanelLookS look = hud::panelLook( g.m_settings );
+    const Color           ink = look.m_ink, soft = look.m_soft, good = look.m_good;
+    const Color           blue = look.m_glass ? Color{ 132, 196, 240, 255 } : Color{ 72, 134, 186, 255 };
     if ( m_walkStep != WalkStepE::FISH )
     {
         // Walking: a fishing place is near: an arrow to it, how far (in reach the action's own line says it).
@@ -1155,16 +1160,16 @@ bool Cosy::fishHud( Game &g )
         const std::string t =
             TextFormat( L( "Angelplatz in %d m", "Fishing place in %d m" ), static_cast<int>( std::lround( d ) ) );
         const float tw = ui.width( t, S( 20 ) ), x = W * 0.5f - tw * 0.5f - S( 34 ), y = H - S( 152 );
-        ui.panel( { x, y, tw + S( 84 ), S( 38 ) }, Paper );
-        drawFishIcon( { x + S( 24 ), y + S( 19 ) }, S( 13 ), { 72, 134, 186, 255 } );
-        ui.text( t, x + S( 44 ), y + S( 8 ), S( 20 ), Ink, AlignE::LEFT, false );
+        look.panel( ui, { x, y, tw + S( 84 ), S( 38 ) } );
+        drawFishIcon( { x + S( 24 ), y + S( 19 ) }, S( 13 ), blue );
+        ui.text( t, x + S( 44 ), y + S( 8 ), S( 20 ), ink, AlignE::LEFT, false );
         // the arrow turns with the camera
         const Vector3 C =
             Vector3Normalize( Vector3{ cam.target.x - cam.position.x, 0.0f, cam.target.z - cam.position.z } );
         const float   a = std::atan2( best->m_from.x - m_at.x, best->m_from.z - m_at.z ) - std::atan2( C.x, C.z );
         const Vector2 c = { x + tw + S( 64 ), y + S( 19 ) }, u = { -std::sin( a ), -std::cos( a ) }, v = { -u.y, u.x };
         DrawTriangle( c + u * S( 11 ), c - u * S( 7 ) - v * S( 8 ), c - u * S( 7 ) + v * S( 8 ),
-                      { 72, 134, 186, 255 } );
+                      blue );
         return false;
     }
     if ( std::getenv( "EVERGREEN_FISH_CAM" ) ) return true;   // the close-ups of a test run: the picture alone
@@ -1183,18 +1188,21 @@ bool Cosy::fishHud( Game &g )
                 const bool known = g.m_settings.m_discovered.count( std::string( "fish:" ) + fishInfo( f ).m_id ) > 0;
                 list.push_back( { known ? std::string( fishName( f ) ) : std::string( "???" ), known } );
             }
-        const Rectangle p = { S( 20 ), S( 18 ), S( 250 ), S( 78 ) + S( 24 ) * static_cast<float>( list.size() ) };
-        ui.panel( p, Paper );
-        ui.text( water, p.x + S( 16 ), p.y + S( 8 ), S( 26 ), Ink, AlignE::LEFT, false );
-        ui.text(
-            TextFormat( L( "Am Wasser: %d von %d", "By the water: %d of %d" ), fishFound( g.m_settings ), FishCount ),
-            p.x + S( 16 ), p.y + S( 42 ), S( 18 ), Leaf, AlignE::LEFT, false );
+        const Rectangle p = look.m_glass ? fishSlim( g, water, list ) : Rectangle{ S( 20 ), S( 18 ), S( 250 ), S( 78 ) + S( 24 ) * static_cast<float>( list.size() ) };
+        if ( !look.m_glass )
+        {
+            ui.panel( p, Paper );
+            ui.text( water, p.x + S( 16 ), p.y + S( 8 ), S( 26 ), ink, AlignE::LEFT, false );
+            ui.text( TextFormat( L( "Am Wasser: %d von %d", "By the water: %d of %d" ), fishFound( g.m_settings ),
+                                 FishCount ),
+                     p.x + S( 16 ), p.y + S( 42 ), S( 18 ), good, AlignE::LEFT, false );
+        }
         for ( size_t i = 0; i < list.size(); ++i )
         {
-            const float y = p.y + S( 70 ) + S( 24 ) * static_cast<float>( i );
+            const float y = p.y + ( look.m_glass ? S( 9 ) + S( 26 ) * static_cast<float>( i ) : S( 70 ) + S( 24 ) * static_cast<float>( i ) );
             drawFishIcon( { p.x + S( 26 ), y + S( 10 ) }, S( 9 ),
-                          list[i].second ? Color{ 72, 134, 186, 255 } : Color{ 190, 180, 166, 255 } );
-            ui.text( list[i].first, p.x + S( 44 ), y, S( 18 ), list[i].second ? Ink : Soft, AlignE::LEFT, false );
+                          list[i].second ? blue : Color{ 190, 180, 166, 255 } );
+            ui.text( list[i].first, p.x + S( 44 ), y, S( 18 ), list[i].second ? ink : soft, AlignE::LEFT, false );
         }
     }
     const char *key = touch ? L( "Tippen", "Tap" ) : pad ? "A" : L( "Leertaste", "Space" );
@@ -1234,14 +1242,14 @@ bool Cosy::fishHud( Game &g )
         {
             // The cast's bar: near on the left, far on the right, the middle marked as the good place.
             const Rectangle b = { cx - S( 220 ), by + S( 26 ), S( 440 ), S( 26 ) };
-            ui.panel( { b.x - S( 20 ), by - S( 8 ), b.width + S( 40 ), S( 74 ) }, Paper );
-            ui.text( L( "nah", "near" ), b.x, by - S( 1 ), S( 17 ), Soft, AlignE::LEFT, false );
-            ui.text( L( "gut", "good" ), cx, by - S( 1 ), S( 17 ), Ink, AlignE::CENTER, false );
-            ui.text( L( "weit", "far" ), b.x + b.width, by - S( 1 ), S( 17 ), Soft, AlignE::RIGHT, false );
-            DrawRectangleRounded( b, 1.0f, 10, { 206, 226, 238, 255 } );
+            look.panel( ui, { b.x - S( 20 ), by - S( 8 ), b.width + S( 40 ), S( 74 ) } );
+            ui.text( L( "nah", "near" ), b.x, by - S( 1 ), S( 18 ), soft, AlignE::LEFT, false );
+            ui.text( L( "gut", "good" ), cx, by - S( 1 ), S( 18 ), ink, AlignE::CENTER, false );
+            ui.text( L( "weit", "far" ), b.x + b.width, by - S( 1 ), S( 18 ), soft, AlignE::RIGHT, false );
+            DrawRectangleRounded( b, 1.0f, 10, look.m_glass ? Color{ 255, 255, 255, 46 } : Color{ 206, 226, 238, 255 } );
             DrawRectangleRounded( { cx - S( 48 ), b.y, S( 96 ), b.height }, 0.5f, 8, { 150, 206, 150, 255 } );
             for ( float x : { -48.0f, 48.0f } )
-                DrawRectangleRec( { cx + S( x ) - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, Ink );
+                DrawRectangleRec( { cx + S( x ) - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, ink );
             drawFloatIcon( { b.x + S( 12 ) + ( b.width - S( 24 ) ) * q.m_bar, b.y + b.height * 0.5f }, S( 19 ) );
             act = std::string( key ) + ": " + L( "auswerfen", "cast" );
             break;
@@ -1265,8 +1273,8 @@ bool Cosy::fishHud( Game &g )
         {
             // The line's pull: the pointer rises while held; the comfortable stretch is hatched, not only green.
             const Rectangle b = { cx - S( 220 ), by + S( 8 ), S( 440 ), S( 30 ) };
-            ui.panel( { b.x - S( 20 ), by - S( 14 ), b.width + S( 40 ), S( 92 ) }, Paper );
-            DrawRectangleRounded( b, 1.0f, 10, { 226, 218, 204, 255 } );
+            look.panel( ui, { b.x - S( 20 ), by - S( 14 ), b.width + S( 40 ), S( 92 ) } );
+            DrawRectangleRounded( b, 1.0f, 10, look.m_glass ? Color{ 255, 255, 255, 46 } : Color{ 226, 218, 204, 255 } );
             const float zx0 = b.x + b.width * clampf( q.m_zone - FishRulesS::ZoneHalf, 0.0f, 1.0f ),
                         zx1 = b.x + b.width * clampf( q.m_zone + FishRulesS::ZoneHalf, 0.0f, 1.0f );
             DrawRectangleRounded( { zx0, b.y, zx1 - zx0, b.height }, 0.6f, 8,
@@ -1275,17 +1283,17 @@ bool Cosy::fishHud( Game &g )
                 DrawLineEx( { x - S( 4 ), b.y + b.height - S( 5 ) }, { x + S( 4 ), b.y + S( 5 ) }, S( 2.5f ),
                             { 255, 255, 255, 120 } );
             for ( float x : { zx0, zx1 } )
-                DrawRectangleRec( { x - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, Ink );
+                DrawRectangleRec( { x - S( 1.5f ), b.y - S( 3 ), S( 3 ), b.height + S( 6 ) }, ink );
             const float mx = b.x + b.width * q.m_mark;
-            DrawTriangle( { mx - S( 11 ), b.y - S( 14 ) }, { mx, b.y + S( 4 ) }, { mx + S( 11 ), b.y - S( 14 ) }, Ink );
-            DrawRectangleRounded( { mx - S( 3.5f ), b.y - S( 2 ), S( 7 ), b.height + S( 4 ) }, 0.8f, 6, Ink );
+            DrawTriangle( { mx - S( 11 ), b.y - S( 14 ) }, { mx, b.y + S( 4 ) }, { mx + S( 11 ), b.y - S( 14 ) }, ink );
+            DrawRectangleRounded( { mx - S( 3.5f ), b.y - S( 2 ), S( 7 ), b.height + S( 4 ) }, 0.8f, 6, ink );
             // the way in: the fish comes from the float (right) to the bank (left)
             const float ly = b.y + S( 53 ), lx0 = b.x + S( 26 ), lx1 = b.x + b.width - S( 16 );
             DrawLineEx( { lx0, ly }, { lx1, ly }, S( 3 ), { 196, 186, 170, 255 } );
             DrawRectangleRounded( { lx0 - S( 24 ), ly - S( 8 ), S( 18 ), S( 16 ) }, 0.4f, 6, { 150, 196, 110, 255 } );
             const float fx = lerpf( lx1, lx0, q.m_home );
-            DrawLineEx( { fx, ly }, { lx1, ly }, S( 3 ), Leaf );
-            drawFishIcon( { fx, ly }, S( 13 ), { 72, 134, 186, 255 } );
+            DrawLineEx( { fx, ly }, { lx1, ly }, S( 3 ), good );
+            drawFishIcon( { fx, ly }, S( 13 ), blue );
             act = q.m_inside || q.m_time < 0.8f ? ( touch ? L( "Finger halten und loslassen: im Feld bleiben",
                                                                "Hold and let go: stay in the field" )
                                                           : TextFormat( L( "%s halten und loslassen: im Feld bleiben",
@@ -1304,7 +1312,7 @@ bool Cosy::fishHud( Game &g )
             const std::string len = fishLength( q.m_fish, q.m_cm );
             const float       cw = S( note ? 640 : 470 ), ch = S( 118 ), x = cx - cw * 0.5f,
                         y = H - S( 242 ) + S( 24 ) * ( 1.0f - ramp( q.m_time, 0.0f, 0.35f ) );
-            ui.panel( { x, y, cw, ch }, Paper );
+            look.panel( ui, { x, y, cw, ch } );
             StickerS st;
             st.m_id = std::string( "fish:" ) + f.m_id;
             st.m_icon = StickerIconE::FISH;
@@ -1316,9 +1324,9 @@ bool Cosy::fishHud( Game &g )
             lk.m_time = g.m_time;
             drawSticker( ui, st, lk );
             const float tx = x + S( 128 );
-            ui.text( fishName( q.m_fish ), tx, y + S( 12 ), S( 32 ), Ink, AlignE::LEFT, false );
+            ui.text( fishName( q.m_fish ), tx, y + S( 12 ), S( 32 ), ink, AlignE::LEFT, false );
             if ( !len.empty() )
-                ui.text( len, x + cw - S( 24 ), y + S( 14 ), S( 30 ), { 72, 134, 186, 255 }, AlignE::RIGHT, false );
+                ui.text( len, x + cw - S( 24 ), y + S( 14 ), S( 30 ), blue, AlignE::RIGHT, false );
             std::string news = q.m_new      ? L( "Neu fürs Stickerheft!", "New for the sticker book!" )
                                : q.m_record ? L( "Neuer Rekord!", "A new record!" )
                                             : "";
@@ -1326,12 +1334,12 @@ bool Cosy::fishHud( Game &g )
                 news = TextFormat( L( "Dein Rekord: %s", "Your record: %s" ),
                                    fishLength( q.m_fish, fishRecord( g.m_settings, q.m_fish ) ).c_str() );
             if ( news.empty() ) news = L( "Schon wieder!", "Another one!" );
-            ui.text( news, tx, y + S( 50 ), S( 22 ), q.m_new || q.m_record ? Color{ 196, 112, 24, 255 } : Soft,
+            ui.text( news, tx, y + S( 50 ), S( 22 ), q.m_new || q.m_record ? ( look.m_glass ? hud::Amber : Color{ 196, 112, 24, 255 } ) : soft,
                      AlignE::LEFT, false );
             ui.text( note       ? fishNote( q.m_note )
                      : f.m_find ? L( "Kommt mit in den Eimer.", "It goes into the bucket." )
                                 : L( "Gleich geht es zurück ins Wasser.", "Back into the water in a moment." ),
-                     tx, y + S( 80 ), S( 18 ), Soft, AlignE::LEFT, false );
+                     tx, y + S( 80 ), S( 18 ), soft, AlignE::LEFT, false );
             if ( q.m_time > 0.7f )
                 act = std::string( key ) + ": " +
                       ( f.m_find ? L( "in den Eimer legen", "put it into the bucket" )
@@ -1349,18 +1357,20 @@ bool Cosy::fishHud( Game &g )
     {
         const bool  now = play && q.m_step == FishStepE::BITE;
         const float size = S( now ? 30 : 22 ), tw = ui.width( act, size );
-        ui.panel(
-            { cx - tw * 0.5f - S( 18 ), H - S( 106 ) - ( now ? S( 8 ) : 0.0f ), tw + S( 36 ), S( now ? 54 : 40 ) },
-            now ? Sun : Paper );
-        ui.text( act, cx, H - S( 99 ) - ( now ? S( 4 ) : 0.0f ), size, Ink, AlignE::CENTER, false );
+        const Rectangle r = { cx - tw * 0.5f - S( 18 ), H - S( 106 ) - ( now ? S( 8 ) : 0.0f ), tw + S( 36 ), S( now ? 54 : 40 ) };
+        if ( now )
+            ui.panel( r, Sun );
+        else
+            look.panel( ui, r );
+        ui.text( act, cx, H - S( 99 ) - ( now ? S( 4 ) : 0.0f ), size, now ? Ink : ink, AlignE::CENTER, false );
     }
     if ( !m_demo && play && fishMayStand() )
     {
         if ( touch )
         {
             const Rectangle b = fishUpButton();
-            ui.panel( { b.x - safe.m_left, b.y - safe.m_top, b.width, b.height }, Paper );
-            ui.text( L( "Aufstehen", "Stand up" ), cx, S( 31 ), S( 24 ), Ink, AlignE::CENTER, false );
+            look.panel( ui, { b.x - safe.m_left, b.y - safe.m_top, b.width, b.height } );
+            ui.text( L( "Aufstehen", "Stand up" ), cx, S( 31 ), S( 24 ), ink, AlignE::CENTER, false );
         }
         else
         {
@@ -1368,7 +1378,7 @@ bool Cosy::fishHud( Game &g )
                             "Right stick look · B stand up · LT pet · Select photo · Start pause" )
                        : L( "Q/E schauen · W/S aufstehen · H streicheln · F12 Foto · P Pause",
                             "Q/E look · W/S stand up · H pet · F12 photo · P pause" );
-            ui.text( hint, cx, H - S( 30 ), S( 17 ), { 255, 252, 240, 230 }, AlignE::CENTER );
+            ui.text( hint, cx, H - S( 30 ), S( 18 ), { 255, 252, 240, 230 }, AlignE::CENTER );
         }
     }
     drawBanner( g );

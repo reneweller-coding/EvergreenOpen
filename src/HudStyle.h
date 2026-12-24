@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace evergreen::hud
@@ -38,7 +39,7 @@ constexpr float Gap = 8.0f;          ///< between two pieces
 constexpr float TopHeight = 38.0f;   ///< the pieces along the upper edge
 constexpr float BarHeight = 54.0f;   ///< the pieces along the lower edge
 constexpr float BubbleRow = 38.0f;   ///< the row of bubbles over the power bar, with its gap
-constexpr float LeastText = 18.0f;   ///< the smallest text there is
+constexpr float LeastText = Ui::LeastText;   ///< the smallest text there is
 constexpr float MapHeight = 172.0f;  ///< the hole's map, small
 constexpr float PlateHeight = 76.0f; ///< the flyover's name plate in the lower left corner
 constexpr float ClubWidth = 360.0f;  ///< the club's piece (with touch buttons, which show the rest themselves, 236)
@@ -158,6 +159,64 @@ inline StripS strip( const HudContextS &h )
     s.m_h = px( 17 );
     return s;
 }
+
+/** @brief The power bar's scale: from the late side of the impact line to full power. */
+struct BarScaleS
+{
+    float m_x0 = 0.0f;   ///< the bar's left end (pixels)
+    float m_w = 0.0f;    ///< its length
+    /** @return where a power stands on it @param[in] v the power (0: the impact line, 1: full) */
+    float operator()( float v ) const { return m_x0 + ( v + 0.3f ) / 1.3f * m_w; }
+};
+
+/**
+ * @brief The flat power bar on its glass: from the impact line to full power, the accuracy window with its perfect middle
+ *        (HudSlim.cpp; the minigolf's too). While the meter runs, what is reached shines and the rest waits.
+ * @param[in] s  its place
+ * @param[in] m  the meter
+ */
+void powerBar( const StripS &s, const SwingMeter &m );
+
+/** @brief The power set, a dark mark on the bar. @param[in] s its place @param[in] m the meter (falling or done) */
+void powerSet( const StripS &s, const SwingMeter &m );
+
+/** @brief The running marker on the bar. @param[in] s its place @param[in] m the meter */
+void powerMarker( const StripS &s, const SwingMeter &m );
+
+/** @brief A key and what it does. */
+using KeyRowS = std::pair<std::string, std::string>;
+
+/**
+ * @brief The small card with the keys: caps at the left, words at the right.
+ * @param[in] ui     text
+ * @param[in] rows   the lines (an empty key: the line goes on with the one before)
+ * @param[in] side   its right edge, or with `left` its left one (pixels)
+ * @param[in] bottom its lower edge (pixels)
+ * @param[in] left   it hangs on its left edge
+ * @param[in] a      how much of it shows
+ * @return its place
+ */
+Rectangle keyCard( const Ui &ui, const std::vector<KeyRowS> &rows, float side, float bottom, bool left, float a );
+
+/** @brief A panel outside the round (minigolf, the walk, the fishing, the best shots): dark glass or, with the detailed
+ *         display, the paper it always had. */
+struct PanelLookS
+{
+    bool  m_glass = true;       ///< the slim display
+    Color m_ink = Cream;        ///< the text that counts
+    Color m_soft = Mist;        ///< the text beside it
+    Color m_good = Meadow;      ///< friendly
+    Color m_paper = Glass;      ///< the panel
+
+    /** @brief Draws the panel. @param[in] ui text @param[in] r where @param[in] a how much of it shows */
+    void panel( const Ui &ui, Rectangle r, float a = 1.0f ) const;
+};
+
+/** @return the look for the chosen display @param[in] settings the player's settings */
+PanelLookS panelLook( const SettingsS &settings );
+
+/** @brief Starts the column under the hole's line anew (drawHud() does it itself; the modes outside the round call it). */
+void beginColumn();
 
 /** @brief One line of a slip. */
 struct SlipRowS

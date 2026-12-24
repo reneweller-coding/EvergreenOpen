@@ -12,6 +12,7 @@
 #include "FeastDecor.h"
 #include "Feasts.h"
 #include "Game.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Master.h"
 #include "MathUtil.h"
@@ -554,6 +555,7 @@ void HighlightShow::drawOver( Game &g ) const
     const std::string who = g.m_round.m_players > 1 ? g.lookOf( h.m_player ).m_name : "";
     const std::string line = highlightLine( h );
     const bool        touch = g.m_touch.enabled();
+    const hud::PanelLookS look = hud::panelLook( g.m_settings );   // the slim display's glass or the paper
     if ( m_cover < 1.0f )
     {
         // The caption and the buttons.
@@ -563,10 +565,10 @@ void HighlightShow::drawOver( Game &g ) const
                         ui.width( where, S( 18 ) ) } ) +
             S( 48 );
         const Rectangle r = { S( 20 ), H - S( 20 ) - S( 108 ), tw, S( 108 ) };
-        ui.panel( r, faded( Paper, 0.92f ) );
-        ui.text( where, r.x + S( 22 ), r.y + S( 10 ), S( 18 ), Soft, AlignE::LEFT, false );
-        ui.text( title, r.x + S( 22 ), r.y + S( 32 ), S( 30 ), Ink, AlignE::LEFT, false );
-        ui.text( line + ( who.empty() ? "" : " · " + who ), r.x + S( 22 ), r.y + S( 70 ), S( 22 ), Leaf, AlignE::LEFT,
+        look.panel( ui, r, 0.96f );
+        ui.text( where, r.x + S( 22 ), r.y + S( 10 ), S( 18 ), look.m_soft, AlignE::LEFT, false );
+        ui.text( title, r.x + S( 22 ), r.y + S( 32 ), S( 30 ), look.m_ink, AlignE::LEFT, false );
+        ui.text( line + ( who.empty() ? "" : " · " + who ), r.x + S( 22 ), r.y + S( 70 ), S( 22 ), look.m_good, AlignE::LEFT,
                  false );
         const char *names[] = { L( "Foto", "Photo" ),
                                 m_at + 1 < static_cast<int>( m_shots.size() ) ? L( "Weiter", "Next" )
@@ -579,9 +581,14 @@ void HighlightShow::drawOver( Game &g ) const
             const Rectangle q = buttonRect( static_cast<ButtonE>( b ), touch );
             const bool      main = b == static_cast<int>( ButtonE::NEXT ),
                             over = !touch && CheckCollisionPointRec( Ui::mouse(), q );
-            DrawRectangleRounded( q, 0.45f, 8, main ? faded( Leaf, 0.95f ) : faded( Paper, over ? 1.0f : 0.88f ) );
+            if ( main )
+                DrawRectangleRounded( q, 0.45f, 8, faded( Leaf, 0.95f ) );
+            else if ( look.m_glass )
+                hud::glass( q, over ? 1.3f : 1.0f, q.height * 0.225f );
+            else
+                DrawRectangleRounded( q, 0.45f, 8, faded( Paper, over ? 1.0f : 0.88f ) );
             const float size = std::min( S( 23 ), q.height * 0.42f );
-            ui.text( names[b], q.x + q.width * 0.5f, q.y + ( q.height - size * 1.2f ) * 0.5f, size, main ? WHITE : Ink,
+            ui.text( names[b], q.x + q.width * 0.5f, q.y + ( q.height - size * 1.2f ) * 0.5f, size, main ? WHITE : look.m_ink,
                      AlignE::CENTER, false );
         }
         if ( !touch )
@@ -591,7 +598,7 @@ void HighlightShow::drawOver( Game &g ) const
                 g.m_in.m_gamepad
                     ? L( "Select: Foto · A: weiter · B: fertig", "Select: photo · A: next · B: done" )
                     : L( "F12: Foto · Leertaste: weiter · Esc: fertig", "F12: photo · Space: next · Esc: done" );
-            ui.text( hint, W - S( 24 ), q.y - S( 28 ), S( 17 ), { 255, 252, 240, 235 }, AlignE::RIGHT );
+            ui.text( hint, W - S( 24 ), q.y - S( 28 ), S( 18 ), { 255, 252, 240, 235 }, AlignE::RIGHT );
         }
         // Which of how many: little balls at the top.
         for ( size_t i = 0; i < m_shots.size(); ++i )
