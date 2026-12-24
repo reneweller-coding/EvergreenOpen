@@ -158,6 +158,26 @@ Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene A
 
 **Ton:** die Pegel der Gruppen sind angeglichen (gemessen, nicht gehört), siehe `docs/AUDIO.md`.
 
+## Neu in 0.7: Feste im Jahreslauf
+
+Vier kleine Feste kommen von selbst (Datum des Geräts). *Optionen → Feste* schaltet sie ab, holt mit *Jetzt feiern* jedes
+davon an jedem Tag herbei und nimmt den Geburtstag auf (anfangs leer).
+
+| Fest | Wann | Was es gibt |
+|---|---|---|
+| **Silvester** | 30. Dezember bis 1. Januar, mitten in der Weihnachtszeit | nach dem letzten Loch der Runde wird es Nacht und ein leises Feuerwerk steigt auf (Leertaste: weiter zur Scorekarte); abends auch über der Terrasse; Glücksschwein und Klee am Abschlag |
+| **Ostern** | eine Woche vorher bis Ostermontag, jedes Jahr neu gerechnet | acht bemalte Eier auf jedem Loch, gefunden im Vorbeikommen mit dem Ball oder zu Fuß (auch beim Spaziergang), das Körbchen zählt mit; ein Hase am Abschlag |
+| **Laternenfest** | 1. bis 15. November | Papierlaternen an Leinen und Stäben, Dämmerung vom ersten Loch an, der Begleiter trägt seine eigene kleine Laterne |
+| **Geburtstag** | der eingetragene Tag | Torte, Ballons und Partyhüte auf der Terrasse, ein kleiner Tusch, Ballons am Abschlag |
+
+Dazu die Bälle **Osterei** und **Lampion**, die Spur **Funken** (bleiben für immer) und die Stickerheft-Seite *Feste* mit acht
+Stickern und einem Festkörbchen fürs Regal; sie zählt wie *Weihnachten* nicht für den Sticker-Rahmen.
+
+**Der Ball prallt ab:** Schneemänner, Geschenke, Wimpelpfosten und die neuen Festsachen am Boden halten den Ball auf, der
+Schneemann wackelt. Die Vorschau zeigt es vorher, der Computer weiß es auch. Bleibt ein Ball dicht daneben liegen, wird er
+straflos ein Stück weiter abgelegt, nie näher zur Fahne. In der **Tagesrunde** steht davon nichts auf dem Platz: sie ist auf
+jedem Gerät dieselbe, ob dort gefeiert wird oder nicht.
+
 ## Neu in 0.6: Weihnachtszeit
 
 Vom **20. Dezember bis 6. Januar** (Datum des Geräts) ist im Spiel Weihnachten; die Zeile *Spielen → Weihnachtszeit*
@@ -211,6 +231,7 @@ Windows (Visual Studio 2026):
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
+                                             #   feasts
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.
@@ -240,6 +261,7 @@ im Git.
 | `--play`, `--course N`, `--hole N`, `--holes 3\|9\|9b\|18`, `--no-intro`, `--weather N`, `--season N` (0 Frühling … 3 Winter) | direkt in eine Runde |
 | `--settings-dir PFAD` | anderer Einstellungsordner (auch `EVERGREEN_SETTINGS_DIR`) |
 | `--xmas 0\|1` | Weihnachtszeit aus/an für diesen Lauf (Demos, Prüfungen und versteckte Läufe kennen nur diesen Schalter, nie das Datum) |
+| `--feast newyear\|easter\|lantern\|birthday\|none` | dieses Fest für diesen Lauf (Silvester sieht mit `--xmas 1` aus wie am Kalendertag) |
 | `--sim --check [--suite NAME]` | die Prüfungen ohne Fenster |
 | `--shader-check [--glsl es\|desktop]` | alle Shader übersetzen und binden |
 | `--touch` | die Touch-Steuerung am PC (Maus = Finger) |

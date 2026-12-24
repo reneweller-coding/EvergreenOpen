@@ -15,6 +15,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <ctime>
 
 namespace evergreen
@@ -133,8 +135,10 @@ DayS today()
 
 bool feastsBegin( const SettingsS &s, const LaunchS &o )
 {
-    const bool        scripted = o.m_sim || o.m_demo || o.background();
-    const DayS        day = today();
+    bool scripted = o.m_sim || o.m_demo || o.background();
+    DayS day = today();
+    if ( const char *e = std::getenv( "EVERGREEN_FEAST_DAY" ) )   // a test run on another day, by the calendar
+        if ( DayS d; std::sscanf( e, "%d-%d-%d", &d.m_year, &d.m_month, &d.m_day ) == 3 ) day = d, scripted = false;
     const FeastStateS st = feastsDecide( s, o, scripted, day );
     g_lastYear = !scripted && day.m_month == 12;
     const bool        changed = !( st == g_state ) || st.m_xmas != xmasActive();

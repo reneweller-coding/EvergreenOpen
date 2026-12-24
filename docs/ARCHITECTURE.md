@@ -37,6 +37,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, five of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
 | `Clubhouse`, `ClubhouseNotes.cpp` | the title's and the main menu's terrace (meshes on a worker, a site on the hole, its life, the board's polaroids); what it remembers, the trophy shelf, the board's notes (window-free) | yes |
 | `Xmas`, `XmasDecor`, `XmasProps`, `ClubhouseXmas` | Christmas time: whether it is (date, setting, switch), the courses' decoration (plan without GPU + decor layer), the things' shapes, the terrace (see "Christmas time") | logic and plan no, art yes |
+| `Feasts`, `FeastDecor`, `FeastProps`, `FeastHud`, `Fireworks`, `ClubhouseFeasts`, `MenuFeasts.cpp` | the feasts through the year: dates and rules, what stands on a hole, the shapes, the basket's line, New Year's rockets, the terrace, the options page | rules and plans no, drawing yes |
+| `Obstacles`, `GroundSpots`, `Wobble.h` | the solid things on a hole and the free drop beside them, where such things may stand, how they sway | no |
 | `PhotoFrames` | the photo mode's filters, frames and buttons | yes |
 | `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
 | `Menu`, `MenuPages`, `MenuUtil.h` | the menu pages (title, main, setup, characters, sticker book/achievements/records, the clubhouse's notice board, options, pause, how-to) | yes |
@@ -369,6 +371,7 @@ the settings suite checks it). Mulligans are wired
 | `--audio-test NAME\|all [--out DIR]` | render sounds to WAV files without a window or a sound device (see "Sound") |
 | `--season N` | the season (0 spring, 1 summer, 2 autumn, 3 winter; see "Seasons"); this run only, the setup's row is `SettingsS::m_season` |
 | `--xmas 0\|1` | Christmas time off/on for this run (see "Christmas time") |
+| `--feast newyear\|easter\|lantern\|birthday\|none` | this feast for this run (see "The feasts"); env `EVERGREEN_FEAST_DAY=2026-12-31`: the calendar's feasts and Christmas of that day, in a hidden run too |
 | `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
 | `--soak`, `--demo-speed N` | test runs: the computer plays one round or event (`EVERGREEN_EVENT=...`) to its end, exit code 0; a screen held for 60 simulated seconds fails with a dump (exit 2), `--quit-after` first: exit 3. `--demo-speed N` runs N fixed steps per drawn frame without vsync |
 
@@ -466,6 +469,9 @@ knocks softer (a sleepy companion, a gentle tap); the UI and paper sounds keep t
 | `VILLAGE_BELL` | a hole-out moment on Rebenhang: the village bell's ding (built in the background, ~45 ms) | synthesized |
 | `SQUIRREL_CHITTER` | the squirrel steals the ball from the tee, and again when it brings it back | generated (2) |
 | `SLEIGH_BELLS` | Christmas time: small harness bells after holing out | recipe |
+| `SNOW_BUMP`, `PARCEL_BUMP` | the ball into a snowman, off a present (strength) | recipe |
+| `FIREWORK_RISE`, `FIREWORK_BURST` | New Year: an airy whistle, a soft far puff with a shimmer; peaks 0.09 and 0.2, 30 ms to rise: never a bang | recipe |
+| `EGG_FOUND`, `TUSCH` | an Easter egg into the basket; the birthday's flourish on the terrace, once a session | recipe |
 
 The other hole-out moments use what is there: sparrows flutter up with `CHIRP`, falling leaves with `LEAVES`.
 
@@ -647,7 +653,8 @@ hole, weather and wind are the same with and without Christmas; suites `daily` a
 - **Courses** (`XmasDecor.*`, a decor layer): `xmasPlan( terrain, level )` works out from the terrain alone what stands
   where (a snowman by every tee with presents or a sled, a line of pennants and lights on the other side, the footbridges'
   rails, the nearest firs in view of the tee and by the green, else lights round trunks). Nothing within 0.8 m of the
-  fairway, 3.3 m of the straight line to the flag, or on a lantern's place (`nightLanternSpots()`); no collision. Suite
+  fairway, 3.3 m of the straight line to the flag, or on a lantern's place (`nightLanternSpots()`); solid since 0.7 (see
+  "Things in the ball's way"), so the set no longer depends on the graphics level. Suite
   `xmas` checks it on all holes. The meshes are made on a worker (`unloadHole()` waits for it, it reads the terrain):
   three merged ones (toon, plain, bulbs unlit), the firs' ornaments instanced with the trees' own transforms (they
   sway along), the glow one batch of soft dots, wider with `m_dusk`. Level = graphics, on phones at most 1.
@@ -658,6 +665,50 @@ hole, weather and wind are the same with and without Christmas; suites `daily` a
 - **Balls, trails, stickers:** candy cane and Christmas stars open at Christmas and stay (`stat:xmas:gift`); bauble and
   snowflakes with the page `page:xmas` (`StickerPageS::m_extra`: it does not count for the whole book).
 - **Close-ups:** `--critter-closeup xmas:snowman|gift|sled|line|bridge|fir|trunk` (`--angle 180`: from the front).
+
+### The feasts
+
+`Feasts.*` holds the rules without a window: `easterSunday()` (Gregorian computus), `feastDate()`, `feastsDecide()` (pure)
+and `feastsBegin()`, called once per loaded hole in the place `xmasBegin()` had: it decides Christmas too. The switch
+`--feast` beats everything; sims, demos and hidden runs know only the switches; else the settings `feast_auto` (0 by the date,
+1 off), `feast_pick` (0 none, else FeastE + 1: this feast now), `feast_birth_day`, `feast_birth_month`. A feast picked by hand
+sets *automatic* Christmas aside where it does not fit (no eggs in the snow) and brings it for New Year's Eve; the key `xmas`
+on "on" or "off" always counts. "As the course" becomes spring at Easter, an autumn evening at the lantern festival (the dusk
+raised to 0.6 from the first hole on); what the player picked stays.
+
+- **What stands on a hole** (`FeastDecor.*`, a decor layer): `feastPlan( terrain, state )` from the terrain alone, the same
+  every time and on every graphics level. `GroundSpots.*` has the rules (off tee, fairway, green, sand, water; 3 m and more
+  off the line to the flag; not on a lantern's place), shared by all feasts. Shapes: `FeastProps.*`.
+- **Easter:** eight eggs (`FeastPlanS::m_eggs`), found by a ball passing within `EggBall` (3.5 m) low over the ground, by the
+  golfer walking to the next ball within `EggStand` (7 m), on the walk within `EggFoot` (1.7 m). They never touch a ball. A
+  club player finds 2.9 of 8 just by playing. `BasketS` counts, `FeastHud.*` shows it for a few seconds.
+- **New Year:** `feastFinaleView()` finds the camera on the last green, `feastFinaleStart()` in `Game` when the round is over;
+  `HOLE_DONE` lasts 17 s then (9 s in a demo) or until a press; the night falls through `weatherRaiseDusk( dusk, night )`
+  (`WeatherNowS::m_deep`); only HUD elements from order 80 on are drawn. `Fireworks.*` plans the rockets from a seed and
+  draws soft dots (additive in the dark), no lights, no full-screen effect; openings are never closer than `FireworkGap`
+  (0.62 s). In a `--script`, `play` leaves the finale running: `until SCORECARD 20`, or `key space`.
+- **Lantern festival:** `buildCompanionRod()` and `swingLantern()`: the companion's lantern on a rod tied round its
+  shoulders (its mouth may hold the flag or a ball), swinging with its steps.
+- **Terrace** (`ClubhouseFeasts.*`): one hook each in `Clubhouse`'s build, update and draw; the places are constants at the
+  top of the file. Party hats: `HeadwearE::PARTY` (40, not in the wardrobe) through `partyDressed()`.
+- **Presents, stickers:** Easter egg (12 eggs), lampion and the trail of sparks (a hole at the feast) open and stay; the page
+  `page:feasts` (`m_extra`) gives `REWARD_FEAST_BASKET` (15).
+- **Close-ups:** `--critter-closeup feast:pig|hare|basket|egg|crook|line|balloons` with the feast on. Suite `feasts`.
+
+### Things in the ball's way
+
+`Obstacles.*`: upright capsules and boxes with round edges (`ObstacleS`) that hang on the `Terrain`
+(`Terrain::setObstacles()`), so the ball, the preview, the power mark and the computer golfer all meet the same ones.
+`Game` sets `feastGroundObstacles()` when a hole is loaded: Christmas's snowmen, presents, sleds and posts, the feasts' pig,
+basket, present with balloons, crooks and posts. The hare leaps aside instead. `obstacleStep()` in `Ball.cpp` runs only when
+the list is not empty: **without a feast every path is bit for bit 0.6's** (suite `feasts`, and `physics`, `roll`, `balance`
+print the same numbers). Balls bounce off softly, tilt off a flat top, and come to rest against a thing only for a moment:
+one that rests within `ReliefAt` (1 m) is dropped free of penalty at least `ReliefTo` (1.35 m) away, not nearer the hole
+(`HolePlay::relieved()`). `Wobble.h`: what was hit sways and settles.
+
+**The daily round** must give every device the same hole whatever is set there: `setFeastGround( false )` takes everything
+solid away (it is not drawn either). Caps, lights in the trees, the terrace, the hare and the eggs stay, the ball never
+touches them. The minigolf's garden has feast things on its edges only, off every lane and without bodies.
 
 ### Water you can see
 

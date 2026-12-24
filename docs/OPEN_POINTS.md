@@ -73,9 +73,29 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 **Weihnachten**
 
 - Etwa zwölf von 144 Löchern angesehen (Standorte aller Löcher per Sim `xmas`). Links steht der Schneemann manchmal zum
-  Teil hinter Wegweiser oder HUD. Bälle rollen durch Schneemann, Geschenke und Wimpelpfosten (alle neben dem Fairway).
+  Teil hinter Wegweiser oder HUD. (Seit 0.7 prallen Bälle ab, siehe „Feste und Hindernisse“.)
 - Die Datums-Automatik ist nur als Funktion geprüft; wechselt der Tag im laufenden Spiel, gilt es ab dem nächsten Loch.
 - Nach dem Umschalten im Menü erscheint die Terrassen-Deko einen Moment später (sie wird im Hintergrund gebaut).
+
+**Feste und Hindernisse (0.7, Zweig `feste`)**
+
+- Kein Fest wurde von Hand gespielt oder gehört. Raketen, Puff, Eierton und Tusch sind nur gemessen (Spitzen 0,09 bis
+  0,4; das Aufgehen steigt in 30 ms an). Ob das Feuerwerk leise genug und nicht zu leise ist, muss ein Ohr sagen.
+- **Lichtempfindlichkeit:** höchstens zwei Öffnungen je Sekunde, nie bildfüllend, weich an- und abschwellend (Sim
+  `feasts`); keine Messung mit einem Prüfprogramm für Lichtblitze.
+- **Steam Deck:** nicht gemessen, nur am PC: Median je Bild am ersten Abschlag 4,8 bis 5,3 ms mit jedem Fest, 5,0 in 0.6;
+  Finale 3,0 ms gegen 2,6 (RTX 5090, Einzelläufe, Streuung etwa so groß wie der Unterschied).
+- **Datum:** die Automatik lief im Programm an acht gestellten Tagen (`EVERGREEN_FEAST_DAY`), nie an einem echten Festtag.
+  Wechselt der Tag im laufenden Spiel, gilt es ab dem nächsten Loch.
+- **Tagesrunde:** Schneemann, Geschenke und Wimpel stehen dort auch zu Weihnachten nicht mehr (in 0.6 standen sie da, der
+  Ball rollte hindurch), damit jedes Gerät dieselbe Runde hat.
+- **Abprallen** ist im normalen Spiel selten: alles steht mit Absicht neben der Bahn. In 432 Löchern traf der Computer
+  nichts davon; geprüft ist es mit 26 772 gezielten Bällen und einem angesehenen Treffer auf den Schneemann.
+- **Eier:** im Schnitt 2,9 von 8 je Loch beim bloßen Spielen; alle acht findet man fast nur beim Spaziergang. Sie sind
+  jedes Jahr an denselben Stellen versteckt. In der Winter-Tagesrunde liegen sie im Schnee.
+- **Laternenfest** im Minigolf: dort bleibt es Tag, die Laternen leuchten nicht.
+- Angesehen: Terrasse und erster Abschlag bei allen vier Festen, das Finale auf drei Plätzen, sechs Begleiter mit Laterne;
+  nicht jedes Loch (die Plätze aller 144 per Sim). Ganz nah zeigen Umrisse vereinzelt dunkle Pünktchen.
 
 **Lochspiel am Telefon**
 
