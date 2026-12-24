@@ -68,6 +68,7 @@ struct HudContextS
     int               m_playerCount = 1;       ///< hot-seat players
     std::string       m_note;                  ///< a standing explanation (a penalty: "Wasser: 1 Strafschlag, Drop hier")
     int               m_mulligansLeft = 0;     ///< the player's take-backs left
+    bool              m_watching = false;      ///< a team's computer partner strikes: the keys are for watching
     bool              m_canTakeBack = false;   ///< the last shot can be taken back now
     int               m_ballCount = 0;         ///< the other players' balls (see m_others)
     struct OtherS

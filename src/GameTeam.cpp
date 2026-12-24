@@ -172,21 +172,26 @@ FivePlanS teamFivePlan( const Golfer::ArmS &a, bool aLeft, const Golfer::ArmS &b
     const float heads = a.m_front + b.m_front + 0.12f;
     p.m_apart = std::sqrt( std::max( heads * heads - p.m_aside * p.m_aside, 0.25f ) );
     p.m_share = ( a.m_reach + a.m_shoulder.z ) / ( a.m_reach + a.m_shoulder.z + b.m_reach + b.m_shoulder.z );
-    // How high a hand comes at a distance (the arm not quite straight); the places in the figure's own (mirrored) space.
-    auto top = [&]( const Golfer::ArmS &m, float forward, float beside )
+    // How high and how low a hand comes at a distance (the arm not quite straight); in the figure's own (mirrored) space.
+    auto span = [&]( const Golfer::ArmS &m, float forward, float beside, float &low, float &high )
     {
         const float r = m.m_reach * 0.95f, dx = beside - m.m_shoulder.x, dz = forward - pose::PalmOut * m.m_hand - m.m_shoulder.z;
         const float rest = r * r - dx * dx - dz * dz;
-        return rest <= 0.0f ? -1.0f : m.m_shoulder.y + std::sqrt( rest ) + pose::PalmAlong * m.m_hand;
+        if ( rest <= 0.0f ) return false;
+        const float mid = m.m_shoulder.y + pose::PalmAlong * m.m_hand;
+        low = mid - std::sqrt( rest ), high = mid + std::sqrt( rest );
+        return true;
     };
     const float ax = ( aLeft ? -1.0f : 1.0f ) * p.m_beside, bx = ( bLeft ? -1.0f : 1.0f ) * ( p.m_aside - p.m_beside );
     p.m_height = 0.0f;
-    for ( int i = 0; i < 12; ++i )
+    for ( float apart = p.m_apart; apart >= 0.46f; apart -= 0.025f )   // a step closer: higher hands
     {
-        const float ya = top( a, p.m_apart * p.m_share, ax ), yb = top( b, p.m_apart * ( 1.0f - p.m_share ), bx );
-        if ( ya > 0.0f && yb > 0.0f ) p.m_height = std::min( { ya, yb + higher, a.m_top + 0.06f, b.m_top + higher + 0.06f } );
-        if ( p.m_height > std::min( a.m_shoulder.y, b.m_shoulder.y + higher ) + 0.12f || p.m_apart < 0.52f ) break;
-        p.m_apart -= 0.025f;   // a step closer: higher hands
+        float la, ha, lb, hb;
+        if ( !span( a, apart * p.m_share, ax, la, ha ) || !span( b, apart * ( 1.0f - p.m_share ), bx, lb, hb ) ) continue;
+        const float h = std::min( { ha, hb + higher, a.m_top + 0.06f, b.m_top + higher + 0.06f } );
+        if ( h < std::max( la, lb + higher ) || h <= p.m_height ) continue;
+        p.m_height = h, p.m_apart = apart;
+        if ( h > std::min( a.m_shoulder.y, b.m_shoulder.y + higher ) + 0.12f ) break;
     }
     return p;
 }
@@ -667,6 +672,7 @@ void Game::teamHudFrame( HudContextS &h )
     t = TeamHudS{};
     if ( !teamRound().active() || m_screen == ScreenE::TITLE ) return;
     h.m_underHole = teamHudHeight();
+    h.m_watching = !m_demo && computerTurn();
     t.m_choosing = m_screen == ScreenE::CHOICE || ( m_screen == ScreenE::PAUSE && m_paused == ScreenE::CHOICE );
     if ( t.m_choosing ) h.m_turnText = L( "Das Team wählt", "The team chooses" );
     t.m_words = m_team.m_words, t.m_wordsAge = m_team.m_wordsAge, t.m_speaker = m_team.m_speaker;
@@ -741,7 +747,7 @@ bool Game::teamSamplePage( const std::string &name )
                 h.m_putts = 2;
                 m_round.m_card[p].push_back( h );
             }
-        for ( int p = 0; p < m_round.m_players; ++p ) t.m_taken[p] = n * 4 / m_round.m_players + ( p == 0 ? 2 : -p );
+        for ( int p = 0; p < m_round.m_players; ++p ) t.m_taken[p] = std::max( 1, n * 4 / m_round.m_players + ( p == 0 ? 2 : -p ) );
         m_round.m_current = n;
         m_screen = name == "teamcard" ? ScreenE::SCORECARD : ScreenE::HOLE_DONE;
         m_screenTime = 0.0f;

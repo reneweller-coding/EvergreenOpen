@@ -10,10 +10,14 @@
 #include "Characters.h"
 #include "Clubs.h"
 #include "Config.h"
+#include "CritterAlbum.h"
 #include "Course.h"
+#include "GameTeam.h"
+#include "GolferPoses.h"
 #include "Records.h"
 #include "Scorecard.h"
 #include "Sim.h"
+#include "Stickers.h"
 #include "TeamPlay.h"
 #include "Terrain.h"
 
@@ -233,18 +237,27 @@ void bestBallSuite( SimLog &log, const Terrain &t )
         log.check( a.m_step.m_next == TeamNextE::PLAY && a.m_player == 0 &&
                        std::fabs( a.m_plays[1].distanceToPin() - 170.0f ) < 0.1f && a.m_plays[1].strokes() == 1,
                    "whichever they take, both play on from there" );
-        log.check( !a.m_plays[0].canTakeBack() && a.m_team.m_taken[0] == 1 && a.m_team.m_taken[1] == 0,
+        log.check( !a.m_plays[0].canTakeBack() && a.m_team.m_takenHole[0] == 1 && a.m_team.m_takenHole[1] == 0,
                    "the choice settles the shot, and it is counted whose ball it was" );
         a.shot( 8.0f );
         a.lost();
         log.check( a.m_step.m_next == TeamNextE::CHOOSE && teamCandidates( a.m_team, 0, a.m_plays ).front() == 0,
                    "a lost ball is never the proposal" );
         a.take( 0 );
-        log.check( a.m_plays[1].strokes() == 2 && a.m_plays[1].penalties() == 0,
-                   "and its penalty is forgotten with it" );
+        log.check( a.m_plays[1].strokes() == 2 && a.m_plays[1].penalties() == 0 && a.m_team.m_rescue,
+                   "and its penalty is forgotten with it: a partner's ball has saved a stroke" );
         a.hole();
         log.check( a.m_step.m_next == TeamNextE::HOLE_DONE && a.m_plays[1].holed() && a.m_plays[1].strokes() == 3,
                    "a holed ball counts at once, nobody has to choose" );
+        RoundS r;
+        r.m_players = 2;
+        r.m_holes = { 0 };
+        r.begin( 0 );
+        for ( int p = 0; p < 2; ++p ) r.m_card[p].push_back( { 3 } );
+        const int hole = a.m_team.m_takenHole[0] + a.m_team.m_takenHole[1];
+        teamHoleDone( a.m_team, r );
+        log.check( hole == 3 && a.m_team.m_taken[0] + a.m_team.m_taken[1] == hole && a.m_team.m_takenHole[0] + a.m_team.m_takenHole[1] == 0,
+                   "every stroke was somebody's ball, counted once (%d of 3)", hole );
     }
     {
         // A take-back while choosing.
@@ -356,6 +369,73 @@ void recordsSuite( SimLog &log )
     teamRoundStart( event, s, true, false, 3u );
     log.check( !teamRound().active() && event.m_players == 1, "a round for oneself stays what it was" );
     teamRoundEnd();
+}
+
+/**
+ * @brief The high five's plan for figures of every height and both hands: the palms meet within both arms' reach, beside
+ *        the heads and not in them; and the sticker page with its reward.
+ * @param[in,out] log  the log
+ */
+void fiveSuite( SimLog &log )
+{
+    // The eight golfers' arms as measured in the game (EVERGREEN_TEAM_FIVE=1 prints them), and two extremes.
+    struct FigureS
+    {
+        float m_y, m_z, m_reach, m_hand, m_top, m_front;
+    };
+    const FigureS Figures[] = { { 0.95f, 0.09f, 0.35f, 1.10f, 1.39f, 0.34f }, { 0.85f, 0.06f, 0.32f, 0.92f, 1.28f, 0.29f }, { 0.84f, 0.07f, 0.32f, 1.00f, 1.25f, 0.31f },
+                                { 0.73f, 0.06f, 0.27f, 0.90f, 1.14f, 0.28f }, { 0.80f, 0.07f, 0.31f, 1.00f, 1.23f, 0.28f }, { 0.89f, 0.06f, 0.33f, 1.00f, 1.32f, 0.32f },
+                                { 0.92f, 0.10f, 0.35f, 1.15f, 1.34f, 0.31f }, { 0.91f, 0.07f, 0.34f, 1.00f, 1.34f, 0.31f }, { 0.66f, 0.06f, 0.25f, 0.85f, 1.02f, 0.26f },
+                                { 1.04f, 0.08f, 0.39f, 1.15f, 1.50f, 0.36f } };
+    const auto arm = []( const FigureS &f )
+    {
+        Golfer::ArmS a;
+        a.m_shoulder = { -0.10f, f.m_y, f.m_z };
+        a.m_reach = f.m_reach, a.m_hand = f.m_hand, a.m_top = f.m_top, a.m_front = f.m_front;
+        return a;
+    };
+    int   plans = 0, none = 0, odd = 0, far = 0, low = 0, close = 0;
+    float least = 9.0f;
+    for ( const FigureS &fa : Figures )
+        for ( const FigureS &fb : Figures )
+            for ( int hands = 0; hands < 4; ++hands )
+                for ( float up : { -0.1f, 0.0f, 0.1f } )
+                {
+                    const bool         la = ( hands & 1 ) != 0, lb = ( hands & 2 ) != 0;
+                    const Golfer::ArmS a = arm( fa ), b = arm( fb );
+                    const FivePlanS    p = teamFivePlan( a, la, b, lb, up );
+                    ++plans;
+                    if ( p.m_height <= 0.0f )
+                    {
+                        ++( &fa - Figures < 8 && &fb - Figures < 8 ? none : odd );
+                        continue;
+                    }
+                    // Each wrist, in its own figure's (mirrored) space.
+                    const auto stretch = []( const Golfer::ArmS &m, float forward, float beside, float height )
+                    {
+                        const Vector3 w = { beside, height - pose::PalmAlong * m.m_hand, forward - pose::PalmOut * m.m_hand };
+                        return Vector3Distance( w, m.m_shoulder ) / m.m_reach;
+                    };
+                    const float sa = stretch( a, p.m_apart * p.m_share, ( la ? -1.0f : 1.0f ) * p.m_beside, p.m_height );
+                    const float sb = stretch( b, p.m_apart * ( 1.0f - p.m_share ), ( lb ? -1.0f : 1.0f ) * ( p.m_aside - p.m_beside ), p.m_height - up );
+                    if ( std::max( sa, sb ) > 0.97f ) ++far;
+                    if ( p.m_height < std::min( a.m_shoulder.y, b.m_shoulder.y + up ) ) ++low;
+                    const float gap = std::hypot( p.m_apart, p.m_aside );
+                    least = std::min( least, gap );
+                    if ( gap < 0.5f ) ++close;
+                }
+    log.info( "high five: %d pairs, %d without a place, the closest stand %.2f m apart", plans, none, least );
+    log.check( none == 0, "every pair of the eight finds a place for the hands (%d do not)", none );
+    log.check( odd <= 6, "the smallest with the tallest figure only on level ground (%d pairs do without)", odd );
+    log.check( far == 0, "... within both arms' reach (%d are not)", far );
+    log.check( low == 0, "... over the lower one's shoulders (%d are not)", low );
+    log.check( close == 0, "... and nobody stands inside the other (%d do)", close );
+
+    int page = -1;
+    for ( int i = 0; i < stickerPageCount(); ++i )
+        if ( stickerPage( i ).m_id == "page:team" ) page = i;
+    log.check( page >= 0 && stickerPage( std::max( 0, page ) ).m_stickers.size() == 6, "the page \"Gemeinsam\" has six stickers" );
+    log.check( REWARD_TEAM_PENNANT == 14 && page >= 0 && stickerPage( std::max( 0, page ) ).m_reward == REWARD_TEAM_PENNANT, "its reward is the pennant" );
 }
 
 /**
@@ -471,6 +551,7 @@ void teamSuite( SimLog &log, unsigned seed )
     alternateSuite( log, t );
     bestBallSuite( log, t );
     recordsSuite( log );
+    fiveSuite( log );
     roundsSuite( log, seed );
 }
 

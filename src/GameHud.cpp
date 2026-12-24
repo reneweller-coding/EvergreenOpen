@@ -947,6 +947,8 @@ void hints( const HudContextS &h )
         t = h.m_gamepad ? L( "Y: Wiederholung · A: weiter", "Y: replay · A: continue" ) : L( "C: Wiederholung · Leertaste: weiter", "C: replay · Space: continue" );
     else if ( !h.m_aiming && !h.m_swinging )
         return;
+    else if ( h.m_watching )
+        t = "";   // how to speed it up stands under the hole panel (TeamHud.cpp)
     else if ( h.m_swinging )
         t = h.m_gamepad ? L( "A: Kraft, dann Treffpunkt", "A: power, then accuracy" ) : L( "Leertaste: Kraft, dann Treffpunkt", "Space: power, then accuracy" );
     else
@@ -955,7 +957,7 @@ void hints( const HudContextS &h )
                         : L( "Pfeile zielen/Schläger · F Fahne · Tab Schlagart · WASD Spin · Q Power · C Blick · F12 Foto · Leertaste Schwung",
                              "Arrows aim/club · F pin · Tab shot type · WASD spin · Q power · C look · F12 photo · Space swing" );
     if ( h.m_aiming && h.m_canTakeBack )
-        t += std::string( "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
+        t += std::string( t.empty() ? "" : "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
                                                      : TextFormat( L( "M Schlag zurück (%d)", "M take back (%d)" ), h.m_mulligansLeft ) );
     // While a shot is set up the line belongs right of the shot panel (which reaches down to the edge) and under the meter:
     // smaller when it is too long, at last in two lines.

@@ -542,7 +542,7 @@ void Game::beginShot()
     m_screen = ScreenE::AIM;
     m_screenTime = 0.0f;
     if ( m_round.m_players > 1 && !m_demo && !( m_round.m_computer[m_player] && m_play.lie() == SurfaceE::PUTTING_GREEN && eventCanConcede( m_round, m_player, m_play ) ) )
-        say( TextFormat( m_play.onTee() ? L( "%s hat die Ehre", "%s has the honour" ) : L( "%s ist dran", "%s to play" ), golfer().m_name.c_str() ), "",
+        say( TextFormat( m_play.onTee() && !teamRound().active() ? L( "%s hat die Ehre", "%s has the honour" ) : L( "%s ist dran", "%s to play" ), golfer().m_name.c_str() ), "",
              golfer().m_shirt );
     if ( m_tutorialPending && m_play.onTee() )
     {
