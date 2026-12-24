@@ -541,7 +541,7 @@ struct MarkKindS
 };
 
 const MarkKindS Marks[] = { { "temple", temple, 9, 1.3f },      { "boathouse", boathouse, 9, 1.0f },          { "cutter", cutter, 10, 1.4f },
-                            { "castle", castle, 30, 1.0f },     { "chapel", chapel, 11, 1.4f },               { "gardenbridge", gardenBridge, 9, 1.3f },
+                            { "castle", castle, 30, 1.0f },     { "chapel", chapel, 11, 1.7f },               { "gardenbridge", gardenBridge, 9, 1.3f },
                             { "windmill", windmill, 17, 1.4f }, { "vinetower", vineTower, 13, 1.35f } };
 
 /** @return a landmark's scale on the course */

@@ -96,7 +96,7 @@ const MomentS Moments[] = {
     { "master_silbersee", MasterPage, StickerIconE::MASTER, "", "Silberkap", "Silver Cape", "Silbersee, Loch 10: den See abgekürzt.", "Silbersee, hole 10: cut across the lake.", 1 },
     { "master_duenenkamm", MasterPage, StickerIconE::MASTER, "", "Kuttertal", "Cutter Valley", "Dünenkamm, Loch 4: durch das Tal am Strand.", "Dünenkamm, hole 4: through the valley by the beach.", 2 },
     { "master_goldbuche", MasterPage, StickerIconE::MASTER, "", "Burgblick", "Castle View", "Goldbuche, Loch 10: über die goldenen Wipfel.", "Goldbuche, hole 10: over the golden treetops.", 3 },
-    { "master_almwiese", MasterPage, StickerIconE::MASTER, "", "Kapellenbach", "Chapel Brook", "Almwiese, Loch 8: über das wilde Wasser aufs Grün.", "Almwiese, hole 8: over the wild water to the green.", 4 },
+    { "master_almwiese", MasterPage, StickerIconE::MASTER, "", "Kapellenbach", "Chapel Brook", "Almwiese, Loch 8: über den Bach gleich aufs Grün.", "Almwiese, hole 8: over the brook straight to the green.", 4 },
     { "master_kirschgarten", MasterPage, StickerIconE::MASTER, "", "Schwanenhals", "Swan's Neck", "Kirschgarten, Loch 16: über den Schwanenteich.", "Kirschgarten, hole 16: across the swan pond.", 5 },
     { "master_heidekamp", MasterPage, StickerIconE::MASTER, "", "Mühlengabel", "Windmill Fork", "Heidekamp, Loch 13: links über das Moorwasser.", "Heidekamp, hole 13: left over the moor water.", 6 },
     { "master_rebenhang", MasterPage, StickerIconE::MASTER, "", "Drei Terrassen", "Three Terraces", "Rebenhang, Loch 9: hinauf auf die mittlere Terrasse.", "Rebenhang, hole 9: up to the middle terrace.", 7 },

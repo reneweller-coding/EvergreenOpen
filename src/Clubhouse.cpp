@@ -1152,8 +1152,10 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
     const bool full = over > 0;
     for ( int rw : { REWARD_BUNTING, REWARD_WEATHERVANE } )
         if ( std::count( m_trophies.m_rewards.begin(), m_trophies.m_rewards.end(), rw ) > 0 ) --over;
+    if ( std::count( m_trophies.m_rewards.begin(), m_trophies.m_rewards.end(), REWARD_MASTER_PLATE ) > 0 ) place( p.m_reward[REWARD_MASTER_PLATE], 0, slot++, -Pi * 0.5f + 1.3f );   // in front, not behind the post
     for ( int rw : m_trophies.m_rewards )
     {
+        if ( rw == REWARD_MASTER_PLATE ) continue;
         if ( rw == REWARD_BUNTING ) bunting = true;
         if ( rw == REWARD_WEATHERVANE ) vane = true;
         if ( rw == REWARD_TEAM_PENNANT )
