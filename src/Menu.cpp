@@ -62,7 +62,7 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "trainingdone", PageE::TRAINING_DONE, 0 }, { "editor", PageE::EDITOR, 0 },
                   { "editorname", PageE::EDITOR_NAME, 0 },   { "stickers", PageE::ALBUM, 0 },
                   { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 },
-                  { "daily", PageE::DAILY, 0 },           { "stats", PageE::STATS, 0 },     { "statscourse", PageE::STATS, 0 },
+                  { "daily", PageE::DAILY, 0 },           { "stats", PageE::STATS, 0 },     { "friends", PageE::TOUR_FRIENDS, 0 },     { "statscourse", PageE::STATS, 0 },
                   { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
                   { "restore", PageE::OPT_RESTORE, 0 },   { "ghosts", PageE::GHOSTS, 0 },
                   { "feasts", PageE::OPT_FEASTS, 0 },      { "terrace", PageE::TERRACE, 0 },
@@ -447,6 +447,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::DAILY: r = dailyRows( env, out ); break;
     case PageE::GHOSTS: r = ghostRows( env, out ); break;
     case PageE::STATS: r = statsRows( env ); break;
+    case PageE::TOUR_FRIENDS: r = friendRows( env ); break;   // StoryPage.cpp
     case PageE::TERRACE: r = terraceRows( env, out ); break;
     case PageE::COMPANIONS: r = companionRows( env ); break;
     case PageE::OPT_ACCESS:
@@ -708,6 +709,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::DAILY: return dailyListArea();
     case PageE::GHOSTS: return ghostListArea();
     case PageE::STATS: return statsListArea();
+    case PageE::TOUR_FRIENDS: return friendListArea();
     case PageE::TERRACE:
     case PageE::COMPANIONS: return terraceListArea();
     case PageE::SETUP: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
@@ -771,7 +773,7 @@ float Menu::rowBase() const
     const PageE pg = page();
     if ( pg == PageE::OPT_DISPLAY ) return std::min( S( 52 ), ( Ui::viewH() - S( 120 + 28 + 48 ) ) / 9.0f );   // nine rows above the foot's line
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
-                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS || pg == PageE::GHOSTS
+                   pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS || pg == PageE::GHOSTS || pg == PageE::TOUR_FRIENDS
                ? S( 44 )
                : pg == PageE::MAIN ? std::min( S( 48 ), ( Ui::viewH() - S( 196 ) ) / MainRows ) : S( 52 );   // the main menu's rows fit
 }

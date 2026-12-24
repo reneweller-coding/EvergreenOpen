@@ -40,6 +40,8 @@ struct EventResultS
     std::string              m_title;              ///< the event's name
     std::vector<LeaderRowS>  m_board;              ///< the final leaderboard (tournament)
     std::vector<std::string> m_lines;              ///< the podium's or the match's lines
+    std::string              m_says;               ///< what a rival says about it (StoryGame.h)
+    int                      m_sayer = -1;         ///< who (Rivals.h)
     std::vector<UnlockS>     m_unlocks;            ///< what was unlocked
     int                      m_points = 0;         ///< the player's tour points from it
     MatchS                   m_match;              ///< the match (match play)

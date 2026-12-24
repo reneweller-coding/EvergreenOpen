@@ -8,6 +8,7 @@
 
 #include "Critters.h"
 #include "StickerPen.h"
+#include "StoryStickers.h"
 #include "Ui.h"
 
 #include <algorithm>
@@ -902,6 +903,7 @@ void momentIcon( const Ui &ui, const PenS &p, StickerIconE icon, float t )
 Color stickerColor( const StickerS &s )
 {
     if ( s.m_icon == StickerIconE::FISH ) return fishStickerColor( s.m_kind );
+    if ( s.m_icon == StickerIconE::TOUR ) return tourStickerColor( s.m_kind );
     static const Color pastel[8] = { { 255, 226, 214, 255 }, { 214, 236, 252, 255 }, { 220, 244, 214, 255 }, { 252, 240, 200, 255 },
                                      { 238, 222, 250, 255 }, { 210, 244, 238, 255 }, { 252, 220, 236, 255 }, { 236, 236, 214, 255 } };
     unsigned h = 2166136261u;
@@ -930,6 +932,7 @@ void drawSticker( const Ui &ui, const StickerS &s, const StickerLookS &l )
     art.m_r = l.m_radius * 0.95f;
     if ( s.m_icon == StickerIconE::CRITTER ) critterFace( art, static_cast<CritterKindE>( s.m_kind ), l.m_time );
     else if ( s.m_icon == StickerIconE::FISH ) fishSticker( art, s.m_kind, l.m_time );   // StickerArtFish.cpp
+    else if ( s.m_icon == StickerIconE::TOUR ) tourSticker( art, s.m_kind, l.m_time );   // StoryStickers.cpp
     else momentIcon( ui, art, s.m_icon, l.m_time );
     // Peeled back: the lower right edge folds over, its back the backing's silver-white.
     if ( l.m_peel > 0.01f )

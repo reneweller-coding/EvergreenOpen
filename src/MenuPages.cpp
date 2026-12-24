@@ -533,6 +533,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::DAILY: drawDailyPage( env, rs ); break;
     case PageE::GHOSTS: drawGhostPage( env, rs ); break;
     case PageE::STATS: drawStatsPage( env, rs ); break;
+    case PageE::TOUR_FRIENDS: drawFriendPage( env, rs ); break;   // StoryPage.cpp
     case PageE::TERRACE: drawTerracePage( env, rs ); break;   // MenuTerrace.cpp
     case PageE::COMPANIONS: drawCompanionPage( env, rs ); break;
     case PageE::OPT_ACCESS:

@@ -14,6 +14,8 @@
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Rivals.h"
+#include "Story.h"
+#include "StoryGame.h"
 #include "Training.h"
 
 #include <raylib.h>
@@ -132,6 +134,16 @@ std::vector<Menu::RowS> Menu::eventRows( const MenuEnvS &env, MenuOutS &out )
              L( "Du gegen ein ganzes Feld, mit Zwischenstand nach jedem Loch.", "You against a whole field, with a leaderboard after every hole." ) );
         add( L( "Lochspiel", "Match play" ), L( "1 gegen 1", "1 on 1" ), [this]( int ) { push( PageE::MATCH_SETUP ); }, false,
              L( "Loch für Loch gegen einen Gegner, der wirklich mitspielt.", "Hole by hole against a rival who really plays along." ) );
+        {
+            const int fresh = storyUnreadCount( st );
+            int       met = 0;
+            for ( int i = 0; i < rivalCount(); ++i ) met += storyMet( st, i ) > 0 ? 1 : 0;
+            const int i = add( L( "Freunde auf der Tour", "Friends on the tour" ),
+                               fresh > 0 ? std::string( TextFormat( L( "%d neu", "%d new" ), fresh ) ) : std::string( TextFormat( L( "%d von %d", "%d of %d" ), met, rivalCount() ) ),
+                               [this]( int ) { push( PageE::TOUR_FRIENDS ); }, false,
+                               L( "Wen du getroffen hast, und was sie nach der Runde erzählen.", "Whom you've met, and what they tell you after a round." ) );
+            if ( fresh > 0 ) r[i].m_chip = Sun;
+        }
         add( L( "Freischalten durch Spielen", "Unlock by playing" ), onOff( !unlockAll( st ) ), [&st]( int ) { setUnlockAll( st, !unlockAll( st ) ); }, true,
              L( "An: Plätze, Figuren und Gegner kommen nach und nach über die Tour. Aus: alles sofort.",
                 "On: courses, characters and rivals arrive one by one through the tour. Off: everything right away." ) );
@@ -298,7 +310,7 @@ Rectangle Menu::eventListArea() const
     pageSpan( W, x0, cw );
     switch ( page() )
     {
-    case PageE::TOURNAMENT: return touchFit( { W * 0.5f - S( 300 ), S( 160 ), S( 600 ), S( 5 * 52 + 28 ) } );
+    case PageE::TOURNAMENT: return touchFit( { W * 0.5f - S( 300 ), S( 160 ), S( 600 ), S( 6 * 52 + 28 ) } );
     case PageE::CAREER: return touchFit( { x0, S( 40 ), S( 560 ), H - S( 120 ) } );
     case PageE::STANDINGS: return touchFit( { W * 0.5f - S( 300 ), S( 110 ), S( 600 ), H - S( 190 ) } );
     case PageE::TOURNEY_SETUP:
@@ -438,6 +450,9 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             y += S( 36 );
             ui.text( L( "Spielweise", "Style" ), x, y, S( 18 ), Soft, AlignE::LEFT, false );
             ui.text( rivalStyleName( rv.m_style ), x + S( 160 ), y - S( 3 ), S( 24 ), Ink, AlignE::LEFT, false );
+            y += S( 36 );
+            ui.text( L( "Geschichte", "Story" ), x, y, S( 18 ), Soft, AlignE::LEFT, false );
+            ui.text( TextFormat( L( "%d von %d Kapiteln", "%d of %d chapters" ), storyTold( st, ri ), StorySteps ), x + S( 160 ), y - S( 3 ), S( 24 ), Ink, AlignE::LEFT, false );
             y += S( 50 );
             y = lines( L( "Im Lochspiel zählt jedes Loch für sich: gewonnen, verloren oder geteilt. Kurze Putts werden gern geschenkt.",
                           "In match play every hole counts on its own: won, lost or halved. Short putts are gladly conceded." ),
@@ -467,7 +482,10 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         veil( 0.3f );
         const EventResultS &res = eventResult();
         title( L( "Siegerehrung", "Prize-giving" ), S( 24 ) );
-        ui.text( res.m_title, W * 0.5f, S( 86 ), S( 24 ), { 255, 250, 235, 235 }, AlignE::CENTER );
+        // A tournament's points stand by its name: its left column is full.
+        const bool        above = res.m_career >= 0 && res.m_kind == EventKindE::TOURNAMENT;
+        ui.text( above ? std::string( TextFormat( L( "%s  ·  +%d Tour-Punkte", "%s  ·  +%d tour points" ), res.m_title.c_str(), res.m_points ) ) : res.m_title,
+                 W * 0.5f, S( 86 ), S( 24 ), { 255, 250, 235, 235 }, AlignE::CENTER );
         const Rectangle p = { x0, S( 124 ), cw, H - S( 260 ) };
         ui.panel( p, Paper );
         float y = p.y + S( 24 );
@@ -548,11 +566,40 @@ void Menu::drawEventPage( const MenuEnvS &env, const std::vector<RowS> &rs )
             if ( y > p.y + p.height - S( 40 ) ) break;
             y = lines( l, lx, y, lw, S( 21 ), Soft ) + S( 4 );
         }
+        if ( res.m_sayer >= 0 && !res.m_says.empty() )
+        {
+            // A rival has something to say about it: their portrait beside the words.
+            const float              rim = S( 27 ), tx = lx + 2.0f * rim + S( 16 );
+            const float              below = above ? S( 34 ) * static_cast<float>( res.m_unlocks.size() ) : S( 44 );   // what still comes
+            float                    size = S( 21 ), step = 0.0f, high = 0.0f;
+            std::vector<std::string> said;
+            y += S( 6 );
+            for ( ; size >= S( 16 ); size -= S( 1 ) )
+            {
+                said = wrap( ui, res.m_says, size, lx + lw - tx );
+                step = size * 1.28f, high = std::max( 2.0f * rim, step * static_cast<float>( said.size() ) );
+                if ( y + high < p.y + p.height - S( 12 ) - below ) break;
+            }
+            if ( size >= S( 16 ) )
+            {
+                storyPortrait( { lx + rim, y + high * 0.5f }, rim, res.m_sayer );
+                float ty = y + ( high - step * static_cast<float>( said.size() ) ) * 0.5f;
+                for ( const std::string &l : said )
+                {
+                    ui.text( l, tx, ty, size, Ink, AlignE::LEFT, false );
+                    ty += step;
+                }
+                y += high + S( 8 );
+            }
+        }
         if ( res.m_career >= 0 )
         {
             y += S( 6 );
-            ui.text( TextFormat( L( "+%d Tour-Punkte", "+%d tour points" ), res.m_points ), lx, y, S( 24 ), Leaf, AlignE::LEFT, false );
-            y += S( 34 );
+            if ( !above )
+            {
+                ui.text( TextFormat( L( "+%d Tour-Punkte", "+%d tour points" ), res.m_points ), lx, y, S( 24 ), Leaf, AlignE::LEFT, false );
+                y += S( 34 );
+            }
             for ( const UnlockS &u : res.m_unlocks )
             {
                 if ( y > p.y + p.height - S( 30 ) ) break;

@@ -122,7 +122,7 @@ std::string toParText( int d )
     return buf;
 }
 
-std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board )
+std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board, bool places )
 {
     std::vector<std::string> out;
     if ( board.empty() ) return out;
@@ -140,7 +140,7 @@ std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board )
         out.push_back( buf );
     }
     // The podium: up to three places (ties share one).
-    for ( int place = 1; place <= 3; ++place )
+    for ( int place = 1; places && place <= 3; ++place )
     {
         std::string names;
         int         toPar = 0;

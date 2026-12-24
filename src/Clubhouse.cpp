@@ -251,6 +251,19 @@ void rewardItem( MeshBuilder &mb, int r )
         blob( mb, { -0.02f, 0.03f, -0.090f }, { 0.012f, 0.012f, 0.010f }, { 70, 150, 200, 255 } );
         mb.tube( { 0.075f, 0.03f, -0.05f }, { 0.11f, 0.15f, -0.02f }, 0.012f, 5, { 232, 226, 210, 255 } );
         break;
+    case REWARD_TOUR_SCARF:
+    {
+        // the tour's scarf, folded: three striped layers, the end hanging over the board with its fringe
+        const Color green = { 40, 118, 84, 255 }, gold = { 250, 206, 92, 255 };
+        for ( int row = 0; row < 3; ++row )
+            for ( int i = 0; i < 6; ++i )
+                blob( mb, { -0.075f + 0.030f * static_cast<float>( i ), 0.020f + 0.032f * static_cast<float>( row ), 0.0f }, { 0.018f, 0.018f, 0.066f }, ( i + row ) % 3 == 2 ? gold : green, 10, 6 );
+        for ( int i = 0; i < 4; ++i )
+            mb.cube( { 0.0f, 0.075f - 0.030f * static_cast<float>( i ), -0.070f }, { 0.060f, 0.030f, 0.014f }, i % 2 ? gold : green );
+        for ( int i = 0; i < 5; ++i )
+            mb.tube( { -0.024f + 0.012f * static_cast<float>( i ), -0.028f, -0.070f }, { -0.024f + 0.012f * static_cast<float>( i ), -0.052f, -0.070f }, 0.004f, 4, gold );
+        break;
+    }
     default: blob( mb, { 0, 0.05f, 0 }, { 0.05f, 0.05f, 0.05f }, Gold ); break;
     }
 }

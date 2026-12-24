@@ -20,7 +20,9 @@
 #include "Friends.h"
 #include "Lang.h"
 #include "Records.h"
+#include "Rivals.h"
 #include "Stickers.h"
+#include "Story.h"
 #include "WeekCup.h"
 
 #include <algorithm>
@@ -161,6 +163,21 @@ void Game::preparePage()
             m_menuUi.openCompanion( mate, trick );
             if ( trick >= 0 ) st.m_stats[std::string( "friend:" ) + companionInfo( mate ).m_id] = static_cast<float>( friendNeeds( FriendHearts ) );
         }
+    }
+    // The rivals' stories: some begun, one just told, one through (EVERGREEN_STORY="rival chapter" opens a card; "none": nobody met).
+    {
+        const char *env = std::getenv( "EVERGREEN_STORY" );
+        for ( int i = 0; i < rivalCount() && !( env && std::string( env ) == "none" ); ++i )
+        {
+            const std::string &id = rival( i ).m_id;
+            const int          told = env ? StorySteps : i == 0 ? 3 : ( i * 7 + 2 ) % ( StorySteps + 1 );
+            st.m_stats["story:" + id] = static_cast<float>( told );
+            st.m_stats["story:read:" + id] = static_cast<float>( i == 0 || i == 3 ? std::max( 0, told - 1 ) : told );
+            st.m_stats["story:met:" + id] = static_cast<float>( told + ( told >= StorySteps ? 2 : 0 ) );
+            st.m_stats["story:won:" + id] = static_cast<float>( ( told + 1 ) / 2 );
+        }
+        int who = 0, chapter = -1;
+        if ( env && std::sscanf( env, "%d %d", &who, &chapter ) > 0 ) m_menuUi.openFriends( who, chapter );
     }
     if ( teamSamplePage( name ) ) return;   // the team pages (GameTeam.cpp)
 

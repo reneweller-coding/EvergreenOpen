@@ -67,6 +67,7 @@ enum class PageE : int
     COMPANIONS,    ///< "Begleiter": their hearts and tricks, shown on the terrace (MenuTerrace.cpp)
     GHOSTS,        ///< "Geister von Freunden": sending and playing ghosts (MenuGhosts.cpp)
     OPT_FEASTS,    ///< the feasts through the year, Christmas time, the birthday (MenuFeasts.cpp)
+    TOUR_FRIENDS,  ///< "Freunde auf der Tour": the rivals' stories (StoryPage.cpp)
     COUNT          ///< how many
 };
 
@@ -259,6 +260,12 @@ public:
     /** @brief Opens the terrace page at a place with a piece looked at (screenshots; item -1: what stands there). */
     void openTerrace( int place, int item, int turn ) { m_trPlace = place, m_trItem = item, m_trTurn = turn; }
 
+    /** @brief The rivals' stories open at one of them and a chapter (-1: the latest). */
+    void openFriends( int who, int chapter );
+
+    /** @return where the preview golfer stands across the picture, -1 (left) .. 1; 0: in the middle, as on the characters page */
+    float previewShift() const;
+
     /** @brief Opens the companions' page at one of them and a trick (screenshots; -1: none). */
     void openCompanion( int companion, int trick ) { m_mate = companion, m_sel[static_cast<int>( PageE::COMPANIONS )] = trick < 0 ? 0 : trick + 2; }
 
@@ -360,6 +367,7 @@ public:
         case PageE::DAILY:
         case PageE::GHOSTS:
         case PageE::STATS:
+        case PageE::TOUR_FRIENDS:
         case PageE::TERRACE:
         case PageE::COMPANIONS:
         case PageE::CLUBHOUSE: return 1.12f;
@@ -498,6 +506,16 @@ private:
     std::vector<RowS> statsRows( const MenuEnvS &env );
     Rectangle         statsListArea() const;
     void              drawStatsPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    // The rivals' stories (StoryPage.cpp).
+    int               m_friendOf = -1;        ///< whose card is shown
+    int               m_friendChapter = 0;    ///< the chapter shown
+    int               m_friendWish = -1;      ///< the chapter to open next (-1: the latest)
+    bool              m_friendNew = false;    ///< the latest was not read before
+    double            m_friendSince = 0.0;    ///< when they came up (GetTime())
+    CharacterS        m_friendLook;           ///< the rival beside the list
+    std::vector<RowS> friendRows( const MenuEnvS &env );
+    Rectangle         friendListArea() const;
+    void              drawFriendPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The terrace and the companions (MenuTerrace.cpp).
     int               m_trPlace = 0;     ///< the place chosen
     int               m_trItem = -1;     ///< a piece looked at that is not the player's yet (-1: what stands there)

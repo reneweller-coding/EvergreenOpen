@@ -53,9 +53,12 @@ const std::vector<CharacterS> &builtins()
                 wearReward( o, r );
                 ch.m_outfits.push_back( o );
             }
-            OutfitS o = first;   // the sticker book's hat
-            wearReward( o, REWARD_ANGLER_HAT );
-            ch.m_outfits.push_back( o );
+            for ( int r : { REWARD_ANGLER_HAT, REWARD_TOUR_SCARF } )   // the sticker book's: new ones at the end, the choice is kept by number
+            {
+                OutfitS o = first;
+                wearReward( o, r );
+                ch.m_outfits.push_back( o );
+            }
         }
     }
     return c;
@@ -606,6 +609,10 @@ void wearReward( OutfitS &o, int reward )
         break;
     case REWARD_ANGLER_HAT:
         o.m_headwear = HeadwearE::ANGLER, o.m_cap = { 150, 146, 96, 255 }, o.m_headwear2 = { 96, 66, 44, 255 };
+        break;
+    case REWARD_TOUR_SCARF:
+        o.m_accessories = ( o.m_accessories & ~( ACC_SCARF | ACC_BOWTIE | ACC_BANDANA ) ) | ACC_SCARF;
+        o.m_accessory = { 40, 118, 84, 255 }, o.m_accessory2 = { 250, 206, 92, 255 };
         break;
     default: break;
     }

@@ -17,6 +17,7 @@
 #include "MenuUtil.h"
 #include "Rivals.h"
 #include "Steam.h"
+#include "StoryGame.h"
 #include "WeekCup.h"
 
 #include <raylib.h>
@@ -207,6 +208,7 @@ bool eventSetupRound( RoundS &round, const SettingsS &s )
         setActiveDrill( nullptr );
         g_s.m_running = false;
         g_s.m_kind = EventKindE::NONE;
+        storyEventQuit();
         return false;
     }
     g_s.m_pending = false;
@@ -265,6 +267,8 @@ bool eventSetupRound( RoundS &round, const SettingsS &s )
     }
     r.begin( s.m_assists.m_mulligans );
     round = r;
+    if ( g_s.m_kind == EventKindE::TRAINING ) storyEventQuit();
+    else storyEventStart( s, g_s.m_kind == EventKindE::MATCH ? std::vector<int>{ g_s.m_rival } : g_s.m_tour.m_field, g_s.m_seed );   // somebody says hello
     return true;
 }
 
@@ -508,7 +512,7 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
         g_sim.copyInto( t );
         // Holes the player did not finish (a quit) count as nothing: the board uses what was played.
         res.m_board = leaderboard( t, t.holesTotal() );
-        res.m_lines = podiumLines( res.m_board );
+        res.m_lines = podiumLines( res.m_board, false );   // the page draws the podium
         for ( const LeaderRowS &row : res.m_board )
         {
             int tied = 0;
@@ -521,6 +525,7 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
                 if ( recording && row.m_pos == 1 ) achievementUnlock( "tour_win" ), clubhouseCountWin( s, false );   // a cup on the shelf
             }
         }
+        storyTournamentOver( t, round, s, recording, res );
         break;
     }
     case EventKindE::MATCH:
@@ -538,7 +543,7 @@ void eventRoundOver( const RoundS &round, SettingsS &s, bool recording )
             res.m_lines.push_back( TextFormat( L( "%s gewinnt %s – Revanche beim nächsten Mal?", "%s wins %s – a rematch next time?" ), rn.c_str(), matchResultText( m ).c_str() ) );
         else
             res.m_lines.push_back( L( "Geteilt – ein faires Ende für beide.", "Halved – a fair end for both." ) );
-        res.m_lines.push_back( TextFormat( L( "%s gibt dir die Hand: „Das war eine schöne Runde.“", "%s shakes your hand: \"That was a lovely round.\"" ), rn.c_str() ) );
+        storyMatchOver( m, g_s.m_rival, round, s, recording, res );
         res.m_points = matchPoints( won, factor );
         places.push_back( { "you", res.m_points } );
         places.push_back( { rival( g_s.m_rival ).m_id, matchPoints( -won, factor ) } );
@@ -596,6 +601,7 @@ std::vector<PageE> eventAfterPages()
     {
         p.push_back( PageE::TOURNAMENT );
         if ( g_s.m_career >= 0 ) p.push_back( PageE::CAREER );
+        if ( storyNews() ) p.push_back( PageE::TOUR_FRIENDS );   // after the prize-giving: the chapter just told
         if ( g_result.m_valid ) p.push_back( PageE::PRIZES );
     }
     else if ( k == EventKindE::TRAINING )
@@ -629,6 +635,7 @@ bool eventFinished()
 
 void eventAbandon()
 {
+    storyEventQuit();
     g_sim.stop();
     setActiveDrill( nullptr );
     g_s.m_running = false;
@@ -664,7 +671,9 @@ void eventSampleResults( EventKindE kind )
         t.m_player = card( 0.8f );
         res.m_title = L( "Dünenkamm Open", "Dune Ridge Open" );
         res.m_board = leaderboard( t, t.holesTotal() );
-        res.m_lines = podiumLines( res.m_board );
+        res.m_lines = podiumLines( res.m_board, false );
+        res.m_sayer = t.m_field[2];
+        res.m_says = storySample( res.m_sayer, res.m_board, 2 );
         res.m_career = 2;
         res.m_points = 15;
         res.m_unlocks = tourUnlocksAfter( 2 );
@@ -679,7 +688,8 @@ void eventSampleResults( EventKindE kind )
         res.m_lines.push_back( TextFormat( L( "Du gewinnst %s gegen %s – stark gespielt!", "You beat %s %s – well played!" ),
                                            language() == LangE::DE ? matchResultText( res.m_match ).c_str() : rn.c_str(),
                                            language() == LangE::DE ? rn.c_str() : matchResultText( res.m_match ).c_str() ) );
-        res.m_lines.push_back( TextFormat( L( "%s gibt dir die Hand: „Das war eine schöne Runde.“", "%s shakes your hand: \"That was a lovely round.\"" ), rn.c_str() ) );
+        res.m_sayer = res.m_rival;
+        res.m_says = storySample( res.m_rival, res.m_match );
         res.m_career = 3;
         res.m_points = 20;
     }
@@ -717,14 +727,18 @@ void drawEventHud( const HudContextS &h )
         const int done = static_cast<int>( h.m_round->m_card[0].size() );
         if ( done == 0 ) return;
         g_sim.copyInto( g_s.m_tour );
-        for ( const LeaderRowS &r : leaderboard( g_s.m_tour, done ) )
+        const std::vector<LeaderRowS> board = leaderboard( g_s.m_tour, done );
+        for ( const LeaderRowS &r : board )
             if ( r.m_who < 0 )
                 line = TextFormat( L( "Platz %s · %s", "Place %s · %s" ), placeText( r ).c_str(), toParText( r.m_toPar ).c_str() );
+        if ( done == g_s.m_tour.holesTotal() - 1 ) hint = storyGapLine( g_s.m_tour, board );   // the last hole: who is closest
     }
     else if ( g_s.m_kind == EventKindE::MATCH )
     {
         line = matchStatusText( g_s.m_match, L( "Du", "You" ), rivalName( g_s.m_rival ) );
-        if ( g_s.m_match.m_played > 0 ) line += TextFormat( L( " · noch %d", " · %d to play" ), matchHolesLeft( g_s.m_match ) );
+        const int left = matchHolesLeft( g_s.m_match );
+        if ( left == 1 ) line += L( " · letztes Loch", " · last hole" );
+        else if ( g_s.m_match.m_played > 0 ) line += TextFormat( L( " · noch %d", " · %d to play" ), left );
         if ( h.m_round->m_computer[std::clamp( h.m_player, 0, 3 )] && h.m_lie == SurfaceE::PUTTING_GREEN && h.m_aiming && !h.m_demo )
             hint = h.m_touch     ? ""   // a button of its own (ControlE::CONCEDE)
                    : h.m_gamepad ? L( "X: Putt schenken", "X: concede the putt" )

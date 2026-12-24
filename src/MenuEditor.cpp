@@ -135,11 +135,19 @@ const CharacterS *Menu::previewGolfer() const
 {
     if ( page() == PageE::CHARACTERS ) return &character( previewCharacter() );
     if ( page() == PageE::EDITOR || ( page() == PageE::EDITOR_NAME && !m_nameShare ) ) return &m_draftLook;
+    if ( page() == PageE::TOUR_FRIENDS && m_friendOf >= 0 ) return &m_friendLook;   // StoryPage.cpp
     return nullptr;
 }
 
 Menu::PreviewActE Menu::previewAction( float *t ) const
 {
+    if ( page() == PageE::TOUR_FRIENDS )
+    {
+        // A rival greets the player: glad about news, else with their habit.
+        const float since = static_cast<float>( GetTime() - m_friendSince );
+        if ( t ) *t = since;
+        return since > 2.6f ? PreviewActE::IDLE : m_friendNew ? PreviewActE::CELEBRATE : PreviewActE::HABIT;
+    }
     if ( t ) *t = m_previewTime;
     if ( page() != PageE::EDITOR && page() != PageE::EDITOR_NAME ) return PreviewActE::IDLE;
     return m_previewAct;

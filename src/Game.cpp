@@ -1944,6 +1944,15 @@ Camera3D Game::characterCamera() const
     cam.up = { 0, 1, 0 };
     cam.fovy = 38.0f;
     cam.projection = CAMERA_PERSPECTIVE;
+    if ( const float shift = m_menuUi.previewShift(); shift != 0.0f )
+    {
+        // Beside a list and a panel (StoryPage.cpp): the camera steps aside until the golfer stands where there is room.
+        const float   d = 5.0f, b = 0.55f;
+        const Vector3 side = { std::cos( b ), 0.0f, -std::sin( b ) };
+        const Vector3 by = side * ( -shift * d * std::tan( 0.5f * cam.fovy * Pi / 180.0f ) * GetScreenWidth() / std::max( 1.0f, static_cast<float>( GetScreenHeight() ) ) );
+        cam.position = Vector3{ at.x + std::sin( b ) * d, at.y + 1.25f, at.z + std::cos( b ) * d } + by;
+        cam.target = Vector3{ at.x, at.y + 0.86f, at.z } + by;
+    }
     return cam;
 }
 
