@@ -331,6 +331,35 @@ bool addHeadwear( SkinMeshBuilder &sb, const HeadBallS &h, int bone, HeadwearE k
         swayed = sway >= 0;
         break;
     }
+    case HeadwearE::PARTY:
+    {
+        // A paper cone on the crown, a little to one side and back; bands of the two colours, a frill at its foot, a bobble.
+        const Vector3 up = Vector3Normalize( { 0.2f, 1.0f, -0.12f } ), ax = Vector3Normalize( Vector3CrossProduct( up, { 0, 0, 1 } ) ), ay = Vector3CrossProduct( ax, up );
+        const Vector3 foot = h.m_centre + Vector3{ up.x * h.m_radii.x, up.y * h.m_radii.y, up.z * h.m_radii.z } * ( hs - 0.06f );
+        const float   r0 = 0.46f * R, tall = 1.12f * R;
+        std::vector<RingS> rs;
+        constexpr int      Bands = 6;
+        for ( int i = 0; i < Bands; ++i )
+            for ( float e : { 0.0f, 1.0f } )   // two rings per band: the colours meet in a clean edge
+            {
+                const float t = ( i + e ) / Bands;
+                RingS       r;
+                r.m_c = foot + up * ( tall * t );
+                r.m_x = ax, r.m_y = ay;
+                r.m_rx = r.m_ry = r0 * ( 1.0f - 0.94f * t );
+                r.m_w = w1( bone ), r.m_col = i % 2 ? second : main, r.m_kind = PLAIN, r.m_line = 0.8f;
+                rs.push_back( r );
+            }
+        loft( sb, rs, 20 );
+        for ( int i = 0; i < 12; ++i )
+        {
+            const float   a = 2.0f * Pi * i / 12.0f;
+            const Vector3 c = foot + ax * ( std::cos( a ) * r0 ) + ay * ( std::sin( a ) * r0 );
+            ellipsoid( sb, c, { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.1f * R, 0.075f * R, 0.1f * R, w1( bone ), second, HAIR, 0.7f, 4, 7 );
+        }
+        ellipsoid( sb, foot + up * ( tall * 1.02f ), { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 }, 0.16f * R, 0.16f * R, 0.16f * R, w1( bone ), { 255, 214, 92, 255 }, HAIR, 0.8f, 6, 10 );
+        break;
+    }
     default: break;
     }
     return swayed;
@@ -410,6 +439,20 @@ CharacterS xmasDressed( const CharacterS &c )
     const bool green = colourGap( d.m_shirt, red ) < 150 || colourGap( f.m_hairColor, red ) < 120;
     f.m_headwear = HeadwearE::POINTED;
     d.m_cap = green ? fir : red, f.m_headwear2 = { 250, 244, 230, 255 };
+    f.m_accessories &= ~ACC_SUNGLASSES;
+    return d;
+}
+
+CharacterS partyDressed( const CharacterS &c )
+{
+    CharacterS  d = c;
+    FigureS    &f = d.m_figure;
+    const Color pick[4] = { { 236, 78, 92, 255 }, { 72, 152, 222, 255 }, { 250, 186, 62, 255 }, { 148, 104, 210, 255 } };
+    int         best = 0, gap = -1;
+    for ( int i = 0; i < 4; ++i )
+        if ( const int g = std::min( colourGap( d.m_shirt, pick[i] ), colourGap( f.m_hairColor, pick[i] ) ); g > gap ) gap = g, best = i;
+    f.m_headwear = HeadwearE::PARTY;
+    d.m_cap = pick[best], f.m_headwear2 = { 255, 248, 236, 255 };
     f.m_accessories &= ~ACC_SUNGLASSES;
     return d;
 }

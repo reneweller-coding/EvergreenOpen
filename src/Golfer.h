@@ -190,6 +190,9 @@ public:
     /** @return the season the golfers are dressed for (-1: as chosen) */
     int seasonDress() const { return m_dressSeason; }
 
+    /** @brief Party hats from now on (the terrace on the player's birthday); each figure is built once and kept. */
+    void setParty( bool on ) { m_party = on; }
+
     /// How high a teed ball sits over the ground (m; the game draws the ball that much higher on the tee).
     static constexpr float TeeLift = 0.016f;
 
@@ -276,6 +279,7 @@ private:
     std::map<std::string, FigureCacheS> m_figures;
     const FigureCacheS    *m_current = nullptr;
     int                    m_dressSeason = -1;   ///< the season the golfers are dressed for (-1: as chosen)
+    bool                   m_party = false;      ///< they wear party hats
     Shader                 m_skinShader = {}, m_rigidShader = {};
     Material               m_material = {};      ///< the body's material (its shader set when drawn)
     mutable bool           m_registered = false;

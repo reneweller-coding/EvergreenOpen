@@ -41,6 +41,8 @@ enum class BallLookE : int
     GLOW,          ///< the glow ball: pale green, shines in the dark (free)
     CANDY_CANE,    ///< red and white swirls, peppermint (Christmas time's present, Xmas.h: kept for good)
     BAUBLE,        ///< a red Christmas bauble with a golden band and cap (the page "Weihnachten")
+    EASTER_EGG = 12,   ///< painted bands, zigzags and dots (twelve Easter eggs in the basket, Feasts.h)
+    LAMPION = 13,      ///< a round paper lantern with its ribs (a hole at the lantern festival)
     COUNT          ///< how many
 };
 
@@ -56,6 +58,7 @@ enum class BallTrailE : int
     GOLDEN,     ///< the golden ribbon (the album's reward for every animal)
     XMAS_STARS, ///< golden four-pointed Christmas stars, sinking slowly (Christmas time's present)
     SNOWFLAKES, ///< six-armed snowflakes, drifting down (the page "Weihnachten")
+    SPARKS = 9, ///< golden sparks that glow and go out (a hole at New Year's Eve)
     COUNT       ///< how many
 };
 

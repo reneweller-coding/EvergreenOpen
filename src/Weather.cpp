@@ -130,6 +130,7 @@ void evaluate()
         n.m_rain = 0.0f;
         n.m_rainbow = 0.0f;
     }
+    if ( n.m_deep > 0.0f ) n.m_rain *= 1.0f - 0.9f * n.m_deep, n.m_snow *= 1.0f - 0.8f * n.m_deep;   // the fireworks want a clear sky
 }
 
 /** @return the luminance of a colour */
@@ -338,6 +339,7 @@ int weatherForHole( int current, int wish, ThemeE theme, MoodE mood, int hole, u
     // The evening round: the sun sets over the holes, the twilight comes on the last ones (lit windows, stars).
     g_now.m_dusk = mood == MoodE::EVENING ? 0.12f + 0.88f * smooth01( ( g_now.m_progress - 0.4f ) / 0.6f ) : 0.0f;
     g_now.m_night = g_night && mood == MoodE::EVENING;
+    g_now.m_deep = 0.0f;
     if ( g_now.m_night )
     {
         g_now.m_dusk = 1.0f;
@@ -349,6 +351,12 @@ int weatherForHole( int current, int wish, ThemeE theme, MoodE mood, int hole, u
     conditionsFor( g_now.m_weather );
     evaluate();
     return static_cast<int>( g_now.m_weather );
+}
+
+void weatherRaiseDusk( float dusk, float night )
+{
+    g_now.m_dusk = std::max( g_now.m_dusk, clampf( dusk, 0.0f, 1.0f ) );
+    g_now.m_deep = std::max( g_now.m_deep, clampf( night, 0.0f, 1.0f ) );
 }
 
 void weatherReset()
@@ -559,6 +567,17 @@ LightS weatherLight( const LightS &base )
         l.m_figureGround = l.m_figureGround * ( 1.0f / kg );
     }
     if ( n.m_night ) moonlight( l );
+    else if ( n.m_deep > 0.0f )
+    {
+        // The night comes over a day's hole (weatherRaiseDusk()): everything on the way to the moonlight.
+        LightS      m = l;
+        const float t = n.m_deep;
+        moonlight( m );
+        l.m_sunDir = Vector3Normalize( mix3( Vector3Normalize( l.m_sunDir ), m.m_sunDir, t ) );
+        for ( Vector3 LightS::*v : { &LightS::m_sunColor, &LightS::m_zenith, &LightS::m_horizon, &LightS::m_fogColor, &LightS::m_skyAmbient, &LightS::m_groundAmbient, &LightS::m_grade, &LightS::m_figureSky } )
+            l.*v = mix3( l.*v, m.*v, t );
+        for ( float LightS::*v : { &LightS::m_clouds, &LightS::m_cloudShadow, &LightS::m_bloom, &LightS::m_night } ) l.*v = lerpf( l.*v, m.*v, t );
+    }
     l.m_rain = n.m_rain;
     l.m_wet = n.m_wet;
     l.m_rainbow = n.m_rainbow;

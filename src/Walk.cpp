@@ -13,6 +13,8 @@
 #include "BallLook.h"
 #include "Clubs.h"
 #include "Events.h"
+#include "FeastHud.h"
+#include "Feasts.h"
 #include "Game.h"
 #include "Lang.h"
 #include "MenuUtil.h"
@@ -73,7 +75,15 @@ bool Cosy::walkFree( const Game &g, Vector3 p ) const
         const TreeS &tr = t.trees()[i];
         if ( Vector2Distance( { tr.m_pos.x, tr.m_pos.z }, { p.x, p.z } ) < tr.m_trunk + 0.32f ) return false;
     }
-    return true;
+    // A feast's snowmen, presents and posts: one walks round them.
+    return t.obstacles().empty() || obstacleDistance( t.obstacles(), p.x, p.z ) > 0.3f;
+}
+
+void Cosy::walkBasket( const Game &g ) const
+{
+    BasketS &b = feastBasket();
+    b.m_foot = b.m_open = true;
+    b.m_real = !m_demo && g.m_launch.m_screenshot.empty();
 }
 
 void Cosy::walkStart( Game &g )
@@ -288,6 +298,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
             ctx.m_evening = g.moodFor( course( m_course ) ) == MoodE::EVENING;
             ctx.m_theme = course( m_course ).m_look.m_theme;
             g.companionFrame( ctx );
+            walkBasket( g );
             for ( auto &d : g.m_decor ) d->update( dt, ctx );
             g.updateCamera( dt );
             g.m_show.update( dt, g.m_screen == ScreenE::AIM || g.m_screen == ScreenE::SWING, g.m_screen == ScreenE::RESULT, g.m_camera.camera() );
@@ -437,6 +448,7 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     g.m_pose = pose;
     g.m_golfer.update( pose, g.golfer(), dt );
     const Vector3 F = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
+    walkBasket( g );
     companion( g, m_at + F * 0.4f, m_yaw, pet, dt, g.golfer() );
     {
         const Vector3 C = { std::sin( m_camYaw ), 0.0f, std::cos( m_camYaw ) };
@@ -506,6 +518,7 @@ void Cosy::walkHud( Game &g )
     ui.text( courseName( c ), p.x + S( 16 ), p.y + S( 8 ), S( 26 ), Ink, AlignE::LEFT, false );
     ui.text( TextFormat( L( "Loch %d · Spaziergang", "Hole %d · a walk" ), m_hole + 1 ), p.x + S( 16 ), p.y + S( 42 ), S( 20 ), Leaf, AlignE::LEFT, false );
     ui.text( holeName( c.m_holes[m_hole] ), p.x + S( 16 ), p.y + S( 66 ), S( 16 ), Soft, AlignE::LEFT, false );
+    feastBasketLine( ui, p.x, p.y + p.height + S( 10 ), false );   // Easter's eggs found on foot
     // What the action key does here.
     const Terrain    &t = g.m_terrain;
     const DecorSpotS *seat = seatNear( t, m_at, SitReach );

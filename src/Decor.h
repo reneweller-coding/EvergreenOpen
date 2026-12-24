@@ -35,7 +35,8 @@ enum class DecorEventE : int
     BALL_LANDED,   ///< it first touched the ground (m_pos)
     BALL_REST,     ///< it came to rest (m_pos)
     SPLASH,        ///< it went into the water (m_pos)
-    HOLED          ///< it dropped (m_strokes, m_par: the score)
+    HOLED,         ///< it dropped (m_strokes, m_par: the score)
+    BUMP           ///< it bounced off a thing on the ground (m_pos: the ball, m_strength; Obstacles.h)
 };
 
 /** @brief An event for the layers. */

@@ -240,7 +240,7 @@ const char *soundName( SoundE s )
                                    "dog_bark", "dog_yip", "dog_whine", "badger_huff", "fox_yip", "hedgehog_sniff", "hedgehog_huff", "duck_quack",
                                    "sheep_bleat", "pet_happy", "sticker_peel", "sticker_stick", "page_turn", "photo_shutter", "photo_pin", "ball_pick",
                                    "mini_rail", "mini_windmill", "mini_cup", "mini_bridge", "frog_jump", "village_bell", "squirrel_chitter",
-                                   "sleigh_bells" };
+                                   "sleigh_bells", "snow_bump", "parcel_bump", "firework_rise", "firework_burst", "egg_found", "tusch" };
     static_assert( sizeof( names ) / sizeof( names[0] ) == static_cast<size_t>( SoundE::COUNT ), "a name for every sound" );
     const int i = static_cast<int>( s );
     return i >= 0 && i < static_cast<int>( SoundE::COUNT ) ? names[i] : "?";
@@ -893,6 +893,87 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         lowpass( out, 7000.0f );
         reverb( out, 0.6f, 0.4f, 0.3f, 1.0f );
         peak = 0.2f;
+        loud = false;
+        break;
+    }
+    case SoundE::SNOW_BUMP:
+    {
+        // Packed snow: a dull thump and a crunch, with a few flakes falling after.
+        mono( glideVoice( 0.18f, 150.0f, 80.0f, 0.004f, 0.045f, 0.1f ), 0.0, 0.7f );
+        mono( click( rng, 520.0f, 0.7f, 0.045f, FilterE::LOW ), 0.0, 0.8f );
+        mono( grains( rng, 0.16f, 26, 900.0f, 2600.0f, 0.35f, 1.4f ), 0.004, 0.9f );
+        mono( grains( rng, 0.5f, 10, 1800.0f, 4200.0f, 0.12f, 0.8f ), 0.12, 0.5f );
+        lowpass( out, 3800.0f );
+        peak = 0.45f;
+        break;
+    }
+    case SoundE::PARCEL_BUMP:
+    {
+        // A cardboard box with wrapping paper round it.
+        mono( ringVoice( 0.3f, rng.range( 0.92f, 1.08f ), { { 170.0f, 1.0f, 0.05f }, { 345.0f, 0.55f, 0.032f }, { 610.0f, 0.2f, 0.016f } }, 0.0015f ), 0.0, 0.9f );
+        mono( click( rng, 700.0f, 0.8f, 0.012f, FilterE::LOW ), 0.0, 0.4f );
+        mono( grains( rng, 0.12f, 14, 2200.0f, 5200.0f, 0.14f, 1.2f ), 0.003, 0.8f );
+        peak = 0.42f;
+        break;
+    }
+    case SoundE::FIREWORK_RISE:
+    {
+        // Far away over the trees: air more than tone.
+        const float f = rng.range( 620.0f, 820.0f );
+        mono( whoosh( rng, 1.1f, 380.0f, 1150.0f, 1.6f, 0.35f ), 0.0, 0.55f );
+        mono( glideVoice( 1.1f, f, f * 1.7f, 0.12f, 0.3f ), 0.0, 0.16f );
+        lowpass( out, 2600.0f );
+        reverb( out, 0.7f, 0.55f, 0.35f, 0.8f );
+        peak = 0.09f * ( 0.4f + 0.6f * k );
+        loud = false;
+        break;
+    }
+    case SoundE::FIREWORK_BURST:
+    {
+        // It opens like a big soft pillow (a slow attack, so nothing startles), then the sparks shimmer down.
+        mono( glideVoice( 0.9f, rng.range( 92.0f, 112.0f ), 48.0f, 0.022f, 0.16f, 0.05f ), 0.0, 0.8f );
+        mono( noiseVoice( rng, 0.9f, 420.0f, 160.0f, 0.6f, FilterE::LOW, 0.02f, 0.13f ), 0.0, 0.5f );
+        for ( int i = 0; i < 26; ++i )
+        {
+            const float at = 0.16f + 1.7f * std::pow( rng.rnd(), 1.4f ), f = rng.range( 1900.0f, 4300.0f );
+            mono( ringVoice( 0.35f, f, { { 1.0f, 0.8f, 0.09f }, { 1.51f, 0.3f, 0.05f } }, 0.004f ), at, 0.055f * ( 1.0f - 0.45f * at ) * rng.range( 0.4f, 1.0f ), rng.range( 0.25f, 0.75f ) );
+        }
+        lowpass( out, 4600.0f );
+        reverb( out, 0.8f, 0.5f, 0.4f, 1.3f );
+        peak = 0.2f * ( 0.4f + 0.6f * k );
+        loud = false;
+        break;
+    }
+    case SoundE::EGG_FOUND:
+    {
+        const float notes[3] = { 76.0f, 79.0f, 84.0f };
+        for ( int i = 0; i < 3; ++i ) mono( marimba( rng, midiHz( notes[i] ), 0.7f, 0.75f + 0.1f * static_cast<float>( i ) ), 0.075 * i, 0.8f, 0.42f + 0.08f * static_cast<float>( i ) );
+        mono( bell( midiHz( 96.0f ), 0.9f, 0.4f ), 0.2, 0.12f );
+        reverb( out, 0.35f, 0.5f, 0.16f, 0.4f );
+        peak = 0.26f;
+        loud = false;
+        break;
+    }
+    case SoundE::TUSCH:
+    {
+        // ta-ta-ta-taaa: accordion-like pads under glockenspiel, the chord held and let go.
+        auto chord = [&]( double at, float dur, float vel, std::initializer_list<float> notes )
+        {
+            for ( float m : notes )
+            {
+                mono( pad( midiHz( m ), dur, vel ), at, 0.5f );
+                mono( bell( midiHz( m + 12.0f ), 0.9f, vel ), at, 0.22f );
+                mono( epiano( midiHz( m ), dur, vel ), at, 0.35f );
+            }
+            mono( softBass( midiHz( *notes.begin() - 24.0f ), dur + 0.2f, vel ), at, 0.6f );
+        };
+        chord( 0.0, 0.1f, 0.6f, { 67.0f, 71.0f, 74.0f } );
+        chord( 0.17, 0.1f, 0.6f, { 67.0f, 71.0f, 74.0f } );
+        chord( 0.34, 0.1f, 0.7f, { 67.0f, 71.0f, 74.0f } );
+        chord( 0.51, 1.15f, 0.95f, { 72.0f, 76.0f, 79.0f } );
+        for ( int i = 0; i < 10; ++i ) mono( bell( midiHz( 84.0f + 12.0f * rng.rnd() ), 0.5f, 0.3f ), 0.6 + 0.09 * i, 0.06f, rng.range( 0.2f, 0.8f ) );
+        reverb( out, 0.45f, 0.5f, 0.2f, 0.9f );
+        peak = 0.4f;
         loud = false;
         break;
     }

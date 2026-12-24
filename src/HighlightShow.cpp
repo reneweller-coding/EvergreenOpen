@@ -8,6 +8,7 @@
 #include "Characters.h"
 #include "Course.h"
 #include "Events.h"
+#include "Feasts.h"
 #include "Game.h"
 #include "Lang.h"
 #include "MathUtil.h"
@@ -195,6 +196,7 @@ void HighlightShow::stage( Game &g )
                         static_cast<MoodE>( h.m_mood ), h.m_hole, 1u );
         g.m_light = lightFor( static_cast<MoodE>( h.m_mood ), g.m_scenery.look() );
     }
+    feastBasket().m_open = false;   // the ball of long ago finds no Easter eggs
     // The golfer at the ball as it lay.
     g.m_player = h.m_player;
     g.m_play.start( g.m_terrain, 1u );
@@ -422,7 +424,9 @@ void HighlightShow::frame( Game &g, float dt, bool render )
         {
             g.m_screen = ScreenE::RESULT;   // the golfer and the ball are drawn, no aids, no menu
             const Vector3 pin = g.m_terrain.pin();
-            const bool    same = g.m_loadedHole == shot().m_hole &&
+            const bool    night = feastFinaleTime() >= 0.0f;   // New Year's fireworks over the last hole end behind the card
+            feastFinaleStop();
+            const bool    same = !night && g.m_loadedHole == shot().m_hole &&
                                  Vector2Distance( { pin.x, pin.z }, { shot().m_pin.x, shot().m_pin.z } ) < 0.05f;
             if ( same )
                 m_job =

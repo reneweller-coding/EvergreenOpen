@@ -80,6 +80,14 @@ enum class StickerIconE : int
     TEAM_BIRDIE,      ///< two little birds on a branch
     TEAM_BOTH,        ///< two flags leaning on each other
     TEAM_RESCUE,      ///< a life belt round a ball
+    FEAST_FIREWORK,   ///< a flower of light over the hills by night
+    FEAST_PIG,        ///< the lucky pig with its clover
+    FEAST_EGG,        ///< a painted egg in the grass
+    FEAST_BASKET,     ///< the basket full of eggs
+    FEAST_HARE,       ///< the Easter hare
+    FEAST_LANTERN,    ///< a paper lantern by night
+    FEAST_WALK,       ///< a companion's face beside its little lantern
+    FEAST_CAKE,       ///< the birthday cake
     COUNT             ///< how many
 };
 

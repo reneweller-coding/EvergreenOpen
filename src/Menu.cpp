@@ -63,7 +63,8 @@ PageE pageFromName( const std::string &n, int *tab )
                   { "rewards", PageE::ALBUM, 0 },         { "clubhouse", PageE::CLUBHOUSE, 0 }, { "cosy", PageE::COSY, 0 },
                   { "daily", PageE::DAILY, 0 },           { "stats", PageE::STATS, 0 },     { "statscourse", PageE::STATS, 0 },
                   { "access", PageE::OPT_ACCESS, 0 },     { "save", PageE::OPT_SAVE, 0 },
-                  { "restore", PageE::OPT_RESTORE, 0 },   { "ghosts", PageE::GHOSTS, 0 } };
+                  { "restore", PageE::OPT_RESTORE, 0 },   { "ghosts", PageE::GHOSTS, 0 },
+                  { "feasts", PageE::OPT_FEASTS, 0 } };
     for ( const auto &e : names )
         if ( n == e.m_name )
         {
@@ -435,6 +436,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: r = accessRows( env, out ); break;
+    case PageE::OPT_FEASTS: r = feastRows( env, out ); break;
     case PageE::OPTIONS:
     {
         add( L( "Hilfen & Regeln", "Assists & rules" ), "", [this]( int ) { push( PageE::OPT_ASSISTS ); } );
@@ -442,6 +444,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Ton", "Sound" ), "", [this]( int ) { push( PageE::OPT_SOUND ); } );
         add( L( "Steuerung", "Controls" ), "", [this]( int ) { push( PageE::OPT_CONTROLS ); } );
         add( L( "Barrierefreiheit", "Accessibility" ), "", [this]( int ) { push( PageE::OPT_ACCESS ); } );
+        add( L( "Feste & Geburtstag", "Feasts & birthday" ), "", [this]( int ) { push( PageE::OPT_FEASTS ); } );
         if ( !env.m_inRound )   // restoring in the middle of a round would pull the ground from under it
             add( L( "Spielstand sichern", "Back up your game" ), "",
                  [this]( int )
@@ -693,10 +696,11 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::CHARACTERS: return touchFit( { x0, S( 40 ), S( 420 ), H - S( 120 ) } );
     case PageE::EDITOR: return touchFit( { x0 + cw - S( 540 ), S( 30 ), S( 540 ), H - S( 100 ) } );   // on the right: the golfer on the left
     case PageE::ALBUM: return touchFit( { x0, S( 100 ), S( 470 ), H - S( 180 ) } );
-    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), std::min( S( 7 * 52 + 28 ), H - S( 170 ) ) } );
+    case PageE::OPTIONS: return touchFit( { W * 0.5f - S( 260 ), S( 150 ), S( 520 ), std::min( S( 8 * 52 + 28 ), H - S( 170 ) ) } );
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: return accessListArea();
+    case PageE::OPT_FEASTS: return feastListArea();
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
     case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), S( 9 * 52 + 28 ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );

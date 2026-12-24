@@ -68,6 +68,13 @@ CharacterS seasonDressed( const CharacterS &c, int season );
 CharacterS xmasDressed( const CharacterS &c );
 
 /**
+ * @brief The player's birthday (Feasts.h): a paper party hat instead of the headwear, its colour apart from the top and the hair.
+ * @param[in] c  the golfer as dressed for the season
+ * @return ... with the hat
+ */
+CharacterS partyDressed( const CharacterS &c );
+
+/**
  * @brief Builds the golf bag: a round bag on a foot, a coloured band and pocket, a strap, three club heads in knitted
  *        covers with bobbles, two irons, a little towel hanging from a ring. Stands at the origin, upright (it is
  *        leaned when drawn), its opening up.

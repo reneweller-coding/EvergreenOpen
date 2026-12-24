@@ -20,14 +20,13 @@ Color orElse( Color c, Color fallback )
     return c.a == 0 ? fallback : c;
 }
 
-/** @return where the head's joint sits on the body */
+}   // namespace
+
 Vector3 headJoint( const QuadP &p )
 {
     const Vector3 nj = { 0.0f, p.m_body.y * p.m_neckY, p.m_body.z * p.m_neckZ };
     return p.m_neckLen > 0.0f ? nj + Vector3{ 0.0f, p.m_neckLen * 0.88f, p.m_neckLen * 0.42f } : nj;
 }
-
-}   // namespace
 
 Vector3 quadHeadCentre( const QuadP &p )
 {

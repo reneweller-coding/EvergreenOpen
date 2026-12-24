@@ -25,6 +25,7 @@ void HolePlay::start( const Terrain &terrain, unsigned seed, float windScale )
     m_undoValid = false;
     m_finished = m_holed = false;
     m_flagIn = true;
+    m_relief = false;
     m_accum = 0.0f;
     m_ball = BallS{};
     m_ball.m_pos = terrain.tee() + Vector3{ 0.0f, BallRadius + 0.03f, 0.0f };   // on a tee peg
@@ -34,6 +35,7 @@ void HolePlay::start( const Terrain &terrain, unsigned seed, float windScale )
 void HolePlay::placeBall( Vector2 p )
 {
     m_ball = BallS{};
+    m_relief = false;
     m_ball.m_pos = { p.x, m_terrain->heightAt( p.x, p.y ) + BallRadius, p.y };
     m_origin = m_ball.m_pos;
     m_flagIn = lie() != SurfaceE::PUTTING_GREEN;
@@ -67,6 +69,7 @@ void HolePlay::hit( const BallLaunchS &launch )
     m_st.m_lastDist = distanceToPin();
     if ( m_st.m_lastWasPutt ) ++m_st.m_putts;
     ++m_strokes;
+    m_relief = false;
     m_origin = m_ball.m_pos;
     m_flagIn = lie() != SurfaceE::PUTTING_GREEN;
     launchBall( m_ball, m_ball.m_pos, launch.m_vel, launch.m_spin );
@@ -132,6 +135,12 @@ OutcomeE HolePlay::update( float dt, std::vector<BallEventS> *events )
             m_ball.m_pos = m_origin;
             out = OutcomeE::OB;
         }
+        else if ( Vector3 d; obstacleRelief( *m_terrain, m_ball.m_pos, d ) )
+        {
+            // At a snowman's foot: a free drop beside it, no stroke (golf's movable obstruction, a kind one).
+            m_ball.m_pos = d;
+            m_relief = true;
+        }
         break;
     }
     if ( out == OutcomeE::REST )
@@ -187,6 +196,7 @@ void HolePlay::takeBack()
     m_st = m_undo.m_st;
     m_finished = m_holed = false;
     m_undoValid = false;
+    m_relief = false;
     m_accum = 0.0f;
 }
 
@@ -210,7 +220,7 @@ Vector3 findDrop( const Terrain &t, Vector3 from, Vector3 towards )
                 const SurfaceE s = t.surfaceAt( q.x + dx, q.y + dz );
                 if ( s == SurfaceE::WATER || s == SurfaceE::OB || s == SurfaceE::BUNKER ) return false;
             }
-        return true;
+        return t.obstacles().empty() || obstacleDistance( t.obstacles(), q.x, q.y ) >= ReliefTo;
     };
     for ( float d = 0.0f; d < 160.0f; d += 1.0f )
     {

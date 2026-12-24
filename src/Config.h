@@ -117,6 +117,10 @@ struct SettingsS
     int   m_weather = -1;                ///< weather: -1 as the course likes (per round), else WeatherE (Weather.h)
     int   m_season = -1;                 ///< season: -1 the course's own look, else SeasonE 0 spring .. 3 winter (Season.h)
     int   m_xmas = 0;                    ///< Christmas time: 0 by the date (20 Dec - 6 Jan), 1 on, 2 off (Xmas.h)
+    int   m_feastAuto = 0;               ///< the other feasts: 0 by the date, 1 off (Feasts.h; key feast_auto)
+    int   m_feastPick = 0;               ///< a feast switched on by hand: 0 none, else FeastE + 1 (key feast_pick)
+    int   m_birthDay = 0;                ///< the player's birthday, 1..31 (0: not told; key feast_birth_day)
+    int   m_birthMonth = 0;              ///< ... its month, 1..12 (0: not told; key feast_birth_month)
     bool  m_practice = false;            ///< a practice round: no records, a hole may be restarted
     bool  m_tutorialSeen = false;        ///< the short how-to was shown once
     AssistsS m_assists = assistsFor( 1 );   ///< the assists (preset by the difficulty, then changed by the player)
@@ -205,6 +209,7 @@ struct LaunchS
     int         m_season = -1;          ///< --season N: the season (SeasonE 0..3), this run only
     std::string m_dailyDate;            ///< --daily-date JJJJ-MM-TT: the daily round of that day (Daily.h), this run only
     int         m_xmas = -1;            ///< --xmas 0|1: Christmas time off or on, this run only (Xmas.h)
+    std::string m_feast;                ///< --feast NAME: newyear, easter, lantern, birthday or none, this run only (Feasts.h)
     float       m_aimOffset = 0.0f;     ///< --aim-offset DEG: every shot's aim turned this many degrees from the pin (tests, screenshots)
     float       m_meterPower = -1.0f;   ///< --meter P: the meter held rising at power P 0..1 (screenshots of the scale)
     bool        m_meterFalling = false; ///< --meter-set: with --meter, the power is set (the marker falls)

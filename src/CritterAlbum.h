@@ -72,7 +72,8 @@ enum AlbumRewardE : int
     REWARD_STICKER_FRAME,  ///< every page full: the sticker photo frame
     REWARD_SNOW_GLOBE,     ///< the page "Weihnachten" full: a snow globe on the shelf (and the bauble ball, the snowflake trail)
     REWARD_TEAM_PENNANT = 14,   ///< the page "Gemeinsam" full: the team's pennant beside the trophy shelf
-    REWARD_COUNT           ///< how many
+    REWARD_FEAST_BASKET = 15,   ///< the page "Feste" full: a basket with an egg, a clover and a lantern on the shelf
+    REWARD_COUNT           ///< how many (the numbers may have gaps: a gap has no page and is never earned)
 };
 
 /** @brief One album reward. */

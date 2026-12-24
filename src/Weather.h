@@ -184,6 +184,7 @@ struct WeatherNowS
     float    m_clock = 0.0f;                ///< the weather's clock (s)
     bool     m_active = false;              ///< a round's weather is set (else calm)
     bool     m_night = false;               ///< the tee time "Nacht": moon and stars over the whole round (Night.h)
+    float    m_deep = 0.0f;                 ///< the night coming over a day's hole for the fireworks, 0..1 (weatherRaiseDusk())
 };
 
 /** @return the weather now */
@@ -195,5 +196,12 @@ const WeatherNowS &weatherNow();
  * @return the light to draw with
  */
 LightS weatherLight( const LightS &base );
+
+/**
+ * @brief The dusk falls while a hole is shown (New Year's fireworks, Feasts.h): raises WeatherNowS::m_dusk until the next hole.
+ * @param[in] dusk   at least this much, 0 .. 1
+ * @param[in] night  how far the night itself has come over it, 0 .. 1 (a dark, clear sky; showers thin out)
+ */
+void weatherRaiseDusk( float dusk, float night = 0.0f );
 
 }   // namespace evergreen

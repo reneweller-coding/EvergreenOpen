@@ -1147,13 +1147,13 @@ void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, int cou
     drawSoftDots( points, colors, radii.data(), count );
 }
 
-void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count )
+void Renderer::drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count, bool light )
 {
     if ( m_inShadowPass || count <= 0 ) return;
     rlDrawRenderBatchActive();
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
-    BeginBlendMode( BLEND_ALPHA );
+    BeginBlendMode( light ? BLEND_ADDITIVE : BLEND_ALPHA );
     rlSetTexture( m_softDot.id );
     rlBegin( RL_QUADS );
     for ( int i = 0; i < count; ++i )

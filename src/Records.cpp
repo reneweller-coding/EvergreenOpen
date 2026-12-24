@@ -8,6 +8,7 @@
 #include "Achievements.h"
 #include "Steam.h"
 #include "Album.h"
+#include "Feasts.h"
 #include "Season.h"
 #include "Stats.h"
 #include "Stickers.h"
@@ -139,6 +140,7 @@ unsigned recordHole( SettingsS &s, const CourseSpecS &c, int hole, const HoleSco
     if ( stat( s, "putts_holed" ) >= 100.0f ) stickerMoment( "putts_100" );
     if ( weatherNow().m_rainbow > 0.25f ) stickerMoment( "rainbow" );
     xmasHoleMoments( s, par, h );   // the seasonal page (Xmas.h)
+    feastHoleMoments( s, par, h );   // ... and the feasts' (Feasts.h)
     if ( flags != REC_NONE && flags != REC_ACE ) s.count( "records_set" );
     achievementsCheck();
     if ( flags & REC_DRIVE ) steamDrive( drive / 10 );

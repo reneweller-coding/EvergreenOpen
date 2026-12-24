@@ -24,14 +24,14 @@ namespace
 struct MomentS
 {
     const char  *m_id;            ///< without "moment:"
-    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 photo tasks, 4 Christmas, TeamPage
+    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 photo tasks, 4 Christmas, 5 feasts, TeamPage
     StickerIconE m_icon;          ///< its art
     const char  *m_achievement;   ///< the achievement that finds it ("" none: stickerMoment())
     const char  *m_nameDe, *m_nameEn, *m_howDe, *m_howEn;
     int          m_kind = -1;     ///< CRITTER art: the animal
 };
 
-constexpr int TeamPage = 5;   ///< the place of "page:team" in MomentPages
+constexpr int TeamPage = 6;   ///< the place of "page:team" in MomentPages
 
 const MomentS Moments[] = {
     { "first_birdie", 0, StickerIconE::BIRDIE, "first_birdie", "Erstes Birdie", "First birdie", "Ein Loch einen Schlag unter Par.", "A hole one under par." },
@@ -76,6 +76,14 @@ const MomentS Moments[] = {
     { "xmas_birdie", 4, StickerIconE::XMAS_TREE, "", "Birdie am Christbaum", "Christmas birdie", "Zur Weihnachtszeit ein Loch unter Par gespielt.", "Played a hole under par at Christmas time." },
     { "xmas_candy", 4, StickerIconE::XMAS_CANDY, "", "Süßer Schlag", "Sweet stroke", "Zur Weihnachtszeit mit dem Ball „Zuckerstange“ gespielt.", "Played the \"Candy cane\" ball at Christmas time." },
     { "xmas_cap", 4, StickerIconE::XMAS_CAP, "", "Zipfelmütze", "Pointed cap", "Den Begleiter in seiner Zipfelmütze gestreichelt.", "Petted the companion in its pointed cap." },
+    { "feast_fireworks", 5, StickerIconE::FEAST_FIREWORK, "", "Prosit Neujahr", "Happy New Year", "An Silvester das Feuerwerk nach dem letzten Loch gesehen.", "Watched the fireworks after the last hole at New Year's Eve." },
+    { "feast_pig", 5, StickerIconE::FEAST_PIG, "", "Schwein gehabt", "Lucky pig", "An Silvester ein Loch unter Par gespielt.", "Played a hole under par at New Year's Eve." },
+    { "feast_egg", 5, StickerIconE::FEAST_EGG, "", "Erstes Osterei", "First Easter egg", "Zu Ostern ein bemaltes Ei gefunden.", "Found a painted egg at Easter." },
+    { "feast_hare", 5, StickerIconE::FEAST_HARE, "", "Dem Hasen auf der Spur", "On the hare's trail", "Alle Eier eines Lochs gefunden – zu Fuß geht es am besten.", "Found every egg of a hole – it is easiest on foot." },
+    { "feast_basket", 5, StickerIconE::FEAST_BASKET, "", "Volles Körbchen", "Full basket", "Dreißig Ostereier gesammelt.", "Collected thirty Easter eggs." },
+    { "feast_lantern", 5, StickerIconE::FEAST_LANTERN, "", "Laternenlicht", "Lantern light", "Zum Laternenfest ein Loch in der Dämmerung gespielt.", "Played a hole at dusk at the lantern festival." },
+    { "feast_walk", 5, StickerIconE::FEAST_WALK, "", "Ich geh mit meiner Laterne", "Walking with my lantern", "Den Begleiter mit seiner Laterne gestreichelt.", "Petted the companion with its lantern." },
+    { "feast_birthday", 5, StickerIconE::FEAST_CAKE, "", "Geburtstagsrunde", "Birthday round", "Am Geburtstag ein Loch gespielt.", "Played a hole on the birthday." },
     { "team_five", TeamPage, StickerIconE::TEAM_FIVE, "", "Schlag ein!", "High five!", "Mit dem Partner abgeklatscht.", "Clapped hands with your partner." },
     { "team_alternate", TeamPage, StickerIconE::TEAM_ALTERNATE, "", "Ein Ball für zwei", "One ball for two", "Eine Runde „Abwechselnd“ beendet.", "Finished a round of alternate shot." },
     { "team_best", TeamPage, StickerIconE::TEAM_BEST, "", "Der beste zählt", "The best one counts", "Eine Runde „Bester Ball“ beendet.", "Finished a best ball round." },
@@ -97,6 +105,7 @@ const struct
                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } },
                     { "page:photos", "Fotoaufgaben", "Photo tasks", -1, { 236, 240, 248, 255 } },
                     { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true },
+                    { "page:feasts", "Feste", "Feasts", REWARD_FEAST_BASKET, { 250, 244, 232, 255 }, true },
                     { "page:team", "Gemeinsam", "Together", REWARD_TEAM_PENNANT, { 246, 240, 228, 255 }, true } };
 constexpr int MomentPageCount = static_cast<int>( sizeof( MomentPages ) / sizeof( MomentPages[0] ) );
 
