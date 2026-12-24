@@ -161,8 +161,8 @@ const AlbumRewardS &albumReward( int r )
           "A little basket for the trophy shelf, with an Easter egg, a clover and a lantern – something from every feast of the year." },
         { "Anglerhut", "Angler's hat", "Ein weicher Hut mit bunten Fliegen und einer Feder am Band – und dazu der Ball „Koi“. Für alle, die am Wasser alles gefunden haben.",
           "A soft hat with bright flies and a feather in its band – and the \"Koi\" ball with it. For everyone who found everything by the water." },
-        { "Meisterplakette", "Master's plate", "Eine goldene Plakette auf dunklem Holz fürs Pokalregal – und dazu der Ball „Meistergold“. Für alle, die sich auf jedem Platz etwas getraut haben.",
-          "A golden plate on dark wood for the trophy shelf – and the \"Master gold\" ball with it. For everyone who dared something on every course." } };
+        { "Meisterplakette", "Master's plaque", "Eine goldene Plakette auf dunklem Holz fürs Pokalregal – und dazu der Ball „Meistergold“. Für alle, die sich auf jedem Platz etwas getraut haben.",
+          "A golden plaque on dark wood for the trophy shelf – and the \"Master gold\" ball with it. For everyone who dared something on every course." } };
     return list[std::clamp( r, 0, static_cast<int>( REWARD_COUNT ) - 1 )];
 }
 

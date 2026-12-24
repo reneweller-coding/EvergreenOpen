@@ -281,7 +281,7 @@ HoleSpecS fallhoehe()
     addDecor( h, -54, 337, "birdhouse", 180 );
     h.m_wind = { 80, 2.5f, 0.3f };
     makeMaster( h, { { 63, 210 } }, { { -24, 258 } }, { -64, 196 }, { 20, 196 },
-                "Meisterloch: um den Buchenwald herum oder über die Wipfel?",
+                "Meisterloch: um die Buchen herum oder über die Wipfel?",
                 "Master hole: round the beech wood or over its treetops?" );
     setMark( h, "castle", -12, 408, 180, 24 );
     return h;

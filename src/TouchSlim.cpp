@@ -259,7 +259,7 @@ void Touch::drawSlim( const Ui &ui ) const
         {
         case ControlE::SWING:
         {
-            const char *word = m_view.m_stroke ? L( "Ziehen", "Draw" ) : L( "Schlag", "Swing" );
+            const char *word = m_view.m_stroke ? L( "Ziehen", "Drag" ) : L( "Schlag", "Swing" );
             textAt( ui, word, o.x, o.y - ( m_view.m_stroke ? r * 0.12f : 0.0f ), r * 0.44f, Cream, AlignE::CENTER );
             if ( m_view.m_stroke )   // the way back
                 DrawTriangle( { o.x - r * 0.2f, o.y + r * 0.34f }, { o.x, o.y + r * 0.56f }, { o.x + r * 0.2f, o.y + r * 0.34f }, Cream );
@@ -332,7 +332,7 @@ void Touch::drawSlim( const Ui &ui ) const
     // The first times: how to aim (clear of the golfer, over the bar).
     if ( m_lastMode != TouchModeE::AIM || m_hintShown > 3 || m_modeTime >= 5.0f ) return;
     const float       a = std::clamp( 5.0f - m_modeTime, 0.0f, 1.0f ) * 0.95f, size = std::max( 2.6f * mm, 21.0f * m_height / 800.0f );
-    const std::string say = L( "Wischen zum Zielen", "Drag to aim" );
+    const std::string say = L( "Wischen zum Zielen", "Swipe to aim" );
     const float       w = ui.width( say, size ) + 4.2f * size, hh = size * 1.75f;
     const Vector2     o = { m_width * 0.5f + ( m_view.m_golferRight ? -0.09f : 0.09f ) * m_width, m_height * 0.47f };   // away from the golfer
     glass( { o.x - w * 0.5f, o.y - hh * 0.5f, w, hh }, a, hh * 0.5f );

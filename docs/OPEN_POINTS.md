@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Ehrliche Liste nach der Durchsicht für 0.7.0 (2026-12-24). Was hier steht, ist entweder **nur
+Ehrliche Liste nach der Durchsicht für 0.7.0, ergänzt um die Teile von 0.8 (Stand 2026-12-24). Was hier steht, ist entweder **nur
 automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skripte in versteckten Fenstern, Bilder) oder
 **bekannt schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchgespielt.
 
@@ -30,7 +30,7 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 
 - Blattbüschel-Kronen, eigene Lichtstimmung, Kontaktschatten, Sonnenstrahlen und Wolkenhimmel gibt es nur auf diesen beiden
   Plätzen; im Winter und auf „niedrig“ bleiben dort die alten Bäume. Hecken, Obstbäume, Kiefern, Pappeln, Weiden: alt.
-- Auf dem Steam Deck und auf einem Telefon nie gemessen; die Zahlen kommen vom PC mit dem Profil des Decks.
+- Auf dem Steam Deck ist nur der gemeinsame Stand der Proben gemessen (`PLAN_0.8.md`, „Stufe 2“), auf einem Telefon nichts.
 - In Bewegung hat es niemand gesehen (Flimmern der Blattränder, Wechsel zur fernen Fassung): geprüft sind nur Standbilder.
 
 **Spielstand-Sicherung** (am Windows- und Linux-Programm über das echte Menü durchgefahren, siehe Abschnitt 4)
@@ -66,6 +66,91 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   nur Ball, Figur und Puttlinie.
 - Ob die gestrichelte Ziellinie und die Ringe im hohen Rough immer frei zu sehen sind, ist nur an den Probebildern geprüft;
   ebenso, ob der Ball nach jeder Landung und in jeder Kamera frei zu sehen bleibt.
+
+**Schlaggefühl, Schwung durch Ziehen, Lieblingsschläge (0.8)**
+
+- **Gespürt, gehört und gezogen hat es niemand.** Alles ist mit künstlichen Kurven (Prüfreihe `swing`) und Eingabe-Skripten
+  geprüft (Maus, `--touch` und ein vorgespielter Stick), nie mit einer Hand, einem Finger auf Glas oder einem echten Controller.
+- *Fairness gegen die Klicks* hängt an einer Annahme: wie unruhig eine Hand zieht. Stimmt sie nicht, sind die Fenster für Tempo
+  und Linie in `SwingStick.cpp` zu verstellen, nicht die des Balkens.
+- *Vibration:* raylib kann sie auf dem Rechner gar nicht; die Einstellung war bis 0.7 wirkungslos. `Rumble.*` spricht die Motoren
+  jetzt selbst an (Windows XInput, Linux/Deck `evdev`). Gelaufen ist das an keinem Gerät; der Linux-Teil ist nur übersetzt.
+  Controller ohne XInput (etwa DualSense ohne Steam) und Android bleiben stumm.
+- *Klang:* die Lautheit ist gemessen (`docs/AUDIO.md`), ob ein dünner und ein fetter Treffer richtig klingen, muss jemand hören.
+- *Innehalten und Kamera-Ruck* (höchstens 75 ms, 0,17 Grad) sind gezählt und als Bildfolge angesehen. Vom Abschlag aus verdeckt
+  der Schwungbalken Figur und Ball: von Funken und Ring sieht man dort kaum etwas.
+- *Der Zauber-Lob* lohnt sich selten: für den Computer kostet er im Schnitt etwa 0,1 Schläge, er spielt ihn kaum. *Der weite
+  Drive* war in 32 Runden nicht messbar besser (+0,22 Schläge bei etwa 0,9 Streuung). Die Werte der acht sind überhaupt grob.
+- Auf schmalen Schirmen (Telefon) steht nach dem Schlag nur das Wort zu Tempo und Linie da, ohne die Balken.
+- Minigolf kennt nur die Klicks.
+
+**Meisterlöcher** (0.8, Reihe `master`; Computergolfer, auf jeden Weg gezwungen, je Loch, Weg und Stufe 400 Runden, Gewinn des
+mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
+
+| Loch | Einsteiger | Könner | Profi |
+|---|---|---|---|
+| Lindenhain 11, Tempelteich | -0,22 | +0,42 | +0,47 |
+| Silbersee 10, Silberkap | -0,14 | +0,19 | +0,26 |
+| Dünenkamm 4, Kuttertal | +0,01 | +0,20 | +0,25 |
+| Goldbuche 10, Burgblick | -0,12 | +0,19 | +0,31 |
+| Almwiese 8, Kapellenbach | +0,01 | +0,25 | +0,52 |
+| Kirschgarten 16, Schwanenhals | -0,04 | +0,23 | +0,36 |
+| Heidekamp 13, Mühlengabel | -0,02 | +0,16 | +0,28 |
+| Rebenhang 9, Drei Terrassen | -0,29 | +0,26 | +0,42 |
+| alle acht | -0,10 | +0,24 | +0,36 |
+
+- *Knapp:* Silberkap, Burgblick und Mühlengabel liegen für Könner am unteren Rand des Gewünschten (0,2 bis 0,5). An Kuttertal,
+  Kapellenbach, Schwanenhals und Mühlengabel ist es für Einsteiger im Mittel gleich, welchen Weg sie nehmen; mutig kostet sie
+  dort mehr Strafschläge und schwankt mehr, aber nicht mehr Schläge.
+- Gemessen haben Computergolfer. Ob sich die Entscheidung für Menschen lohnt und reizvoll ist, muss jemand spielen. In einer
+  normalen Runde wählt der Computer frei und kennt die beiden Wege nicht.
+- Wer am Tempelteich oder am Silberkap ins Wasser schlägt, legt vor dem Wasser ab, bis zu 150 m zurück: richtig, aber hart.
+- Der Sticker verlangt einen Schlag über das Hindernis, der im Spiel und nahe am mutigen Ziel endet. Wer zu kurz bleibt, aber
+  trocken liegt, bekommt ihn nicht; das Spiel sagt nicht, warum.
+- Bestwerte je Platz gelten weiter, obwohl acht Löcher jetzt anders sind: ein alter Rekord kann leichter oder schwerer zu
+  schlagen sein.
+- *Alte Geister:* mit acht in 0.7.0 aufgezeichneten Neun-Loch-Runden geprüft: auf allen acht Meisterlöchern bleiben sie weg,
+  auf den 64 anderen Löchern laufen sie mit. Verglichen wird, ob ihre Bälle auf dem heutigen Boden liegen (halber Meter);
+  neue Bäume allein würde die Prüfung nicht bemerken.
+- *Bildzeit* (`--bench`, hohe Grafik, 1280x800, RTX 5090, gegen 0.7.0 im Wechsel, je drei Läufe, Median): vom Abschlag 3,3 bis
+  3,8 ms statt 3,1 bis 3,7, im Überflug 2,6 bis 3,6 statt 2,0 bis 3,2; davon GPU höchstens 0,7 ms mehr (Spiegel an Löchern, die
+  jetzt Wasser haben). Niedrige Grafik (vier Löcher): am Abschlag gleich, der Überflug 0,15 bis 0,25 ms GPU mehr, weil
+  er höher fliegt und mehr sieht; er bleibt billiger als der Abschlag. Auf dem Steam Deck nur der Tempelteich: Median 8,0, 95 %
+  10,9 ms (0.7: 7,0 / 9,8; mit allem Neuen von 0.8).
+- Angesehen in versteckten Fenstern: alle acht vom Abschlag, vor dem Grün, am Grün, aus der Luft, bei Nacht, zur Weihnachtszeit
+  und in anderen Jahreszeiten, auf Englisch bei 1280x720 mit niedriger Grafik und mit `--touch`. Am Kuttertal steht die Tafel
+  halb hinter dem Schlagbalken; am Touchscreen verdecken die Knöpfe sie meist.
+
+**Zuschauer und Geschichten der Rivalen (0.8)**
+
+- Kein Mensch hat ein Turnier mit Zuschauern gespielt. Gespielt haben der Computer (Dauerläufe, auch zu viert, in beiden
+  Teamarten und auf den hinteren neun) und Eingabe-Skripte (drei Loch im Turnier mit gezogenen Schwüngen, drei Loch im
+  Lochspiel mit dem Stick, beide bis zur Siegerehrung und zur Seite *Freunde auf der Tour*; danach steht die Geschichte im
+  Spielstand).
+- *Plätze:* die Reihe `crowd` rechnet alle 144 Löcher in drei Stufen durch (Spiellinie, Grün, Bunker, Wasser, Bäume, Bälle,
+  die hineinfliegen). Angesehen sind rund zwanzig Löcher. In etwa jedem fünftausendsten Blick von hinter dem Ball stünde
+  jemand im Bild; der wird ausgeblendet.
+- *Applaus von der Seite:* nur gerechnet (Pegel links und rechts), von niemandem gehört. Es ist der vorhandene Applaus an
+  einer anderen Stelle, kein neuer Klang.
+- *Leistung:* am PC gemessen (RTX 5090, 1280x800, hohe Grafik, letztes Loch mit vollem Haus, je fünf Läufe im Wechsel, Median).
+  Der Rechner war nicht allein, einzelne Läufe streuen stark. Auf dem Deck kosten sie höchstens 0,4 ms; auf Telefonen **nicht
+  gemessen**, dort lässt sich die Zahl der Leute über `RenderProfileS::m_crowd` senken.
+
+  | GPU gesamt (Szene) in ms | 0.7.0 | ohne Zuschauer | volles letztes Grün |
+  |---|---|---|---|
+  | Lindenhain 18, Putt | 1,00 (0,82) | 1,00 (0,83) | 1,00 (0,82) |
+  | Silbersee 18, Annäherung | 1,83 (0,97) | 1,85 (0,99) | 2,03 (1,12) |
+
+- In tiefem Waldschatten leuchten die Figuren wie die Golfer etwas aus dem Dunkel heraus (derselbe Shader).
+- Im Wasserspiegel sieht man sie nicht. Im Fotomodus halten sie still und schauen nicht in die Kamera.
+- *Geschichten:* 16 mal 5 Kapitel, Grüße und Sätze nach der Runde sind automatisch auf Vollständigkeit, Länge und Zeichen
+  geprüft und bei der Durchsicht einmal ganz gelesen und verbessert, aber nicht von einem Menschen; das Englische hat
+  niemand gesehen, der damit aufgewachsen ist. Bis alle erzählt sind, braucht es im
+  Modell rund 75 Turniere und Lochspiele. Was gewonnen oder verloren wurde, steht im Satz nach der Runde; die Kapitel
+  selbst sind immer dieselben.
+- Mit den Stimmen sind die Rivalen nicht verbunden: ihre Sätze stehen nur da.
+- Das Feld eines Turniers wird ohne Zuschauer, Wahrzeichen und Festsachen ausgerechnet; nur wer am Gerät spielt, trifft darauf.
+- In einem Turnier über zwei Runden merkt sich jedes Loch nur die Zuschauer des letzten Besuchs.
 
 **Tagesrunde**
 
@@ -197,85 +282,6 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Im Hot Seat und beim Stehen am steilen Hang nicht angesehen. Der Begleiter des Partners zeigt keine.
 - Mit abgestellter Laterne sind alle sechs angesehen (je zwei bis fünf Kunststücke), nur auf flachem Rasen.
 - Feste mit voller und mit sparsamer Terrasse angesehen, im Titelbild; aus den Kameras der Einrichten-Seite nicht.
-
-**Meisterlöcher** (0.8, Reihe `master`; Computergolfer, auf jeden Weg gezwungen, je Loch, Weg und Stufe 400 Runden, Gewinn des
-mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
-
-| Loch | Einsteiger | Könner | Profi |
-|---|---|---|---|
-| Lindenhain 11, Tempelteich | -0,22 | +0,42 | +0,47 |
-| Silbersee 10, Silberkap | -0,14 | +0,19 | +0,26 |
-| Dünenkamm 4, Kuttertal | +0,01 | +0,20 | +0,25 |
-| Goldbuche 10, Burgblick | -0,12 | +0,19 | +0,31 |
-| Almwiese 8, Kapellenbach | +0,01 | +0,25 | +0,52 |
-| Kirschgarten 16, Schwanenhals | -0,04 | +0,23 | +0,36 |
-| Heidekamp 13, Mühlengabel | -0,02 | +0,16 | +0,28 |
-| Rebenhang 9, Drei Terrassen | -0,29 | +0,26 | +0,42 |
-| alle acht | -0,10 | +0,24 | +0,36 |
-
-- *Knapp:* Silberkap, Burgblick und Mühlengabel liegen für Könner am unteren Rand des Gewünschten (0,2 bis 0,5). An Kuttertal,
-  Kapellenbach, Schwanenhals und Mühlengabel ist es für Einsteiger im Mittel gleich, welchen Weg sie nehmen; mutig kostet sie
-  dort mehr Strafschläge und schwankt mehr, aber nicht mehr Schläge.
-- Gemessen haben Computergolfer. Ob sich die Entscheidung für Menschen lohnt und reizvoll ist, muss jemand spielen. In einer
-  normalen Runde wählt der Computer frei und kennt die beiden Wege nicht.
-- Wer am Tempelteich oder am Silberkap ins Wasser schlägt, legt vor dem Wasser ab, bis zu 150 m zurück: richtig, aber hart.
-- Der Sticker verlangt einen Schlag über das Hindernis, der im Spiel und nahe am mutigen Ziel endet. Wer zu kurz bleibt, aber
-  trocken liegt, bekommt ihn nicht; das Spiel sagt nicht, warum.
-- Bestwerte je Platz gelten weiter, obwohl acht Löcher jetzt anders sind: ein alter Rekord kann leichter oder schwerer zu
-  schlagen sein.
-- *Alte Geister:* mit acht in 0.7.0 aufgezeichneten Neun-Loch-Runden geprüft: auf allen acht Meisterlöchern bleiben sie weg,
-  auf den 64 anderen Löchern laufen sie mit. Verglichen wird, ob ihre Bälle auf dem heutigen Boden liegen (halber Meter);
-  neue Bäume allein würde die Prüfung nicht bemerken.
-- *Bildzeit* (`--bench`, hohe Grafik, 1280x800, RTX 5090, gegen 0.7.0 im Wechsel, je drei Läufe, Median): vom Abschlag 3,3 bis
-  3,8 ms statt 3,1 bis 3,7, im Überflug 2,6 bis 3,6 statt 2,0 bis 3,2; davon GPU höchstens 0,7 ms mehr (Spiegel an Löchern, die
-  jetzt Wasser haben). Niedrige Grafik (vier Löcher): am Abschlag gleich, der Überflug 0,15 bis 0,25 ms GPU mehr, weil
-  er höher fliegt und mehr sieht; er bleibt billiger als der Abschlag. Auf dem Steam Deck nicht gemessen.
-- Angesehen in versteckten Fenstern: alle acht vom Abschlag, vor dem Grün, am Grün, aus der Luft, bei Nacht, zur Weihnachtszeit
-  und in anderen Jahreszeiten, auf Englisch bei 1280x720 mit niedriger Grafik und mit `--touch`. Am Kuttertal steht die Tafel
-  halb hinter dem Schlagbalken; am Touchscreen verdecken die Knöpfe sie meist.
-
-**Schlaggefühl, Schwung durch Ziehen, Lieblingsschläge (0.8)**
-
-- **Gespürt, gehört und gezogen hat es niemand.** Alles ist mit künstlichen Kurven (Prüfreihe `swing`) und Eingabe-Skripten
-  geprüft (Maus, `--touch` und ein vorgespielter Stick), nie mit einer Hand, einem Finger auf Glas oder einem echten Controller.
-- *Fairness gegen die Klicks* hängt an einer Annahme: wie unruhig eine Hand zieht. Stimmt sie nicht, sind die Fenster für Tempo
-  und Linie in `SwingStick.cpp` zu verstellen, nicht die des Balkens.
-- *Vibration:* raylib kann sie auf dem Rechner gar nicht; die Einstellung war bis 0.7 wirkungslos. `Rumble.*` spricht die Motoren
-  jetzt selbst an (Windows XInput, Linux/Deck `evdev`). Gelaufen ist das an keinem Gerät; der Linux-Teil ist nur übersetzt.
-  Controller ohne XInput (etwa DualSense ohne Steam) und Android bleiben stumm.
-- *Klang:* die Lautheit ist gemessen (`docs/AUDIO.md`), ob ein dünner und ein fetter Treffer richtig klingen, muss jemand hören.
-- *Innehalten und Kamera-Ruck* (höchstens 75 ms, 0,17 Grad) sind gezählt und als Bildfolge angesehen. Vom Abschlag aus verdeckt
-  der Schwungbalken Figur und Ball: von Funken und Ring sieht man dort kaum etwas.
-- *Der Zauber-Lob* lohnt sich selten: für den Computer kostet er im Schnitt etwa 0,1 Schläge, er spielt ihn kaum. *Der weite
-  Drive* war in 32 Runden nicht messbar besser (+0,22 Schläge bei etwa 0,9 Streuung). Die Werte der acht sind überhaupt grob.
-- Auf schmalen Schirmen (Telefon) steht nach dem Schlag nur das Wort zu Tempo und Linie da, ohne die Balken.
-- Minigolf kennt nur die Klicks.
-
-**Zuschauer und Geschichten der Rivalen (0.8)**
-
-- Kein Mensch hat ein Turnier mit Zuschauern gespielt. Gespielt haben der Computer (Dauerläufe) und ein Eingabe-Skript
-  (drei Loch im Turnier bis zur Siegerehrung und zur Seite *Freunde auf der Tour*; danach steht die Geschichte im Spielstand).
-- *Plätze:* die Reihe `crowd` rechnet alle 144 Löcher in drei Stufen durch (Spiellinie, Grün, Bunker, Wasser, Bäume, Bälle,
-  die hineinfliegen). Angesehen sind rund zwanzig Löcher. In etwa jedem fünftausendsten Blick von hinter dem Ball stünde
-  jemand im Bild; der wird ausgeblendet.
-- *Applaus von der Seite:* nur gerechnet (Pegel links und rechts), von niemandem gehört. Es ist der vorhandene Applaus an
-  einer anderen Stelle, kein neuer Klang.
-- *Leistung:* am PC gemessen (RTX 5090, 1280x800, hohe Grafik, letztes Loch mit vollem Haus, je fünf Läufe im Wechsel, Median).
-  Der Rechner war nicht allein, einzelne Läufe streuen stark. Auf dem Deck und auf Telefonen **nicht gemessen**; dort lässt
-  sich die Zahl der Leute über `RenderProfileS::m_crowd` senken.
-
-  | GPU gesamt (Szene) in ms | 0.7.0 | ohne Zuschauer | volles letztes Grün |
-  |---|---|---|---|
-  | Lindenhain 18, Putt | 1,00 (0,82) | 1,00 (0,83) | 1,00 (0,82) |
-  | Silbersee 18, Annäherung | 1,83 (0,97) | 1,85 (0,99) | 2,03 (1,12) |
-
-- In tiefem Waldschatten leuchten die Figuren wie die Golfer etwas aus dem Dunkel heraus (derselbe Shader).
-- Im Wasserspiegel sieht man sie nicht. Im Fotomodus halten sie still und schauen nicht in die Kamera.
-- *Geschichten:* 16 mal 5 Kapitel, Grüße und Sätze nach der Runde sind geschrieben, automatisch auf Vollständigkeit, Länge und
-  Zeichen geprüft, aber von niemandem gegengelesen, auch das Englische nicht. Bis alle erzählt sind, braucht es im
-  Modell rund 75 Turniere und Lochspiele. Was gewonnen oder verloren wurde, steht im Satz nach der Runde; die Kapitel
-  selbst sind immer dieselben.
-- Mit den Stimmen sind die Rivalen nicht verbunden: ihre Sätze stehen nur da.
 
 ## 3. Bekannte Schwächen
 

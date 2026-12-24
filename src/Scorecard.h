@@ -76,7 +76,16 @@ struct CardViewS
     std::string m_long[4];        ///< ... in the totals
     Color       m_colors[4] = {}; ///< ... their dots
     std::string m_extra;          ///< a line under the course's name (who is in the team, whose ball counted)
+    std::string m_match;          ///< how a match ended, in words ("" no match): the holes decide it, not the strokes
+    int         m_matchUp = 0;    ///< ... holes the player is up
 };
+
+/**
+ * @param[in] round  a finished round
+ * @param[in] view   the card; knows a match's result
+ * @return who the card says has won: a match's winner, else roundWinner()
+ */
+int cardWinner( const RoundS &round, const CardViewS &view );
 
 /**
  * @brief Draws the card over the whole screen (a soft panel).

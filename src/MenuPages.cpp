@@ -363,16 +363,16 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
           "On the green wandering dots show the slope: they roll downhill. One click for power, one for accuracy. Have fun!" } };
     // With "Schwung: ziehen" chosen the third and the fourth card tell of the drawn swing (SwingStick.h).
     static const Card drawn[2] = {
-        { "3 · Ziehen", "3 · Draw",
+        { "3 · Ziehen", "3 · Drag",
           "Maustaste halten und zurückziehen, bis die Marke stimmt, dann ruhig nach vorn durchschwingen. Langsam zurückführen bricht ab.",
-          "Hold the mouse button and draw back to the mark, then swing calmly forward and through. Leading it back slowly cancels.",
+          "Hold the mouse button and drag back to the mark, then swing calmly forward and through. Leading it back slowly cancels.",
           "Rechten Stick zurückziehen, bis die Marke stimmt, dann ruhig nach vorn durchschwingen. Langsam zurückführen bricht ab.",
-          "Draw the right stick back to the mark, then swing calmly forward and through. Leading it back slowly cancels." },
+          "Drag the right stick back to the mark, then swing calmly forward and through. Leading it back slowly cancels." },
         { "4 · Putten", "4 · Putting",
           "Auf dem Grün zeigen wandernde Punkte das Gefälle: sie rollen bergab. Der Putt geht genauso: zurückziehen, ruhig durch. Viel Spaß!",
-          "On the green wandering dots show the slope: they roll downhill. A putt is drawn the same way: back, and calmly through. Have fun!",
+          "On the green wandering dots show the slope: they roll downhill. A putt works the same way: drag back, and calmly through. Have fun!",
           "Auf dem Grün zeigen wandernde Punkte das Gefälle: sie rollen bergab. Der Putt geht genauso: zurückziehen, ruhig durch. Viel Spaß!",
-          "On the green wandering dots show the slope: they roll downhill. A putt is drawn the same way: back, and calmly through. Have fun!" } };
+          "On the green wandering dots show the slope: they roll downhill. A putt works the same way: drag back, and calmly through. Have fun!" } };
     const int   number = std::clamp( m_tutorial, 0, 3 );
     const Card &c = number >= 2 && env.m_settings->m_swingMode != 0 ? drawn[number - 2] : cards[number];
     const float pw = std::min( S( 900 ), W - S( 60 ) ), ph = S( 220 ), px = W * 0.5f - pw * 0.5f, py = H * 0.28f;
@@ -382,7 +382,7 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
     float y = py + S( 70 );
     const bool  finger = env.m_touch && number == 2 && env.m_settings->m_swingMode != 0;
     const char *draw = L( "Finger auf den Knopf „Ziehen“, nach unten ziehen, bis die Marke stimmt, dann ruhig nach oben durch. Langsam zurückführen bricht ab.",
-                          "Finger on the button \"Draw\", down to the mark, then calmly up and through. Leading it back slowly cancels." );
+                          "Finger on the button \"Drag\", down to the mark, then calmly up and through. Leading it back slowly cancels." );
     for ( const std::string &l : wrap( ui, finger ? draw : pad ? L( c.m_padDe, c.m_padEn ) : L( c.m_de, c.m_en ), S( 23 ), pw - S( 60 ) ) )
     {
         ui.text( l, px + S( 30 ), y, S( 23 ), Soft, AlignE::LEFT, false );

@@ -562,8 +562,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         {
             const char *const shows[] = { L( "Turniere", "Tournaments" ), L( "Immer", "Always" ), L( "Aus", "Off" ) };
             add( L( "Zuschauer", "Spectators" ), shows[std::clamp( st.m_crowd, 0, 2 )], [&]( int d ) { st.m_crowd = cyc( st.m_crowd, d, 3 ); }, true,
-                 L( "Turniere: an den letzten Löchern von Turnieren und Lochspielen, am letzten Grün die meisten. Sie stehen nie im Weg.",
-                    "Tournaments: along the last holes of tournaments and matches, most of them at the last green. They are never in the way." ) );
+                 L( "Turniere: an den letzten Löchern von Turnieren und Lochspielen. Ein Ball bei ihnen bekommt einen freien Drop.",
+                    "Tournaments: along the last holes of tournaments and matches. A ball among them gets a free drop." ) );
         }
         add( L( "Bildrate", "Frame rate" ), st.m_fpsCap == 30 ? "30" : st.m_fpsCap == 60 ? "60" : L( "automatisch", "automatic" ),
              [&]( int d )
@@ -632,16 +632,16 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     }
     case PageE::OPT_CONTROLS:
     {
-        const char *modes[3] = { L( "drei Klicks", "three clicks" ), L( "Ziehen", "drawn" ), L( "Ziehen mit links", "drawn, left stick" ) };
+        const char *modes[3] = { L( "drei Klicks", "three clicks" ), L( "Ziehen", "drag" ), L( "Ziehen mit links", "drag, left stick" ) };
         const char *modeHints[3] = { L( "Klicken für Start, Kraft und Treffpunkt.", "Click for the start, the power and the impact." ),
                                      L( "Rechter Stick, linke Maustaste oder Finger auf „Ziehen“: zurückziehen, ruhig durchschwingen. Langsam zurück bricht ab.",
-                                        "Right stick, left mouse button or a finger on \"Draw\": draw back, swing through calmly. Slowly back cancels." ),
-                                     L( "Der linke Stick schwingt, der rechte zielt. Finger und Maus wie bei „Ziehen“.", "The left stick swings, the right one aims. Finger and mouse as with \"drawn\"." ) };
+                                        "Right stick, left mouse button or a finger on \"Drag\": pull it back, swing through calmly. Slowly back cancels." ),
+                                     L( "Der linke Stick schwingt, der rechte zielt. Finger und Maus wie bei „Ziehen“.", "The left stick swings, the right one aims. Finger and mouse as with \"drag\"." ) };
         const int   mode = std::clamp( st.m_swingMode, 0, 2 );
         add( L( "Schwung", "Swing" ), modes[mode], [&st]( int d ) { st.m_swingMode = cyc( st.m_swingMode, d, 3 ); }, true, modeHints[mode] );
         const char *feels[3] = { L( "voll", "full" ), L( "sanft", "gentle" ), L( "aus", "off" ) };
-        const char *feelHints[3] = { L( "Der Treffer: ein Wimpernschlag Innehalten, Funken, satter Klang, Vibration.", "The strike: a blink of a pause, sparks, a full sound, rumble." ),
-                                     L( "Klang und ein paar Funken; das Bild hält nicht an und wackelt nicht.", "Sound and a few sparks; the picture neither pauses nor nudges." ),
+        const char *feelHints[3] = { L( "Der Treffer: ein Wimpernschlag Innehalten, Funken, satter Klang, Vibration.", "The strike: a split-second pause, sparks, a full sound, rumble." ),
+                                     L( "Klang und ein paar Funken; das Bild hält nicht an und wackelt nicht.", "Sound and a few sparks; the picture neither pauses nor shakes." ),
                                      L( "Nur der einfache Schlagklang.", "Just the plain sound of the shot." ) };
         const int   feel = std::clamp( st.m_swingImpact, 0, 2 );
         add( L( "Schlagwirkung", "Impact feel" ), feels[feel], [&st]( int d ) { st.m_swingImpact = cyc( st.m_swingImpact, d, 3 ); }, true, feelHints[feel] );
@@ -670,7 +670,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                             } );
         r[rd].m_center = true;
         r[rd].m_hint = st.m_swingMode == 0 ? L( "Fest: W A S D Treffpunkt, F11 Vollbild, F12 Foto, Esc/Eingabe im Menü, Maus.", "Fixed: W A S D impact point, F11 fullscreen, F12 photo, Esc/Enter in menus, mouse." )
-                                            : L( "Fest: W A S D oder Zeitraffer-Taste + Stick Treffpunkt, F11 Vollbild, F12 Foto.", "Fixed: W A S D or the fast-forward button + stick impact point, F11 fullscreen, F12 photo." );
+                                            : L( "Fest: W A S D oder „Überspringen“ + Stick Treffpunkt, F11 Vollbild, F12 Foto.", "Fixed: W A S D or \"Skip\" + stick impact point, F11 fullscreen, F12 photo." );
         back();
         break;
     }

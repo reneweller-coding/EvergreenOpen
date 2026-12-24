@@ -324,10 +324,10 @@ void strokeSlip( const HudContextS &h )
     if ( !words )
     {
         const bool  lefty = h.m_settings->m_swingMode == static_cast<int>( SwingModeE::DRAW_LEFT );
-        const char *what = !h.m_gamepad ? L( "Maus halten, ziehen", "Hold the mouse, draw" )
-                           : lefty      ? L( "Linken Stick ziehen", "Draw the left stick" )
-                                        : L( "Rechten Stick ziehen", "Draw the right stick" );
-        const char *lines[4] = { h.m_touch && !h.m_gamepad ? L( "Den Knopf ziehen", "Draw the button" ) : what,
+        const char *what = !h.m_gamepad ? L( "Maus halten, ziehen", "Hold the mouse, drag" )
+                           : lefty      ? L( "Linken Stick ziehen", "Drag the left stick" )
+                                        : L( "Rechten Stick ziehen", "Drag the right stick" );
+        const char *lines[4] = { h.m_touch && !h.m_gamepad ? L( "Den Knopf ziehen", "Drag the button" ) : what,
                                  L( "bis zur Marke, dann", "to the mark, then" ),
                                  L( "ruhig durch.", "calmly through." ),
                                  L( "Langsam vor: Abbruch", "Slowly forward: cancel" ) };
@@ -403,7 +403,7 @@ std::string strokeHint( const HudContextS &h )
             return h.m_touch
                        ? ""
                        : L( "Pfeile zielen/Schläger · F Fahne · Tab Schlagart · WASD Spin · Q Power · C Blick · F12 Foto · Maus ziehen: Schwung",
-                            "Arrows aim/club · F pin · Tab shot type · WASD spin · Q power · C look · F12 photo · draw the mouse: swing" );
+                            "Arrows aim/club · F pin · Tab shot type · WASD spin · Q power · C look · F12 photo · drag the mouse: swing" );
         return h.m_settings->m_swingMode == static_cast<int>( SwingModeE::DRAW_LEFT )
                    ? L( "Rechter Stick zielen · Steuerkreuz Schläger · R3 Fahne · X Schlagart · LB + rechter Stick Spin · RB Power · linker Stick Schwung",
                         "Right stick aim · D-pad club · R3 pin · X shot type · LB + right stick spin · RB power · left stick swing" )
@@ -412,7 +412,7 @@ std::string strokeHint( const HudContextS &h )
     }
     if ( !h.m_swinging ) return "";
     return L( "Bis zur Marke ziehen, dann ruhig durchschwingen · langsam vor: Abbruch",
-              "Draw back to the mark, then swing through calmly · slowly forward cancels" );
+              "Drag back to the mark, then swing through calmly · slowly forward cancels" );
 }
 
 }   // namespace evergreen
