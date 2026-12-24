@@ -62,6 +62,17 @@ Alle anderen 136 Löcher sind unverändert.
   Blüten noch Blätter.
 - *Grafik: niedrig* und Telefone zeigen den neuen Boden ohne Halme.
 
+### Neue Bäume, eigenes Licht für jeden Platz
+
+- **Kronen aus Laub statt Kugeln:** Laubbäume, Birken, Tannen, Kiefern, Pappeln, Weiden, Wacholder, Obst- und Kirschbäume,
+  Reben, Hecken und Büsche, auf allen acht Plätzen und in jeder Jahreszeit: blühend im Frühling, bunt im Herbst, kahl und
+  verschneit im Winter. Fallende Blätter haben die Farbe der Krone, aus der sie kommen. Der Ball trifft dieselben Kronen
+  wie bisher.
+- **Jeder Platz hat seine Stimmung:** Lindenhain warmer Nachmittag, Silbersee klarer Morgen, Dünenkamm helles Seelicht,
+  Goldbuche goldener Abend unter blauem Himmel, Almwiese klarer Mittag, Kirschgarten zartrosa Morgen, Heidekamp violettes Spätlicht,
+  Rebenhang Honiglicht über blauem Tal. Dazu weiche Schatten am Boden, Sonnenstrahlen durch die Wipfel und Haufenwolken.
+- Die Grafikstufe *niedrig* und Telefone behalten die einfachen Bäume von 0.7 und deren Aufwand; die Stimmungen haben auch sie.
+
 ### Schlaggefühl, Schwung mit Stick oder Finger, Lieblingsschläge
 
 - **Ein perfekter Treffer ist sofort zu spüren:** der Moment des Treffens steht für ein paar Bilder still, die Kamera gibt um ein

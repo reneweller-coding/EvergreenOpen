@@ -155,6 +155,7 @@ private:
     Mesh                m_lod[PROTO_COUNT] = {};        ///< cheaper far versions (empty: the prototype has none)
     Mesh                m_shade[PROTO_COUNT] = {};      ///< what the shadow map gets of the trees of leaf clusters
     bool                m_leafy[PROTO_COUNT] = {};      ///< the prototype is a tree of leaf clusters (Foliage.h, Renderer::drawFoliage())
+    bool                m_solidShade[PROTO_COUNT] = {}; ///< ... whose shadow has no gaps (foliageSolidShade())
     std::vector<Matrix> m_instances[PROTO_COUNT];       ///< per prototype (the build's; the trees then live in m_cells)
     /** @brief The trees of a patch of land (culled and given their far versions as a whole). */
     struct TreeCellS
@@ -289,5 +290,12 @@ CourseLookS resolveLook( const CourseLookS &look );
 
 /** @return the look of the hole being shown (set by Scenery::setLook(); the effects read it) */
 const CourseLookS &activeLook();
+
+/**
+ * @param[in] t  a broadleaf or a birch of the hole drawn now
+ * @param[in] u  which of its leaves 0..1
+ * @return a leaf's (or petal's) colour, as its crown has them: what the effects let fall
+ */
+Color leafColorOf( const TreeS &t, float u );
 
 }   // namespace evergreen

@@ -701,7 +701,7 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   `phone-high` by `deviceMemoryMb()` and the GPU's name (shadow map 1024-2048, detail textures 256-512, the 3D scene
   drawn at 0.67-0.8 of the screen and scaled up, 30 or 60 fps). The environment variable `EVERGREEN_RP` overrides any
   field for tests, e.g. `EVERGREEN_RP=shadow=4096,rdiv=2,revery=1,lod=1,tuft=1,dens=1` is the desktop profile on the
-  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, grass, greach, hw, tex, fps, scale, mesh, leaf, ltex, ao, shafts, mood). `mesh=0` draws no scene at all: the
+  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, grass, greach, hw, tex, fps, scale, mesh, leaf, ltex, ao, shafts, mood, crowd, srep). `srep=N` draws the shadow map N times over in every frame, to measure it. `mesh=0` draws no scene at all: the
   game's logic, menus and HUD then run fast enough on the CPU (llvmpipe in WSL) for scripted runs without a graphics card.
 - The frame-rate setting (`fps_cap`: automatic, 30, 60; Options -> Display) caps with `SetTargetFPS`; automatic is the
   profile's (phones) or vsync alone (desktop, Deck).
@@ -720,14 +720,23 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   3.00. ES notes in the file (bone array size). The renderer currently always compiles the desktop dialect.
 - Trees are instanced (`DrawMeshInstanced`; raylib 5.5 binds the per-instance matrix at the shader's
   `SHADER_LOC_MATRIX_MODEL` location, which `Renderer::init()` points at the `instanceTransform` attribute).
-- **Trees of leaf clusters** (`Foliage.*`, `FoliageShaders.h`; so far Lindenhain and Silbersee, medium and high, not in
-  winter): `makeLeafTexture()` paints a 4 x 4 atlas at the start (clusters of round leaves, birch twigs, fir boughs, bark;
-  r shade, g towards yellow, b thin, a shape; every smaller copy keeps the share the cut leaves). `buildFoliage()` builds a
-  tree near, far and for the shadow map; `Scenery::foliageOf()` says which prototypes grow so and in which colours. A
-  cluster is a card that the vertex stage turns to the eye (in the shadow map to the sun); its light, shadow, haze and the
-  glow against the sun are worked out per corner, the fragment stage is one fetch. uv2 holds a corner's offset, or from 8
-  up the kind (9 bark, 10 the crown's dark core, 11 a bough). `foliageShape()` gives the outline to the physics suite.
-- **Light** (`LightPost.*`, `LightShaders.h`): `lightMood()` gives a course its own mood at its own time of day and sets
+- **Trees of leaf clusters** (`Foliage.*`, `FoliageTiles.*`, `FoliageShaders.h`; all courses and seasons on medium and
+  high; low and every phone profile keep the plain crowns of 0.7): `makeLeafTexture()` paints a 4 x 8 atlas at the start
+  (`LeafTileE`: clusters of round leaves, birch, willow, vine, fir boughs, needles, blossom, bare twigs, bark; r shade,
+  g towards yellow or, on twigs, the snow, b thin, a shape; every smaller copy keeps the share the cut leaves).
+  `buildFoliage()` builds a tree near, far and for the shadow map in one of the forms of `FoliageE` (broadleaf, birch, fir,
+  Scots and coastal pine, poplar, willow, juniper, bush, hedge, vine); `Scenery::foliageOf()` says which prototypes grow so
+  and in which colours (season, blossom, berries, bare, snow). A cluster is a card that the vertex stage turns to the eye;
+  its light, shadow, haze and the glow against the sun are worked out per corner, the fragment stage is one fetch. uv2
+  holds a corner's offset, or from 8 up the kind (9 bark, 10 the crown's dark core, 11 a bough). `foliageShape()` gives the
+  outline to the physics suite: a new form has to fill the crown the ball meets, no more and no less.
+- **Their shadow:** one or a few large cards per crown (`SHADE` pictures, turned to the sun as a whole), a fir a few ragged
+  tiers without a cut-out; each tree outside the shadow map's area is left out (`Scenery::drawTrees()`).
+- **Near to far:** in the last sixth of the near distance both versions are drawn, each with a share of its clusters
+  (`instanceTransform[0].w`, a hash per card in `FoliageVs`), so a tree never changes at once.
+- Falling leaves and petals ask `Scenery::leafColorOf()` for the colour of the crown they come from (`Effects.cpp`).
+- **Light** (`LightPost.*`, `LightShaders.h`): `lightMood()` gives every course its own mood at its own time of day (a
+  fifth of it at the others) and sets
   `LightS::m_rich`; only with it come contact shadows (half size, four opposite pairs of one over the distance, which is
   straight over a plane, so flat ground stays clean), sun shafts (quarter size, only with the sun near the view) and the sky
   with heaped clouds from a baked noise (cheaper than `SkyFs`). The composite adds them with a tint for dark and bright tones.
