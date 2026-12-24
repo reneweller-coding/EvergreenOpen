@@ -296,6 +296,17 @@ Vector3 fishPetSeat( const Terrain &t, const FishSpotS &s, Vector3 trail )
     return p;
 }
 
+bool fishLane( const std::vector<FishSpotS> &places, float x, float z )
+{
+    for ( const FishSpotS &s : places )
+    {
+        const Vector3 F = s.forward(), d = { x - s.m_seat.x, 0.0f, z - s.m_seat.z };
+        const float   ahead = d.x * F.x + d.z * F.z, side = std::fabs( d.x * F.z - d.z * F.x );
+        if ( ahead > -0.8f && ahead < s.m_far + 1.0f && side < 1.25f ) return true;
+    }
+    return false;
+}
+
 std::vector<FishSpotS> fishPlaces( const Terrain &t )
 {
     struct PlaceS

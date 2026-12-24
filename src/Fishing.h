@@ -159,6 +159,14 @@ FishSpotS fishSeated( const FishSpotS &s, Vector3 lead );
  */
 Vector3 fishPetSeat( const Terrain &t, const FishSpotS &s, Vector3 trail );
 
+/**
+ * @param[in] places  the hole's fishing places
+ * @param[in] x       a point
+ * @param[in] z       ... (m)
+ * @return it lies where a float is cast from one of them: no reeds and lily pads there (Scenery.cpp)
+ */
+bool fishLane( const std::vector<FishSpotS> &places, float x, float z );
+
 /** @brief The game's steps. */
 enum class FishStepE : int
 {
