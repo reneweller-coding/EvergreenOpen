@@ -606,6 +606,20 @@ void fishStickers( std::vector<StickerS> &out )
     }
 }
 
+std::string fishBookLine( const std::string &sticker, const SettingsS &s )
+{
+    for ( int f = 0; f < FishCount; ++f )
+    {
+        const FishS &i = fishInfo( f );
+        if ( sticker != std::string( "fish:" ) + i.m_id ) continue;
+        const auto it = s.m_stats.find( std::string( "fish_n_" ) + i.m_id );
+        const int  n = it == s.m_stats.end() ? 1 : std::max( 1, static_cast<int>( it->second + 0.5f ) );
+        const std::string often = n == 1 ? L( "einmal gefangen", "once" ) : std::to_string( n ) + L( "-mal gefangen", " times" );
+        return fishRecord( s, f ) > 0.0f ? std::string( L( "Rekord: ", "Record: " ) ) + fishLength( f, fishRecord( s, f ) ) + " · " + often : often;
+    }
+    return "";
+}
+
 const char *fishNote( int n )
 {
     switch ( ( n % 5 + 5 ) % 5 )

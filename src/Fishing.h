@@ -305,6 +305,13 @@ std::string fishLength( int f, float cm );
 void fishStickers( std::vector<StickerS> &out );
 
 /**
+ * @param[in] sticker  a sticker's id
+ * @param[in] s        the settings
+ * @return for a catch's sticker its record and how often ("Rekord: 42 cm · 3-mal gefangen"), "" for any other
+ */
+std::string fishBookLine( const std::string &sticker, const SettingsS &s );
+
+/**
  * @param[in] n  which (any number)
  * @return a bottle's message in the language in use
  */
