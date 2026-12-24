@@ -226,6 +226,9 @@ const FinaleStageS &feastFinaleStage();
 /** @brief No fireworks. */
 void feastFinaleStop();
 
+/** @return once a finale: the first flowers have opened (the sticker) */
+bool feastFinaleSeen();
+
 /** @return seconds since they began, negative: none */
 float feastFinaleTime();
 

@@ -1325,7 +1325,7 @@ void Game::frame( float realDt, bool render )
         if ( const float t = feastFinaleTime(); t >= 0.0f )
         {
             weatherRaiseDusk( smooth01( t / 2.6f ), 0.9f * smooth01( ( t - 0.6f ) / 3.4f ) );   // the night falls for the fireworks
-            if ( t >= 4.0f && t - dt < 4.0f && recording() ) stickerMoment( "feast_fireworks" );   // the first flowers were seen
+            if ( m_screen == ScreenE::SCORECARD && feastFinaleSeen() && recording() ) stickerMoment( "feast_fireworks" );   // its toast stays out of the sky
         }
         feastBasket().m_open = m_demo || !computerTurn();   // the Easter eggs are not for a computer rival
         feastBasket().m_real = recording();

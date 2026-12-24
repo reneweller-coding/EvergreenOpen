@@ -27,6 +27,8 @@ constexpr int FeastCount = static_cast<int>( FeastE::COUNT );
 
 FeastStateS  g_state;            ///< what is being shown
 bool         g_ground = true;    ///< setFeastGround()
+bool         g_finaleSeen = false;   ///< feastFinaleSeen() has told
+bool         g_lastYear = false; ///< it is still December: another greeting
 BasketS      g_basket;           ///< the Easter basket on this hole
 float        g_finale = -1.0f;   ///< the fireworks' clock
 FinaleStageS g_stage;            ///< ... and where they are seen from
@@ -131,7 +133,10 @@ DayS today()
 
 bool feastsBegin( const SettingsS &s, const LaunchS &o )
 {
-    const FeastStateS st = feastsDecide( s, o, o.m_sim || o.m_demo || o.background(), today() );
+    const bool        scripted = o.m_sim || o.m_demo || o.background();
+    const DayS        day = today();
+    const FeastStateS st = feastsDecide( s, o, scripted, day );
+    g_lastYear = !scripted && day.m_month == 12;
     const bool        changed = !( st == g_state ) || st.m_xmas != xmasActive();
     g_state = st;
     setXmasActive( st.m_xmas );
@@ -191,7 +196,8 @@ const char *feastName( FeastE f )
 const char *feastGreeting()
 {
     if ( feastActive( FeastE::BIRTHDAY ) ) return L( "Alles Gute zum Geburtstag!", "Happy birthday!" );
-    if ( feastActive( FeastE::NEW_YEAR ) ) return L( "Prosit Neujahr!", "Happy New Year!" );
+    if ( feastActive( FeastE::NEW_YEAR ) )
+        return g_lastYear ? L( "Guten Rutsch!", "Happy New Year's Eve!" ) : L( "Prosit Neujahr!", "Happy New Year!" );
     if ( feastActive( FeastE::EASTER ) ) return L( "Frohe Ostern!", "Happy Easter!" );
     if ( feastActive( FeastE::LANTERN ) ) return L( "Es ist Laternenzeit", "It is lantern time" );
     return nullptr;
@@ -297,6 +303,7 @@ void feastFinaleStart( const FinaleStageS &stage )
 {
     g_stage = stage;
     g_finale = 0.0f;
+    g_finaleSeen = false;
 }
 
 const FinaleStageS &feastFinaleStage()
@@ -364,6 +371,13 @@ FinaleStageS feastFinaleView( const Terrain &t, Vector3 golfer )
 void feastFinaleStop()
 {
     g_finale = -1.0f;
+}
+
+bool feastFinaleSeen()
+{
+    if ( g_finale < 4.0f || g_finaleSeen ) return false;
+    g_finaleSeen = true;
+    return true;
 }
 
 float feastFinaleTime()
