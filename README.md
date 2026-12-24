@@ -35,6 +35,10 @@ Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obs
   `crash.log` liegen, und der nächste Start weist darauf hin. Verschickt wird nichts. Fehlt OpenGL 3.3, sagt das jetzt eine Meldung.
 - **Optionen → Über das Spiel:** Version, Mitwirkende und alle Lizenzen im Wortlaut.
 - **LIESMICH.txt / README.txt** für Spieler in den Paketen.
+- **Kamera am Grün:** schaut nie steiler als 24° nach unten und zeigt Ball und Loch zusammen (vorher bis 43°).
+- **Touch:** Figur und Golftasche stehen frei neben den Knöpfen, auch gespiegelt und in der ausführlichen Anzeige.
+- **Anzeige:** Schriftbänder wie „Birdie!“ weichen der Fahne aus, das Kraftschild hält bei kurzen Putts Abstand zur Fahne.
+- **Heller Ball auf hellem Gras:** ein feiner dunkler Saum, solange er rollt oder liegt.
 
 ## Neu in 0.8
 

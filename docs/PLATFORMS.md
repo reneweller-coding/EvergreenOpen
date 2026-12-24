@@ -227,7 +227,8 @@ The emulator is no judge of the picture. With `-gpu swiftshader_indirect` (the p
 22 s, in 0.7.0, 0.8.0 and 0.9.0 alike. With `-gpu host` (RTX 5090) most starts are right at about 20 frames a second, but some are not:
 no shadows, no golfers, black or huge decorations, or no picture at all, for as long as the run lasts, in 0.8.0 as well. The game's log
 is the same line for line in good and bad starts, without a GL error of the game's own in the starts looked at; the same renderer on
-Mesa's GLES 3.0 (preset `linux-gles`) gave the same picture four times out of four. So the emulator's translation is the likely cause.
+Mesa's GLES 3.0 (preset `linux-gles`) gave the same picture four times out of four (under WSL a start with a picture takes 37 s, with
+desktop OpenGL just the same: a limit of 22 s is too short there). So the emulator's translation is the likely cause.
 **Only a real phone can settle it.**
 
 ## Version 0.6.0 on the emulator (2026-12-23)

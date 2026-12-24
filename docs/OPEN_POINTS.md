@@ -292,6 +292,14 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
 
 ## 3. Bekannte Schwächen
 
+- **Kameras (0.9):** die Kamera am Grün ist behoben. Die Landekamera hat den Ball dafür öfter verdeckt (im Bild 2,3 → 3,2 %), am
+  Dünenkamm auch die am Grün (0,4 → 1,7 %, hohes Gras). Die Seitenkamera schaut in 8,8 % ihrer Bilder steiler als 35° nach unten
+  (bis 67°), die Flugkamera in 4,3 %.
+- **Zuschauer** stehen mit vollen Rängen noch in rund 10 % der Grünbilder dicht vor der Kamera (vorher 24 %) und können am Rand
+  angeschnitten sein.
+- **Touch, ausführliche Anzeige:** bei Linkshändern gespiegelt liegt die Golftasche teils hinter dem Effet-Feld; mit großer Schrift
+  berührt der Fahnenknopf das Lochfeld, und die Zahlen der Kraftskala stehen eng.
+
 - **Android-Emulator beendet sich (Exit 139), seit 0.5:** der Emulator-Prozess selbst (SwiftShader) stirbt nach etwa einer
   Minute Rendern oder beim Aufbau des zweiten Lochs; das Spiel meldet keinen Absturz, auf dem PC keine GL-Fehler. Die
   Vertex-Zusammenführung ist nicht die Ursache. Vermutung: die Menge der Zeichenarbeit. Ob ein echtes Telefon betroffen
@@ -302,7 +310,14 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
 - **Regen- und Tierklänge** sind synthetisch bzw. aus dem lokalen Generator.
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit (nicht gerechnet).
 
-## 4. Was automatisch geprüft ist (0.8.0, 2026-12-24)
+## 4. Was automatisch geprüft ist
+
+**0.9.0 in Arbeit (2026-12-24):** `check_all.py` 36 von 36 Reihen und 2 x 26 Shader ohne Fehler, 330 Zeichen vorhanden; fünf Dauerläufe
+(9 Löcher, zu viert, Touch zu zweit, Minigolf, Spaziergang) ohne Warnung; drei mit 0.8.0 erspielte Stände behalten unter 0.9.0 jede
+Zeile; alle vier Absturzarten stehen unter Windows und Linux mit Quellzeilen im Protokoll. Auf dem Deck lief bisher nur ein Zwischenstand
+zum Messen, ohne die neuen Kameras.
+
+**0.8.0 (2026-12-24):**
 
 - `tools/check_all.py`: 36 von 36 Reihen grün, `--shader-check` für `es` und `desktop` je 26 Programme, 0 Fehler.
   `tools/check_glyphs.py`: 330 Zeichen, keines fehlt in der Schrift.
