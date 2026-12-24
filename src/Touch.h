@@ -191,13 +191,15 @@ public:
 
     /**
      * @brief Swaps the thumbs' sides of the play controls (not the small buttons at the top, not the menus'): the swing
-     *        button with its row to the left, the clubs and the spin pad to the right, the clubs clear of the map.
+     *        button with the two buttons round it to the left (the golfer stands beside them), the clubs and the spin pad
+     *        to the right, the clubs clear of the map.
      * @param[in,out] c       the controls of layout()
      * @param[in]     width   screen width in pixels
      * @param[in]     safe    the safe area's margins (left, top, right, bottom)
      * @param[in]     map     how far the map and the weather reach in from the right (0: a narrow map)
+     * @param[in]     meter   the meter panel's upper edge (0: not known): the ball for the spin stays over it
      */
-    static void mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, float map = 0.0f );
+    static void mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, float map = 0.0f, float meter = 0.0f );
 
     /**
      * @brief The play controls of the slim display (AIM, SWING, WATCH), mirrored or not (view.m_mirror).
@@ -227,6 +229,18 @@ public:
      * @return 0 the picture's middle .. 1 its edge
      */
     static float golferCorner( float dpi, float width, bool swings, bool putting );
+
+    /**
+     * @brief The same for the detailed panels' controls (layout()): beside the large ball for the spin, or, with the bag,
+     *        beside the swing button.
+     * @param[in] dpi      pixels per inch
+     * @param[in] width    the screen's width in pixels
+     * @param[in] swings   the swing button is on the golfer's side
+     * @param[in] putting  only the swing button or the clubs are there
+     * @param[in] mirror   the controls are mirrored (mirror())
+     * @return 0 the picture's middle .. 1 its edge
+     */
+    static float golferCornerDetailed( float dpi, float width, bool swings, bool putting, bool mirror );
 
     /**
      * @brief How far from the safe area's left edge the Back circle of the menu pages reaches (with a gap): the menus

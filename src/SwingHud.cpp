@@ -56,7 +56,7 @@ bool computerPlays( const HudContextS &h )
     return h.m_demo || ( h.m_round && h.m_round->m_computer[std::clamp( h.m_player, 0, 3 )] );
 }
 
-/** @return where a slip of this size goes: over the shot panel, else over the meter, else nowhere (a touch button is there) */
+/** @return where a slip of this size goes: over the shot panel, else over the meter, else nowhere (a touch button is there, or beside them the golfer's feet) */
 bool slipPlace( const HudContextS &h, float w, float ht, Rectangle &r )
 {
     const float     W = Ui::viewW(), H = Ui::viewH();
@@ -64,12 +64,14 @@ bool slipPlace( const HudContextS &h, float w, float ht, Rectangle &r )
     const Rectangle tries[] = { { left, H - S( 186 + 8 ) - ht, w, ht },
                                 { h.m_mirror ? W - S( 416 ) - w : S( 416 ), H - S( 200 + 8 ) - ht, w, ht },
                                 { W * 0.5f - w * 0.5f, H - S( 200 + 8 ) - ht, w, ht } };
+    const bool      feet = h.m_touch && h.m_aiming;
     for ( const Rectangle &t : tries )
-        if ( clearOfTouch( h, t, S( 4 ) ) )
-        {
-            r = t;
-            return true;
-        }
+    {
+        if ( feet && &t != tries ) break;
+        if ( !clearOfTouch( h, t, S( 4 ) ) ) continue;
+        r = t;
+        return true;
+    }
     return false;
 }
 

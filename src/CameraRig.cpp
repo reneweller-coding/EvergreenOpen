@@ -284,7 +284,8 @@ ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand,
         const float h = b * std::tan( angle );
         // The step aside: the golfer's middle at that part of the half picture from its middle (two fifths).
         const float depth = std::sqrt( b * b + h * h ) * std::cos( down );
-        const float aside = std::clamp( ( corner * T * wide * depth - stance * 0.8f ) * ( far + b ) / far, 0.35f, 2.4f );
+        // Beside large touch buttons the golfer stands nearer to the middle: the camera right behind them.
+        const float aside = std::clamp( ( corner * T * wide * depth - stance * 0.8f ) * ( far + b ) / far, corner < 0.3f ? -0.9f : 0.35f, 2.4f );
         v.m_pos = ball - turnY( dir, tries[k].m_turn * DegToRad ) * b + turnY( right, tries[k].m_turn * DegToRad ) * ( hand * aside );
         v.m_pos.y = feetY + h;
         v.m_pos.y = std::max( v.m_pos.y, std::max( terrain.heightAt( v.m_pos.x, v.m_pos.z ), terrain.waterLevelAt( v.m_pos.x, v.m_pos.z ) ) + 1.3f );

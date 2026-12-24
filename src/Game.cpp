@@ -1796,8 +1796,9 @@ void Game::updateCamera( float dt )
     in.m_footLine = hudFootLine( m_settings );   // the golfer stands over the HUD's panels
     if ( m_touch.enabled() && slimHud( m_settings ) )   // ... and beside the touch buttons
         in.m_corner = Touch::golferCorner( screenDpi(), static_cast<float>( GetScreenWidth() ), m_settings.m_touchMirror != leftHanded(), m_setup.m_type == ShotTypeE::PUTT );
-    else if ( m_touch.enabled() && m_settings.m_touchMirror == leftHanded() && m_setup.m_type != ShotTypeE::PUTT )
-        in.m_corner = 0.0f;   // the detailed panels' large spin ball stands on the golfer's side: they stand beside it
+    else if ( m_touch.enabled() )
+        in.m_corner = Touch::golferCornerDetailed( screenDpi(), static_cast<float>( GetScreenWidth() ), m_settings.m_touchMirror != leftHanded(), m_setup.m_type == ShotTypeE::PUTT,
+                                                    m_settings.m_touchMirror );
     CamModeE mode = CamModeE::AIM;
     const bool putt = m_setup.m_type == ShotTypeE::PUTT;
     switch ( m_screen )

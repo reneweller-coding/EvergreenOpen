@@ -47,7 +47,7 @@ void panels( SimLog &log )
                                 { 2400, 1080, 420, { 90, 0, 0, 20 }, "2400x1080 with a notch" } };
     for ( const ScreenS &s : screens )
     {
-        int   lineHit = 0, shotHit = 0, mapHit = 0, own = 0, small = 0, outside = 0;
+        int   lineHit = 0, shotHit = 0, mapHit = 0, own = 0, small = 0, outside = 0, meterHit = 0, figure = 0;
         for ( const float text : { 1.0f, 1.12f } )
         {
             const float W = s.w - s.safe.x - s.safe.z, H = s.h - s.safe.y - s.safe.w;   // the HUD's area
@@ -79,9 +79,16 @@ void panels( SimLog &log )
                     mapHit += onPanel( list, hud( W - ( map + 26.0f ) * k, 12.0f * k, map + 12.0f, 312.0f ) );
                     for ( const TouchControlS &c : list ) small += c.m_radius * 2.0f < 9.0f * s.dpi / 25.4f - 0.01f;
                     auto swapped = list;
-                    Touch::mirror( swapped, s.w, s.safe, ( map + 26.0f ) * k );
+                    Touch::mirror( swapped, s.w, s.safe, ( map + 26.0f ) * k, s.h - s.safe.w - 200.0f * k );
                     mapHit += onPanel( swapped, hud( W - ( map + 26.0f ) * k, 12.0f * k, map + 12.0f, 312.0f ) );
                     shotHit += onPanel( swapped, hud( W - 320.0f * k, H - 186.0f * k, 300.0f, 166.0f ) );
+                    // The meter (swingMeter() in GameHud.cpp) beside the shot panel; the golfer over it (hudFootLine()), a
+                    // fifth of the screen high, the bag beside them (CameraRig's AIM; on the green there is none).
+                    const float right = std::max( W * 0.5f - 206.0f * k, 430.0f * k ), bar = std::min( 520.0f * k, W - 338.0f * k - right );
+                    meterHit += onPanel( swapped, hud( W - right - bar - 14.0f * k, H - 200.0f * k, bar / k + 28.0f, 180.0f ) );
+                    const float     mid = 0.5f * s.w * ( 1.0f - Touch::golferCornerDetailed( s.dpi, s.w, true, putt, true ) ), mm = s.dpi / 25.4f;
+                    const Rectangle body = { mid - ( putt ? 5.0f : 12.0f ) * mm, s.h - s.safe.w - 222.0f * k - s.h * 0.2f, ( putt ? 9.0f : 16.0f ) * mm, s.h * 0.2f };
+                    if ( s.safe.x <= 0.0f ) figure += onPanel( swapped, body );
                     for ( size_t i = 0; i < list.size(); ++i )
                         for ( size_t j = i + 1; j < list.size(); ++j )
                             if ( std::hypot( list[i].m_centre.x - list[j].m_centre.x, list[i].m_centre.y - list[j].m_centre.y ) < list[i].m_radius + list[j].m_radius - 1.0f && own++ == 0 )
@@ -100,6 +107,8 @@ void panels( SimLog &log )
                 }
             }
         }
+        log.check( meterHit == 0, "%s: no button on the meter, mirrored (%d)", s.name, meterHit );
+        log.check( figure == 0, "%s: mirrored, no button on the golfer and their bag (%d)", s.name, figure );
         log.check( lineHit == 0, "%s: no button on the drill's, the ghost's or the match's line (%d)", s.name, lineHit );
         log.check( shotHit == 0, "%s: no button on the shot panel (%d)", s.name, shotHit );
         log.check( mapHit == 0, "%s: no button on the hole's map, however wide, mirrored or not (%d)", s.name, mapHit );
@@ -225,8 +234,8 @@ void slimFingers( SimLog &log )
                "mirrored the thumbs' sides change, the map stays" );
     // The golfer keeps clear of the buttons on their side.
     for ( const float w : { 1280.0f, 1600.0f } )
-        log.check( Touch::golferCorner( dpi, w, true, false ) < Touch::golferCorner( dpi, w, false, false ) && Touch::golferCorner( dpi, w, true, false ) >= 0.1f &&
-                       0.5f * w * ( 1.0f - Touch::golferCorner( dpi, w, true, false ) ) > 44.0f * mm - 0.5f,
+        log.check( Touch::golferCorner( dpi, w, true, false ) < Touch::golferCorner( dpi, w, false, false ) && Touch::golferCorner( dpi, w, true, false ) >= 0.02f &&
+                       0.5f * w * ( 1.0f - Touch::golferCorner( dpi, w, true, false ) ) > 48.0f * mm - 0.5f,
                    "%.0f px wide: the golfer stands %.2f beside the middle, beside the swing button %.2f", w, Touch::golferCorner( dpi, w, false, false ), Touch::golferCorner( dpi, w, true, false ) );
 }
 
