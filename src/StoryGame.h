@@ -108,8 +108,9 @@ void storyPortrait( Vector2 c, float r, int rival, float alpha = 1.0f );
  * @param[in] head   the heading
  * @param[in] text   the text
  * @param[in] alpha  0..1
+ * @param[in] slim   as a piece of the slim display (HudStyle.h)
  */
 void storyCard( const Ui &ui, float left, float edge, bool below, float width, int rival, const std::string &head,
-                const std::string &text, float alpha );
+                const std::string &text, float alpha, bool slim = false );
 
 }   // namespace evergreen

@@ -8,6 +8,7 @@
 #include "Achievements.h"
 #include "Feasts.h"
 #include "GameHud.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "MathUtil.h"
 #include "MenuUtil.h"
@@ -58,7 +59,7 @@ bool feastBasketShown()
     return b.m_hidden > 0 && ( b.m_age < 4.5f || ( b.m_found == 0 && b.m_shown < 6.0f ) );
 }
 
-void feastBasketLine( const Ui &ui, float x, float y, bool middle )
+void feastBasketLine( const Ui &ui, float x, float y, bool middle, const HudContextS *slim )
 {
     if ( !feastBasketShown() ) return;
     const BasketS    &b = feastBasket();
@@ -71,12 +72,15 @@ void feastBasketLine( const Ui &ui, float x, float y, bool middle )
             ? std::string( TextFormat( L( "%d Eier sind hier versteckt", "%d eggs are hidden here" ), b.m_hidden ) )
         : all ? std::string( L( "Alle Eier gefunden!", "Every egg found!" ) )
               : std::string( TextFormat( L( "Osterei! %d von %d", "Easter egg! %d of %d" ), b.m_found, b.m_hidden ) );
-    const float     w = ui.width( line, S( 21 ) ) + S( 74 ), hgt = S( 42 );
-    const Rectangle r = { middle ? x - w * 0.5f : x, y, w, hgt };
+    const float     size = S( slim ? 19 : 21 ), w = ui.width( line, size ) + S( slim ? 68 : 74 ), hgt = S( slim ? 38 : 42 );
+    const Rectangle r = slim ? hud::underHole( *slim, w, hgt ) : Rectangle{ middle ? x - w * 0.5f : x, y, w, hgt };
     const float     pop = fresh ? 1.0f + 0.12f * std::exp( -5.0f * b.m_age ) * std::cos( 14.0f * b.m_age ) : 1.0f;
-    ui.panel( r, faded( { 252, 247, 236, 225 }, a ) );
-    drawBasket( { r.x + S( 30 ), r.y + hgt * 0.5f - S( 1 ) }, S( 14.0f ) * pop, a );
-    ui.text( line, r.x + S( 58 ), r.y + S( 9 ), S( 21 ), faded( Ink, a ), AlignE::LEFT, false );
+    if ( slim )
+        hud::glass( r, a );
+    else
+        ui.panel( r, faded( { 252, 247, 236, 225 }, a ) );
+    drawBasket( { r.x + S( slim ? 28 : 30 ), r.y + hgt * 0.5f - S( 1 ) }, S( slim ? 12.0f : 14.0f ) * pop, a );
+    hud::textAt( ui, line, r.x + S( slim ? 52 : 58 ), r.y + hgt * 0.5f, size, faded( slim ? hud::Cream : Ink, a ) );
 }
 
 namespace
@@ -86,10 +90,12 @@ namespace
 void drawBasketLine( const HudContextS &h )
 {
     if ( h.m_intro >= 0.0f || h.m_photo || h.m_paused || ( h.m_show && h.m_show->replaying() ) ) return;
-    if ( h.m_touch )
+    if ( h.m_slim )
+        feastBasketLine( *h.m_ui, 0.0f, 0.0f, false, &h );
+    else if ( h.m_touch )
         feastBasketLine( *h.m_ui, Ui::viewW() * 0.5f, S( toastsPending() > 0 ? 206 : 163 ), true );   // under a message, not behind it
     else
-        feastBasketLine( *h.m_ui, S( h.m_left ), S( ( h.m_slim ? 66 : h.m_playerCount > 1 && h.m_golfer ? 168 : 136 ) + h.m_underHole - FeastLineHeight ), false );   // Game counts it in
+        feastBasketLine( *h.m_ui, S( h.m_left ), S( ( h.m_playerCount > 1 && h.m_golfer ? 168 : 136 ) + h.m_underHole - FeastLineHeight ), false );   // Game counts it in
 }
 
 /** @brief The finale: how to go on, once the first flowers have opened (drawHud() is not called behind the scorecard). */

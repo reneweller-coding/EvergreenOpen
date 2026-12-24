@@ -4,7 +4,9 @@
  *        the landscape looks like one piece. The glass is a dark green that lets the ground through; light text on it is
  *        easy to read over snow and sand as well as at night.
  *
- * All sizes are design pixels through hud::px() (1280 x 800 at scale 1).
+ * All sizes are design pixels through hud::px() (1280 x 800 at scale 1), all text sizes through hud::pt(): nothing is
+ * written smaller than LeastText. That is a capital of 10 pixels on the Deck (Valve asks for 9 at least), and on a phone
+ * hudTextScale() makes the whole display large enough for the same text to be two millimetres high there.
  *
  * @author Rene Weller
  */
@@ -19,6 +21,7 @@
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 namespace evergreen::hud
 {
@@ -35,11 +38,21 @@ constexpr float Gap = 8.0f;          ///< between two pieces
 constexpr float TopHeight = 38.0f;   ///< the pieces along the upper edge
 constexpr float BarHeight = 54.0f;   ///< the pieces along the lower edge
 constexpr float BubbleRow = 38.0f;   ///< the row of bubbles over the power bar, with its gap
+constexpr float LeastText = 18.0f;   ///< the smallest text there is
+constexpr float MapHeight = 172.0f;  ///< the hole's map, small
+constexpr float PlateHeight = 76.0f; ///< the flyover's name plate in the lower left corner
+constexpr float ClubWidth = 360.0f;  ///< the club's piece (with touch buttons, which show the rest themselves, 236)
 
 /** @return pixels for design pixels */
 inline float px( float v )
 {
     return v * Ui::scale();
+}
+
+/** @return pixels for a text's size in design pixels: never under the smallest */
+inline float pt( float v )
+{
+    return px( std::max( v, LeastText ) );
 }
 
 /** @return a colour with its alpha scaled */
@@ -124,19 +137,61 @@ struct StripS
     float     m_h = 0.0f;    ///< its height
 };
 
-/** @return those pieces' places */
-inline StripS strip()
+/**
+ * @param[in] h  the snapshot
+ * @return those pieces' places; with touch buttons between the two thumbs (HudContextS::m_thumbs), whatever they press
+ */
+inline StripS strip( const HudContextS &h )
 {
     StripS      s;
-    const float W = Ui::viewW(), H = Ui::viewH(), y = H - px( Edge + BarHeight ), club = px( 318 );
-    s.m_club = { px( Edge ), y, club, px( BarHeight ) };
-    s.m_bar = { px( Edge ) + club + px( Gap ), y, W - px( 2.0f * Edge ) - club - px( Gap ), px( BarHeight ) };
+    const bool  putt = h.m_setup && h.m_setup->m_type == ShotTypeE::PUTT;   // the green's colours need more words
+    const float y = Ui::viewH() - px( Edge + BarHeight ), club = px( h.m_touch ? ( putt ? 292.0f : 236.0f ) : putt ? ClubWidth + 40.0f : ClubWidth ),
+                left = std::max( px( Edge ), h.m_thumbs.x ), right = Ui::viewW() - std::max( px( Edge ), h.m_thumbs.y );
+    s.m_club = { left, y, club, px( BarHeight ) };
+    s.m_bar = { left + club + px( Gap ), y, right - left - club - px( Gap ), px( BarHeight ) };
     s.m_x0 = s.m_bar.x + px( 18 );
     s.m_w = s.m_bar.width - px( 36 );
     s.m_y = y + px( 10 );
     s.m_h = px( 17 );
     return s;
 }
+
+/** @brief One line of a slip. */
+struct SlipRowS
+{
+    std::string m_text;            ///< UTF-8
+    Color       m_color = Cream;   ///< its colour
+    float       m_size = 19.0f;    ///< its height (design pixels)
+};
+
+/**
+ * @brief The next free place in the column under the hole's line, where everything goes that says something for a while
+ *        (a match, a drill, a note, a discovery): one under the other, clear of the pin's flag and of the touch buttons.
+ * @param[in] h       the snapshot
+ * @param[in] width   its width (pixels)
+ * @param[in] height  its height (pixels)
+ * @return the rectangle (pixels), taken from now on
+ */
+Rectangle underHole( const HudContextS &h, float width, float height );
+
+/** @return what that column took in the last picture (pixels; height 0: nothing) */
+Rectangle underHoleTaken();
+
+/**
+ * @brief A slip in that column: glass with a few lines.
+ * @param[in] h     the snapshot
+ * @param[in] rows  the lines
+ * @param[in] icon  the room kept at the left for a picture (design pixels; 0: none)
+ * @param[in] a     how much of it shows
+ * @return its place
+ */
+Rectangle slip( const HudContextS &h, const std::vector<SlipRowS> &rows, float icon = 0.0f, float a = 1.0f );
+
+/** @return a text cut into lines of a width, all in one colour and size (width in pixels) */
+std::vector<SlipRowS> slipRows( const Ui &ui, const std::string &text, float size, float width, Color c );
+
+/** @return the middle of the favourite shot's star in the club's piece (SwingHud.cpp draws it) */
+Vector2 starPlace( const HudContextS &h );
 
 /** @return the card with the keys as last drawn (HudSlim.cpp; width 0: none shows), for the marks that keep clear of it */
 Rectangle keysPlace();

@@ -6,6 +6,7 @@
  * @author Rene Weller
  */
 #include "GameHud.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Master.h"
 #include "MathUtil.h"
@@ -54,12 +55,19 @@ void drawLegend( const HudContextS &h )
     const Ui         &ui = *h.m_ui;
     const std::string title = L( "Meisterloch", "Master hole" ), safe = L( "sicher", "safe" ),
                       bold = L( "mutig", "bold" );
-    const float       size = S( 24 ), line = S( 44 ), gap = S( 20 );
+    const float       size = S( h.m_slim ? 21 : 24 ), line = S( 44 ), gap = S( 20 );
     const float       wTitle = ui.width( title, size ), wSafe = ui.width( safe, size ), wBold = ui.width( bold, size );
-    const float w = S( 62 ) + wTitle + 2.0f * ( gap * 1.6f + line + S( 10 ) ) + wSafe + wBold + S( 26 ), hh = S( 48 );
-    const float x = S( 56 ) - ( 1.0f - in ) * S( 120 ), y = Ui::viewH() - S( 170 ) - hh - S( 12 );
-    DrawRectangleRounded( { x + S( 3 ), y + S( 5 ), w, hh }, 0.5f, 10, faded( { 0, 0, 0, 70 }, a ) );
-    DrawRectangleRounded( { x, y, w, hh }, 0.5f, 10, faded( { 252, 247, 236, 240 }, a ) );
+    const float w = S( 62 ) + wTitle + 2.0f * ( gap * 1.6f + line + S( 10 ) ) + wSafe + wBold + S( h.m_slim ? 12 : 26 ), hh = S( h.m_slim ? 44 : 48 );
+    const float x = S( h.m_slim ? hud::Edge : 56.0f ) - ( 1.0f - in ) * S( 120 ),
+                y = Ui::viewH() - S( h.m_slim ? hud::Edge + hud::PlateHeight + hud::Gap : 182.0f ) - hh,
+                ty = y + hh * 0.5f - size * 0.53f;
+    if ( h.m_slim )
+        hud::glass( { x, y, w, hh }, a, S( 16 ), { 22, 34, 29, 200 } );
+    else
+    {
+        DrawRectangleRounded( { x + S( 3 ), y + S( 5 ), w, hh }, 0.5f, 10, faded( { 0, 0, 0, 70 }, a ) );
+        DrawRectangleRounded( { x, y, w, hh }, 0.5f, 10, faded( { 252, 247, 236, 240 }, a ) );
+    }
     // The badge: a golden star.
     const Vector2 c = { x + S( 32 ), y + hh * 0.5f };
     DrawCircleV( c, S( 17 ), faded( { 226, 168, 48, 255 }, a ) );
@@ -74,7 +82,7 @@ void drawLegend( const HudContextS &h )
         DrawTriangle( c, m, l, faded( { 255, 250, 232, 255 }, a ) );
     }
     float at = x + S( 58 );
-    ui.text( title, at, y + S( 11 ), size, faded( { 150, 100, 20, 255 }, a ), AlignE::LEFT, false );
+    ui.text( title, at, ty, size, faded( h.m_slim ? hud::Amber : Color{ 150, 100, 20, 255 }, a ), AlignE::LEFT, false );
     at += wTitle + gap * 1.6f;
     for ( const bool brave : { false, true } )
     {
@@ -88,7 +96,7 @@ void drawLegend( const HudContextS &h )
                             { at + S( 16 ) * static_cast<float>( i ) + S( 10 ), cy }, S( 6 ), col );
         DrawCircleV( { at + line, cy }, S( 7 ), col );
         at += line + S( 14 );
-        ui.text( brave ? bold : safe, at, y + S( 11 ), size, faded( Ink, a ), AlignE::LEFT, false );
+        ui.text( brave ? bold : safe, at, ty, size, faded( h.m_slim ? hud::Cream : Ink, a ), AlignE::LEFT, false );
         at += ( brave ? wBold : wSafe ) + gap * 1.6f;
     }
 }

@@ -71,8 +71,8 @@ bool freePlace( const HudContextS &h, Rectangle r )
     if ( h.m_slim )
     {
         // Never over the golfer either.
-        const Rectangle taken[] = { { 0, 0, px( 380 ), px( 74 + h.m_underHole ) }, { W * 0.5f - px( 190 ), 0, px( 440 ), px( 66 ) }, { 0, H - px( 122 ), W, px( 122 ) },
-                                    { W - px( 160 ), 0, px( 160 ), px( 210 ) }, h.m_figure, hud::keysPlace() };
+        const Rectangle taken[] = { { 0, 0, W, px( 66 ) },  { 0, H - px( 122 ), W, px( 122 ) }, { W - px( 160 ), 0, px( 160 ), px( 210 ) },
+                                    h.m_figure,             hud::keysPlace(),                   hud::underHoleTaken() };
         for ( const Rectangle &t : taken )
             if ( t.width > 0.0f && CheckCollisionRecs( r, t ) ) return false;
         return true;

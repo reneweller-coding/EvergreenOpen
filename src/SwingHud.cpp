@@ -7,6 +7,7 @@
 
 #include "Characters.h"
 #include "Favourite.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
@@ -16,6 +17,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace evergreen
 {
@@ -71,6 +73,62 @@ bool slipPlace( const HudContextS &h, float w, float ht, Rectangle &r )
     return false;
 }
 
+/**
+ * @brief The slim display's favourite shot: a star in the club's piece whose ring fills in three parts, one for each clean
+ *        strike. Ready, it glows and a slip under the hole's line names the shot and its key for a few seconds of every
+ *        aim; chosen, that slip says what it does for as long as it is chosen.
+ * @param[in] h      the snapshot
+ * @param[in] name   the shot's name
+ * @param[in] under  chosen: what it does; ready: its key (touch: where its button is)
+ * @param[in] have   clean strikes so far
+ * @param[in] on     it is chosen
+ * @param[in] ready  it can be chosen from here
+ */
+void slimFavourite( const HudContextS &h, const std::string &name, const std::string &under, int have, bool on,
+                    bool ready )
+{
+    using namespace hud;
+    const Ui   &ui = *h.m_ui;
+    const float t = static_cast<float>( GetTime() );
+    const Color gold = { 255, 206, 92, 255 };
+    if ( !h.m_touch )   // there the star is on the power button (Touch.cpp)
+    {
+        const Vector2 c = starPlace( h );
+        const bool    full = have >= FavouriteFull;
+        if ( on ) DrawCircleV( c, px( 17 ), { 236, 120, 58, 255 } );
+        if ( ready ) DrawCircleV( c, px( 17 ), faded( gold, 0.20f + 0.12f * std::sin( t * 3.2f ) ) );
+        for ( int i = 0; i < FavouriteFull; ++i )
+        {
+            // The newest part swells a moment.
+            const float grow = i == have - 1 ? px( 3.0f * std::exp( -h.m_swing->m_since * 5.0f ) ) : 0.0f;
+            const float a0 = -90.0f + 120.0f * static_cast<float>( i ) + 9.0f;
+            DrawRing( c, px( 13.5f ) - grow, px( 16.5f ) + grow, a0, a0 + 102.0f, 16,
+                      i < have || on ? gold : Color{ 255, 255, 255, 70 } );
+        }
+        star( c, px( 9 ), on ? Cream : full ? gold : Color{ 255, 255, 255, 130 } );
+    }
+    if ( !on && !( ready && h.m_aiming && h.m_aimTime < 6.0f ) ) return;
+    if ( on || h.m_touch )
+    {
+        std::vector<SlipRowS> rows = { { name, on ? Color{ 255, 172, 112, 255 } : gold, 20.0f } };
+        for ( const SlipRowS &row : slipRows( ui, under, 18.0f, px( 300 ), Cream ) ) rows.push_back( row );
+        const Rectangle r = slip( h, rows, 22.0f );
+        star( { r.x + px( 22 ), r.y + px( 20 ) }, px( 9 ), gold );
+        return;
+    }
+    // Ready: the name and the key's cap.
+    const float     a = 1.0f - smooth01( ( h.m_aimTime - 5.5f ) / 0.5f ), tw = ui.width( name, px( 20 ) ),
+                    cap = std::max( px( 26 ), ui.width( under, pt( 18 ) ) + px( 14 ) );
+    const Rectangle r = underHole( h, px( 36 ) + tw + px( 12 ) + cap + px( 14 ), px( 38 ) );
+    const float     cy = r.y + r.height * 0.5f;
+    glass( r, a );
+    star( { r.x + px( 22 ), cy }, px( 9 ), faded( gold, a ) );
+    textAt( ui, name, r.x + px( 36 ), cy, px( 20 ), faded( gold, a ) );
+    const float x = r.x + px( 48 ) + tw;
+    DrawRectangleRounded( { x, cy - px( 11.5f ), cap, px( 23 ) }, 0.4f, 6, faded( { 255, 250, 238, 226 }, a ) );
+    textAt( ui, under, x + cap * 0.5f, cy, pt( 18 ), faded( { 36, 48, 40, 255 }, a ), AlignE::CENTER );
+}
+
 /** @brief The favourite shot. */
 void favouriteSlip( const HudContextS &h )
 {
@@ -97,7 +155,8 @@ void favouriteSlip( const HudContextS &h )
                                     : b.m_pad[static_cast<int>( ActionE::POWER_SHOT )];
         const std::string key =
             h.m_gamepad ? padName( pad ) : keyName( b.m_key[static_cast<int>( ActionE::FAVOURITE )] );
-        under = h.m_touch && !h.m_gamepad
+        under = h.m_slim && !h.m_touch ? key   // its cap says the rest
+                : h.m_touch && !h.m_gamepad
                     ? std::string( L( "bereit: der Knopf mit dem Stern", "ready: the button with the star" ) )
                     : std::string( TextFormat( L( "bereit: %s", "ready: %s" ), key.c_str() ) );
         if ( h.m_gamepad && pad == b.m_pad[static_cast<int>( ActionE::POWER_SHOT )] && h.m_powerShots > 0 &&
@@ -106,8 +165,13 @@ void favouriteSlip( const HudContextS &h )
     }
     else if ( full )
         under = favouriteWhere( f );   // ready, but not from here
+    if ( h.m_slim )
+    {
+        slimFavourite( h, name, under, have, on, ready );
+        return;
+    }
     const Ui   &ui = *h.m_ui;
-    const float size = S( 19 ), small = S( 17 );
+    const float size = S( 19 ), small = S( 18 );
     const float dots = S( 3 * 15 ), head = S( 34 ) + ui.width( name, size ) + S( 10 ) + ( on ? 0.0f : dots );
     const float w = std::max( head, under.empty() ? 0.0f : S( 16 ) + ui.width( under, small ) ) + S( 14 ),
                 ht = S( under.empty() ? 32 : 54 );
@@ -135,13 +199,15 @@ void favouriteSlip( const HudContextS &h )
 /** @brief The club's way as a lane: the start line above, full power below. */
 void lane( const HudContextS &h, Rectangle r, bool live )
 {
+    const Color bed = h.m_slim ? Color{ 255, 255, 255, 34 } : Color{ 236, 228, 214, 255 },
+                line = h.m_slim ? Color{ 255, 255, 255, 110 } : Color{ 190, 176, 156, 255 };
     const SwingStroke &st = h.m_swing->m_stroke;
     const float        cx = r.x + r.width * 0.5f, y0 = r.y + S( 8 ), y1 = r.y + r.height - S( 6 );
-    DrawRectangleRounded( r, 0.5f, 8, { 236, 228, 214, 255 } );
+    DrawRectangleRounded( r, 0.5f, 8, bed );
     // The start line's band: as wide as a stroke may stray.
     DrawRectangleRounded( { r.x + S( 6 ), y0 - S( 3 ), r.width - S( 12 ), S( 6 ) }, 0.5f, 4,
                           paletteColor( PaletteE::METER_PERFECT ) );
-    DrawLineEx( { cx, y0 + S( 6 ) }, { cx, y1 }, S( 2 ), { 190, 176, 156, 255 } );
+    DrawLineEx( { cx, y0 + S( 6 ) }, { cx, y1 }, S( 2 ), line );
     const float mark = h.m_meter ? h.m_meter->recommend() : -1.0f;
     if ( mark > 0.0f )
     {
@@ -157,6 +223,52 @@ void lane( const HudContextS &h, Rectangle r, bool live )
     DrawCircleV( c, S( 5 ), live && st.active() ? Sun : Color{ 250, 250, 246, 255 } );
 }
 
+/**
+ * @brief The slim display's drawn swing: while the club is drawn its lane at the edge, over the bar; after the strike a
+ *        piece where the club's was, tempo and line side by side: the word and a bar that leaves the middle by as much as it was off.
+ * @param[in] h      the snapshot
+ * @param[in] words  after the strike
+ * @param[in] a      how much of it shows
+ */
+void slimStroke( const HudContextS &h, bool words, float a )
+{
+    using namespace hud;
+    const Ui          &ui = *h.m_ui;
+    const SwingStroke &st = h.m_swing->m_stroke;
+    const StripS       s = strip( h );
+    if ( !words )
+    {
+        if ( h.m_touch || !st.active() ) return;   // the finger's own is drawn beside its button (Touch.cpp)
+        const float     w = px( 58 ), ht = px( 168 );
+        const Rectangle r = { h.m_leftHanded ? px( Edge ) : Ui::viewW() - px( Edge ) - w, s.m_bar.y - px( 2.0f * BubbleRow ) - ht, w, ht };
+        glass( r );
+        lane( h, { r.x + px( 8 ), r.y + px( 8 ), w - px( 16 ), ht - px( 16 ) }, true );
+        return;
+    }
+    const float     half = px( 190 );
+    Rectangle       r = { s.m_club.x, s.m_club.y, 2.0f * half, px( BarHeight ) };
+    if ( h.m_touch ) r.y -= px( BubbleRow + BarHeight );   // its place is shorter there
+    glass( r, a );
+    const float parts[2] = { st.tempoError(), -st.lineError() };
+    const char *names[2] = { L( "Tempo", "Tempo" ), L( "Linie", "Line" ) },
+               *said[2] = { tempoWord( st.tempoError() ), lineWord( st.lineError() ) };
+    for ( int i = 0; i < 2; ++i )
+    {
+        const float x = r.x + half * static_cast<float>( i ) + px( 14 ), w = half - px( 28 ), mid = x + w * 0.5f, k = w * 0.25f;
+        const bool  good = std::fabs( parts[i] ) <= 0.5f;
+        if ( i ) divider( r.x + half, r.y + r.height * 0.5f, px( 32 ), a );
+        textAt( ui, names[i], x, r.y + px( 18 ), pt( 18 ), faded( Mist, a ) );
+        textAt( ui, said[i], x + w, r.y + px( 18 ), pt( 18 ), faded( good ? Meadow : Amber, a ), AlignE::RIGHT );
+        const Rectangle bar = { x, r.y + px( 35 ), w, px( 8 ) };
+        DrawRectangleRounded( bar, 1.0f, 6, faded( { 255, 255, 255, 44 }, a ) );
+        DrawRectangleRounded( { mid - k, bar.y, 2.0f * k, bar.height }, 0.6f, 6, faded( paletteColor( PaletteE::METER_WINDOW ), a ) );
+        DrawRectangleRec( { mid - k * 0.25f, bar.y, k * 0.5f, bar.height }, faded( paletteColor( PaletteE::METER_PERFECT ), a ) );
+        const float at = mid + clampf( parts[i], -1.95f, 1.95f ) * k;
+        DrawRectangleRounded( { at - px( 4 ), bar.y - px( 5 ), px( 8 ), bar.height + px( 10 ) }, 1.0f, 4, faded( { 22, 30, 26, 255 }, a ) );
+        DrawRectangleRounded( { at - px( 2.5f ), bar.y - px( 3.5f ), px( 5 ), bar.height + px( 7 ) }, 1.0f, 4, faded( WHITE, a ) );
+    }
+}
+
 /** @brief The drawn swing. */
 void strokeSlip( const HudContextS &h )
 {
@@ -166,6 +278,11 @@ void strokeSlip( const HudContextS &h )
         h.m_flying && s.m_verdict && h.m_show && !h.m_result && !computerPlays( h ) ? h.m_show->tagAge() : 99.0f;
     const bool live = s.m_draws && ( h.m_aiming || h.m_swinging );
     if ( !live && after > 2.2f ) return;
+    if ( h.m_slim )
+    {
+        slimStroke( h, !live, live ? 1.0f : 1.0f - smooth01( ( after - 1.7f ) / 0.5f ) );
+        return;
+    }
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
     if ( h.m_touch && live )
@@ -216,8 +333,8 @@ void strokeSlip( const HudContextS &h )
         for ( int i = 0; i < 4; ++i )
         {
             const float size =
-                std::min( S( i < 3 ? 19 : 17 ),
-                          S( i < 3 ? 19 : 17 ) * room / std::max( ui.width( lines[i], S( i < 3 ? 19 : 17 ) ), 1.0f ) );
+                std::min( S( i < 3 ? 19 : 18 ),
+                          S( i < 3 ? 19 : 18 ) * room / std::max( ui.width( lines[i], S( i < 3 ? 19 : 18 ) ), 1.0f ) );
             ui.text( lines[i], tx, ty + S( 6 ) + S( 25 ) * static_cast<float>( i ) + S( i == 3 ? 10 : 0 ), size,
                      i < 3 ? Ink : Soft, AlignE::LEFT, false );
         }
@@ -251,6 +368,13 @@ const HudRegistrarS g_favourite( "favourite", 31, &favouriteSlip );   ///< regis
 const HudRegistrarS g_stroke( "stroke", 51, &strokeSlip );            ///< registers the slip
 
 }   // namespace
+
+Vector2 hud::starPlace( const HudContextS &h )
+{
+    const Rectangle r = strip( h ).m_club;
+    const bool      putt = h.m_setup && h.m_setup->m_type == ShotTypeE::PUTT;
+    return putt ? Vector2{ r.x + px( 158 ), r.y + px( 18 ) } : Vector2{ r.x + r.width - px( 75 ), r.y + r.height * 0.5f };
+}
 
 const char *tempoWord( float tempo )
 {

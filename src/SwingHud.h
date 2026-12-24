@@ -2,6 +2,9 @@
  * @file SwingHud.h
  * @brief The swing's own parts of the HUD, both elements of the registry (GameHud.h):
  *
+ * On the slim display the first is a star in the club's piece and a slip under the hole's line, the second a lane over the
+ * bar and, after the strike, a piece where the club's was. On the detailed one:
+ *
  *  - "favourite" (order 31): a slip over the shot panel: the star, the shot's name, three dots that fill with clean strikes;
  *    ready it wears its key, chosen it says in one sentence what it does. With the touch buttons it moves to where none is.
  *  - "stroke" (order 51), only with the drawn swing: a slip right of the meter with the club's way: the mark of the pin, the

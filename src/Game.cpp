@@ -1239,7 +1239,7 @@ void Game::frame( float realDt, bool render )
                     : m_screen == ScreenE::SWING ? TouchModeE::SWING : TouchModeE::TAP;
         tv.m_concede = rival && m_screen == ScreenE::AIM && eventCanConcede( m_round, m_player, m_play );
         tv.m_hud = Ui::scale();
-        tv.m_map = m_touch.enabled() ? mapColumnWidth( m_ui, m_minimap ) : 0.0f;
+        tv.m_map = m_touch.enabled() ? mapColumnWidth( m_ui, m_minimap, slimHud( m_settings ) ) : 0.0f;
         tv.m_putt = m_setup.m_type == ShotTypeE::PUTT;
         tv.m_clubs = !( m_cosy.active() && m_cosy.mode() == CosyModeE::MINIGOLF );   // minigolf has only the putter
         tv.m_powerOn = m_setup.m_powerShot;
@@ -1764,7 +1764,7 @@ void Game::updateCamera( float dt )
     in.m_origin = m_play.shotOrigin();
     in.m_time = m_time;
     in.m_hand = leftHanded() ? -1.0f : 1.0f;
-    in.m_footLine = hudFootLine( m_settings, m_touch.enabled() );   // the golfer stands over the HUD's panels
+    in.m_footLine = hudFootLine( m_settings );   // the golfer stands over the HUD's panels
     CamModeE mode = CamModeE::AIM;
     const bool putt = m_setup.m_type == ShotTypeE::PUTT;
     switch ( m_screen )
@@ -1839,8 +1839,11 @@ void Game::draw()
     const SafeAreaS safe = safeArea();
     Ui::setInset( { safe.m_left, safe.m_top, safe.m_right, safe.m_bottom } );
     Ui::setTouch( m_touch.enabled() );
+    const bool menuPage = m_screen == ScreenE::TITLE || m_screen == ScreenE::SCORECARD || m_screen == ScreenE::PAUSE;
     const float textSize = Ui::textSizeFactor( m_settings.m_textSize );
-    Ui::setTextScale( m_touch.enabled() ? std::min( textSize, m_menuUi.touchTextCap() ) : textSize );
+    Ui::setTextScale( !menuPage             ? hudTextScale( m_settings, m_touch.enabled(), m_menuUi.touchTextCap() )
+                      : m_touch.enabled() ? std::min( textSize, m_menuUi.touchTextCap() )
+                                          : textSize );
     rlDrawRenderBatchActive();
     rlPushMatrix();
     rlTranslatef( safe.m_left, safe.m_top, 0.0f );
@@ -1887,7 +1890,9 @@ void Game::draw()
             h.m_pinInView = h.m_pinScreen.x > 0.0f && h.m_pinScreen.x < Ui::viewW() && h.m_pinScreen.y > 0.0f && h.m_pinScreen.y < Ui::viewH();
         }
     }
-    h.m_slim = slimHud( m_settings, m_touch.enabled() );
+    h.m_slim = slimHud( m_settings );
+    h.m_camera = cam;
+    h.m_between = m_screen == ScreenE::HOLE_DONE;
     h.m_lookAhead = m_look;
     h.m_aimTime = m_screen == ScreenE::AIM ? m_screenTime : 99.0f;
     h.m_idle = m_idle;
@@ -1967,11 +1972,12 @@ void Game::draw()
     }
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );
     if ( m_best.active() ) card = { 0.0f, 14.0f * Ui::scale(), Ui::viewW(), Ui::viewH() };   // the best shots: up in the corner, not before the golfer
-    toastsDraw( m_ui, m_screen == ScreenE::TITLE, card.width > 0.0f ? &card : nullptr );
+    const bool inHud = h.m_slim && play && !m_launch.m_closeup && !m_best.active() && !h.m_photo;   // the slim display has its own place for them
+    if ( !inHud || h.m_between ) toastsDraw( m_ui, m_screen == ScreenE::TITLE, card.width > 0.0f ? &card : nullptr );
     if ( m_demo && play && !m_launch.m_closeup )
     {
-        const float s = Ui::scale(), size = h.m_slim ? 15.0f * s : 22.0f * s;   // the slim display: in the margin under the bar
-        m_ui.text( "Demo", Ui::viewW() - 20 * s, Ui::viewH() - ( h.m_slim ? 18.0f : 40.0f ) * s, size, { 255, 255, 255, 160 }, AlignE::RIGHT );
+        const float s = Ui::scale(), size = h.m_slim ? 18.0f * s : 22.0f * s;   // the slim display: in the margin under the bar
+        m_ui.text( "Demo", Ui::viewW() - 20 * s, Ui::viewH() - ( h.m_slim ? 19.5f : 40.0f ) * s, size, { 255, 255, 255, 160 }, AlignE::RIGHT );
     }
     rlDrawRenderBatchActive();
     rlPopMatrix();

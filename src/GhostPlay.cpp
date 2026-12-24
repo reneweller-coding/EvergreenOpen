@@ -10,6 +10,7 @@
 #include "Events.h"
 #include "GameHud.h"
 #include "Ghost.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "MeshBuilder.h"
@@ -166,16 +167,17 @@ void drawGhostHud( const HudContextS &h )
     if ( !h.m_round ) return;
     const std::string line = standing( *h.m_round );
     const Ui       &ui = *h.m_ui;
-    const Rectangle r = holeLineRect( h, S( 136 ), S( 300 ), S( 40 ), ui.width( line, S( 21 ) ) + S( 60 ) );
-    ui.panel( r, { 252, 247, 236, 205 } );
+    const Rectangle r = h.m_slim ? hud::slip( h, { { line, hud::Cream, 19.0f } }, 26.0f )
+                                 : holeLineRect( h, S( 136 ), S( 300 ), S( 40 ), ui.width( line, S( 21 ) ) + S( 60 ) );
+    if ( !h.m_slim ) ui.panel( r, { 252, 247, 236, 205 } );
     // A tiny ghost before it.
-    const Vector2 c = { r.x + S( 28 ), r.y + S( 18 ) };
+    const Vector2 c = h.m_slim ? Vector2{ r.x + S( 25 ), r.y + r.height * 0.5f - S( 2 ) } : Vector2{ r.x + S( 28 ), r.y + S( 18 ) };
     const Color   body = { 168, 184, 226, 255 };
     DrawCircleV( c, S( 9 ), body );
     DrawRectangleRec( { c.x - S( 9 ), c.y, S( 18 ), S( 8 ) }, body );
     for ( int i = -1; i <= 1; ++i ) DrawCircleV( { c.x + i * S( 6 ), c.y + S( 8 ) }, S( 3 ), body );
     for ( float s : { -1.0f, 1.0f } ) DrawCircleV( { c.x + s * S( 3.4f ), c.y - S( 1 ) }, S( 1.9f ), Ink );
-    ui.text( line, r.x + S( 48 ), r.y + S( 8 ), S( 21 ), Ink, AlignE::LEFT, false );
+    if ( !h.m_slim ) ui.text( line, r.x + S( 48 ), r.y + S( 8 ), S( 21 ), Ink, AlignE::LEFT, false );
 }
 
 /** @brief The friend's name over their ball. */
@@ -191,6 +193,12 @@ void drawGhostName( const HudContextS &h )
     const float   seen = g_g.m_labelSeen * std::clamp( edge / S( 40 ), 0.0f, 1.0f );
     if ( seen <= 0.02f ) return;
     const auto a = [&]( int v ) { return static_cast<unsigned char>( static_cast<float>( v ) * seen ); };
+    if ( h.m_slim )
+    {
+        hud::glass( { p.x - w * 0.5f, p.y - S( 30 ), w, S( 28 ) }, seen );
+        hud::textAt( ui, g_g.m_friendName, p.x, p.y - S( 16 ), size, { 206, 216, 255, a( 255 ) }, AlignE::CENTER );
+        return;
+    }
     ui.panel( { p.x - w * 0.5f, p.y - S( 28 ), w, S( 27 ) }, { 252, 250, 255, a( 215 ) } );
     ui.text( g_g.m_friendName, p.x, p.y - S( 25 ), size, { 84, 92, 138, a( 255 ) }, AlignE::CENTER, false );
 }

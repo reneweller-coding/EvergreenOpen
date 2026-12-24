@@ -780,7 +780,7 @@ void Game::teamDrawChoice()
     v.m_ui = &m_ui, v.m_round = &m_round, v.m_plays = m_plays;
     v.m_camera = m_camera.camera();
     for ( int p = 0; p < 4; ++p ) v.m_names[p] = lookOf( p ).m_name.c_str(), v.m_shirts[p] = lookOf( p ).m_shirt;
-    v.m_gamepad = m_in.m_gamepad, v.m_touch = m_touch.enabled();
+    v.m_gamepad = m_in.m_gamepad, v.m_touch = m_touch.enabled(), v.m_slim = slimHud( m_settings );
     v.m_takeBack = teamChoiceTakesBack();
     if ( !m_team.m_choice.m_cards.empty() ) v.m_mulligans = m_round.m_mulligans[m_team.m_choice.m_cards[static_cast<size_t>( m_team.m_choice.m_pick )].m_player];
     drawTeamChoice( v, m_team.m_choice );

@@ -46,8 +46,8 @@ void drawToast( const HudContextS &h )
     if ( h.m_slim )
     {
         // A small note at the side, a pawprint before it.
-        const float     size = 17.0f * s, wide = h.m_ui->width( g_toast, size ) + 50.0f * s, high = 32.0f * s;
-        const Rectangle r = { h.m_toastX >= 0.0f ? h.m_toastX - ( 1.0f - a ) * 14.0f * s : w * 0.5f - wide * 0.5f, h.m_toastY > 0.0f ? h.m_toastY : 66.0f * s, wide, high };
+        const float     size = hud::pt( 19.0f ), wide = h.m_ui->width( g_toast, size ) + 52.0f * s, high = 36.0f * s;
+        const Rectangle r = hud::underHole( h, wide, high );
         hud::glass( r, a );
         const Vector2 c = { r.x + 21.0f * s, r.y + high * 0.56f };
         const Color   paw = hud::faded( hud::Amber, a );

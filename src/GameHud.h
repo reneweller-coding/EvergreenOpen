@@ -101,6 +101,9 @@ struct HudContextS
     bool              m_lookAhead = false;     ///< looking ahead: the map is large
     float             m_aimTime = 0.0f;        ///< seconds since this shot is set up
     float             m_idle = 0.0f;           ///< ... since the player last did something about it
+    bool              m_between = false;       ///< between two holes: the scorecard or a leaderboard may lie over the picture
+    Vector2           m_thumbs{};              ///< touch: how far the thumbs' zones reach in from the left and the right (HUD pixels, Touch::thumbs())
+    Camera3D          m_camera{};              ///< what the picture was taken with (the ring round the ball)
     Rectangle         m_figure{};              ///< where the golfer stands in the picture (HUD pixels; width 0: not shown): kept free
 };
 
@@ -156,26 +159,35 @@ Rectangle holeLineRect( const HudContextS &h, float top, float width, float heig
 
 /**
  * @param[in] settings  the display's choice
- * @param[in] touch     the touch layer is on (it still has the detailed panels its buttons are laid out for)
  * @return the slim display shows
  */
-bool slimHud( const SettingsS &settings, bool touch );
+bool slimHud( const SettingsS &settings );
+
+/**
+ * @brief How large the round's display is drawn (Ui::setTextScale()): the player's text size; on a phone the slim display
+ *        grows until its smallest text (hud::LeastText) is two millimetres high, as far as its pieces have room.
+ * @param[in] settings  the display's choice and the text size
+ * @param[in] touch     the touch layer is on
+ * @param[in] cap       the most the detailed panels have room for beside the touch buttons
+ * @return the factor
+ */
+float hudTextScale( const SettingsS &settings, bool touch, float cap );
 
 /**
  * @brief The line over the HUD's lower panels: the aiming cameras put the golfer's shoes on it (CamInputS::m_footLine).
  * @param[in] settings  the display's choice
- * @param[in] touch     the touch layer is on
  * @return 0 the picture's middle .. 1 its lower edge
  */
-float hudFootLine( const SettingsS &settings, bool touch );
+float hudFootLine( const SettingsS &settings );
 
 /**
- * @param[in] ui   text
- * @param[in] map  the hole's map
+ * @param[in] ui    text
+ * @param[in] map   the hole's map
+ * @param[in] slim  the slim display's (its weather shows only for a moment and is not counted)
  * @return how far the map and the weather's name under it reach in from the right edge (pixels): the mirrored club buttons
  *         stand left of that (Touch::mirror())
  */
-float mapColumnWidth( const Ui &ui, const Texture2D &map );
+float mapColumnWidth( const Ui &ui, const Texture2D &map, bool slim );
 
 /**
  * @brief Makes the minimap's picture of a hole.

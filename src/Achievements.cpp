@@ -6,6 +6,8 @@
 #include "Achievements.h"
 
 #include "Album.h"
+#include "GameHud.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Showcase.h"
 #include "Steam.h"
@@ -170,6 +172,28 @@ int toastsPending()
 {
     return static_cast<int>( g_toasts.size() );
 }
+
+namespace
+{
+
+/** @brief The slim display's toast in a round: in the column under the hole's line (Game leaves toastsDraw() out then). */
+void slimToast( const HudContextS &h )
+{
+    if ( !h.m_slim || g_toasts.empty() || hudQuiet() || h.m_photo || h.m_between ) return;
+    const ToastS &t = g_toasts.front();
+    const float   a = std::max( 0.0f, std::min( std::min( 1.0f, t.m_age / 0.3f ), std::min( 1.0f, ( ToastTime - t.m_age ) / 0.4f ) ) );
+    std::vector<hud::SlipRowS> rows = { { t.m_title, hud::Cream, 21.0f } };
+    if ( !t.m_sub.empty() )
+        for ( const hud::SlipRowS &row : hud::slipRows( *h.m_ui, t.m_sub, 18.0f, hud::px( 330 ), hud::Mist ) ) rows.push_back( row );
+    const Rectangle r = hud::slip( h, rows, 34.0f, a );
+    const Vector2   c = { r.x + hud::px( 28 ), r.y + std::min( r.height * 0.5f, hud::px( 28 ) ) };
+    DrawCircleV( c, hud::px( 13 ), hud::faded( t.m_color, a ) );
+    h.m_ui->text( "*", c.x, c.y - hud::px( 11 ), hud::px( 26 ), hud::faded( WHITE, a ), AlignE::CENTER, false );
+}
+
+const HudRegistrarS g_slimToast( "toasts", 86, &slimToast );   ///< registers it, under the discoveries
+
+}   // namespace
 
 void toastsDraw( const Ui &ui, bool bottom, const Rectangle *card )
 {

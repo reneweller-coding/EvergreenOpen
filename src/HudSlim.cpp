@@ -8,13 +8,18 @@
  * bubbles: the pin's place with its distance and, while the meter runs, the distance of this moment. The weather, the
  * hole's name and the keys show only when they are of use. The handwriting is in HudStyle.h.
  *
+ * With touch buttons (Touch.h) the same display stands between the thumbs: the buttons show the power shots, the spin and
+ * the kind of shot themselves, the club's piece is shorter, and the lower edge ends where a thumb would lie on it.
+ *
  * @author Rene Weller
  */
 #include "HudStyle.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
+#include "SwingStage.h"
 #include "Terrain.h"
+#include "Touch.h"
 #include "Weather.h"
 
 #include <rlgl.h>
@@ -31,7 +36,8 @@ using namespace hud;
 namespace hud
 {
 
-static Rectangle g_keys{};   ///< see keysPlace()
+static Rectangle g_keys{};             ///< see keysPlace()
+static float     g_holeRight = 0.0f;   ///< where the hole's line ends (pixels): the wind keeps clear of it
 
 Rectangle keysPlace()
 {
@@ -43,7 +49,7 @@ Rectangle mapPlace( const HudContextS &h )
     // Looking ahead it grows; a moment's glide in between.
     static float s_large = 0.0f;
     s_large = approach( s_large, h.m_lookAhead && h.m_aiming ? 1.0f : 0.0f, 9.0f, std::min( GetFrameTime(), 0.05f ) );
-    const float high = px( lerpf( 172.0f, 430.0f, smooth01( s_large ) ) );
+    const float high = px( lerpf( MapHeight, 430.0f, smooth01( s_large ) ) );
     const float wide =
         high * static_cast<float>( h.m_minimap->width ) / static_cast<float>( std::max( 1, h.m_minimap->height ) );
     return { Ui::viewW() - px( Edge ) - wide, px( Edge ), wide, high };
@@ -118,7 +124,7 @@ float lineWidth( const Ui &ui, const std::vector<PartS> &parts )
 {
     float w = 0.0f;
     for ( size_t i = 0; i < parts.size(); ++i )
-        w += ui.width( parts[i].m_text, px( parts[i].m_size ) ) + ( i == 0 ? 0.0f : px( parts[i].m_joined ? 7 : 23 ) );
+        w += ui.width( parts[i].m_text, pt( parts[i].m_size ) ) + ( i == 0 ? 0.0f : px( parts[i].m_joined ? 7 : 23 ) );
     return w;
 }
 
@@ -130,8 +136,8 @@ void drawLine( const Ui &ui, const std::vector<PartS> &parts, float x, float cy,
         const PartS &p = parts[i];
         if ( i > 0 && !p.m_joined ) divider( x + px( 11.5f ), cy, px( 16 ), a );
         if ( i > 0 ) x += px( p.m_joined ? 7 : 23 );
-        textAt( ui, p.m_text, x, cy, px( p.m_size ), faded( p.m_color, a ) );
-        x += ui.width( p.m_text, px( p.m_size ) );
+        textAt( ui, p.m_text, x, cy, pt( p.m_size ), faded( p.m_color, a ) );
+        x += ui.width( p.m_text, pt( p.m_size ) );
     }
 }
 
@@ -143,33 +149,34 @@ void slimHole( const HudContextS &h )
     const float cy = px( Edge + TopHeight * 0.5f );
     const int   diff = h.m_round ? h.m_round->total( h.m_player ) - h.m_round->parSoFar( h.m_player ) : 0;
     const PartS number = { TextFormat( L( "Loch %d", "Hole %d" ), h.m_holeNumber ), 21.0f, Cream, false },
-                par = { TextFormat( "Par %d", h.m_hole->m_par ), 18.0f, Mist, false };
+                par = { TextFormat( "Par %d", h.m_hole->m_par ), 19.0f, Mist, false };
     const std::vector<PartS> play = {
         number,
         par,
-        { TextFormat( L( "Schlag %d", "Stroke %d" ), h.m_strokes + ( h.m_flying ? 0 : 1 ) ), 18.0f, Cream, false },
-        { L( "Runde", "Round" ), 18.0f, Mist, false },
-        { diff == 0 ? std::string( "E" ) : std::string( TextFormat( "%+d", diff ) ), 18.0f, diff <= 0 ? Meadow : Amber,
+        { TextFormat( L( "Schlag %d", "Stroke %d" ), h.m_strokes + ( h.m_flying ? 0 : 1 ) ), 19.0f, Cream, false },
+        { L( "Runde", "Round" ), 19.0f, Mist, false },
+        { diff == 0 ? std::string( "E" ) : std::string( TextFormat( "%+d", diff ) ), 19.0f, diff <= 0 ? Meadow : Amber,
           true }
     };
     const std::vector<PartS> name = { number,
-                                      { holeName( *h.m_hole ), 18.0f, Cream, true },
+                                      { holeName( *h.m_hole ), 19.0f, Cream, true },
                                       par,
-                                      { TextFormat( "%.0f m", holeLength( *h.m_hole ) ), 18.0f, Mist, false } };
+                                      { TextFormat( "%.0f m", holeLength( *h.m_hole ) ), 19.0f, Mist, false } };
     // Whose turn it is among several: a dot in the shirt's colour and the name before it.
     const bool        many = h.m_playerCount > 1 && h.m_golfer;
     const std::string who = !many ? std::string() : !h.m_turnText.empty() ? h.m_turnText : h.m_golfer->m_name;
-    const float       lead = many ? px( 22 ) + ui.width( who, px( 18 ) ) + px( 23 ) : 0.0f;
+    const float       lead = many ? px( 22 ) + ui.width( who, px( 19 ) ) + px( 23 ) : 0.0f;
     // The tee: the name for a few seconds, then what counts from stroke to stroke.
     const float n =
         h.m_aiming && h.m_strokes == 0 && h.m_aimTime < 4.6f ? 1.0f - smooth01( ( h.m_aimTime - 4.1f ) / 0.5f ) : 0.0f;
     const float w = lead + lerpf( lineWidth( ui, play ), lineWidth( ui, name ), n ) + px( 32 );
     const float x = px( std::max( Edge, h.m_left ) );
     glass( { x, px( Edge ), w, px( TopHeight ) } );
+    g_holeRight = x + w;
     if ( many )
     {
         drawPlayerMark( { x + px( 23 ), cy }, h.m_player, h.m_golfer->m_shirt, 1.7f );
-        textAt( ui, who, x + px( 38 ), cy, px( 18 ), Cream );
+        textAt( ui, who, x + px( 38 ), cy, px( 19 ), Cream );
         divider( x + px( 16 ) + lead - px( 11.5f ), cy, px( 16 ) );
     }
     if ( n < 1.0f ) drawLine( ui, play, x + px( 16 ) + lead, cy, clampf( 1.0f - 2.0f * n, 0.0f, 1.0f ) );
@@ -223,9 +230,9 @@ void slimWind( const HudContextS &h )
     if ( quiet( h ) ) return;
     const Ui   &ui = *h.m_ui;
     const float cy = px( Edge + TopHeight * 0.5f ), W = Ui::viewW();
-    const float speed = std::sqrt( h.m_wind.x * h.m_wind.x + h.m_wind.z * h.m_wind.z ), windW = px( 113 );
+    const float speed = std::sqrt( h.m_wind.x * h.m_wind.x + h.m_wind.z * h.m_wind.z ), windW = px( 117 );
     const bool  aim = aimShown( h );
-    std::string text;
+    std::string text, brief;   // the same without the word for what the little flag shows: where room is short
     float       side = 0.0f, dist = 1.0f;
     bool        on = false;
     const bool  point = h.m_puttAimOn;
@@ -242,9 +249,12 @@ void slimWind( const HudContextS &h )
         const std::string n = number( off, off >= 10.0f ? 0 : point && off < 1.0f ? 2 : 1 );
         if ( point && on ) text = L( "auf den Zielpunkt", "on the aim point" );
         else if ( point )
+        {
             text = TextFormat( right ? L( "%s m rechts vom Zielpunkt", "%s m right of the aim point" )
                                      : L( "%s m links vom Zielpunkt", "%s m left of the aim point" ),
                                n.c_str() );
+            brief = TextFormat( right ? L( "%s m rechts", "%s m right" ) : L( "%s m links", "%s m left" ), n.c_str() );
+        }
         else if ( on ) text = L( "genau auf die Fahne", "right on the pin" );
         else if ( off > std::max( 25.0f, 0.15f * dist ) )
         {
@@ -253,19 +263,32 @@ void slimWind( const HudContextS &h )
             text = TextFormat( right ? L( "%s Grad rechts der Fahne", "%s degrees right of the pin" )
                                      : L( "%s Grad links der Fahne", "%s degrees left of the pin" ),
                                deg.c_str() );
+            brief = TextFormat( right ? L( "%s Grad rechts", "%s degrees right" ) : L( "%s Grad links", "%s degrees left" ),
+                                deg.c_str() );
         }
         else
+        {
             text = TextFormat( right ? L( "%s m rechts der Fahne", "%s m right of the pin" )
                                      : L( "%s m links der Fahne", "%s m left of the pin" ),
                                n.c_str() );
+            brief = TextFormat( right ? L( "%s m rechts", "%s m right" ) : L( "%s m links", "%s m left" ), n.c_str() );
+        }
     }
-    const float tw = aim ? ui.width( text, px( 18 ) ) : 0.0f;
-    // The wind keeps its place however long the aim's text is.
-    const float     x = aim ? W * 0.5f - px( 176 ) : W * 0.5f - windW * 0.5f;
-    const Rectangle r = { x, px( Edge ), windW + ( aim ? px( 74 ) + tw : 0.0f ), px( TopHeight ) };
-    glass( r );
+    // The wind keeps its place however long the aim's text is; between the hole's line and what stands at the right (the
+    // map, touch buttons) it moves over or, where that is not enough, says it in fewer words.
+    float most = h.m_minimap && h.m_minimap->id != 0 ? mapPlace( h ).x - px( 4 + Gap ) : W - px( Edge );
+    if ( h.m_touchControls )
+        for ( const TouchControlS &c : *h.m_touchControls )
+            if ( c.m_centre.y - c.m_radius - Ui::inset().m_top < px( Edge + TopHeight ) && c.m_centre.x > W * 0.5f )
+                most = std::min( most, c.m_centre.x - c.m_radius - Ui::inset().m_left - px( Gap ) );
+    const float least = g_holeRight + px( Gap );
+    auto        wide = [&]( const std::string &t ) { return windW + ( aim ? px( 74 ) + ui.width( t, px( 19 ) ) : 0.0f ); };
+    if ( !brief.empty() && wide( text ) > most - least ) text = brief;
+    const float want = aim ? W * 0.5f - px( 176 ) : W * 0.5f - windW * 0.5f;
+    const float x = std::max( least, std::min( want, most - std::max( wide( text ), aim ? windW + px( 250 ) : 0.0f ) ) );
+    glass( { x, px( Edge ), wide( text ), px( TopHeight ) } );
     windSock( h, { x + px( 25 ), cy }, px( 14 ), speed );
-    textAt( ui, TextFormat( "%s m/s", number( speed, 1 ).c_str() ), x + px( 46 ), cy, px( 18 ), Cream );
+    textAt( ui, TextFormat( "%s m/s", number( speed, 1 ).c_str() ), x + px( 46 ), cy, px( 19 ), Cream );
     if ( !aim ) return;
     divider( x + windW, cy, px( 16 ) );
     // A ruler with the flag (or the aim point) in its middle and a mark where the aim passes.
@@ -285,19 +308,14 @@ void slimWind( const HudContextS &h )
     const Color   mark = onGlass( paletteColor( on ? PaletteE::ON_PIN : PaletteE::OFF_PIN ) );
     const Vector2 tp = { cx + k * px( 18 ), by + px( 1 ) };
     DrawTriangle( tp, { tp.x - px( 5 ), tp.y + px( 8 ) }, { tp.x + px( 5 ), tp.y + px( 8 ) }, mark );
-    textAt( ui, text, x + windW + px( 60 ), cy, px( 18 ), on ? mark : Cream );
+    textAt( ui, text, x + windW + px( 60 ), cy, px( 19 ), on ? mark : Cream );
 }
 
-/** @brief A standing note: why the ball lies where it lies (penalties), and what a take-back would cost. */
+/** @brief A standing note under the hole's line: why the ball lies where it lies (penalties), a master hole's choice. */
 void slimNote( const HudContextS &h )
 {
     if ( h.m_note.empty() || !( h.m_aiming || h.m_swinging ) ) return;
-    const Ui   &ui = *h.m_ui;
-    const float W = Ui::viewW(), size = px( 19 ),
-                w = std::min( W - px( 2.0f * Edge ), ui.width( h.m_note, size ) + px( 44 ) );
-    const float y = px( Edge + TopHeight + Gap );
-    glass( { W * 0.5f - w * 0.5f, y, w, px( 36 ) } );
-    textAt( ui, h.m_note, W * 0.5f, y + px( 18 ), size, Amber, AlignE::CENTER );
+    slip( h, slipRows( *h.m_ui, h.m_note, 19.0f, px( 340 ), Amber ) );
 }
 
 /** @brief The hole from above: small in the corner, large while looking ahead. */
@@ -305,7 +323,7 @@ void slimMap( const HudContextS &h )
 {
     if ( !h.m_minimap || h.m_minimap->id == 0 || !h.m_terrain || quiet( h ) ) return;
     const Rectangle r = mapPlace( h );
-    const float     k = r.height / px( 172 ), radius = px( 12 );
+    const float     k = r.height / px( MapHeight ), radius = px( 12 );
     glass( { r.x - px( 4 ), r.y - px( 4 ), r.width + px( 8 ), r.height + px( 8 ) }, 1.0f, radius + px( 4 ) );
     roundedPicture( *h.m_minimap, r, std::min( radius, r.width * 0.5f ), { 255, 255, 255, 238 } );
     const Vector2 lo = h.m_terrain->gridMin(), hi = h.m_terrain->gridMax();
@@ -360,15 +378,18 @@ void slimWeather( const HudContextS &h )
     else if ( wh.m_gustPercent != 0 )
         how.push_back( TextFormat( L( "Böen %+d %%", "Gusts %+d %%" ), wh.m_gustPercent ) );
     const Ui &ui = *h.m_ui;
-    float     w = ui.width( wh.m_name, px( 17 ) );
-    for ( const std::string &s : how ) w = std::max( w, ui.width( s, px( 15 ) ) );
+    float     w = ui.width( wh.m_name, pt( 18 ) );
+    for ( const std::string &s : how ) w = std::max( w, ui.width( s, pt( 18 ) ) );
     const Rectangle map = mapPlace( h );
-    const Rectangle r = { Ui::viewW() - px( Edge - 4.0f ) - w - px( 26 ), map.y + map.height + px( 4 + Gap ),
-                          w + px( 26 ), px( 28 ) + px( 19 ) * static_cast<float>( how.size() ) };
+    Rectangle r = { Ui::viewW() - px( Edge - 4.0f ) - w - px( 26 ), map.y + map.height + px( 4 + Gap ), w + px( 26 ),
+                    px( 30 ) + px( 22 ) * static_cast<float>( how.size() ) };
+    // A touch button is there: left of the buttons, else it waits for a moment without them.
+    for ( int k = 0; k < 30 && !clearOfTouch( h, r, px( 5 ) ); ++k ) r.x -= px( 10 );
+    if ( !clearOfTouch( h, r, px( 5 ) ) ) return;
     glass( r, a );
-    textAt( ui, wh.m_name, r.x + r.width - px( 13 ), r.y + px( 14.5f ), px( 17 ), faded( Cream, a ), AlignE::RIGHT );
+    textAt( ui, wh.m_name, r.x + r.width - px( 13 ), r.y + px( 15.5f ), pt( 18 ), faded( Cream, a ), AlignE::RIGHT );
     for ( size_t i = 0; i < how.size(); ++i )
-        textAt( ui, how[i], r.x + r.width - px( 13 ), r.y + px( 33 ) + px( 19 ) * static_cast<float>( i ), px( 15 ),
+        textAt( ui, how[i], r.x + r.width - px( 13 ), r.y + px( 37 ) + px( 22 ) * static_cast<float>( i ), pt( 18 ),
                 faded( Mist, a ), AlignE::RIGHT );
 }
 
@@ -385,29 +406,45 @@ void bolt( Vector2 c, float s, Color col )
     DrawTriangle( d, e, f, col ), DrawTriangle( d, f, e, col );
 }
 
+/** @brief The spin's name over the club's piece once it is off the middle; a left-hander's same curve has the other name. */
+void slimSpin( const HudContextS &h, Rectangle r )
+{
+    const Ui     &ui = *h.m_ui;
+    const Vector2 i = h.m_setup->m_impact;
+    const bool leftCurve = h.m_leftHanded ? i.x > 0.35f : i.x < -0.35f,
+               rightCurve = h.m_leftHanded ? i.x < -0.35f : i.x > 0.35f;
+    std::string spin = i.y > 0.35f ? L( "Topspin", "Topspin" ) : i.y < -0.35f ? L( "Rückspin", "Backspin" ) : "";
+    if ( leftCurve || rightCurve ) spin += std::string( spin.empty() ? "" : " · " ) + ( leftCurve ? "Draw" : "Fade" );
+    if ( spin.empty() ) return;
+    const float w = ui.width( spin, pt( 18 ) ) + px( 24 );
+    glass( { r.x + r.width - w, r.y - px( 6 + 30 ), w, px( 30 ) } );
+    textAt( ui, spin, r.x + r.width - w * 0.5f, r.y - px( 21 ), pt( 18 ), Amber, AlignE::CENTER );
+}
+
 /** @brief The club: what it is and which shot, under it the lie and the height to the pin; the power shots; the spin. */
 void slimClub( const HudContextS &h )
 {
     if ( !h.m_setup || ( !h.m_aiming && !h.m_swinging ) ) return;
     const Ui       &ui = *h.m_ui;
-    const Rectangle r = strip().m_club;
+    const Rectangle r = strip( h ).m_club;
     const bool      putt = h.m_setup->m_type == ShotTypeE::PUTT;
     glass( r );
     clubPicture( { r.x + px( 28 ), r.y + r.height * 0.5f }, px( 38 ), club( h.m_setup->m_club ).m_kind, Cream );
     const float x = r.x + px( 52 ), y1 = r.y + px( 18 ), y2 = r.y + px( 38 );
-    // The right part: the green's colours for a putt, else the power shots and the spin.
-    const float       right = r.x + r.width - px( putt ? 0 : 98 );
+    // The right part: the green's colours for a putt, else the power shots, the favourite's star and the spin.
+    const float       right = putt || h.m_touch ? r.x + r.width - px( 6 ) : r.x + r.width - px( 136 );
     const std::string name = clubName( h.m_setup->m_club ), type = shotTypeName( h.m_setup->m_type );
-    const float       typeW = ui.width( type, px( 16 ) );
+    const float       typeW = ui.width( type, pt( 18 ) );
     float             size = px( 21 );
-    while ( size > px( 14 ) && x + ui.width( name, size ) + px( 9 ) + typeW > right - px( 4 ) ) size -= px( 0.5f );
+    while ( size > pt( 18 ) && x + ui.width( name, size ) + px( 8 ) + typeW > right - px( 4 ) ) size -= px( 0.5f );
     textAt( ui, name, x, y1, size, Cream );
-    if ( !putt ) textAt( ui, type, x + ui.width( name, size ) + px( 9 ), y1 + px( 1.5f ), px( 16 ), Meadow );
+    if ( !putt ) textAt( ui, type, x + ui.width( name, size ) + px( 8 ), y1 + px( 0.8f ), pt( 18 ), Meadow );
     std::string under = surfaceName( h.m_lie );
     // The pin's distance stands at the beacon and on the bar; without both of them here.
     if ( h.m_settings && !h.m_settings->m_assists.m_powerMark && ( !h.m_settings->m_assists.m_pinBeacon || putt ) )
         under = TextFormat( L( "Fahne %s", "Pin %s" ), metres( h.m_distance, 20.0f ).c_str() );
-    textAt( ui, under, x, y2, px( 15.5f ), Mist );
+    textAt( ui, under, x, y2, pt( 18 ), Mist );
+    float       used = x + ui.width( under, pt( 18 ) );   // where the second line ends
     const float dz = h.m_pin.y - h.m_ball.y;
     if ( std::fabs( dz ) >= ( putt ? 0.15f : 1.0f ) )
     {
@@ -415,23 +452,27 @@ void slimClub( const HudContextS &h )
         const std::string t =
             putt ? TextFormat( "%s m", number( std::fabs( dz ), 2 ).c_str() ) : TextFormat( "%.0f m", std::fabs( dz ) );
         const Color   col = onGlass( paletteColor( dz > 0.0f ? PaletteE::HEIGHT_UP : PaletteE::HEIGHT_DOWN ) );
-        const float   ax = x + ui.width( under, px( 15.5f ) ) + px( 18 ), s = px( 6 ), dirn = dz > 0.0f ? -1.0f : 1.0f;
+        const float   ax = used + px( 17 ), s = px( 6.5f ), dirn = dz > 0.0f ? -1.0f : 1.0f;
         const Vector2 tip = { ax, y2 + dirn * s };
         DrawTriangle( tip, { ax - s * 0.9f, y2 - dirn * s * 0.3f }, { ax + s * 0.9f, y2 - dirn * s * 0.3f }, col );
         DrawTriangle( tip, { ax + s * 0.9f, y2 - dirn * s * 0.3f }, { ax - s * 0.9f, y2 - dirn * s * 0.3f }, col );
         DrawRectangleRec( { ax - s * 0.25f, std::min( y2 - dirn * s, y2 ), s * 0.5f, s }, col );
-        textAt( ui, t, ax + px( 10 ), y2, px( 15.5f ), col );
+        textAt( ui, t, ax + px( 10 ), y2, pt( 18 ), col );
+        used = ax + px( 10 ) + ui.width( t, pt( 18 ) );
     }
     if ( putt )
     {
         if ( !h.m_settings || !h.m_settings->m_assists.m_slopeGrid ) return;
-        // What the colours on the green say.
-        const std::string words[2] = { L( "höher", "higher" ), L( "tiefer als das Loch", "lower than the hole" ) };
-        float             lx = r.x + r.width - px( 16 ) - ui.width( words[1], px( 14.5f ) );
+        // What the colours on the green say (against the hole).
+        std::string words[2] = { L( "höher", "higher" ), L( "tiefer als das Loch", "lower than the hole" ) };
+        auto        legendX = [&]()
+        { return r.x + r.width - px( 14 ) - std::max( ui.width( words[0], pt( 18 ) ), ui.width( words[1], pt( 18 ) ) ); };
+        if ( legendX() - px( 26 ) < used ) words[1] = L( "tiefer", "lower" );   // a short piece
+        const float lx = legendX();
         for ( const int i : { 1, 0 } )
         {
             const float wy = i ? y2 : y1;
-            textAt( ui, words[i], lx, wy, px( 14.5f ), Mist );
+            textAt( ui, words[i], lx, wy, pt( 18 ), Mist );
             const Rectangle q = { lx - px( 18 ), wy - px( 6 ), px( 12 ), px( 12 ) };
             DrawRectangleRounded( q, 0.4f, 4, paletteColor( i ? PaletteE::LEGEND_LOW : PaletteE::LEGEND_HIGH ) );
             if ( colourAid() )   // the map's marks: + higher, - lower
@@ -442,6 +483,8 @@ void slimClub( const HudContextS &h )
         }
         return;
     }
+    slimSpin( h, r );
+    if ( h.m_touch ) return;   // the buttons show the rest themselves
     // The power shots left; switched on, it glows.
     const float cy = r.y + r.height * 0.5f, bx = right + px( 22 );
     const bool  on = h.m_setup->m_powerShot;
@@ -450,7 +493,7 @@ void slimClub( const HudContextS &h )
         DrawRectangleRounded( { bx - px( 15 ), cy - px( 14 ), px( 36 ), px( 28 ) }, 0.6f, 8, { 236, 120, 58, 255 } );
     const Color pc = on ? Cream : h.m_powerShots > 0 ? Amber : faded( Mist, 0.5f );
     bolt( { bx - px( 3 ), cy }, px( 19 ), pc );
-    textAt( ui, TextFormat( "%d", h.m_powerShots ), bx + px( 6 ), cy, px( 17 ), pc );
+    textAt( ui, TextFormat( "%d", h.m_powerShots ), bx + px( 6 ), cy, pt( 18 ), pc );
     // The impact point on the ball.
     const Vector2 c = { r.x + r.width - px( 32 ), cy }, i = h.m_setup->m_impact;
     const float   ball = px( 19 );
@@ -458,15 +501,6 @@ void slimClub( const HudContextS &h )
     DrawLineEx( { c.x - ball, c.y }, { c.x + ball, c.y }, 1.0f, { 206, 202, 194, 255 } );
     DrawLineEx( { c.x, c.y - ball }, { c.x, c.y + ball }, 1.0f, { 206, 202, 194, 255 } );
     DrawCircleV( { c.x + i.x * ball * 0.76f, c.y - i.y * ball * 0.76f }, px( 4.6f ), { 222, 78, 66, 255 } );
-    // Its name once it is off the middle; for a left-hander the same curve has the other name.
-    const bool leftCurve = h.m_leftHanded ? i.x > 0.35f : i.x < -0.35f,
-               rightCurve = h.m_leftHanded ? i.x < -0.35f : i.x > 0.35f;
-    std::string spin = i.y > 0.35f ? L( "Topspin", "Topspin" ) : i.y < -0.35f ? L( "Rückspin", "Backspin" ) : "";
-    if ( leftCurve || rightCurve ) spin += std::string( spin.empty() ? "" : " · " ) + ( leftCurve ? "Draw" : "Fade" );
-    if ( spin.empty() ) return;
-    const float w = ui.width( spin, px( 15.5f ) ) + px( 22 );
-    glass( { r.x + r.width - w, r.y - px( 6 + 26 ), w, px( 26 ) } );
-    textAt( ui, spin, r.x + r.width - w * 0.5f, r.y - px( 19 ), px( 15.5f ), Amber, AlignE::CENTER );
 }
 
 /** @brief The meter's zones told apart by shape too: the window framed, its perfect middle marked by two points. */
@@ -497,7 +531,7 @@ void slimMeter( const HudContextS &h )
     const float after = h.m_flying && h.m_show && !h.m_result ? h.m_show->tagAge() : 99.0f;
     if ( !h.m_aiming && !h.m_swinging && after > 0.9f ) return;
     const float slide = after < 99.0f ? smooth01( ( after - 0.6f ) / 0.3f ) * px( 130 ) : 0.0f;
-    StripS      s = strip();
+    StripS      s = strip( h );
     s.m_bar.y += slide, s.m_y += slide;
     const float x0 = s.m_x0, bw = s.m_w, y = s.m_y, bh = s.m_h, lo = -0.3f, hi = 1.0f;
     auto        X = [&]( float v ) { return x0 + ( v - lo ) / ( hi - lo ) * bw; };
@@ -555,11 +589,12 @@ void slimMeter( const HudContextS &h )
                       paletteColor( PaletteE::METER_PERFECT ) );
     DrawRectangleRec( { X( 0.0f ) - px( 1 ), y - px( 5 ), px( 2 ), bh + px( 10 ) }, WHITE );
     if ( colourAid() ) barShapes( X( -w ), X( w ), X( 0.0f ), X( -w * 0.25f ), X( w * 0.25f ), y, bh );
-    // The scale: metres at the quarters and, brighter, at full power.
-    const float sy = y + bh + px( 14 );
+    // The scale: metres at the quarters (on a short bar only the half) and, brighter, at full power.
+    const float sy = y + bh + px( 14 ), one = ui.width( metres( full ), pt( 18 ) );
+    const bool  tight = X( 0.75f ) + one * 0.5f + px( 8 ) > X( 1.0f ) - ui.width( metres( full ), px( 20 ) ) || X( 0.25f ) - X( 0.0f ) < one + px( 8 );
     for ( const float q : { 0.25f, 0.5f, 0.75f } )
-        textAt( ui, metres( full * q ), X( q ), sy, px( 16.5f ), Mist, AlignE::CENTER );
-    textAt( ui, metres( full ), X( 1.0f ), sy, px( 19 ), Cream, AlignE::RIGHT );
+        if ( !tight || q == 0.5f ) textAt( ui, metres( full * q ), X( q ), sy, pt( 18 ), Mist, AlignE::CENTER );
+    textAt( ui, metres( full ), X( 1.0f ), sy, px( 20 ), Cream, AlignE::RIGHT );
 
     const float rowH = px( 32 ), rowY = s.m_bar.y - px( 4 ) - rowH;   // the bubbles
     const float pole = X( rec );
@@ -609,7 +644,7 @@ void slimMeter( const HudContextS &h )
                                     number( std::fabs( over ), std::fabs( over ) < 10.0f ? 1 : 0 ).c_str() );
         }
         big = metres( dist );
-        liveW = ui.width( big, px( 28 ) ) + ( small.empty() ? 0.0f : px( 8 ) + ui.width( small, px( 17 ) ) ) + px( 24 );
+        liveW = ui.width( big, px( 28 ) ) + ( small.empty() ? 0.0f : px( 8 ) + ui.width( small, pt( 18 ) ) ) + px( 24 );
         liveX = clampf( X( clampf( at, 0.0f, 1.0f ) ) - liveW * 0.5f, x0 - px( 8 ), s.m_bar.x + s.m_bar.width - liveW );
         // It keeps to its side of the pin's pole: left of it until the power is reached, then right of it (at the bar's
         // very end over the pole; the pin's own bubble is a row higher then).
@@ -631,7 +666,7 @@ void slimMeter( const HudContextS &h )
             out     ? std::string( L( "bis zur Fahne", "left to the pin" ) )
             : other ? std::string( TextFormat( L( "spielt wie %s", "plays like %s" ), metres( like ).c_str() ) )
                     : std::string();
-        const float fw = ui.width( first, px( 19 ) ), tw = then.empty() ? 0.0f : px( 8 ) + ui.width( then, px( 16 ) ),
+        const float fw = ui.width( first, px( 20 ) ), tw = then.empty() ? 0.0f : px( 8 ) + ui.width( then, pt( 18 ) ),
                     wide = px( 24 ) + fw + tw + px( 11 );
         const bool  room = pole + wide <= s.m_bar.x + s.m_bar.width;
         const float dirn = runs   ? ( leftOfPin && room          ? 1.0f
@@ -653,8 +688,8 @@ void slimMeter( const HudContextS &h )
         DrawTriangle( p0, p1, p2, FlagRed );
         DrawTriangle( p0, p2, p1, FlagRed );
         const float tx = dirn > 0.0f ? b.x + px( 24 ) : b.x + px( 11 ), cy = lift + rowH * 0.5f;
-        textAt( ui, first, tx, cy, px( 19 ), Cream );
-        if ( !then.empty() ) textAt( ui, then, tx + fw + px( 8 ), cy + px( 0.8f ), px( 16 ), other ? Amber : Mist );
+        textAt( ui, first, tx, cy, px( 20 ), Cream );
+        if ( !then.empty() ) textAt( ui, then, tx + fw + px( 8 ), cy + px( 0.8f ), pt( 18 ), other ? Amber : Mist );
     }
     if ( runs )
     {
@@ -667,7 +702,7 @@ void slimMeter( const HudContextS &h )
         glass( b, 1.0f, 0.0f, { 18, 28, 24, 214 } );
         textAt( ui, big, b.x + px( 12 ), b.y + b.height * 0.5f, px( 28 ), fits ? tint : Cream );
         if ( !small.empty() )
-            textAt( ui, small, b.x + b.width - px( 12 ), b.y + b.height * 0.5f + px( 2 ), px( 17 ), tint,
+            textAt( ui, small, b.x + b.width - px( 12 ), b.y + b.height * 0.5f + px( 2 ), pt( 18 ), tint,
                     AlignE::RIGHT );
     }
     // The perfect flash: a burst of light from the window and rays.
@@ -689,13 +724,18 @@ void slimMeter( const HudContextS &h )
 
 // ------------------------------------------------------------------------------------------------ the keys
 
-/** @brief A key's cap with its letter. @return its width (pixels) */
-float keyCap( const Ui &ui, const std::string &key, float right, float cy, float a )
+/** @return the width of a key's cap (pixels) */
+float capWidth( const Ui &ui, const std::string &key )
 {
-    const float w = std::max( px( 22 ), ui.width( key, px( 14 ) ) + px( 12 ) );
-    DrawRectangleRounded( { right - w, cy - px( 9.5f ), w, px( 19 ) }, 0.45f, 6, faded( { 255, 250, 238, 226 }, a ) );
-    textAt( ui, key, right - w * 0.5f, cy, px( 14 ), faded( { 36, 48, 40, 255 }, a ), AlignE::CENTER );
-    return w;
+    return std::max( px( 26 ), ui.width( key, pt( 18 ) ) + px( 14 ) );
+}
+
+/** @brief A key's cap with its letter, its right edge at `right`. */
+void keyCap( const Ui &ui, const std::string &key, float right, float cy, float a )
+{
+    const float w = capWidth( ui, key );
+    DrawRectangleRounded( { right - w, cy - px( 11.5f ), w, px( 23 ) }, 0.4f, 6, faded( { 255, 250, 238, 226 }, a ) );
+    textAt( ui, key, right - w * 0.5f, cy, pt( 18 ), faded( { 36, 48, 40, 255 }, a ), AlignE::CENTER );
 }
 
 /**
@@ -719,18 +759,17 @@ void slimKeys( const HudContextS &h )
                                        L( "weiter", "go on" ) };
         float             w = px( 30 );
         for ( int i = 0; i < 4; ++i )
-            w += i % 2 ? ui.width( parts[i], px( 16 ) ) + px( i == 1 ? 24 : 8 )
-                       : std::max( px( 22 ), ui.width( parts[i], px( 14 ) ) + px( 12 ) );
-        const float y = H - px( Edge ) - px( 34 ), cy = y + px( 17 );
+            w += i % 2 ? ui.width( parts[i], pt( 18 ) ) + px( i == 1 ? 32 : 8 ) : capWidth( ui, parts[i] );
+        const float y = H - px( Edge ) - px( 36 ), cy = y + px( 18 );
         float       x = W * 0.5f - w * 0.5f;
-        glass( { x, y, w, px( 34 ) } );
+        glass( { x, y, w, px( 36 ) } );
         x += px( 15 );
         for ( int i = 0; i < 4; i += 2 )
         {
-            const float cap = std::max( px( 22 ), ui.width( parts[i], px( 14 ) ) + px( 12 ) );
+            const float cap = capWidth( ui, parts[i] );
             keyCap( ui, parts[i], x + cap, cy, 1.0f );
-            textAt( ui, parts[i + 1], x + cap + px( 8 ), cy, px( 16 ), Cream );
-            x += cap + px( 8 ) + ui.width( parts[i + 1], px( 16 ) ) + px( 24 );
+            textAt( ui, parts[i + 1], x + cap + px( 8 ), cy, pt( 18 ), Cream );
+            x += cap + px( 8 ) + ui.width( parts[i + 1], pt( 18 ) ) + px( 24 );
         }
         return;
     }
@@ -740,29 +779,45 @@ void slimKeys( const HudContextS &h )
     const float a = std::max( first ? smooth01( ( h.m_aimTime - 0.5f ) / 0.4f ) : 0.0f,
                               h.m_aiming ? smooth01( ( h.m_idle - 14.0f ) / 0.5f ) : 0.0f );
     const bool putt = h.m_setup && h.m_setup->m_type == ShotTypeE::PUTT;
+    // The drawn swing (SwingStick.h): a stick draws the club and the other one aims.
+    const bool drawn = h.m_swing && h.m_swing->m_draws, lefty = h.m_settings->m_swingMode == static_cast<int>( SwingModeE::DRAW_LEFT );
     float      alpha = 1.0f;
     if ( h.m_swinging )
     {
-        if ( first )
+        if ( first && !drawn )
             rows.push_back(
                 { key( ActionE::SWING ), L( "erst Kraft, dann Treffpunkt", "power first, then accuracy" ) } );
     }
     else if ( a > 0.0f )
     {
         alpha = a;
-        rows.push_back( { h.m_gamepad ? L( "Stick", "Stick" ) : L( "Pfeile", "Arrows" ),
+        rows.push_back( { !h.m_gamepad     ? L( "Pfeile", "Arrows" )
+                          : drawn && lefty ? L( "R-Stick", "R stick" )
+                                           : L( "L-Stick", "L stick" ),
                           h.m_gamepad ? L( "Zielen", "Aim" ) : L( "Zielen, Schläger", "Aim, club" ) } );
         if ( h.m_gamepad ) rows.push_back( { L( "Steuerkreuz", "D-pad" ), L( "Schläger", "Club" ) } );
         rows.push_back( { key( ActionE::AIM_PIN ), L( "Auf die Fahne", "At the pin" ) } );
         if ( !putt )
         {
             rows.push_back( { key( ActionE::SHOT_TYPE ), L( "Schlagart", "Shot type" ) } );
-            rows.push_back( { h.m_gamepad ? L( "R-Stick", "R stick" ) : "WASD", "Spin" } );
+            rows.push_back( { !h.m_gamepad ? "WASD"
+                              : drawn      ? L( "LB + R-Stick", "LB + R stick" )
+                                           : L( "R-Stick", "R stick" ),
+                              "Spin" } );
             rows.push_back( { key( ActionE::POWER_SHOT ), L( "Power-Schlag", "Power shot" ) } );
         }
         rows.push_back( { key( ActionE::LOOK ), L( "Karte groß", "Large map" ) } );
         if ( !h.m_gamepad ) rows.push_back( { "F12", L( "Foto", "Photo" ) } );
-        rows.push_back( { key( ActionE::SWING ), L( "Schwung", "Swing" ) } );
+        if ( !drawn )
+            rows.push_back( { key( ActionE::SWING ), L( "Schwung", "Swing" ) } );
+        else
+        {
+            rows.push_back( { !h.m_gamepad ? L( "Maus", "Mouse" )
+                              : lefty      ? L( "L-Stick", "L stick" )
+                                           : L( "R-Stick", "R stick" ),
+                              L( "zurück bis zur Fahne", "back to the flag" ) } );
+            rows.push_back( { "", L( "dann ruhig durch", "then calmly through" ) } );
+        }
     }
     if ( h.m_aiming && h.m_canTakeBack )
         rows.push_back( { key( ActionE::TAKE_BACK ),
@@ -771,20 +826,20 @@ void slimKeys( const HudContextS &h )
     if ( h.m_aiming && h.m_canTakeBack ) alpha = 1.0f;
     float caps = 0.0f, words = 0.0f;
     for ( const RowS &r : rows )
-        caps = std::max( caps, std::max( px( 22 ), ui.width( r.first, px( 14 ) ) + px( 12 ) ) ),
-        words = std::max( words, ui.width( r.second, px( 16 ) ) );
-    const float rowH = px( 24 ), w = px( 14 ) + caps + px( 10 ) + words + px( 16 ),
+        caps = std::max( caps, r.first.empty() ? 0.0f : capWidth( ui, r.first ) ),
+        words = std::max( words, ui.width( r.second, pt( 18 ) ) );
+    const float rowH = px( 28 ), w = px( 14 ) + caps + px( 10 ) + words + px( 16 ),
                 hh = rowH * static_cast<float>( rows.size() ) + px( 12 );
     // Over the rows of bubbles, on the side the golfer does not stand on.
     const Rectangle r = { h.m_leftHanded ? px( Edge ) : W - px( Edge ) - w,
-                          strip().m_bar.y - px( 2.0f * BubbleRow ) - hh, w, hh };
+                          strip( h ).m_bar.y - px( 2.0f * BubbleRow ) - hh, w, hh };
     hud::g_keys = r;
     glass( r, alpha );
     for ( size_t i = 0; i < rows.size(); ++i )
     {
         const float cy = r.y + px( 6 ) + rowH * ( static_cast<float>( i ) + 0.5f );
-        keyCap( ui, rows[i].first, r.x + px( 14 ) + caps, cy, alpha );
-        textAt( ui, rows[i].second, r.x + px( 24 ) + caps, cy, px( 16 ), faded( Cream, alpha ) );
+        if ( !rows[i].first.empty() ) keyCap( ui, rows[i].first, r.x + px( 14 ) + caps, cy, alpha );
+        textAt( ui, rows[i].second, r.x + px( 24 ) + caps, cy, pt( 18 ), faded( Cream, alpha ) );
     }
 }
 

@@ -6,6 +6,7 @@
 #include "TeamHud.h"
 
 #include "Characters.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
@@ -73,22 +74,14 @@ void teamLine( const HudContextS &h )
     const Ui &ui = *h.m_ui;
     const int player = std::clamp( h.m_player, 0, t.m_players - 1 ), team = t.m_teamOf[player];
     const int size = static_cast<int>( t.m_members[team].size() );
-    const Rectangle r = holeLineRect( h, S( 168 ), S( 300 ), S( teamHudHeight() - 6.0f ), S( 270 ) );
-    if ( h.m_touch && !clearOfTouch( h, r, -S( 4 ) ) ) return;   // a button is there: the hole's panel says it (teamTurnText())
-    ui.panel( r, Paper );
-    // Which team, and how they play.
     const std::string head = teamName( team ) + "  ·  " + teamModeName( t.m_mode );
-    const float       x = r.x + S( 14 ), inner = r.width - S( 28 );
-    float             lead = 0.0f;
-    if ( t.m_teams > 1 )
+    // A pennant in the team's colour (its name says the same).
+    auto pennant = [&]( float px, float py, Color pole )
     {
-        // A pennant in the team's colour (its name says the same).
-        const Vector2 p = { x + S( 3 ), r.y + S( 9 ) };
+        const Vector2 p = { px, py };
         DrawTriangle( p, { p.x, p.y + S( 13 ) }, { p.x + S( 17 ), p.y + S( 6.5f ) }, teamColor( team ) );
-        DrawLineEx( p, { p.x, p.y + S( 20 ) }, S( 2.5f ), Ink );
-        lead = S( 26 );
-    }
-    ui.text( head, x + lead, r.y + S( 7 ), fitting( ui, head, S( 20 ), inner - lead ), Ink, AlignE::LEFT, false );
+        DrawLineEx( p, { p.x, p.y + S( 20 ) }, S( 2.5f ), pole );
+    };
     // What counts now, or what the partner says.
     std::string line;
     Color       c = Soft;
@@ -104,6 +97,20 @@ void teamLine( const HudContextS &h )
         line = TextFormat( L( "Ein Ball · danach %s", "One ball · then %s" ), nameOf( *h.m_round, t.turnAfter( team, 1 ) ).c_str() );
     }
     else line = TextFormat( L( "Schlag %d von %d · der beste zählt", "Shot %d of %d · the best counts" ), std::min( t.m_shots[team] + 1, size ), size );
+    if ( h.m_slim )
+    {
+        const bool      many = t.m_teams > 1;
+        const Rectangle r = hud::slip( h, { { head, hud::Cream, 20.0f }, { line, c.g > c.r ? hud::Meadow : hud::Mist, 18.0f } }, many ? 26.0f : 0.0f );
+        if ( many ) pennant( r.x + S( 15 ), r.y + S( 10 ), hud::Cream );
+        return;
+    }
+    const Rectangle r = holeLineRect( h, S( 168 ), S( 300 ), S( teamHudHeight() - 6.0f ), S( 270 ) );
+    if ( h.m_touch && !clearOfTouch( h, r, -S( 4 ) ) ) return;   // a button is there: the hole's panel says it (teamTurnText())
+    ui.panel( r, Paper );
+    // Which team, and how they play.
+    const float x = r.x + S( 14 ), inner = r.width - S( 28 ), lead = t.m_teams > 1 ? S( 26 ) : 0.0f;
+    if ( t.m_teams > 1 ) pennant( x + S( 3 ), r.y + S( 9 ), Ink );
+    ui.text( head, x + lead, r.y + S( 7 ), fitting( ui, head, S( 20 ), inner - lead ), Ink, AlignE::LEFT, false );
     ui.text( line, x, r.y + S( 32 ), fitting( ui, line, S( 18 ), inner ), c, AlignE::LEFT, false );
 }
 
@@ -166,15 +173,20 @@ void drawTeamChoice( const ChoiceViewS &v, TeamChoiceS &c )
             if ( s.x < 0 || s.y < S( 90 ) || s.x > W + in.m_left || s.y > H - S( 190 ) ) continue;
             ballTag( ui, { s.x - in.m_left, s.y - in.m_top }, p, v.m_names[p], v.m_shirts[p], pass == 1, pass == 1 ? S( 4 ) * std::fabs( std::sin( c.m_time * 3.2f ) ) : 0.0f );
         }
-    // The cards at the bottom.
+    // The cards at the bottom: paper, or the slim display's glass.
+    const bool  slim = v.m_slim;
+    const Color ink = slim ? hud::Cream : Ink, soft = slim ? hud::Mist : Soft, bad = slim ? Color{ 255, 170, 140, 255 } : Color{ 178, 92, 72, 255 };
     const float gap = S( 14 ), cw = std::min( S( 236 ), ( W - S( 48 ) - gap * static_cast<float>( n - 1 ) ) / static_cast<float>( n ) ), ch = S( 112 );
     const float in01 = smooth01( c.m_time / 0.22f );
     const float y = H - S( 46 ) - ch + ( 1.0f - in01 ) * S( 60 );
     float       x = W * 0.5f - ( cw * static_cast<float>( n ) + gap * static_cast<float>( n - 1 ) ) * 0.5f;
     const std::string title = L( "Welchen Ball spielen wir weiter?", "Which ball do we play on?" );
     const float       tw = ui.width( title, S( 26 ) ) + S( 48 );
-    ui.panel( { W * 0.5f - tw * 0.5f, y - S( 58 ), tw, S( 40 ) }, { 252, 247, 236, 235 } );
-    ui.text( title, W * 0.5f, y - S( 52 ), S( 26 ), Ink, AlignE::CENTER, false );
+    if ( slim )
+        hud::glass( { W * 0.5f - tw * 0.5f, y - S( 58 ), tw, S( 40 ) }, in01 );
+    else
+        ui.panel( { W * 0.5f - tw * 0.5f, y - S( 58 ), tw, S( 40 ) }, { 252, 247, 236, 235 } );
+    ui.text( title, W * 0.5f, y - S( 52 ), S( 26 ), ink, AlignE::CENTER, false );
     for ( int i = 0; i < n; ++i, x += cw + gap )
     {
         TeamCardS      &card = c.m_cards[static_cast<size_t>( i )];
@@ -182,30 +194,35 @@ void drawTeamChoice( const ChoiceViewS &v, TeamChoiceS &c )
         const bool      on = i == c.m_pick;
         card.m_at = { x, y - ( on ? S( 6 ) : 0.0f ), cw, ch };
         const Rectangle r = card.m_at;
-        DrawRectangleRounded( { r.x + S( 3 ), r.y + S( 5 ), r.width, r.height }, 0.16f, 8, { 0, 0, 0, 60 } );
-        DrawRectangleRounded( r, 0.16f, 8, on ? Color{ 255, 250, 238, 252 } : Color{ 244, 236, 220, 232 } );
+        if ( slim )
+            hud::glass( r, in01, S( 9 ), on ? Color{ 38, 60, 48, 232 } : hud::Glass );
+        else
+        {
+            DrawRectangleRounded( { r.x + S( 3 ), r.y + S( 5 ), r.width, r.height }, 0.16f, 8, { 0, 0, 0, 60 } );
+            DrawRectangleRounded( r, 0.16f, 8, on ? Color{ 255, 250, 238, 252 } : Color{ 244, 236, 220, 232 } );
+        }
         if ( on ) DrawRectangleRoundedLinesEx( r, 0.16f, 8, S( 4 ), Sun );
         const float inner = cw - S( 28 );
         drawPlayerMark( { r.x + S( 24 ), r.y + S( 26 ) }, card.m_player, v.m_shirts[card.m_player], 2.0f );
         const std::string name = v.m_names[card.m_player];
-        ui.text( name, r.x + S( 42 ), r.y + S( 11 ), fitting( ui, name, S( 26 ), inner - S( 30 ) ), Ink, AlignE::LEFT, false );
+        ui.text( name, r.x + S( 42 ), r.y + S( 11 ), fitting( ui, name, S( 26 ), inner - S( 30 ) ), ink, AlignE::LEFT, false );
         const float       d = b.distanceToPin();
         const std::string to = TextFormat( L( "noch %s m", "%s m to go" ), number( d, d < 20.0f ? 1 : 0 ).c_str() );
-        ui.text( to, r.x + S( 14 ), r.y + S( 42 ), fitting( ui, to, S( 23 ), inner ), Ink, AlignE::LEFT, false );
+        ui.text( to, r.x + S( 14 ), r.y + S( 42 ), fitting( ui, to, S( 23 ), inner ), ink, AlignE::LEFT, false );
         // Where it lies, and how often it was struck when that differs (a penalty).
         std::string where = surfaceName( b.lie() );
         int         least = b.strokes();
         for ( const TeamCardS &k : c.m_cards ) least = std::min( least, v.m_plays[k.m_player].strokes() );
         if ( b.strokes() > least ) where += TextFormat( L( " · +%d Strafe", " · +%d penalty" ), b.strokes() - least );
-        ui.text( where, r.x + S( 14 ), r.y + S( 70 ), fitting( ui, where, S( 19 ), inner ), b.strokes() > least ? Color{ 178, 92, 72, 255 } : Soft, AlignE::LEFT, false );
+        ui.text( where, r.x + S( 14 ), r.y + S( 70 ), fitting( ui, where, S( 19 ), inner ), b.strokes() > least ? bad : soft, AlignE::LEFT, false );
         if ( i == c.m_best )
         {
             // The game's own advice: a small ribbon on the card's upper edge.
             const std::string tip = L( "Vorschlag", "Suggested" );
-            const float       w = ui.width( tip, S( 17 ) ) + S( 20 );
+            const float       w = ui.width( tip, S( 18 ) ) + S( 20 );
             const Rectangle   k = { r.x + r.width - w - S( 10 ), r.y - S( 12 ), w, S( 24 ) };
             DrawRectangleRounded( k, 0.5f, 8, Leaf );
-            ui.text( tip, k.x + w * 0.5f, k.y + S( 3 ), S( 17 ), WHITE, AlignE::CENTER, false );
+            ui.text( tip, k.x + w * 0.5f, k.y + S( 2.5f ), S( 18 ), WHITE, AlignE::CENTER, false );
         }
     }
     std::string hint = v.m_touch ? L( "Tippen: ansehen, noch einmal tippen: nehmen", "Tap: look, tap again: take it" )
@@ -215,7 +232,10 @@ void drawTeamChoice( const ChoiceViewS &v, TeamChoiceS &c )
         hint += TextFormat( v.m_gamepad ? L( "  ·  L3: Schlag zurück (%d)", "  ·  L3: take back (%d)" ) : L( "  ·  M: Schlag zurück (%d)", "  ·  M: take back (%d)" ),
                             v.m_mulligans );
     const float size = fitting( ui, hint, S( 20 ), W - S( 72 ) ), hw = ui.width( hint, size ) + S( 32 );
-    DrawRectangleRounded( { W * 0.5f - hw * 0.5f, H - S( 40 ), hw, S( 32 ) }, 0.5f, 8, { 24, 44, 30, 150 } );
+    if ( slim )
+        hud::glass( { W * 0.5f - hw * 0.5f, H - S( 40 ), hw, S( 32 ) }, in01 );
+    else
+        DrawRectangleRounded( { W * 0.5f - hw * 0.5f, H - S( 40 ), hw, S( 32 ) }, 0.5f, 8, { 24, 44, 30, 150 } );
     ui.text( hint, W * 0.5f, H - S( 35 ), size, { 255, 252, 244, 255 }, AlignE::CENTER, false );
 }
 

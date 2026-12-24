@@ -11,6 +11,7 @@
 #include "Crowd.h"
 #include "Events.h"
 #include "GameHud.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "MathUtil.h"
 #include "MenuUtil.h"
@@ -139,7 +140,9 @@ void drawStoryHud( const HudContextS &h )
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
     const bool  intro = h.m_intro >= 0.0f;
-    const float width = std::min( S( 590 ), W * 0.5f - S( 40 ) );
+    const float width = std::min( S( h.m_slim ? 520 : 590 ), W * 0.5f - S( 40 ) );
+    // In the flyover at the lower right, over the line about skipping it.
+    const float right = h.m_slim ? W - S( hud::Edge ) : W - S( 30 ), foot = H - S( h.m_slim ? hud::Edge + 34.0f + hud::Gap : 62.0f );
     const float in =
         intro ? smooth01( ( h.m_intro - 0.06f ) / 0.12f ) * ( 1.0f - smooth01( ( h.m_intro - 0.86f ) / 0.12f ) ) : 1.0f;
     if ( h.m_round->m_current == 0 && h.m_strokes == 0 && !g_say.m_greeting.empty() )
@@ -149,8 +152,10 @@ void drawStoryHud( const HudContextS &h )
         const float age = static_cast<float>( now - g_say.m_since );
         const float out = 1.0f - smooth01( ( age - static_cast<float>( GreetingTime ) ) / 0.5f );
         if ( intro )
-            storyCard( ui, W - S( 30 ) - width, H - S( 62 ), true, width, g_say.m_host, rivalName( g_say.m_host ),
-                       g_say.m_greeting, in );
+            storyCard( ui, right - width, foot, true, width, g_say.m_host, rivalName( g_say.m_host ), g_say.m_greeting, in,
+                       h.m_slim );
+        else if ( h.m_slim )
+            return;   // slimGreeting(): under the hole's line, after the match's or the tournament's own line
         else if ( h.m_aiming && out > 0.0f && toastsPending() == 0 )
             storyCard( ui, h.m_toastX >= 0.0f ? h.m_toastX : W * 0.5f - width * 0.5f, std::max( h.m_toastY, S( 128 ) ),
                        false, width, g_say.m_host, rivalName( g_say.m_host ), g_say.m_greeting,
@@ -160,11 +165,41 @@ void drawStoryHud( const HudContextS &h )
     if ( !intro ) return;
     writeStand( *h.m_round );
     if ( !g_say.m_stand.empty() )
-        storyCard( ui, W - S( 30 ) - width, H - S( 62 ), true, width, g_say.m_standWho, g_say.m_standHead,
-                   g_say.m_stand, in );
+        storyCard( ui, right - width, foot, true, width, g_say.m_standWho, g_say.m_standHead, g_say.m_stand, in,
+                   h.m_slim );
 }
 
-const HudRegistrarS g_storyHud( "story", 13, &drawStoryHud );   ///< registers the card
+/** @brief The slim display's greeting while aiming: a small portrait and the words in the column under the hole's line. */
+void slimGreeting( const HudContextS &h )
+{
+    if ( !h.m_slim || !h.m_round || h.m_paused || h.m_photo || h.m_intro >= 0.0f || !h.m_aiming ) return;
+    if ( h.m_round->m_current != 0 || h.m_strokes != 0 || g_say.m_greeting.empty() || g_say.m_since < 0.0 ) return;
+    if ( toastsPending() > 0 ) return;
+    using namespace hud;
+    const float age = static_cast<float>( GetTime() - g_say.m_since ),
+                a = smooth01( age / 0.4f ) * ( 1.0f - smooth01( ( age - static_cast<float>( GreetingTime ) ) / 0.5f ) );
+    if ( a <= 0.0f ) return;
+    const Ui             &ui = *h.m_ui;
+    const float           rim = px( 27 ), lead = px( 14 ) + 2.0f * rim + px( 12 );
+    std::vector<SlipRowS> rows = { { rivalName( g_say.m_host ), Mist, 18.0f } };
+    for ( const SlipRowS &row : slipRows( ui, g_say.m_greeting, 19.0f, px( 250 ), Cream ) ) rows.push_back( row );
+    float w = 0.0f, high = px( 14 );
+    for ( const SlipRowS &row : rows )
+        w = std::max( w, ui.width( row.m_text, pt( row.m_size ) ) ), high += pt( row.m_size ) * 1.28f;
+    const Rectangle r = underHole( h, lead + w + px( 16 ), std::max( high, 2.0f * rim + px( 20 ) ) );
+    glass( r, a );
+    storyPortrait( { r.x + px( 14 ) + rim, r.y + r.height * 0.5f }, rim, g_say.m_host, a );
+    float y = r.y + ( r.height - high ) * 0.5f + px( 7 );
+    for ( const SlipRowS &row : rows )
+    {
+        const float line = pt( row.m_size ) * 1.28f;
+        textAt( ui, row.m_text, r.x + lead, y + line * 0.5f, pt( row.m_size ), hud::faded( row.m_color, a ) );
+        y += line;
+    }
+}
+
+const HudRegistrarS g_storyHud( "story", 13, &drawStoryHud );      ///< registers the card
+const HudRegistrarS g_greetHud( "greeting", 27, &slimGreeting );   ///< ... and the slim display's greeting, after the other lines
 
 /** @return the shoulders' upper edge at x (both in radii of the frame) */
 float shoulder( float x )
@@ -415,24 +450,29 @@ void storyPortrait( Vector2 c, float r, int who, float alpha )
 }
 
 void storyCard( const Ui &ui, float left, float edge, bool below, float width, int who, const std::string &head,
-                const std::string &text, float alpha )
+                const std::string &text, float alpha, bool slim )
 {
     if ( alpha <= 0.0f ) return;
-    const float                    rim = S( 40 ), pad = S( 16 ), size = S( 23 );
+    const float                    rim = S( slim ? 36 : 40 ), pad = S( 16 ), size = S( 23 );
     const float                    x = left + pad + 2.0f * rim + S( 16 );
     const std::vector<std::string> rows = menu::wrap( ui, text, size, left + width - S( 20 ) - x );
     const float     high = std::max( 2.0f * rim + 2.0f * pad - S( 6 ),
                                      S( 42 ) + static_cast<float>( rows.size() ) * size * 1.22f + S( 12 ) );
     const Rectangle r = { left, below ? edge - high : edge, width, high };
-    DrawRectangleRounded( { r.x + S( 4 ), r.y + S( 6 ), r.width, r.height }, 0.22f, 10,
-                          faded( { 0, 0, 0, 70 }, alpha ) );
-    DrawRectangleRounded( r, 0.22f, 10, faded( { Paper.r, Paper.g, Paper.b, 244 }, alpha ) );
+    if ( slim )
+        hud::glass( r, alpha, S( 20 ), { 22, 34, 29, 200 } );
+    else
+    {
+        DrawRectangleRounded( { r.x + S( 4 ), r.y + S( 6 ), r.width, r.height }, 0.22f, 10,
+                              faded( { 0, 0, 0, 70 }, alpha ) );
+        DrawRectangleRounded( r, 0.22f, 10, faded( { Paper.r, Paper.g, Paper.b, 244 }, alpha ) );
+    }
     storyPortrait( { r.x + pad + rim, r.y + r.height * 0.5f }, rim, who, alpha );
-    ui.text( head, x, r.y + S( 11 ), S( 20 ), faded( Soft, alpha ), AlignE::LEFT, false );
+    ui.text( head, x, r.y + S( 11 ), S( 20 ), faded( slim ? hud::Mist : Soft, alpha ), AlignE::LEFT, false );
     float y = r.y + S( 36 );
     for ( const std::string &row : rows )
     {
-        ui.text( row, x, y, size, faded( Ink, alpha ), AlignE::LEFT, false );
+        ui.text( row, x, y, size, faded( slim ? hud::Cream : Ink, alpha ), AlignE::LEFT, false );
         y += size * 1.22f;
     }
 }

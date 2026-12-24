@@ -53,6 +53,7 @@ struct ChoiceViewS
     Color           m_shirts[4] = {};       ///< ... and colours
     bool            m_gamepad = false;      ///< a gamepad is in use
     bool            m_touch = false;        ///< the touch layer is on
+    bool            m_slim = false;         ///< the slim display (HudStyle.h)
     bool            m_takeBack = false;     ///< the marked ball can be taken back
     int             m_mulligans = 0;        ///< ... so often
 };

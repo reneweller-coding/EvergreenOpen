@@ -9,6 +9,7 @@ namespace evergreen
 {
 
 class Ui;
+struct HudContextS;
 
 constexpr float FeastLineHeight = 48.0f;   ///< the room the line takes under the hole's panel (design pixels)
 
@@ -21,7 +22,8 @@ bool feastBasketShown();
  * @param[in] x       its left edge, or its middle (HUD pixels)
  * @param[in] y       its top (HUD pixels)
  * @param[in] middle  x is its middle
+ * @param[in] slim    the snapshot for the slim display, which gives it a place of its own (null: x and y)
  */
-void feastBasketLine( const Ui &ui, float x, float y, bool middle );
+void feastBasketLine( const Ui &ui, float x, float y, bool middle, const HudContextS *slim = nullptr );
 
 }   // namespace evergreen

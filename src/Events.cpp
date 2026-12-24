@@ -13,6 +13,7 @@
 #include "Course.h"
 #include "GameHud.h"
 #include "GhostPlay.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Rivals.h"
@@ -762,6 +763,13 @@ void drawEventHud( const HudContextS &h )
     else
         return;
     if ( line.empty() ) return;
+    if ( h.m_slim )
+    {
+        std::vector<hud::SlipRowS> rows = { { line, hud::Cream, 20.0f } };
+        if ( !hint.empty() ) rows.push_back( { hint, hud::Mist, 18.0f } );
+        hud::slip( h, rows );
+        return;
+    }
     // Under the hole's panel (top left; the wind sits at the top in the middle).
     (void)W;
     const float     least = std::max( ui.width( line, S( 22 ) ), hint.empty() ? 0.0f : ui.width( hint, S( 18 ) ) ) + S( 32 );

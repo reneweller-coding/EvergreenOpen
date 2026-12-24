@@ -9,6 +9,7 @@
 #include "Achievements.h"
 #include "Decor.h"
 #include "GameHud.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Renderer.h"
 #include "Terrain.h"
@@ -395,16 +396,12 @@ void drawDrillHud( const HudContextS &h )
 {
     const DrillSessionS *s = activeDrill();
     if ( !s || s->m_drill == DrillE::DAILY ) return;
-    const Ui   &ui = *h.m_ui;
-    const float     k = Ui::scale();
-    const Rectangle r = holeLineRect( h, 142 * k, 300 * k, 112 * k, 270 * k );   // under the hole's panel, with touch beside it
-    ui.panel( r, { 252, 247, 236, 225 } );
-    const Color ink = { 52, 46, 40, 255 }, soft = { 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
-    const int   n = static_cast<int>( s->m_shots.size() );
-    ui.text( s->m_drill == DrillE::TARGET ? targetTitle( s->m_course ) : std::string( drillName( s->m_drill ) ), r.x + 16 * k, r.y + 8 * k, 24 * k, ink,
-             AlignE::LEFT, false );
-    ui.text( TextFormat( L( "Ball %d / %d", "Ball %d / %d" ), std::min( n + 1, s->m_balls ), s->m_balls ), r.x + r.width - 16 * k, r.y + 12 * k,
-             19 * k, soft, AlignE::RIGHT, false );
+    const Ui         &ui = *h.m_ui;
+    const float       k = Ui::scale();
+    const Color       ink = { 52, 46, 40, 255 }, soft = h.m_slim ? hud::Mist : Color{ 120, 108, 96, 255 }, leaf = { 96, 168, 84, 255 };
+    const int         n = static_cast<int>( s->m_shots.size() );
+    const std::string title = s->m_drill == DrillE::TARGET ? targetTitle( s->m_course ) : std::string( drillName( s->m_drill ) ),
+                      ball = TextFormat( L( "Ball %d / %d", "Ball %d / %d" ), std::min( n + 1, s->m_balls ), s->m_balls );
     std::string score, last;
     switch ( s->m_drill )
     {
@@ -436,32 +433,55 @@ void drawDrillHud( const HudContextS &h )
         if ( n > 0 ) last = TextFormat( L( "Letzter: %.0f m · %d Punkte", "Last: %.0f m · %d points" ), s->m_shots.back().m_dist, s->m_shots.back().m_points );
         break;
     }
-    ui.text( score, r.x + 16 * k, r.y + 44 * k, 22 * k, leaf, AlignE::LEFT, false );
-    ui.text( last, r.x + 16 * k, r.y + 78 * k, 18 * k, soft, AlignE::LEFT, false );
+    Rectangle r{};
+    if ( h.m_slim )
+    {
+        std::vector<hud::SlipRowS> rows = { { title + "  ·  " + ball, hud::Cream, 20.0f }, { score, hud::Meadow, 20.0f } };
+        if ( !last.empty() ) rows.push_back( { last, hud::Mist, 18.0f } );
+        r = hud::slip( h, rows );
+    }
+    else
+    {
+        r = holeLineRect( h, 142 * k, 300 * k, 112 * k, 270 * k );   // under the hole's panel, with touch beside it
+        ui.panel( r, { 252, 247, 236, 225 } );
+        ui.text( title, r.x + 16 * k, r.y + 8 * k, 24 * k, ink, AlignE::LEFT, false );
+        ui.text( ball, r.x + r.width - 16 * k, r.y + 12 * k, 19 * k, soft, AlignE::RIGHT, false );
+        ui.text( score, r.x + 16 * k, r.y + 44 * k, 22 * k, leaf, AlignE::LEFT, false );
+        ui.text( last, r.x + 16 * k, r.y + 78 * k, 18 * k, soft, AlignE::LEFT, false );
+    }
     // The dispersion: every ball from above, the line up the middle, the targets as rings.
     if ( s->m_drill != DrillE::RANGE && s->m_drill != DrillE::LONGEST && s->m_drill != DrillE::APPROACH && s->m_drill != DrillE::TARGET ) return;
     const bool      pinned = s->m_drill == DrillE::APPROACH || s->m_drill == DrillE::TARGET;
     Rectangle       p = { 20 * k, 268 * k, 170 * k, 240 * k };
-    if ( !clearOfTouch( h, p, 4 * k ) )
+    if ( h.m_slim )
+    {
+        if ( h.m_touch && ( h.m_aiming || h.m_swinging ) ) return;   // the thumbs' buttons are there
+        p = hud::underHole( h, 126 * k, 184 * k );
+    }
+    else if ( !clearOfTouch( h, p, 4 * k ) )
     {
         // Touch buttons are there: right of the panel, or not at all while they show.
         p.x = r.x + r.width + 8 * k, p.y = 18 * k;
         if ( r.y > p.y || p.x + p.width > Ui::viewW() * 0.5f - 78 * k || !clearOfTouch( h, p, 4 * k ) ) return;
     }
-    ui.panel( p, { 252, 247, 236, 215 } );
+    if ( h.m_slim )
+        hud::glass( p );
+    else
+        ui.panel( p, { 252, 247, 236, 215 } );
+    const Color ring = h.m_slim ? Color{ 255, 255, 255, 110 } : Color{ 190, 178, 160, 255 };
     ui.text( L( "Streuung", "Dispersion" ), p.x + p.width * 0.5f, p.y + 8 * k, 18 * k, soft, AlignE::CENTER, false );
     const float  top = p.y + 34 * k, bottom = p.y + p.height - 14 * k, cx = p.x + p.width * 0.5f;
     const float  span = pinned ? 30.0f : 300.0f;                              // metres shown along the line
     const float  scale = ( bottom - top ) / span;
     const float  side = pinned ? scale : scale * 1.6f;                         // a wider sideways scale off the tee
-    DrawLineEx( { cx, top }, { cx, bottom }, 1.5f * k, { 200, 190, 170, 255 } );
+    DrawLineEx( { cx, top }, { cx, bottom }, 1.5f * k, h.m_slim ? Color{ 255, 255, 255, 70 } : Color{ 200, 190, 170, 255 } );
     if ( pinned )
     {
         const Vector2 c = { cx, ( top + bottom ) * 0.5f };
         if ( s->m_drill == DrillE::TARGET )
-            for ( const auto &ring : targetRings() ) DrawCircleLinesV( c, std::min( ring.first, 14.5f ) * scale, { 190, 178, 160, 255 } );
+            for ( const auto &zone : targetRings() ) DrawCircleLinesV( c, std::min( zone.first, 14.5f ) * scale, ring );
         else
-            for ( float rr : { 3.0f, 6.0f, 10.0f } ) DrawCircleLinesV( c, rr * scale, { 190, 178, 160, 255 } );
+            for ( float rr : { 3.0f, 6.0f, 10.0f } ) DrawCircleLinesV( c, rr * scale, ring );
         DrawCircleV( c, 3 * k, { 222, 98, 86, 255 } );
         for ( size_t i = 0; i < s->m_shots.size(); ++i )
         {
@@ -472,7 +492,7 @@ void drawDrillHud( const HudContextS &h )
         return;
     }
     if ( s->m_drill == DrillE::RANGE )
-        for ( const Vector2 &tg : rangeTargets( *s ) ) DrawCircleLinesV( { cx, bottom - tg.x * scale }, tg.y * side, { 190, 178, 160, 255 } );
+        for ( const Vector2 &tg : rangeTargets( *s ) ) DrawCircleLinesV( { cx, bottom - tg.x * scale }, tg.y * side, ring );
     for ( size_t i = 0; i < s->m_shots.size(); ++i )
     {
         const DrillShotS &sh = s->m_shots[i];
