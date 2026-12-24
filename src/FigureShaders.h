@@ -311,17 +311,17 @@ vec3 paintFace( vec3 c, out float ink )
     // a ":3", a gap-toothed grin, a rosebud.
     float style = floor( face3.y + 0.5 );
     vec2 mq = q - vec2( expr2.w * 0.045, -0.385 - face5.x );
-    mq.y -= expr2.w * ( 0.24 + 0.12 * away ) * mq.x;   // pulled to one side, that corner goes up: a wry smile
-    float mw = 0.106 * face3.x * ( style == 1.0 ? 1.25 : style == 4.0 ? 0.76 : 1.0 ) * ( 1.0 + 0.30 * away );
-    float lineW = max( style == 1.0 ? 0.0170 : style == 4.0 ? 0.0165 : 0.0148, 0.60 * px );
+    mq.y -= expr2.w * ( 0.32 + 0.16 * away ) * mq.x;   // pulled to one side, that corner goes up: a wry smile
+    float mw = 0.106 * face3.x * ( style == 1.0 ? 1.25 : style == 4.0 ? 0.76 : 1.0 ) * ( 1.0 + 0.60 * away );
+    float lineW = max( style == 1.0 ? 0.0170 : style == 4.0 ? 0.0165 : 0.0148, 0.85 * px );
     float smile = expr1.x, open = expr1.y, rnd = expr1.z;
     float closedM = 1.0 - smoothstep( 0.04, 0.12, open );
-    float dLine = sdArc( mq, mw, -smile * 0.052 * ( 1.0 + 0.45 * away ) ) - lineW;
+    float dLine = sdArc( mq, mw, -smile * 0.054 * ( 1.0 + 0.85 * away ) ) - lineW;
     if ( style == 2.0 )
     {
         // ":3": two small arcs meeting under the nose.
-        float ck2 = -max( smile, 0.2 ) * 0.042, hw = 0.042 * ( 1.0 + 0.30 * away );
-        float cat = min( sdArc( mq - vec2( hw, 0.0 ), hw, ck2 ), sdArc( mq + vec2( hw, 0.0 ), hw, ck2 ) ) - max( 0.0135, 0.55 * px );
+        float ck2 = -max( smile, 0.2 ) * 0.042, hw = 0.042 * ( 1.0 + 0.45 * away );
+        float cat = min( sdArc( mq - vec2( hw, 0.0 ), hw, ck2 ), sdArc( mq + vec2( hw, 0.0 ), hw, ck2 ) ) - max( 0.0135, 0.70 * px );
         dLine = mix( dLine, cat, closedM * step( 0.0, smile ) );
     }
     float mLine = 1.0 - smoothstep( -aa, aa, dLine );
@@ -372,22 +372,22 @@ vec3 paintFace( vec3 c, out float ink )
     vec2 e = ( q - vec2( side * eyeX, -0.12 ) - look ) / eyeSize;
     float aaE = aa / eyeSize, thin = px / eyeSize;
     float fillOval = 1.0 - smoothstep( -aaE, aaE, ( length( e / r ) - 1.0 ) * min( r.x, r.y ) );
-    float lid = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.01 ), 0.105, -0.034 ) - max( 0.016, 0.60 * thin ) );
+    float lid = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.01 ), 0.105, -0.034 ) - max( 0.016, 0.75 * thin ) );
     float closed = 1.0 - smoothstep( 0.12, 0.30, eyeOpen );
     float m0 = mix( fillOval, lid, closed );
-    float m1 = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.04 ), 0.115, 0.080 ) - max( 0.023, 0.68 * thin ) );
+    float m1 = 1.0 - smoothstep( -aaE, aaE, sdArc( e + vec2( 0.0, 0.04 ), 0.115, 0.080 ) - max( 0.023, 0.85 * thin ) );
     vec2 apex = vec2( -side * 0.05, 0.0 );
-    float m2 = 1.0 - smoothstep( -aaE, aaE, min( sdSeg( e, apex, vec2( side * 0.08, 0.075 ) ), sdSeg( e, apex, vec2( side * 0.08, -0.075 ) ) ) - max( 0.020, 0.60 * thin ) );
+    float m2 = 1.0 - smoothstep( -aaE, aaE, min( sdSeg( e, apex, vec2( side * 0.08, 0.075 ) ), sdSeg( e, apex, vec2( side * 0.08, -0.075 ) ) ) - max( 0.020, 0.75 * thin ) );
     float w1 = clamp( shape, 0.0, 1.0 ), w2 = clamp( shape - 1.0, 0.0, 1.0 );
     float eye = mix( mix( m0, m1, w1 ), m2, w2 );
     vec3 dark = vec3( 0.08, 0.06, 0.07 ) + cIris * 0.10;
     float plain = ( 1.0 - closed ) * ( 1.0 - max( w1, w2 ) );
-    vec3 ec = mix( dark, cIris * 1.0 + 0.05, smoothstep( 0.15, -0.90, e.y / r.y ) * 0.75 * plain );
+    vec3 ec = mix( dark, cIris * 1.0 + 0.05, smoothstep( 0.15, -0.90, e.y / r.y ) * ( 0.75 - 0.35 * away ) * plain );
     float k = r.y / 0.155;
     float kx = rb.x / 0.122;
-    float hl = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( 0.040 * kx, 0.056 * k ) ) - 0.040 * ( 1.0 + 0.25 * away ) * min( k * 1.2, 1.0 ) * min( kx * 1.15, 1.0 ) );
+    float hl = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( 0.040 * kx, 0.056 * k ) ) - 0.040 * ( 1.0 - 0.10 * away ) * min( k * 1.2, 1.0 ) * min( kx * 1.15, 1.0 ) );
     float hl2 = 1.0 - smoothstep( -aaE, aaE, length( e - vec2( -0.042 * kx, -0.072 * k ) ) - 0.018 * min( k * 1.2, 1.0 ) );
-    ec = mix( ec, vec3( 1.0 ), max( hl, hl2 * 0.9 ) * plain * fillOval );
+    ec = mix( ec, vec3( 1.0 ), max( hl, hl2 * ( 0.9 - 0.8 * away ) ) * plain * fillOval );
     // Sleepy lids: the top of an open eye under a lid of skin with a soft line.
     float lidOn = step( 0.01, face.w ) * plain;
     float lidY = r.y * ( 1.0 - 1.15 * face.w ) - 0.012 * ( e.x / r.x ) * ( e.x / r.x );
@@ -414,24 +414,24 @@ vec3 paintFace( vec3 c, out float ink )
     }
 
     // The brows: short soft strokes, up when surprised, the inner ends up when worried (down when set on it).
-    float raise = expr0.z + expr2.z * side, worry = expr0.w, say = 1.0 + 0.5 * away;
-    vec2 bc = vec2( side * ( eyeX + 0.02 ), 0.120 + 0.05 * raise + face4.w ) + look * 0.4;
+    float raise = expr0.z + expr2.z * side, worry = expr0.w, say = 1.0 + 0.9 * away;
+    vec2 bc = vec2( side * ( eyeX + 0.02 ), 0.120 + 0.05 * raise + face4.w + 0.030 * away ) + look * 0.4;
     // Along the brow: x' outwards; the inner end up when worried, the outer end by the tilt, an arch in the middle.
-    float L = 0.062 * face2.w * ( 1.0 + 0.30 * away );
+    float L = 0.062 * face2.w * ( 1.0 + 0.50 * away );
     vec2 bp = q - bc;
     float xo = bp.x * side;
     float yIn = 0.042 * worry * say, yOut = ( -0.018 * worry + 0.036 * face2.z ) * say;
     float slope = ( yOut - yIn ) / ( 2.0 * L );
     float xc = clamp( xo, -L, L );
     float yl = ( yIn + yOut ) * 0.5 + slope * xc + 0.026 * face2.y * ( 1.0 - ( xc / L ) * ( xc / L ) );
-    float thick = max( 0.0185 * face2.x * ( 0.72 + 0.36 * ( 1.0 - ( xc / L ) * ( xc / L ) ) ), 0.62 * px );
+    float thick = max( 0.0185 * face2.x * ( 0.72 + 0.36 * ( 1.0 - ( xc / L ) * ( xc / L ) ) ), 1.05 * px );
     float dB = length( vec2( xo - xc, ( bp.y - yl ) / sqrt( 1.0 + slope * slope ) ) ) - thick;
     // Fair brows on fair skin keep a darker edge.
     float pale = 1.0 - smoothstep( 0.10, 0.30, dot( c - cBrow, vec3( 0.3, 0.55, 0.15 ) ) );
-    float edge = ( 1.0 - smoothstep( -aa, aa, dB - max( 0.0085, 0.40 * px ) ) ) * pale;
+    float edge = ( 1.0 - smoothstep( -aa, aa, dB - max( 0.0085, 0.45 * px ) ) ) * pale;
     float brow = 1.0 - smoothstep( -aa, aa, dB + pale * 0.25 * px );
     c = mix( c, cBrow * vec3( 0.50, 0.46, 0.46 ), edge * 0.85 );
-    c = mix( c, cBrow, brow );
+    c = mix( c, cBrow * ( 1.0 - 0.30 * away * ( 1.0 - pale ) ), brow );
     ink = max( ink, max( brow, edge * 0.85 ) );
     return c;
 }

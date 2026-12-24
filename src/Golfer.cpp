@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <cstdlib>
 
 namespace evergreen
@@ -486,6 +487,25 @@ ExprS hopefulFace()
     e.m_open = 1.2f, e.m_browUp = 0.95f, e.m_worry = 0.25f, e.m_smile = 0.0f, e.m_mouthOpen = 0.45f, e.m_round = 1.0f, e.m_blush = 0.35f;
     e.m_lookX = 0.35f, e.m_lookY = 0.5f;
     return e;
+}
+
+/**
+ * @brief The blinks: one in every stretch of 3.7 s, somewhere in it (each figure has its own times), now and then two in
+ *        a row; a slow, sleepy one takes longer.
+ * @return 0 open .. 1 shut
+ */
+float blinkNow( float time, const CharacterS &g )
+{
+    constexpr float Every = 3.7f;
+    const unsigned  who = static_cast<unsigned>( std::hash<std::string>{}( g.m_id ) );
+    const float     clock = time + static_cast<float>( who % 997u ) * 0.0123f;
+    const unsigned  cell = static_cast<unsigned>( clock / Every );
+    unsigned        h = ( cell + who ) * 2654435761u;
+    h ^= h >> 15, h *= 2246822519u, h ^= h >> 13;
+    const float     len = 0.15f + 0.35f * g.m_figure.m_face.m_lids;
+    float           t = clock - static_cast<float>( cell ) * Every - 0.2f - 2.6f * static_cast<float>( h & 1023u ) / 1023.0f;
+    if ( ( h >> 12 ) % 5u == 0u && t > len + 0.1f ) t -= len + 0.1f;   // twice
+    return t > 0.0f && t < len ? std::sin( Pi * t / len ) : 0.0f;
 }
 
 /** @return the face of a reaction t seconds in */
@@ -1162,13 +1182,16 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
         e = ExprS{};
         e.m_smile = golfer.m_figure.m_face.m_smile, e.m_mouthOpen = golfer.m_figure.m_face.m_grin;
     }
-    // A blink now and then (not while the eyes are arcs or squeezed).
-    if ( m_time > m_blinkAt + 0.16f )
+    // The eyes follow what there is to follow: from the head's own frame, as far as eyes turn.
+    if ( pose.m_gazeW > 0.0f )
     {
-        m_blinkSeed = m_blinkSeed * 1664525u + 1013904223u;
-        m_blinkAt = m_time + 1.8f + 3.2f * static_cast<float>( m_blinkSeed >> 8 ) / 16777216.0f;
+        const Vector3 q = Vector3Transform( pose.m_gaze, MatrixInvert( m_bones[m_body[m_which].head()] ) ) - m_current->m_body.m_head.m_centre;
+        const float   u = std::atan2( q.x, std::max( q.z, 0.01f ) ), v = std::atan2( q.y, std::max( std::hypot( q.x, q.z ), 0.01f ) );
+        e.m_lookX = lerpf( e.m_lookX, clampf( u / 0.55f, -1.0f, 1.0f ), pose.m_gazeW );
+        e.m_lookY = lerpf( e.m_lookY, clampf( v / 0.45f, -1.0f, 1.0f ), pose.m_gazeW );
     }
-    if ( m_time > m_blinkAt && e.m_shape < 0.5f ) e.m_open *= 1.0f - std::sin( Pi * clampf( ( m_time - m_blinkAt ) / 0.16f, 0.0f, 1.0f ) );
+    // A blink now and then, each figure at its own times (not while the eyes are arcs or squeezed).
+    if ( e.m_shape < 0.5f ) e.m_open *= 1.0f - blinkNow( m_time, golfer );
     m_expr = e;
 
     // The ball and the tee, the stroke; the ponytail and the bobble swing after the head.
@@ -1217,14 +1240,13 @@ void Golfer::update( const SwingPoseS &pose, const CharacterS &golfer, float dt 
 void Golfer::poseOther( const SwingPoseS &pose, const CharacterS &figure )
 {
     const float  address = m_addressTime, top = m_topTime, finish = m_finishTime, react = m_reactTime, last = m_lastPhase;
-    const float  habit = m_habitClock, blink = m_blinkAt;
+    const float  habit = m_habitClock;
     const bool   asked = m_habitAsked;
-    const unsigned seed = m_blinkSeed;
     const SwayS  sway0 = m_sway[0], sway1 = m_sway[1];
     const std::string owner = m_swayOwner;
     update( pose, figure, 0.0f );
     m_addressTime = address, m_topTime = top, m_finishTime = finish, m_reactTime = react, m_lastPhase = last;
-    m_habitClock = habit, m_blinkAt = blink, m_blinkSeed = seed, m_habitAsked = asked;
+    m_habitClock = habit, m_habitAsked = asked;
     m_sway[0] = sway0, m_sway[1] = sway1, m_swayOwner = owner;
 }
 

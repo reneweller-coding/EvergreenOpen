@@ -238,7 +238,7 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                        tint( skin, 0.97f ), PLAIN, 0.7f, 5, 8 );
         }
         const float   nsz = fc.m_nose, nl = fc.m_noseLong;
-        const float   rosy = 0.16f * clampf( ( nsz - 1.0f ) / 0.5f, 0.0f, 1.0f );   // a big nose is a little rosy
+        const float   rosy = 0.13f * clampf( ( nsz - 1.0f ) / 0.5f, 0.0f, 1.0f ) * clampf( ( skin.g - 80.0f ) / 100.0f, 0.0f, 1.0f );   // a big nose is a little rosy
         const Vector3 nose = onFace( hb, 0.0f, FaceNoseV, 0.975f + 0.03f * ( nl - 1.0f ) * nsz );
         const Vector3 nn = Vector3Normalize( nose - hb.m_centre );
         ellipsoid( sb, nose, { 1, 0, 0 }, Vector3Normalize( Vector3CrossProduct( nn, { 1, 0, 0 } ) ), nn, 0.085f * R * nsz, 0.068f * R * nsz, 0.075f * R * nsz * nl, w1( hd ),

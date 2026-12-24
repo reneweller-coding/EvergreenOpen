@@ -64,6 +64,8 @@ struct SwingPoseS
     float     m_stride = 0.0f;       ///< with m_carry: the gait's phase (rad; one step of each foot per 2 pi)
     float     m_sit = 0.0f;          ///< with m_carry: sitting, the seat's height over the ground at the feet (m; 0 standing)
     float     m_reactClock = -1.0f;  ///< >= 0: the reaction's clock is this (several figures posed by one Golfer: the clubhouse)
+    Vector3   m_gaze{};              ///< what the eyes follow, in model space (the ball in flight, a float on the water)
+    float     m_gazeW = 0.0f;        ///< ... how much (0 the face looks as it likes .. 1)
 };
 
 /** @brief The skinned golfer. */
@@ -256,8 +258,6 @@ private:
     Vector3                m_head{};
     float                  m_clubLen = 0.9f;
     ExprS                  m_expr;               ///< the face this frame
-    float                  m_blinkAt = 2.0f;     ///< when the next blink starts (m_time)
-    unsigned               m_blinkSeed = 12345u; ///< for the blinks' intervals
     float                  m_squash = 0.0f;      ///< squash (+) and stretch (-) of the whole figure this frame
     float                  m_spin = 0.0f;        ///< the whole figure turned about its feet this frame (deg)
     float                  m_habitClock = 0.0f;  ///< the habits' clock at address

@@ -632,6 +632,16 @@ void Game::placeGolfer()
     m_pose.m_groundR = clampf( m_terrain.heightAt( r.x, r.z ) - feet.y, -0.15f, 0.15f );
 }
 
+void Game::gazeAtBall()
+{
+    // The eyes follow the ball once it is struck (in the model's own space: a left-hander is drawn mirrored).
+    const bool follow = m_screen == ScreenE::FLIGHT && m_play.ball().m_phase != BallPhaseE::HOLED;
+    m_pose.m_gazeW = follow ? 1.0f : 0.0f;
+    if ( !follow ) return;
+    const Vector3 d = m_play.ballPos() - m_golferAt, z = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) }, x = { z.z, 0.0f, -z.x };
+    m_pose.m_gaze = { Vector3DotProduct( d, x ) * ( leftHanded() ? -1.0f : 1.0f ), d.y, Vector3DotProduct( d, z ) };
+}
+
 void Game::updatePreview()
 {
     m_previewDirty = false;
@@ -1264,6 +1274,7 @@ void Game::frame( float realDt, bool render )
         // In play the golfers wear the season's dress over their outfits; on the menus (the characters page, the
         // editor) the outfit as chosen.
         m_golfer.setSeasonDress( m_screen == ScreenE::TITLE && m_lineup.empty() ? -1 : static_cast<int>( activeSeason() ) );
+        gazeAtBall();
         if ( faceSheetOn() ) faceSheetPose( m_time, m_round.m_character[0], m_pose );   // to look at the faces (FaceSheet.h)
         m_golfer.update( m_pose, golfer(), dt );
         DecorContextS ctx;
