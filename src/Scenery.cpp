@@ -2640,6 +2640,7 @@ bool Scenery::foliageOf( int proto, FoliageSpecS &spec ) const
         spec.m_heaps = 8;
         spec.m_squash = links ? 0.7f : 1.0f;
         spec.m_berries = pal.m_bare;   // winter: a holly, green
+        spec.m_blossom = !pal.m_bare && std::min( { pal.m_accentHi.r, pal.m_accentHi.g, pal.m_accentHi.b } ) > 185;   // spring: a cherry in blossom
         spec.m_bare = false;
         return true;
     case BROAD_FAR:
@@ -3102,6 +3103,7 @@ void Scenery::buildCells()
 
 void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const
 {
+    constexpr float FadeFrom = 0.84f;   // the leafy trees change over from this share of the distance on
     // Far versions from a distance that follows the quality (the Steam Deck and phones: sooner).
     const float lodTrees = ( m_quality >= 2 ? 140.0f : m_quality == 1 ? 95.0f : 65.0f ) * renderProfile().m_lod;
     for ( int k = 0; k < PROTO_COUNT; ++k ) m_drawNear[k].clear(), m_drawFar[k].clear();
@@ -3125,7 +3127,7 @@ void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) co
             }
             const bool  hasLod = m_lod[k].vertexCount > 0;
             const float lod = k == VINE ? lodTrees * 0.4f : lodTrees;   // the vine rows turn into plain strips sooner (there are thousands)
-            if ( !hasLod || ( !allFar && d + c.m_radius < lod ) )
+            if ( !hasLod || ( !allFar && d + c.m_radius < ( m_leafy[k] ? lod * FadeFrom : lod ) ) )
             {
                 m_drawNear[k].insert( m_drawNear[k].end(), c.m_at[k].begin(), c.m_at[k].end() );
                 continue;
@@ -3136,7 +3138,21 @@ void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) co
                 continue;
             }
             for ( const Matrix &m : c.m_at[k] )
-                ( Vector3Distance( eye, { m.m12, m.m13, m.m14 } ) < lod ? m_drawNear[k] : m_drawFar[k] ).push_back( m );
+            {
+                const float at = Vector3Distance( eye, { m.m12, m.m13, m.m14 } );
+                if ( m_leafy[k] && at > lod * FadeFrom && at < lod )
+                {
+                    // On the way from one version to the other both are drawn, each with a share of its clusters (the
+                    // foliage's vertex stage reads it from the matrix' unused row).
+                    Matrix      a = m, b = m;
+                    const float f = ( lod - at ) / ( lod * ( 1.0f - FadeFrom ) );
+                    a.m3 = f + 1e-4f, b.m3 = 1.0f - f + 1e-4f;
+                    m_drawNear[k].push_back( a );
+                    m_drawFar[k].push_back( b );
+                    continue;
+                }
+                ( at < lod ? m_drawNear[k] : m_drawFar[k] ).push_back( m );
+            }
         }
     }
     for ( int k = 0; k < PROTO_COUNT; ++k )

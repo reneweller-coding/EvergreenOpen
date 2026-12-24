@@ -143,6 +143,17 @@ void main()
     vec3 wp = foliagePlace( middle );
     float kind = vertexTexCoord2.x;
     bool card = kind < 7.0;
+    // Between the near and the far version (Scenery::drawTrees()): the share of its clusters a version still shows, each
+    // coming and going on its own; trunk and heart change over halfway.
+    float share = instanceTransform[0].w;
+    if ( share > 0.0 && ( card ? fract( sin( dot( vertexPosition, vec3( 91.7, 47.3, 73.1 ) ) ) * 4375.85 ) > share * 1.25 : share <= 0.5 ) )
+    {
+        gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
+        fragUv = vec2( 0.0 );
+        fragBase = fragAmb = fragSun = fragGlow = vec3( 0.0 );
+        fragLit = fragHaze = vec4( 0.0 );
+        return;
+    }
     float bark = kind > 8.5 && kind < 9.5 ? 1.0 : 0.0;
     vec3 v = camPos - wp;
     float dist = length( v );

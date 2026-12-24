@@ -111,24 +111,33 @@ TileS broadTile( int n, Rng &rng )
 {
     TileS         t( n );
     const Vector2 c = { 0.5f, 0.5f };
-    struct RingS
-    {
-        int   m_count;
-        float m_at, m_len, m_shade;
-    };
-    for ( const RingS &r :
-          { RingS{ 19, 0.295f, 0.175f, 0.38f }, RingS{ 16, 0.215f, 0.18f, 0.46f }, RingS{ 12, 0.135f, 0.175f, 0.54f },
-            RingS{ 8, 0.06f, 0.16f, 0.62f }, RingS{ 3, 0.0f, 0.12f, 0.70f } } )
+    const auto    ring = [&]( Vector2 at, int count, float out, float len, float shade, float stray )
     {
         const float turn = rng.range( 0.0f, 6.28f );
-        for ( int k = 0; k < r.m_count; ++k )
+        for ( int k = 0; k < count; ++k )
         {
-            const float a = turn + 2.0f * Pi * ( k + rng.range( -0.3f, 0.3f ) ) / r.m_count;
-            const float at = r.m_at * rng.range( 0.75f, 1.06f ), len = r.m_len * rng.range( 0.82f, 1.04f );
-            t.leaf( c + Vector2{ std::cos( a ), std::sin( a ) } * at, a + rng.range( -0.45f, 0.45f ), len,
-                    len * rng.range( 0.27f, 0.34f ), r.m_shade * rng.range( 0.82f, 1.16f ), rng.range( 0.0f, 0.45f ),
-                    0.55f );
+            const float a = turn + 2.0f * Pi * ( k + rng.range( -0.3f, 0.3f ) ) / count,
+                        l = len * rng.range( 0.82f, 1.05f );
+            t.leaf( at + Vector2{ std::cos( a ), std::sin( a ) } * ( out * rng.range( 0.75f, 1.06f ) ),
+                    a + rng.range( -stray, stray ), l, l * rng.range( 0.27f, 0.34f ), shade * rng.range( 0.82f, 1.16f ),
+                    rng.range( 0.0f, 0.45f ), 0.55f );
         }
+    };
+    // Big leaves behind all others (no gaps but at the rim), the rim, then small bunches side by side: one bunch round
+    // the middle alone looks like a rosette from close by.
+    ring( c, 11, 0.02f, 0.36f, 0.33f, 0.3f );
+    ring( c, 21, 0.300f, 0.165f, 0.38f, 0.5f );
+    const int   bunches = 6;
+    const float turn = rng.range( 0.0f, 6.28f );
+    for ( int b = 0; b <= bunches; ++b )
+    {
+        const bool    last = b == bunches;
+        const float   a = turn + 2.0f * Pi * ( ( b * 5 ) % bunches ) / bunches + rng.range( -0.2f, 0.2f );
+        const float   out = last ? 0.03f : rng.range( 0.18f, 0.235f ), light = rng.range( -0.05f, 0.05f );
+        const Vector2 at = c + Vector2{ std::cos( a ), std::sin( a ) } * out;
+        ring( at, 9, 0.052f, 0.135f, 0.47f + light, 0.5f );
+        ring( at, 6, 0.018f, 0.118f, 0.58f + light, 0.5f );
+        ring( at, 2, 0.0f, 0.085f, 0.68f + light, 0.6f );
     }
     return t;
 }
@@ -322,8 +331,9 @@ TileS vineTile( int n, Rng &rng )
     {
         const float   a = 2.39996f * k, r = 0.31f * std::sqrt( ( 23.0f - k ) / 23.0f );
         const Vector2 at = c + Vector2{ std::cos( a ), std::sin( a ) } * r;
-        const float   way = k > 17 ? rng.range( 0.0f, 6.28f ) : a + rng.range( -0.9f, 0.9f ), len = rng.range( 0.12f, 0.15f ),
-                      shade = rng.range( 0.38f, 0.66f ), warm = rng.uniform() < 0.3f ? 0.7f : rng.range( 0.0f, 0.3f );
+        const float   way = k > 17 ? rng.range( 0.0f, 6.28f ) : a + rng.range( -0.9f, 0.9f ),
+                      len = rng.range( 0.12f, 0.15f ), shade = rng.range( 0.38f, 0.66f ),
+                      warm = rng.uniform() < 0.3f ? 0.7f : rng.range( 0.0f, 0.3f );
         for ( float lobe : { -0.95f, 0.95f, 0.0f } )
             t.leaf( at, way + lobe, len * ( lobe == 0.0f ? 1.0f : 0.8f ), len * 0.36f, shade, warm, 0.7f );
     }
@@ -371,7 +381,8 @@ TileS shadeTile( int n, Rng &rng, float full )
         {
             const float   b = 2.39996f * k, q = r * std::sqrt( ( k + 0.5f ) / ( leaves * ( h == heaps ? 2 : 1 ) ) );
             const Vector2 p = c + Vector2{ std::cos( b ), std::sin( b ) } * q;
-            t.leaf( p, h == heaps ? rng.range( 0.0f, 6.28f ) : b + rng.range( -0.8f, 0.8f ), 0.062f, 0.021f, 0.5f, 0.0f, 0.6f );
+            t.leaf( p, h == heaps ? rng.range( 0.0f, 6.28f ) : b + rng.range( -0.8f, 0.8f ), 0.062f, 0.021f, 0.5f, 0.0f,
+                    0.6f );
         }
     }
     return t;

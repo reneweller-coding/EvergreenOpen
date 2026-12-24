@@ -372,8 +372,8 @@ private:
         const Vector3 c = m_spec.m_crown;
         const float   R = m_spec.m_radius, sq = m_spec.m_squash;
         const bool    near = m_detail == FoliageDetailE::NEAR_VIEW, shadow = m_detail == FoliageDetailE::SHADOW;
-        const Color   dark = scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.10f ), 0.62f ),
-                      dim = scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.30f ), 0.8f );
+        const Color   dark = scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.10f ), 0.74f ),
+                      dim = scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.30f ), 0.88f );
         if ( shadow )
         {
             pole( m_spec.m_low ? 0.4f : 0.5f, 0.034f );
@@ -430,6 +430,21 @@ private:
             for ( const HeapS &h : heaps )
                 core( h.m_at, h.m_r * 0.68f, sq, scaleColor( dark, deep ), scaleColor( dim, deep ), 4, 6 );
         for ( const HeapS &h : heaps ) heap( h.m_at, h.m_r, near ? 9 : 4, near ? 0.56f : 0.76f );
+        // Where no heap covers the heart, a cluster of its own: no dark holes in the crown.
+        for ( int k = 0; k < 40; ++k )
+        {
+            const float   y = 0.9f - 1.6f * ( k + 0.5f ) / 40.0f, a = 2.39996f * k, r = std::sqrt( 1.0f - y * y );
+            const Vector3 n = { std::cos( a ) * r, y, std::sin( a ) * r };
+            const Vector3 p = c + Vector3{ n.x * R * 0.68f, n.y * R * sq * 0.68f, n.z * R * 0.68f };
+            float         bare = 1e9f;
+            for ( const HeapS &h : heaps )
+                bare = std::min( bare,
+                                 Vector3Length( { p.x - h.m_at.x, ( p.y - h.m_at.y ) / sq, p.z - h.m_at.z } ) / h.m_r );
+            if ( bare < 0.86f ) continue;
+            heaps.push_back( { p, R * 0.26f } );
+            card( p, n, R * ( near ? 0.29f : 0.34f ), leafColor( 0.5f + 0.4f * y, 0.62f + 0.3f * y ),
+                  m_spec.m_blossom ? TILE_BLOSSOM + k % 2 : TILE_BROAD + k % 4, m_rng.range( 0.0f, 6.28f ) );
+        }
         if ( !m_spec.m_berries || !near ) return;
         for ( int k = 0; k < 36; ++k )
         {
