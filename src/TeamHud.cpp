@@ -231,7 +231,7 @@ void teamCardView( const RoundS &r, CardViewS &v )
     }
     v.m_teams = true;
     if ( t.m_teams == 1 ) v.m_extra = std::string( teamModeName( t.m_mode ) ) + ": " + membersText( r, 0 );
-    if ( t.m_mode == TeamModeE::BEST_BALL )
+    if ( t.m_mode == TeamModeE::BEST_BALL && t.m_taken[0] + t.m_taken[1] + t.m_taken[2] + t.m_taken[3] > 0 )
     {
         // Whose ball was played on, how often (never a ranking: just the numbers in the order they strike).
         std::string s;

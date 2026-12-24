@@ -1278,7 +1278,7 @@ public:
                 if ( ( c.m_companion >= 0 || c.m_kind == CritterKindE::DACHSHUND ) && g_photoLook.m_posing )
                 {
                     const Vector3 side = { std::cos( g_photoLook.m_golferYaw ), 0.0f, -std::sin( g_photoLook.m_golferYaw ) };
-                    c.m_pos = g_photoLook.m_golfer + side * 0.75f;
+                    c.m_pos = g_photoLook.m_golfer + side * ( c.m_caddie.m_second ? -1.65f : 0.75f );   // the partner stands between
                     c.m_pos.y = m_w.ground( c.m_pos.x, c.m_pos.z );
                     c.m_yaw = yawOf( g_photoLook.m_camera.x - c.m_pos.x, g_photoLook.m_camera.z - c.m_pos.z );
                     c.m_sit = 1.0f;

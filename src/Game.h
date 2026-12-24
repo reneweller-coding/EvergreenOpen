@@ -324,6 +324,8 @@ private:
     void teamDraw();
     /** @brief The choice's and the high five's camera. @return it is one of them */
     bool teamCamera( CamInputS &in, CamModeE &mode ) const;
+    /** @brief The photo mode's team picture: the partner poses beside the player. */
+    void teamPhoto( const SwingPoseS &pose );
     /** @brief The partner's companion. */
     void teamCompanion( DecorContextS &ctx );
     /** @return a player's ball is not shown on its own (it is the team's one ball) */

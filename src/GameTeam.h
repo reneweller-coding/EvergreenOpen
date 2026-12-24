@@ -59,6 +59,8 @@ struct TeamStageS
     Vector3     m_partnerAt{};           ///< where the partner stands for it
     float       m_lookUp = 0.0f;         ///< the player's head for it (deg up; the partner's the other way)
     SwingPoseS  m_strikerPose;           ///< the player's pose for it
+    Vector3     m_photoAt{};             ///< the photo mode's pose: where the partner stands
+    bool        m_photoOn = false;       ///< ... and there is room
     float       m_aimAt = 0.0f;          ///< the aim when the partner's place was chosen
     bool        m_puttAt = false;        ///< ... and whether it was a putt
     FigurePoseS m_figure;                ///< the partner as posed this frame

@@ -1179,6 +1179,7 @@ void Game::frame( float realDt, bool render )
                 p.m_react = 1.0f;
                 p.m_reaction = ReactionE::HOP;
                 p.m_reactClock = std::fmod( pose, 3.2f );
+                teamPhoto( p );   // the partner too
                 m_golfer.update( p, golfer(), dt );
             }
             else if ( m_posed ) m_golfer.update( m_pose, golfer(), 0.0f );
@@ -1198,6 +1199,7 @@ void Game::frame( float realDt, bool render )
                 ctx.m_evening = moodFor( course( m_round.m_course ) ) == MoodE::EVENING;
                 ctx.m_theme = course( m_round.m_course ).m_look.m_theme;
                 companionFrame( ctx );   // the companion knows where it is (it sits by the posing golfer)
+                teamCompanion( ctx );
                 for ( auto &d : m_decor ) d->update( 0.0f, ctx );
             }
             critterPhotoLook( false, cp, 0.0f, false, m_golferAt, m_golferYaw );
@@ -1752,7 +1754,7 @@ void Game::draw()
     teamHudFrame( h );
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
     if ( play && !m_launch.m_closeup ) drawHud( h );
-    if ( m_screen == ScreenE::CHOICE ) teamDrawChoice();
+    if ( m_screen == ScreenE::CHOICE && !h.m_photo ) teamDrawChoice();
     if ( m_screen == ScreenE::HOLE_DONE && ( !m_demo || eventKind() != EventKindE::NONE ) && !m_round.over() &&
          !eventDrawBetween( m_ui, m_round, m_screenTime ) )   // a tournament's leaderboard, a match's state
     {

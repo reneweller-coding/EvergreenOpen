@@ -602,10 +602,36 @@ const SwingPoseS &Game::teamFigures( float dt )
     return m_pose;
 }
 
+void Game::teamPhoto( const SwingPoseS &pose )
+{
+    TeamStageS &s = m_team;
+    s.m_photoOn = false;
+    if ( !teamRound().active() || s.m_partner < 0 || !s.m_shown ) return;
+    // On the player's other side than their companion (critterPhotoLook()), a little behind.
+    const Vector3 cam = m_camera.camera().position, F = ahead( yawTo( m_golferAt, cam ) ), R = rightOf( F );
+    Vector3       at = m_golferAt + R * 0.95f - F * 0.15f;
+    at.y = m_terrain.heightAt( at.x, at.z );
+    if ( !standable( m_terrain, at, false ) || std::fabs( at.y - m_golferAt.y ) > 0.5f ) return;
+    s.m_photoAt = at;
+    s.m_photoOn = true;
+    SwingPoseS p = teamPose( pose.m_reaction, pose.m_react, std::fmod( pose.m_reactClock + 0.35f, 3.2f ) );
+    m_golfer.poseOther( p, lookOf( s.m_partner ) );
+    m_golfer.swapPose( s.m_figure );
+}
+
 void Game::teamDraw()
 {
     TeamStageS &s = m_team;
-    if ( !teamRound().active() || !s.m_shown || s.m_partner < 0 || s.m_figure.m_bones.empty() || m_show.photoPose() >= 0.0f ) return;
+    if ( !teamRound().active() || !s.m_shown || s.m_partner < 0 || s.m_figure.m_bones.empty() ) return;
+    if ( m_show.photoPose() >= 0.0f )
+    {
+        if ( !s.m_photoOn ) return;
+        const float yaw = yawTo( s.m_photoAt, m_camera.camera().position );
+        m_golfer.swapPose( s.m_figure );
+        m_golfer.draw( m_renderer, figureAt( s.m_photoAt, yaw, leftHandedOf( s.m_partner ) ), lookOf( s.m_partner ) );
+        m_golfer.swapPose( s.m_figure );
+        return;
+    }
     // A camera that glides past them (to the green's edge) must not look through their head.
     const Vector3 cam = m_camera.camera().position;
     if ( !m_renderer.inShadowPass() && flat( cam, s.m_at ) < 1.2f && std::fabs( cam.y - s.m_at.y - 0.8f ) < 1.4f ) return;

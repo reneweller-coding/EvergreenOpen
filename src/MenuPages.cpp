@@ -14,6 +14,7 @@
 #include "MenuUtil.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "TeamHud.h"
 #include "TeamPlay.h"
 
 #include <raylib.h>
@@ -515,7 +516,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         CardViewS v;
         v.m_title = L( "Scorekarte", "Scorecard" );
         v.m_hint = env.m_touch ? L( "Tippen: zurück", "Tap: back" ) : L( "Leertaste oder Esc: zurück", "Space or Esc: back" );
-        if ( env.m_round ) drawScorecard( ui, *env.m_round, v );
+        if ( env.m_round ) teamCardView( *env.m_round, v ), drawScorecard( ui, v.m_teams ? teamCards( teamRound(), *env.m_round ) : *env.m_round, v );
         return;
     }
     case PageE::TOURNAMENT:
