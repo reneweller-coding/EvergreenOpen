@@ -5,6 +5,8 @@
  */
 #include "CameraRig.h"
 
+#include "Obstacles.h"
+
 #include <algorithm>
 #include <cmath>
 
@@ -134,27 +136,173 @@ float hiddenWaterAhead( const Terrain &terrain, Vector3 from, Vector3 dir, float
     return s_hidden;
 }
 
-/**
- * @brief The aiming camera's place: behind and above the ball; higher, further back and looking down more where water
- *        lies near the line of play (flat water seen from low is a thin sliver), higher still where that water would
- *        be hidden from the usual place.
- * @param[in]  terrain  the hole
- * @param[in]  ball     the ball
- * @param[in]  dir      the aim (horizontal unit)
- * @param[in]  ahead    how far ahead it looks (m)
- * @param[in]  shot     how far the shot goes (m)
- * @param[out] pos      the camera
- * @param[out] target   what it looks at
- */
-void aimPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float ahead, float shot, Vector3 &pos, Vector3 &target )
+/** @return the window's width over its height */
+float screenAspect()
 {
-    const Vector3 up = { 0, 1, 0 };
-    const float   wet = waterAhead( terrain, ball, dir, ahead * 1.2f );
+    const int w = GetScreenWidth(), h = GetScreenHeight();
+    return w > 0 && h > 0 ? static_cast<float>( w ) / static_cast<float>( h ) : 16.0f / 9.0f;
+}
+
+/**
+ * @brief Whether a tree or a solid thing on the hole stands close round a point or hides what lies behind it.
+ * @param[in] terrain  the hole
+ * @param[in] eye      the camera
+ * @param[in] p        what it should see close by (some metres away)
+ * @return the way is free
+ */
+bool freeNear( const Terrain &terrain, Vector3 eye, Vector3 p )
+{
+    static thread_local std::vector<int> near;
+    terrain.treesNear( ( eye.x + p.x ) * 0.5f, ( eye.z + p.z ) * 0.5f, 14.0f, near );
+    const int n = std::max( 3, static_cast<int>( Vector3Distance( eye, p ) / 0.6f ) );
+    for ( int k = 0; k <= n; ++k )
+    {
+        const Vector3 q = Vector3Lerp( eye, p, static_cast<float>( k ) / n );
+        const float   room = k == 0 ? 0.9f : 0.35f;   // more round the camera itself
+        for ( int i : near )
+        {
+            const TreeS  &t = terrain.trees()[i];
+            const float   d = Vector2Distance( { q.x, q.z }, { t.m_pos.x, t.m_pos.z } );
+            const Vector3 c = crownMiddle( t );
+            const float   r = t.m_crown * 1.15f + room, ry = ( t.m_crownHi - t.m_crownLo ) * 0.55f + room;
+            const float   dx = ( q.x - c.x ) / r, dy = ( q.y - c.y ) / ry, dz = ( q.z - c.z ) / r;
+            if ( dx * dx + dy * dy + dz * dz < 1.0f ) return false;
+            if ( d < t.m_trunk + room && q.y < t.m_pos.y + t.m_height ) return false;
+        }
+        // The ground: with room to spare at the camera, only just over it at the thing itself.
+        if ( k < n && q.y < terrain.heightAt( q.x, q.z ) + lerpf( 0.4f, 0.04f, static_cast<float>( k ) / n ) ) return false;
+    }
+    return obstacleDistance( terrain.obstacles(), eye.x, eye.z ) > 0.8f;
+}
+
+/** @brief A camera: where it stands, what it looks at, how wide it sees. */
+struct ViewS
+{
+    Vector3 m_pos{}, m_target{};
+    float   m_fov = 46.0f;   ///< the vertical field of view (deg)
+};
+
+/**
+ * @brief The camera behind a golfer at the ball. The picture is composed from where things shall be in it: the shoes on a
+ *        line over the HUD's lower edge, the golfer in the lower corner (the left one, a left-hander the right one), so
+ *        hat, shoes, ball and club head are always whole, and the line of play runs free from the ball into the middle.
+ *        From that follow the height, the step aside and the pitch, on any slope. Where a tree or a rise is in the way
+ *        it stands closer or on another height.
+ * @param[in]     terrain  the hole
+ * @param[in]     ball     the ball
+ * @param[in]     dir      the aim (horizontal unit)
+ * @param[in]     hand     1 the golfer stands left of the line, -1 right of it
+ * @param[in]     stance   how far the golfer's middle stands beside the line (m)
+ * @param[in]     foot     the shoes' line (0 the picture's middle .. 1 its lower edge)
+ * @param[in]     back     how far behind the ball (m)
+ * @param[in]     sky      how far over the picture's middle the horizon lies (0 .. 1): more looks down from higher up
+ * @param[in]     far      where the view's middle meets the line of play (m)
+ * @param[in]     fov      the vertical field of view (deg)
+ * @param[in,out] stand    the place taken last (kept while it is free)
+ * @return the camera
+ */
+ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand, float stance, float foot, float back,
+                  float sky, float far, float fov, int &stand )
+{
+    const Vector3 right = Vector3CrossProduct( dir, { 0, 1, 0 } );
+    const float   T = std::tan( fov * 0.5f * DegToRad ), wide = std::min( screenAspect(), 2.0f );
+    const Vector3 feet = ball - right * ( hand * stance );
+    const float   feetY = std::min( terrain.heightAt( feet.x, feet.z ), ball.y );
+    const float   down = std::atan( foot * T );   // from the view's middle down to the shoes
+    struct TryS
+    {
+        float m_back, m_sky;
+    };
+    static const TryS tries[] = { { 1.0f, 0.0f },  { 0.82f, 0.0f }, { 1.0f, 0.18f },  { 1.2f, 0.1f },
+                                  { 0.68f, 0.0f }, { 0.68f, 0.2f }, { 0.55f, 0.1f },  { 1.0f, -0.14f },
+                                  { 0.8f, 0.4f },  { 0.55f, 0.45f }, { 1.1f, 0.45f }, { 0.42f, 0.3f } };
+    const int         count = static_cast<int>( sizeof( tries ) / sizeof( tries[0] ) );
+    auto              place = [&]( int k )
+    {
+        ViewS       v;
+        const float b = back * tries[k].m_back, over = std::clamp( sky + tries[k].m_sky, 0.05f, 0.72f );
+        const float angle = down + std::atan( over * T );   // from the horizon down to the shoes
+        const float h = b * std::tan( angle );
+        // The step aside: the golfer's middle at two fifths of the half picture from its middle.
+        const float depth = std::sqrt( b * b + h * h ) * std::cos( down );
+        const float aside = std::clamp( ( 0.41f * T * wide * depth - stance * 0.8f ) * ( far + b ) / far, 0.35f, 2.4f );
+        v.m_pos = ball - dir * b + right * ( hand * aside );
+        v.m_pos.y = feetY + h;
+        v.m_pos.y = std::max( v.m_pos.y, std::max( terrain.heightAt( v.m_pos.x, v.m_pos.z ), terrain.waterLevelAt( v.m_pos.x, v.m_pos.z ) ) + 1.3f );
+        // The pitch that puts the shoes on their line from there (the ground behind may have pushed it up); the horizon
+        // stays in the picture: before it leaves at the top, the view widens.
+        const float below = std::atan2( v.m_pos.y - feetY, b );
+        float       pitch = below - down;
+        v.m_fov = fov;
+        while ( v.m_fov < 60.0f && std::tan( std::max( pitch, 0.0f ) ) > 0.74f * std::tan( v.m_fov * 0.5f * DegToRad ) )
+        {
+            v.m_fov += 1.0f;
+            pitch = below - std::atan( foot * std::tan( v.m_fov * 0.5f * DegToRad ) );
+        }
+        const Vector3 to = ball + dir * far - v.m_pos;
+        const Vector3 flatTo = Vector3Normalize( { to.x, 0.0f, to.z } );
+        v.m_target = v.m_pos + ( flatTo * std::cos( pitch ) - Vector3{ 0.0f, std::sin( pitch ), 0.0f } ) * 30.0f;
+        return v;
+    };
+    // How much of what counts it sees from there: the ball, the golfer from the shoes to the hat.
+    static constexpr float up[] = { 0.12f, 0.4f, 0.8f, 1.45f };
+    static constexpr int   All = 5;
+    auto                   seen = [&]( const ViewS &v )
+    {
+        int n = freeNear( terrain, v.m_pos, ball + Vector3{ 0.0f, 0.1f, 0.0f } ) ? 1 : 0;
+        for ( const float y : up ) n += freeNear( terrain, v.m_pos, Vector3{ feet.x, feetY + y, feet.z } ) ? 1 : 0;
+        return n;
+    };
+    ViewS best = place( 0 );
+    int   most = seen( best );
+    if ( most < All && stand > 0 && stand < count )
+        if ( const ViewS v = place( stand ); seen( v ) == All ) return v;   // no hopping between two others
+    stand = 0;
+    for ( int k = 1; k < count && most < All; ++k )
+    {
+        const ViewS v = place( k );
+        const int   n = seen( v );
+        if ( n > most ) best = v, most = n, stand = k;
+    }
+    return best;
+}
+
+/**
+ * @brief The aiming camera's place (standPlace()): further back and higher where water lies near the line of play (flat
+ *        water seen from low is a thin sliver), more so where that water would be hidden from the usual place.
+ * @param[in]     terrain  the hole
+ * @param[in]     in       the ball, the golfer's side, the shoes' line
+ * @param[in]     dir      the aim (horizontal unit)
+ * @param[in]     ahead    how far ahead it looks (m)
+ * @param[in]     shot     how far the shot goes (m)
+ * @param[in,out] stand    see standPlace()
+ * @return the camera
+ */
+ViewS aimPlace( const Terrain &terrain, const CamInputS &in, Vector3 dir, float ahead, float shot, int &stand )
+{
+    const float wet = waterAhead( terrain, in.m_ball, dir, ahead * 1.2f );
     // Hidden water counts as far as the shot goes and a little beyond (a long shot's landing zone lies past `ahead`).
-    const float   scan = clampf( shot * 1.15f + 20.0f, ahead * 1.2f, 300.0f );
-    const float   hidden = hiddenWaterAhead( terrain, ball, dir, scan );
-    pos = ball - dir * ( 6.5f + 4.5f * wet + 1.5f * hidden ) + up * ( 2.4f + 6.6f * wet + 3.0f * hidden );
-    target = ball + dir * ( ahead * 0.55f ) + up * ( 0.5f - ahead * 0.02f - 3.0f * wet - 1.5f * hidden );
+    const float scan = clampf( shot * 1.15f + 20.0f, ahead * 1.2f, 300.0f );
+    const float hidden = hiddenWaterAhead( terrain, in.m_ball, dir, scan );
+    const float over = clampf( 0.85f * wet + 0.5f * hidden, 0.0f, 1.0f );
+    return standPlace( terrain, in.m_ball, dir, in.m_hand, 0.8f, in.m_footLine, 5.5f + 2.0f * over, 0.22f + 0.3f * over, std::max( ahead, 45.0f ), 47.0f, stand );
+}
+
+/**
+ * @brief The camera behind a putt (standPlace()): the golfer whole in the lower corner, the line to the cup free, high
+ *        enough to read the slope's colours; a long putt from further back and higher.
+ * @param[in]     terrain  the hole
+ * @param[in]     in       the golfer's side, the shoes' line
+ * @param[in]     ball     where the ball is struck
+ * @param[in]     dir      the aim (horizontal unit)
+ * @param[in]     toPin    ball to hole (m)
+ * @param[in,out] stand    see standPlace()
+ * @return the camera
+ */
+ViewS puttPlace( const Terrain &terrain, const CamInputS &in, Vector3 ball, Vector3 dir, float toPin, int &stand )
+{
+    const float d = std::min( toPin, 30.0f );
+    return standPlace( terrain, ball, dir, in.m_hand, 0.5f, in.m_footLine, 4.6f + 0.07f * d, 0.28f + 0.006f * d, std::max( toPin, 14.0f ), 43.0f, stand );
 }
 
 /** @return an angle wrapped into -pi .. pi */
@@ -163,13 +311,6 @@ float wrapAngle( float a )
     while ( a > Pi ) a -= 2.0f * Pi;
     while ( a < -Pi ) a += 2.0f * Pi;
     return a;
-}
-
-/** @return the window's width over its height */
-float screenAspect()
-{
-    const int w = GetScreenWidth(), h = GetScreenHeight();
-    return w > 0 && h > 0 ? static_cast<float>( w ) / static_cast<float>( h ) : 16.0f / 9.0f;
 }
 
 /**
@@ -531,8 +672,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         // Water near the line of play: a low camera would see it as a thin sliver at a grazing angle, so the camera
         // stands higher and a little further back and looks down more (by how much of the way ahead is water, and
         // more where the usual place would not see it).
-        aimPlace( terrain, in.m_ball, in.m_aimDir, ahead, Vector3Distance( in.m_focus, in.m_ball ), pos, target );
-        fov = 48.0f;
+        const ViewS v = aimPlace( terrain, in, in.m_aimDir, ahead, Vector3Distance( in.m_focus, in.m_ball ), m_stand );
+        pos = v.m_pos, target = v.m_target, fov = v.m_fov;
         rate = 6.0f;
         break;
     }
@@ -541,11 +682,10 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const float d = Vector3Distance( in.m_focus, in.m_ball );
         if ( !in.m_rolling )
         {
+            if ( m_puttFollow ) m_snap = true;   // back behind the golfer with a cut, as it went: never through them
             m_puttFollow = false;
-            // Low behind the ball, the line to the cup ahead.
-            pos = in.m_ball - in.m_aimDir * ( 2.2f + d * 0.22f ) + up * ( 0.7f + d * 0.09f );
-            target = Vector3Lerp( in.m_ball, in.m_focus, 0.55f );
-            fov = 46.0f;
+            const ViewS v = puttPlace( terrain, in, in.m_ball, in.m_aimDir, d, m_stand );
+            pos = v.m_pos, target = v.m_target, fov = v.m_fov;
             rate = 5.0f;
             break;
         }
@@ -564,12 +704,19 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const bool    follow = want > golferAlong + 1.2f;
         if ( follow && !m_puttFollow ) m_snap = true;
         m_puttFollow = m_puttFollow || follow;
-        const float along = m_puttFollow ? std::max( want, golferAlong + 1.2f ) : -back;
+        if ( !m_puttFollow )
+        {
+            const ViewS v = puttPlace( terrain, in, in.m_origin, in.m_aimDir, d0, m_stand );
+            pos = v.m_pos, target = v.m_target, fov = v.m_fov;
+            rate = 5.0f;
+            break;
+        }
+        const float along = std::max( want, golferAlong + 1.2f );
         pos = in.m_origin + line * along + up * lerpf( 0.7f + d0 * 0.09f, 1.35f, near );
         // Following: off to the side away from the golfer.
         const Vector3 side = Vector3CrossProduct( line, up );
         const float   away = Vector3DotProduct( in.m_golfer - in.m_origin, side ) > 0.0f ? -1.0f : 1.0f;
-        if ( m_puttFollow ) pos = pos + side * ( away * 1.6f );
+        pos = pos + side * ( away * 1.6f );
         pos.y += terrain.heightAt( pos.x, pos.z ) - in.m_origin.y;
         target = Vector3Lerp( in.m_ball, in.m_pin, 0.35f + 0.4f * near );
         fov = 44.0f;
@@ -653,17 +800,17 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
             view = { std::sin( yaw ) * std::cos( pitch ), std::sin( pitch ), std::cos( yaw ) * std::cos( pitch ) };
         }
         target = pos + view * 60.0f;
+        fov = 50.0f;
         // The end: down behind the golfer into the aim camera's place.
         if ( t > 0.8f )
         {
             const float   e = smooth01( ( t - 0.8f ) / 0.2f );
             const float   ahead = Vector3Length( in.m_focus ) > 0.01f ? clampf( Vector3Distance( in.m_focus, in.m_ball ), 30.0f, 140.0f ) : 120.0f;
-            Vector3       aimPos{}, aimTarget{};
-            aimPlace( terrain, in.m_ball, dir, ahead, Vector3Length( in.m_focus ) > 0.01f ? Vector3Distance( in.m_focus, in.m_ball ) : 120.0f, aimPos, aimTarget );
-            pos = Vector3Lerp( pos, aimPos, e );
-            target = Vector3Lerp( target, aimTarget, e );
+            const ViewS   v = aimPlace( terrain, in, dir, ahead, Vector3Length( in.m_focus ) > 0.01f ? Vector3Distance( in.m_focus, in.m_ball ) : 120.0f, m_stand );
+            pos = Vector3Lerp( pos, v.m_pos, e );
+            target = Vector3Lerp( target, v.m_pos + Vector3Normalize( v.m_target - v.m_pos ) * 60.0f, e );   // as far off as the flyover's own
+            fov = lerpf( 50.0f, v.m_fov, e );
         }
-        fov = 50.0f - 2.0f * smooth01( ( t - 0.8f ) / 0.2f );
         exact = true;
         break;
     }

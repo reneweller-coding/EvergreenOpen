@@ -1,6 +1,7 @@
 /**
  * @file CameraRig.h
- * @brief The cameras: behind the golfer while aiming; for the ball in flight a choice of follow-behind, a fixed
+ * @brief The cameras: behind the golfer while aiming (a step aside, so that the golfer stands whole in the lower corner
+ *        and the line of play is free: standPlace()); for the ball in flight a choice of follow-behind, a fixed
  *        camera near the landing looking back, a side tracking shot and a low camera by the green; low behind the ball
  *        on the green (rising as it nears the cup); a flyover of the hole at its start (from behind the green back
  *        along the fairway to the tee); a close orbit round the golfer (--closeup); a slow turn over the green for
@@ -19,10 +20,10 @@ namespace evergreen
 /** @brief Which camera. */
 enum class CamModeE
 {
-    AIM,         ///< behind the ball, looking down the aim line
+    AIM,         ///< behind the ball and a step aside, looking down the aim line, the golfer whole in the lower corner
     FLIGHT,      ///< following the ball from behind
     LANDING,     ///< standing near where it comes down, looking back at it
-    PUTT,        ///< low behind the ball on the green (rising as it rolls up to the cup)
+    PUTT,        ///< the same behind the ball on the green, closer; low behind it as it rolls up to the cup
     FLYOVER,     ///< over the hole: from behind the green along the fairway back to the tee
     CLOSEUP,     ///< close beside the golfer
     TITLE,       ///< a slow turn over the green
@@ -55,6 +56,8 @@ struct CamInputS
     bool    m_rolling = false;   ///< PUTT: the putt is under way
     int     m_cut = 0;           ///< a new value: a cut (the fixed cameras choose their place again, no smoothing)
     int     m_side = 0;          ///< SIDE / GREENSIDE: which side to try first (0 or 1)
+    float   m_hand = 1.0f;       ///< AIM, PUTT: the golfer's side of the line: 1 left of it (right-handed), -1 right of it
+    float   m_footLine = 0.72f;  ///< AIM, PUTT: where the shoes stand in the picture: 0 the middle .. 1 the lower edge (over the HUD's panels: hudFootLine())
 };
 
 /** @brief Moves the camera. */
@@ -110,6 +113,7 @@ private:
     float    m_teeAlong = 0.0f;         ///< FLYOVER: the arc length where the path passes the tee
     float    m_turnSign = 1.0f;         ///< FLYOVER: which way the view turns round over the tee (the side with a free view)
     bool     m_puttFollow = false;      ///< PUTT: the rolling putt's camera has cut to its place past the golfer
+    int      m_stand = 0;               ///< AIM, PUTT: which of the places it stands at (kept while it is free: no hopping)
     const Terrain *m_pathFor = nullptr; ///< the hole the path was made for
     Vector3  m_pathPin{};               ///< ... and its pin
 
