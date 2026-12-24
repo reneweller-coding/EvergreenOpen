@@ -94,6 +94,12 @@ enum class SoundE : int
     VILLAGE_BELL,      ///< a hole-out moment on Rebenhang: the village church bell's ding down the valley
     SQUIRREL_CHITTER,  ///< the squirrel stealing (and bringing back) the ball: a cheeky chitter
     SLEIGH_BELLS,      ///< Christmas time's hole-out moment: small harness bells shaken twice, softly
+    SNOW_BUMP,         ///< the ball into a snowman: a muffled crunch (strength)
+    PARCEL_BUMP,       ///< the ball off a present: a soft cardboard knock (strength)
+    FIREWORK_RISE,     ///< a rocket far off: an airy, falling-away whistle, very soft
+    FIREWORK_BURST,    ///< it opens: a soft far puff and a shimmer of sparks, never a bang
+    EGG_FOUND,         ///< an Easter egg into the basket: three quick marimba notes up
+    TUSCH,             ///< the birthday's little flourish: three pickups and a chord
     COUNT          ///< how many
 };
 

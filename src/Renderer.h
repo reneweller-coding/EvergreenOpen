@@ -296,8 +296,9 @@ public:
      * @param[in] colors  one colour each
      * @param[in] radii   one radius each (m)
      * @param[in] count   how many
+     * @param[in] light   they add their light instead of covering what is behind (sparks before a dark sky)
      */
-    void drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count );
+    void drawSoftDots( const Vector3 *points, const Color *colors, const float *radii, int count, bool light = false );
 
     /**
      * @brief The lens for the next end(): depth of field round a distance (high and medium quality).
