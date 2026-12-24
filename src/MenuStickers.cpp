@@ -416,7 +416,7 @@ void Menu::drawBook( const MenuEnvS &env )
         const int found = stickerPageFound( m_book ), count = static_cast<int>( pg.m_stickers.size() );
         bar( side.x + S( 24 ), by + S( 64 ), side.width - S( 48 ), S( 10 ), count > 0 ? static_cast<float>( found ) / count : 0.0f, earned ? Sun : Leaf );
         ui.text( earned ? L( "verdient – schön!", "earned – lovely!" ) : TextFormat( L( "noch %d Sticker", "%d stickers to go" ), count - found ), side.x + S( 24 ),
-                 by + S( 80 ), S( 17 ), earned ? Leaf : Soft, AlignE::LEFT, false );
+                 by + S( 80 ), S( 18 ), earned ? Leaf : Soft, AlignE::LEFT, false );
     }
 
     // The arriving sticker over everything: peeled off the sheet, carried over, pressed onto its place.

@@ -248,7 +248,7 @@ void Menu::drawRecords( const MenuEnvS &env, Rectangle r ) const
     DrawTriangle( { x, y + S( 20 ) }, { x + S( 12 ), y + S( 8 ) }, { x + S( 12 ), y + S( 32 ) }, Leaf );
     ui.text( courseName( c ), x + S( 24 ), y, S( 34 ), Ink, AlignE::LEFT, false );
     ui.text( env.m_touch ? L( "Hier tippen wechselt den Platz", "Tap here to change the course" ) : L( "Hoch/Runter wechselt den Platz", "Up/Down changes the course" ), x + S( 24 ),
-             y + S( 42 ), S( 17 ), Soft, AlignE::LEFT, false );
+             y + S( 41 ), S( 18 ), Soft, AlignE::LEFT, false );
     y += S( 76 );
     const char *lens[4] = { "3", "9", "9b", "18" };
     const char *lensName[4] = { L( "3 Loch", "3 holes" ), L( "Vordere 9", "Front 9" ), L( "Hintere 9", "Back 9" ), L( "18 Loch", "18 holes" ) };

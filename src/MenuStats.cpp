@@ -217,7 +217,7 @@ void Menu::drawStatsPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     if ( y + S( 24 ) < side.y + side.height )
         ui.text( L( "Gezählt werden deine gewerteten Runden. Die Medaillen hängen am Pokalregal.",
                     "Your counted rounds are in here. The medals hang by the trophy shelf." ),
-                 x, y, S( 17 ), Soft, AlignE::LEFT, false );
+                 x, y, S( 18 ), Soft, AlignE::LEFT, false );
 }
 
 }   // namespace evergreen

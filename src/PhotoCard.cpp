@@ -91,9 +91,9 @@ void photoCardDraw( const Ui &ui )
         const float k = std::min( size, size * ( r.width - 24.0f * s ) / std::max( 1.0f, ui.width( text, size ) ) );
         ui.text( text, r.x + r.width * 0.5f, r.y + y, k, c, AlignE::CENTER, false );
     };
-    line( TextFormat( L( "Fotoaufgabe %d/%d", "Photo task %d/%d" ), have, PhotoTaskCount ), 7.0f * s, 16.0f * s, { 130, 116, 100, 255 } );
+    line( TextFormat( L( "Fotoaufgabe %d/%d", "Photo task %d/%d" ), have, PhotoTaskCount ), 6.0f * s, 18.0f * s, { 130, 116, 100, 255 } );
     line( all ? L( "Alle geschafft!", "All done!" ) : L( t.m_nameDe, t.m_nameEn ), 25.0f * s, 25.0f * s, { 60, 52, 44, 255 } );
-    if ( !all ) line( L( t.m_hintDe, t.m_hintEn ), 52.0f * s, 16.0f * s, { 110, 98, 86, 255 } );
+    if ( !all ) line( L( t.m_hintDe, t.m_hintEn ), 52.0f * s, 18.0f * s, { 110, 98, 86, 255 } );
 }
 
 }   // namespace evergreen
