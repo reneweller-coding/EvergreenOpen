@@ -3,7 +3,7 @@
  * @brief Entry point: settings, the window (hidden and unfocused for test runs), the game loop; or the checks.
  *
  * Command line (see docs/ARCHITECTURE.md): --help, --version, --sim [--check] [--suite NAME] [--seed N], --skeleton, --demo, --play,
- * --course N, --hole N, --start tee|approach|green, --no-intro, --closeup [--angle A], --character N, --difficulty N,
+ * --course N, --hole N, --start tee|approach|green|rough|edge, --no-intro, --closeup [--angle A], --character N, --difficulty N,
  * --lang de|en, --graphics N, --size WxH, --windowed, --fullscreen, --mute, --screenshot file.png --shot-at S
  * [--shot-every S], --script FILE|"COMMANDS" [--out DIR], --quit-after S, --scorecard, --title, --bench, --settings-dir PATH, --daily-date JJJJ-MM-TT.
  *

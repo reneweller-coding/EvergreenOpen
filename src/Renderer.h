@@ -11,6 +11,8 @@
 #include "MathUtil.h"
 
 #include <functional>
+#include <string_view>
+#include <unordered_map>
 #include <vector>
 
 namespace evergreen
@@ -104,6 +106,8 @@ struct RenderProfileS
     float       m_lod = 1.0f;         ///< factor on the distance where the trees and vine rows turn into their far versions
     float       m_tuftReach = 1.0f;   ///< factor on how far from the camera grass tufts, flowers and heather are drawn
     float       m_tuftDensity = 1.0f; ///< share of the rough's grass tufts placed when a hole is built (0..1)
+    float       m_grass = 1.0f;   ///< the blades' density on high (0: none; medium has half of it, low none; Grass.h)
+    float       m_grassReach = 1.0f;   ///< factor on how far from the camera the blades stand
     bool        m_hwShadow = true;    ///< the shadow map's taps filtered by the hardware (one fetch instead of four)
     int         m_textureMax = 4096;  ///< the painted detail textures are halved until they fit (phones with little memory)
     int         m_fps = 0;            ///< a frame rate cap (0: none; phones may run at 30)
@@ -114,6 +118,32 @@ struct RenderProfileS
     float       m_shafts = 1.0f;      ///< strength of the sun shafts on high, 0: none, no cost
     bool        m_moods = true;       ///< the courses' own moods (lightMood()); false: the plain light of 0.7
     bool        m_meshes = true;      ///< tests only (EVERGREEN_RP=mesh=0): false leaves the scene empty, so the logic runs fast without a GPU
+};
+
+/** @brief What the grass's programs read this frame (Grass::bind(); the textures and values: GrassShaders.h). */
+struct GrassFrameS
+{
+    bool      m_on = false;   ///< the hole has the new grass (GROUND is drawn with its program)
+    Texture2D m_grid = {}, m_tone = {}, m_field = {};   ///< height, stripes, shade; the wild ground's colour; the edges
+    Vector4   m_fair{}, m_tip{}, m_straw{}, m_bloom{};   ///< colours, each with a share or a strength in w
+    Vector4   m_tall{};   ///< the fairway's and the collar's height, the wind's hold, the tufts' reach
+    float     m_full = 8.0f, m_reach = 70.0f;   ///< full density up to here, the last blades (m)
+    float     m_density = 1.0f;                 ///< share of the blades 0..1
+    Vector4   m_pressA[6]{}, m_pressB[6]{};     ///< the places pressed down (grassPress())
+};
+
+/** @brief One draw of drawGrass(): some of the instances of a buffer, with some of the mesh's triangles. */
+struct GrassRunS
+{
+    int m_first = 0, m_count = 0;   ///< the instances
+    int m_triangles = 0;            ///< the mesh's first triangles; 0: all
+};
+
+/** @brief The grass's instanced programs. */
+enum class GrassProgramE : int
+{
+    BLADES = 0,   ///< the tile of blades, one transform a tile
+    PLANTS        ///< tufts, flowers, heather: one transform a plant
 };
 
 /** @return the profile in use (Renderer::init() picks it) */
@@ -246,6 +276,23 @@ public:
      * @param[in] look  the colours
      */
     void setGroundLook( const GroundLookS &look );
+
+    /**
+     * @brief The grass for the following GROUND and grass draws (Grass::bind() calls it).
+     * @param[in] grass  what its programs read
+     */
+    void setGrass( const GrassFrameS &grass );
+
+    /**
+     * @brief Draws blades or plants of the grass (both sides; not into the shadow map or the mirror).
+     * @param[in] mesh       the mesh
+     * @param[in] program    which of them
+     * @param[in] instances  the vertex buffer with the instances (BLADES: x, z, cosine, sine a tile; PLANTS: a matrix
+     *                       by columns a plant)
+     * @param[in] runs       what to draw of it
+     * @param[in] count      how many runs
+     */
+    void drawGrass( const Mesh &mesh, GrassProgramE program, unsigned instances, const GrassRunS *runs, int count );
 
     /**
      * @brief How strongly the water near the line of play is marked this frame (a brighter, glinting shore band and a
@@ -383,6 +430,21 @@ private:
     Material m_litMat = {}, m_instMat = {}, m_skyMat = {}, m_depthMat = {}, m_depthInstMat = {};
     Mesh     m_dome = {};
     std::vector<Shader> m_extra;   ///< the programs of addLitShader()
+    Shader              m_ground = {}, m_blade = {}, m_plant = {};   ///< the grass's programs (GrassShaders.h)
+    Material            m_groundMat = {};
+    int                 m_grassMvp[2] = { -1, -1 },
+                        m_grassAt[2] = { -1, -1 };   ///< where BLADES and PLANTS take the view and the instances
+    bool                m_grassOn = false;           ///< setGrass(): GROUND is drawn with m_ground
+    Vector2             m_gustAt = {};               ///< how far the gusts have drifted downwind (m)
+    float               m_gustTime = -1.0f;          ///< ... when it was last moved on
+    Vector2             m_gustDir = {};              ///< the way the fronts lie (kept while the wind only wavers)
+    /** @brief A shared uniform (uniform()). */
+    struct UniformS
+    {
+        std::vector<int> m_at;           ///< its place in every program
+        float            m_value[4]{};   ///< what they hold
+    };
+    std::unordered_map<std::string_view, UniformS> m_uniforms;   ///< by name (literals, so the views stay good)
     int      m_litMode = -1, m_instMode = -1;
     Vector3  m_camPos = {};
     bool     m_ready = false;

@@ -24,6 +24,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Course`, `Holes_*.cpp` | hole data (`HoleSpecS`), course data (`CourseSpecS`), the course registry | no |
 | `Surface` | `SurfaceE` and how each surface plays (bounce, grip, rolling, meter window, distance) | no |
 | `Terrain` | builds the height grid, surface map, water levels, trees from a `HoleSpecS`; `heightAt`, `normalAt`, `surfaceAt`, `waterLevelAt` | no |
+| `Grass`, `GrassShaders.h` | the grass of a hole: edges as distance fields, stripes, blades round the camera, gusts, the places pressed down (see "The grass"); only reads the `Terrain` | yes |
 | `Ball` | ball physics in fixed steps (drag, Magnus, wind, bounce/roll, slopes, trees, flagstick, cup and lip-outs, water) | no |
 | `Clubs` | the 14 clubs; ball speed per carry, calibrated by flying the ball once | no |
 | `Wind` | hole wind with gusts and a height profile | no |
@@ -464,7 +465,7 @@ the settings suite checks it). Mulligans are wired
 | `--demo` | the computer plays rounds over and over |
 | `--play` | straight into a round |
 | `--course N`, `--hole N` | course (0-based), start hole (1-based) |
-| `--start tee\|approach\|green` | where the ball lies when a hole starts (approach: 115 m before the green's end) |
+| `--start tee\|approach\|green\|rough\|edge` | where the ball lies when a hole starts (approach: 115 m before the green's end; rough, edge: beside the fairway 100 m before it, deep in the rough or just over the edge) |
 | `--no-intro` | no flyover |
 | `--closeup [--angle A]` | the camera close by the golfer (0 behind, 180 face-on, 270 a side view) |
 | `--pose P [--putt]` | the golfer held at swing phase P (0 address, 1 top, 2 impact, 3 finish) |
@@ -612,7 +613,7 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   `phone-high` by `deviceMemoryMb()` and the GPU's name (shadow map 1024-2048, detail textures 256-512, the 3D scene
   drawn at 0.67-0.8 of the screen and scaled up, 30 or 60 fps). The environment variable `EVERGREEN_RP` overrides any
   field for tests, e.g. `EVERGREEN_RP=shadow=4096,rdiv=2,revery=1,lod=1,tuft=1,dens=1` is the desktop profile on the
-  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, hw, tex, fps, scale, mesh, leaf, ltex, ao, shafts, mood). `mesh=0` draws no scene at all: the
+  Deck (keys: shadow, rdiv, revery, lod, tuft, dens, grass, greach, hw, tex, fps, scale, mesh, leaf, ltex, ao, shafts, mood). `mesh=0` draws no scene at all: the
   game's logic, menus and HUD then run fast enough on the CPU (llvmpipe in WSL) for scripted runs without a graphics card.
 - The frame-rate setting (`fps_cap`: automatic, 30, 60; Options -> Display) caps with `SetTargetFPS`; automatic is the
   profile's (phones) or vsync alone (desktop, Deck).
@@ -620,7 +621,8 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   them (the blobs of the crowns and the animals: about 6.5 times fewer vertices to transform).
 - The shadow taps read the map through a comparing, filtering sampler object on slot 15 (`shadowCmp`, one fetch
   instead of four; `hw=0` in `EVERGREEN_RP` goes back to the manual taps, the picture is the same).
-- The grass tufts, flowers and heather of the cells in view are gathered into one instanced draw each.
+- The grass tufts, flowers and heather of the cells in view are gathered into one instanced draw each (landscapes with
+  the new grass keep them in fixed buffers instead, see "The grass").
 - The start: `critterPrebuildStart()` sculpts every animal on two worker threads (`MeshBuilder::deferUploads()`: no GL
   there, the layer uploads at its first spawn), `Golfer::prefetch()` reads the clip libraries on worker threads, the
   title hole's `Terrain` is built on a worker while the renderer and the golfers load (`Game::init()`). GL work stays on
@@ -657,6 +659,37 @@ In a demo hole the AI aims for about 1.1 s, the meter runs about 1.8 s, the ball
   the landscape wants, so no invisible tree stops a ball. The physics suite flies a ball through and one beside the
   drawn crown of each form (`Scenery::prototypeShape()` gives the prototype's vertices without a window;
   `EVERGREEN_TREE_PROFILE=1` prints drawn against met radius by height).
+
+### The grass
+
+`src/Grass.*` (data, tiles, the places pressed down) and `src/GrassShaders.h` (GLSL). It only reads the `Terrain`; lies,
+surfaces and roll stay the Terrain's. Which landscape has it says `grassLook( theme, season )` (`GrassLookS`: the
+colours from fairway to forest floor, the heights, how much straw and heather); `m_on` false keeps the older ground of
+`LitFs` and the older tufts, picture for picture. So far on: PARKLAND and HEATH in their own season.
+
+- **Per hole** `Grass::build()` makes three textures: `grassField` (0.5 m; signed distances to the edges of the mown
+  grass, the green and the sand, +-4 m, and the wild grass's height), `grassTone` (1 m; the wild ground's colour, the
+  share of heather), `grassGrid` (1 m, 32-bit floats, filtered by hand in the vertex stage; height, stripe coordinate,
+  shade at the trees' feet, baked sun). Slots 7, 8, 9.
+- **The ground** is its own program (`groundSource()`): `LitFs` with `mode` fixed to 8 and `grassGround()` put in, so
+  light, shadows, weather and haze are LitFs's own and follow every change there. Edges come out of the distance field
+  (sharp at any distance, a round lip, a soft shade at the foot, a thin line from afar); the stripes run along the hole
+  (`Grass::stripeAt()`, 5 m on the fairway, 1.4 m on the tee), the green has its checker.
+- **The blades**: one tile of 4 m with 2800 blades, drawn again for every tile in view up to 70 m (Deck 56 m). All that
+  differs from place to place is worked out in the vertex stage: height, colour, lean, light (LitFs's formula, one
+  shadow tap). Every blade has a rank; the higher ranks sink into the ground first with the distance, the rest get wider:
+  nothing pops. Tiles farther off draw only the first part of the mesh (`Fractions`), beyond 13 m plain triangles. On mown
+  grass blades end at 15 m, on the green, sand, paths and water there are none.
+- **Drawing** goes through `Renderer::drawGrass()`, not raylib's `DrawMeshInstanced()` (that makes and frees a buffer a
+  draw): the tiles go up once a frame (16 bytes each), the plants (`GrassPlantVs`) lie in one fixed buffer a kind, cell
+  after cell. Blades and plants are drawn before the ground, which then is not shaded where they hide it. Not in the
+  shadow map nor in the mirror.
+- **Gusts** (`gustAt()`): fronts across the wind that drift downwind (`Renderer::frameUniforms()` sums the way up); they
+  bend blades and plants and run over the ground as a sheen.
+- **Pressed down** (`grassRound()`, called by `Game` before the scene): the ball's nest, open towards the camera and
+  growing with the ball's drawn size, the golfer's feet, the line of a putt to the pin. At most `GrassPresses` places.
+- **Cost**: `m_grass` (density) and `m_grassReach` in the render profile (`grass`, `greach` in `EVERGREEN_RP`); medium
+  has half the blades up to 45 m, low none.
 
 ## Landscapes (themes)
 

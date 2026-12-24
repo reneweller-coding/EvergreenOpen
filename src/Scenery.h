@@ -8,6 +8,7 @@
 #pragma once
 
 #include "Foliage.h"
+#include "Grass.h"
 #include "Renderer.h"
 #include "Season.h"
 #include "Terrain.h"
@@ -171,8 +172,12 @@ private:
         std::vector<Matrix> m_at;        ///< grass tufts
         std::vector<Matrix> m_flowers;   ///< flower clumps
         std::vector<Matrix> m_heather;   ///< heather cushions
+        GrassRunS           m_runs
+            [Grass::
+                 PlantKinds];   ///< with the new grass: where each kind lies in Grass's buffers (the lists are empty)
     };
     std::vector<TuftCellS> m_tufts;
+    Grass                  m_grass;   ///< the ground's fields and the blades (Grass.h)
     /** @brief A sheet of water at one level (the mirror's choice). */
     struct PoolS
     {
@@ -242,6 +247,12 @@ private:
      * @param[in]     allFar  every tree in its far version (the water's mirror)
      */
     void drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const;
+    /**
+     * @brief Draws the grass tufts, the flowers and the heather near the camera.
+     * @param[in,out] r       the renderer
+     * @param[in]     camera  the view
+     */
+    void drawPlants( Renderer &r, const Camera3D &camera ) const;
     BoundingBox         m_seaBox{};                     ///< the sea's extent (the mirror's choice)
     Vector2             m_flowDir = { 0.0f, 1.0f };     ///< the river's current (the vineyard's valley; the water shader's drift)
     /** @brief Places the vine rows ("vines" spots), the dry-stone walls ("wall") and the extra heather ("heather"). */

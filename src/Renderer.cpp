@@ -9,6 +9,7 @@
 #include "Config.h"
 #include "Foliage.h"
 #include "FoliageShaders.h"
+#include "GrassShaders.h"
 #include "Platform.h"
 #include "Shaders.h"
 #include "Weather.h"
@@ -19,7 +20,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <string>
+#include <utility>
 
 namespace evergreen
 {
@@ -110,6 +113,10 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "lod" ) p.m_lod = std::clamp( v, 0.2f, 2.0f );
         else if ( key == "tuft" ) p.m_tuftReach = std::clamp( v, 0.0f, 2.0f );
         else if ( key == "dens" ) p.m_tuftDensity = std::clamp( v, 0.0f, 1.0f );
+        else if ( key == "grass" )
+            p.m_grass = std::clamp( v, 0.0f, 1.0f );
+        else if ( key == "greach" )
+            p.m_grassReach = std::clamp( v, 0.1f, 2.0f );
         else if ( key == "hw" ) p.m_hwShadow = v > 0.5f;
         else if ( key == "leaf" ) p.m_leaves = std::clamp( v, 0.0f, 1.0f );
         else if ( key == "ltex" ) p.m_leafTex = std::clamp( static_cast<int>( v ), 256, 2048 );
@@ -156,6 +163,8 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         p.m_lod = 0.75f;
         p.m_tuftReach = 0.8f;
         p.m_tuftDensity = 0.75f;
+        p.m_grass = 0.7f;
+        p.m_grassReach = 0.8f;
     }
     else if ( onAndroid() )
     {
@@ -427,6 +436,14 @@ void Renderer::init()
     m_skin = load( SkinVs, LitFs );
     m_sky = load( SkyVs, SkyFs );
     m_inst.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib( m_inst, "instanceTransform" );
+    m_ground = load( LitVs, groundSource( LitFs ).c_str() );
+    m_blade = load( grassVertexSource( GrassBladeVs ).c_str(), GrassFs );
+    m_plant = load( grassVertexSource( GrassPlantVs ).c_str(), GrassFs );
+    m_grassMvp[0] = GetShaderLocation( m_blade, "mvp" ), m_grassMvp[1] = GetShaderLocation( m_plant, "mvp" );
+    m_grassAt[0] = GetShaderLocationAttrib( m_blade, "grassTile" ),
+    m_grassAt[1] = GetShaderLocationAttrib( m_plant, "instanceTransform" );
+    m_groundMat = LoadMaterialDefault();
+    m_groundMat.shader = m_ground;
     for ( Shader *s : { &m_skin } )
     {
         s->locs[SHADER_LOC_BONE_MATRICES] = uniformAt( *s, "boneMatrices" );
@@ -472,6 +489,12 @@ void Renderer::init()
     }
     makeShadowMap( m_shadowRes );
     const int slot = 10, cmpSlot = 15;
+    {
+        const int gridSlot = 7, toneSlot = 8, fieldSlot = 9;
+        uniform( "grassGrid", &gridSlot, SHADER_UNIFORM_INT );
+        uniform( "grassTone", &toneSlot, SHADER_UNIFORM_INT );
+        uniform( "grassField", &fieldSlot, SHADER_UNIFORM_INT );
+    }
     uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
     uniform( "shadowCmp", &cmpSlot, SHADER_UNIFORM_INT );   // set always: two sampler types on one unit would fail to draw
     {
@@ -776,7 +799,8 @@ void Renderer::shutdown()
         rlUnloadTexture( m_shadowMap.depth.id );
         rlUnloadFramebuffer( m_shadowMap.id );
     }
-    for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_sky, &m_depth, &m_depthInst, &m_depthSkin, &m_bright, &m_blur, &m_composite } )
+    for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_sky, &m_ground, &m_blade, &m_plant, &m_depth, &m_depthInst,
+                        &m_depthSkin, &m_bright, &m_blur, &m_composite } )
         UnloadShader( *s );
     if ( m_foliage.id > 0 ) UnloadShader( m_foliage ), UnloadShader( m_depthFoliage ), UnloadTexture( m_leafTex );
     UnloadTexture( m_softLine );
@@ -788,9 +812,26 @@ void Renderer::shutdown()
 
 void Renderer::uniform( const char *name, const void *value, int type )
 {
-    for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValue( *s, uniformAt( *s, name ), value, type );
-    if ( m_foliage.id > 0 ) SetShaderValue( m_foliage, uniformAt( m_foliage, name ), value, type );
-    for ( Shader &s : m_extra ) SetShaderValue( s, uniformAt( s, name ), value, type );
+    // The names are literals: their places in the programs are looked up once (again when a program was added), and a
+    // value the programs hold already is not sent again (most of them stay the same for a whole hole).
+    UniformS    &u = m_uniforms[name];
+    Shader      *own[] = { &m_lit, &m_inst, &m_skin, &m_ground, &m_blade, &m_plant, &m_foliage };
+    const size_t n = std::size( own );
+    const size_t bytes = type == SHADER_UNIFORM_VEC2   ? sizeof( Vector2 )
+                         : type == SHADER_UNIFORM_VEC3 ? sizeof( Vector3 )
+                         : type == SHADER_UNIFORM_VEC4 ? sizeof( Vector4 )
+                                                       : sizeof( float );
+    if ( u.m_at.size() != n + m_extra.size() )
+    {
+        u.m_at.clear();
+        for ( Shader *s : own ) u.m_at.push_back( s->id > 0 ? uniformAt( *s, name ) : -1 );
+        for ( Shader &s : m_extra ) u.m_at.push_back( GetShaderLocation( s, name ) );
+    }
+    else if ( std::memcmp( u.m_value, value, bytes ) == 0 )
+        return;
+    std::memcpy( u.m_value, value, bytes );
+    for ( size_t k = 0; k < u.m_at.size(); ++k )
+        if ( u.m_at[k] >= 0 ) SetShaderValue( k < n ? *own[k] : m_extra[k - n], u.m_at[k], value, type );
 }
 
 void Renderer::addLitShader( Shader shader )
@@ -847,7 +888,8 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     uniform( "shadowHw", &hw, SHADER_UNIFORM_FLOAT );
     if ( m_shadowValid )
     {
-        for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, uniformAt( *s, "lightVP" ), m_lightVP );
+        for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_ground, &m_blade, &m_plant } )
+            SetShaderValueMatrix( *s, uniformAt( *s, "lightVP" ), m_lightVP );
         for ( Shader &s : m_extra ) SetShaderValueMatrix( s, uniformAt( s, "lightVP" ), m_lightVP );
         if ( m_foliage.id > 0 ) SetShaderValueMatrix( m_foliage, uniformAt( m_foliage, "lightVP" ), m_lightVP );
     }
@@ -891,6 +933,15 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
         SetShaderValue( m_foliage, uniformAt( m_foliage, "facing" ), &facing, SHADER_UNIFORM_VEC4 );
         SetShaderValue( m_depthFoliage, uniformAt( m_depthFoliage, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
     }
+    // The gusts over the grass drift downwind (summed up, so a turning wind bends their way instead of shifting them all).
+    if ( m_gustTime >= 0.0f && time > m_gustTime && time < m_gustTime + 0.5f )
+        m_gustAt = m_gustAt + Vector2{ sway.x, sway.y } * ( ( 2.0f + 6.5f * sway.z ) * ( time - m_gustTime ) );
+    m_gustTime = time;
+    if ( sway.x * m_gustDir.x + sway.y * m_gustDir.y < 0.85f ) m_gustDir = { sway.x, sway.y };
+    // A light breeze already runs over the grass to be seen; a calm stays a calm.
+    const float   blow = std::min( 1.0f, sway.z + 0.3f * std::clamp( sway.z / 0.12f, 0.0f, 1.0f ) );
+    const Vector4 gust = { m_gustAt.x, m_gustAt.y, blow, std::atan2( m_gustDir.y, m_gustDir.x ) };
+    uniform( "gust", &gust, SHADER_UNIFORM_VEC4 );
     const float   drift = time * 0.01f * light.m_cloudSpeed;
     const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };
     uniform( "cloudShadow", &cloud, SHADER_UNIFORM_VEC3 );
@@ -1059,6 +1110,11 @@ void Renderer::draw( const Mesh &mesh, LitModeE mode, const Matrix &transform, C
         rlDisableDepthMask();
         BeginBlendMode( BLEND_ALPHA );
     }
+    if ( mode == LitModeE::GROUND && m_grassOn )
+    {
+        DrawMesh( mesh, m_groundMat, transform );
+        return;
+    }
     const int m = static_cast<int>( mode );
     SetShaderValue( m_lit, m_litMode, &m, SHADER_UNIFORM_INT );
     m_litMat.maps[MATERIAL_MAP_DIFFUSE].color = tint;
@@ -1094,6 +1150,72 @@ void Renderer::drawFoliage( const Mesh &mesh, const Matrix *transforms, int coun
     }
     rlDisableBackfaceCulling();
     DrawMeshInstanced( mesh, m_foliageMat, transforms, count );
+    rlEnableBackfaceCulling();
+}
+
+void Renderer::setGrass( const GrassFrameS &g )
+{
+    m_grassOn = g.m_on;
+    if ( !g.m_on ) return;
+    const Vector4 view = { g.m_full, g.m_reach,
+                           2.0f * std::tan( m_view.fovy * 0.5f * DegToRad ) /
+                               static_cast<float>( std::max( 1, m_toTarget ? m_rtH : GetRenderHeight() ) ),
+                           g.m_density };
+    uniform( "grassFair", &g.m_fair, SHADER_UNIFORM_VEC4 );
+    uniform( "grassTip", &g.m_tip, SHADER_UNIFORM_VEC4 );
+    uniform( "grassStraw", &g.m_straw, SHADER_UNIFORM_VEC4 );
+    uniform( "grassBloom", &g.m_bloom, SHADER_UNIFORM_VEC4 );
+    uniform( "grassTall", &g.m_tall, SHADER_UNIFORM_VEC4 );
+    uniform( "grassView", &view, SHADER_UNIFORM_VEC4 );
+    const Vector2 under = { g.m_grid.id > 0 ? g.m_density : 0.0f, g.m_full };
+    uniform( "grassUnder", &under, SHADER_UNIFORM_VEC2 );
+    for ( Shader *s : { &m_blade, &m_plant } )
+    {
+        SetShaderValueV( *s, GetShaderLocation( *s, "pressA" ), g.m_pressA, SHADER_UNIFORM_VEC4, GrassPresses );
+        SetShaderValueV( *s, GetShaderLocation( *s, "pressB" ), g.m_pressB, SHADER_UNIFORM_VEC4, GrassPresses );
+    }
+    const std::pair<int, unsigned> slots[3] = { { 7, g.m_grid.id }, { 8, g.m_tone.id }, { 9, g.m_field.id } };
+    for ( const auto &[slot, id] : slots )
+    {
+        rlActiveTextureSlot( slot );
+        rlEnableTexture( id );
+    }
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::drawGrass( const Mesh &mesh, GrassProgramE program, unsigned instances, const GrassRunS *runs,
+                          int count )
+{
+    const int p = static_cast<int>( program ), at = m_grassAt[p];
+    if ( mesh.vaoId == 0 || instances == 0 || count <= 0 || at < 0 || !g_profile.m_meshes || m_inShadowPass ||
+         m_inReflection )
+        return;
+    // Not DrawMeshInstanced(): that makes a new buffer for every draw; here the instances lie in one for all of them.
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
+    rlEnableShader( program == GrassProgramE::BLADES ? m_blade.id : m_plant.id );
+    rlSetUniformMatrix( m_grassMvp[p], MatrixMultiply( MatrixMultiply( rlGetMatrixTransform(), rlGetMatrixModelview() ),
+                                                       rlGetMatrixProjection() ) );
+    rlEnableVertexArray( mesh.vaoId );
+    rlEnableVertexBuffer( instances );
+    const int columns = program == GrassProgramE::BLADES ? 1 : 4,
+              stride = columns * static_cast<int>( sizeof( Vector4 ) );
+    for ( int k = 0; k < count; ++k )
+    {
+        for ( int c = 0; c < columns; ++c )
+        {
+            const unsigned loc = static_cast<unsigned>( at + c );
+            rlEnableVertexAttribute( loc );
+            rlSetVertexAttribute( loc, 4, RL_FLOAT, false, stride,
+                                  runs[k].m_first * stride + c * static_cast<int>( sizeof( Vector4 ) ) );
+            rlSetVertexAttributeDivisor( loc, 1 );
+        }
+        rlDrawVertexArrayElementsInstanced(
+            0, ( runs[k].m_triangles > 0 ? runs[k].m_triangles : mesh.triangleCount ) * 3, nullptr, runs[k].m_count );
+    }
+    rlDisableVertexBuffer();
+    rlDisableVertexArray();
+    rlDisableShader();
     rlEnableBackfaceCulling();
 }
 
