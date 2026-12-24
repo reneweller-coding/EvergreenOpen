@@ -674,11 +674,12 @@ void roseBench( TerraceShapeS &o, int season )
 
 // ---- Pots, flowers ----
 
-/** @brief The bush in its pot as it was. */
-void bush( MeshBuilder &mb )
+/** @brief The bush in its pot as it was, in winter with a cap of snow. */
+void bush( TerraceShapeS &o, int season )
 {
-    mb.frustum( {}, 0.42f, 0.2f, 0.27f, 12, Clay, scaleColor( Clay, 1.1f ), true );
-    blob( mb, { 0, 0.68f, 0 }, { 0.34f, 0.32f, 0.34f }, Leaf, scaleColor( Leaf, 0.7f ), 12, 8 );
+    o.m_plain.frustum( {}, 0.42f, 0.2f, 0.27f, 12, Clay, scaleColor( Clay, 1.1f ), true );
+    blob( o.m_plain, { 0, 0.68f, 0 }, { 0.34f, 0.32f, 0.34f }, Leaf, scaleColor( Leaf, 0.7f ), 12, 8 );
+    if ( season == WINTER ) snowOn( o.m_soft, { 0.01f, 0.95f, 0.01f }, 0.2f, 0.19f, 0.065f );
 }
 
 /** @brief The flower box as it was (Clubhouse.cpp's second box of the rail, seen from the terrace). */
@@ -1059,7 +1060,7 @@ void paperLamps( TerraceShapeS &o )
         Vector3 m_at;
         float   m_r, m_drop;
         Color   m_c;
-    } lamps[2] = { { { -0.12f, 0, 0.02f }, 0.145f, 0.3f, { 255, 150, 96, 255 } },
+    } lamps[2] = { { { -0.12f, 0, 0.02f }, 0.145f, 0.3f, { 248, 128, 66, 255 } },
                    { { 0.14f, 0, -0.03f }, 0.115f, 0.5f, { 255, 214, 120, 255 } } };
     for ( const auto &l : lamps )
     {
@@ -1087,7 +1088,7 @@ void paperLamps( TerraceShapeS &o )
                     const float   u0 = h ? tm : t0, u1 = h ? t1 : tm;
                     const Vector3 p0 = p( u0, k, n0 ), p1 = p( u0, k + 1, n1 ), p2 = p( u1, k + 1, n2 ),
                                   p3 = p( u1, k, n3 );
-                    const Color   col = h ? scaleColor( l.m_c, 0.94f ) : l.m_c;
+                    const Color   col = scaleColor( l.m_c, h ? 0.84f : 0.98f );   // the ribs show when it glows, too
                     body.m_mesh.vertex( p0, n0, col ), body.m_mesh.vertex( p1, n1, col ),
                         body.m_mesh.vertex( p2, n2, col );
                     body.m_mesh.vertex( p0, n0, col ), body.m_mesh.vertex( p2, n2, col ),
@@ -1104,7 +1105,7 @@ void paperLamps( TerraceShapeS &o )
         body.m_mode = wire.m_mode = TerraceMoveE::SWING_Z;
         body.m_amount = wire.m_amount = 0.05f, body.m_speed = wire.m_speed = 1.0f + l.m_drop,
         body.m_phase = wire.m_phase = l.m_drop * 9.0f;
-        o.m_glow.push_back( { l.m_at + c, l.m_r * 3.0f, { l.m_c.r, l.m_c.g, l.m_c.b, 110 } } );
+        o.m_glow.push_back( { l.m_at + c, l.m_r * 2.5f, { l.m_c.r, l.m_c.g, l.m_c.b, 56 } } );
         o.m_movers.push_back( std::move( body ) );
         o.m_movers.push_back( std::move( wire ) );
     }
@@ -1227,7 +1228,7 @@ void moonLamp( TerraceShapeS &o, int season )
     st.m_mesh.tube( {}, { 0, -0.145f, 0 }, 0.003f, 4, WoodDark );
     st.m_pivot = hook, st.m_mode = TerraceMoveE::SWING_Z, st.m_amount = 0.12f, st.m_speed = 1.7f;
     o.m_movers.push_back( std::move( st ) );
-    o.m_glow.push_back( { c + Vector3{ -0.08f, 0, 0 }, 0.55f, { 255, 214, 130, 110 } } );
+    o.m_glow.push_back( { c + Vector3{ -0.08f, 0, 0 }, 0.52f, { 255, 206, 116, 64 } } );
     if ( season == WINTER ) snowOn( o.m_soft, c + Vector3{ -0.04f, 0.245f, 0 }, 0.07f, 0.06f, 0.026f );
 }
 
@@ -2074,7 +2075,7 @@ void terraceShape( TerraceShapeS &out, int item, int season )
     switch ( static_cast<TerraceItemE>( item ) )
     {
     case TerraceItemE::BENCH: bench( out.m_plain, 1.7f, WoodLight, WoodDark ); break;
-    case TerraceItemE::BUSH: bush( out.m_plain ); break;
+    case TerraceItemE::BUSH: bush( out, season ); break;
     case TerraceItemE::TEA: tea( out.m_plain ); break;
     case TerraceItemE::FLOWERBOX: flowerBox( out.m_plain, season ); break;
     case TerraceItemE::LANTERN: lantern( out, season ); break;

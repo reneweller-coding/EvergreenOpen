@@ -69,7 +69,7 @@ void Menu::listDraw( const MenuEnvS &env, const std::vector<RowS> &rs, Rectangle
         if ( !row.m_value.empty() )
         {
             const float right = rr.x + rr.width - S( 18 );
-            const Color vc = selected ? Color{ 70, 130, 60, 255 } : Soft;
+            const Color vc = row.m_primary ? col : selected ? Color{ 70, 130, 60, 255 } : Soft;
             if ( row.m_arrows )
             {
                 const float vw = ui.width( row.m_value, S( 24 ) );
