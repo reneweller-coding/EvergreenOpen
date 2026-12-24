@@ -19,63 +19,63 @@ namespace evergreen
 {
 
 /// Where a cluster's corner goes: shared by the picture and the shadow map. Needs instanceTransform and the attributes.
-#define EVERGREEN_FOLIAGE_PLACE                                                                                        \
-    R"(
-in vec3 vertexPosition;
-in vec2 vertexTexCoord;
-in vec3 vertexNormal;
-in vec4 vertexColor;
-in vec2 vertexTexCoord2;
-in mat4 instanceTransform;
-uniform mat4 mvp;
-uniform float time;
-uniform vec3 windSway;
-uniform vec4 facing;         // what the cards turn to: xyz the eye (w 1) or the direction of the sun (w 0, the shadow map)
-vec3 cardRight, cardUp;
-vec2 cardAt;                 // the corner, turned by the flutter, metres
-vec3 foliagePlace( out vec3 middle )
-{
-    vec3 p = vertexPosition;
-    vec3 wp = ( instanceTransform * vec4( p, 1.0 ) ).xyz;
-    vec3 foot = instanceTransform[3].xyz;
-    float wide = length( instanceTransform[0].xyz ), height = length( instanceTransform[1].xyz );
-    // The whole tree sways as the plain instanced stage does it (Shaders.h InstVs), calmly, each on its own beat.
-    float h = max( p.y, 0.0 );
-    float phase = foot.x * 0.13 + foot.z * 0.07;
-    float gust = 0.6 + 0.4 * sin( time * 0.35 - ( foot.x * windSway.x + foot.z * windSway.y ) * 0.02 );
-    float swing = sin( time * 1.3 + phase ) * 0.7 + sin( time * 2.3 + phase * 1.7 ) * 0.3;
-    float tall = clamp( height / 12.0, 0.12, 1.5 );
-    wp.xz += windSway.xy * h * h * ( 0.25 + 0.75 * windSway.z ) * 0.35 * tall * gust * ( 0.6 + 0.4 * swing );
-    // The boughs and the clusters breathe on their own: a slow ripple running through the crown.
-    float out2 = dot( p.xz, p.xz );
-    float beat = phase * 2.0 + p.x * 9.0 + p.y * 7.0 - p.z * 8.0;
-    float stir = 0.35 + 0.65 * windSway.z;
-    middle = wp;
-    cardRight = vec3( 1.0, 0.0, 0.0 );
-    cardUp = vec3( 0.0, 1.0, 0.0 );
-    cardAt = vec2( 0.0 );
-    if ( vertexTexCoord2.x > 7.0 )
-    {
-        if ( vertexTexCoord2.x > 10.5 ) wp.y += sin( time * 1.1 + beat * 0.6 ) * out2 * 0.55 * height * stir * 0.35;
-        return wp;
-    }
-    middle.y += sin( time * 1.2 + beat ) * 0.006 * height * stir;
-    vec3 to = facing.xyz - middle * facing.w;
-    vec3 z = normalize( to );
-    vec3 r = cross( vec3( 0.0, 1.0, 0.0 ), z );
-    r = dot( r, r ) < 1e-5 ? vec3( 1.0, 0.0, 0.0 ) : normalize( r );
-    vec3 u = cross( z, r );
-    float a = 0.13 * stir * sin( time * 1.6 + beat * 1.7 );
-    float ca = cos( a ), sa = sin( a );
-    vec2 k = vertexTexCoord2;
-    k = vec2( k.x * ca - k.y * sa, k.x * sa + k.y * ca ) * vec2( wide, mix( wide, height, u.y * u.y ) );
-    cardRight = r;
-    cardUp = u;
-    cardAt = k;
-    // A little towards the eye: the clusters stand before the crown's dark core.
-    return middle + r * k.x + u * k.y + z * abs( vertexTexCoord2.x ) * wide * 0.5;
-}
-)"
+/// (Quoted line by line: gcc 11 knows no raw string inside a #define.)
+#define EVERGREEN_FOLIAGE_PLACE                                                                                                      \
+    "\n"                                                                                                                             \
+    "in vec3 vertexPosition;\n"                                                                                                      \
+    "in vec2 vertexTexCoord;\n"                                                                                                      \
+    "in vec3 vertexNormal;\n"                                                                                                        \
+    "in vec4 vertexColor;\n"                                                                                                         \
+    "in vec2 vertexTexCoord2;\n"                                                                                                     \
+    "in mat4 instanceTransform;\n"                                                                                                   \
+    "uniform mat4 mvp;\n"                                                                                                            \
+    "uniform float time;\n"                                                                                                          \
+    "uniform vec3 windSway;\n"                                                                                                       \
+    "uniform vec4 facing;         // what the cards turn to: xyz the eye (w 1) or the direction of the sun (w 0, the shadow map)\n"  \
+    "vec3 cardRight, cardUp;\n"                                                                                                      \
+    "vec2 cardAt;                 // the corner, turned by the flutter, metres\n"                                                    \
+    "vec3 foliagePlace( out vec3 middle )\n"                                                                                         \
+    "{\n"                                                                                                                            \
+    "    vec3 p = vertexPosition;\n"                                                                                                 \
+    "    vec3 wp = ( instanceTransform * vec4( p, 1.0 ) ).xyz;\n"                                                                    \
+    "    vec3 foot = instanceTransform[3].xyz;\n"                                                                                    \
+    "    float wide = length( instanceTransform[0].xyz ), height = length( instanceTransform[1].xyz );\n"                            \
+    "    // The whole tree sways as the plain instanced stage does it (Shaders.h InstVs), calmly, each on its own beat.\n"           \
+    "    float h = max( p.y, 0.0 );\n"                                                                                               \
+    "    float phase = foot.x * 0.13 + foot.z * 0.07;\n"                                                                             \
+    "    float gust = 0.6 + 0.4 * sin( time * 0.35 - ( foot.x * windSway.x + foot.z * windSway.y ) * 0.02 );\n"                      \
+    "    float swing = sin( time * 1.3 + phase ) * 0.7 + sin( time * 2.3 + phase * 1.7 ) * 0.3;\n"                                   \
+    "    float tall = clamp( height / 12.0, 0.12, 1.5 );\n"                                                                          \
+    "    wp.xz += windSway.xy * h * h * ( 0.25 + 0.75 * windSway.z ) * 0.35 * tall * gust * ( 0.6 + 0.4 * swing );\n"                \
+    "    // The boughs and the clusters breathe on their own: a slow ripple running through the crown.\n"                            \
+    "    float out2 = dot( p.xz, p.xz );\n"                                                                                          \
+    "    float beat = phase * 2.0 + p.x * 9.0 + p.y * 7.0 - p.z * 8.0;\n"                                                            \
+    "    float stir = 0.35 + 0.65 * windSway.z;\n"                                                                                   \
+    "    middle = wp;\n"                                                                                                             \
+    "    cardRight = vec3( 1.0, 0.0, 0.0 );\n"                                                                                       \
+    "    cardUp = vec3( 0.0, 1.0, 0.0 );\n"                                                                                          \
+    "    cardAt = vec2( 0.0 );\n"                                                                                                    \
+    "    if ( vertexTexCoord2.x > 7.0 )\n"                                                                                           \
+    "    {\n"                                                                                                                        \
+    "        if ( vertexTexCoord2.x > 10.5 ) wp.y += sin( time * 1.1 + beat * 0.6 ) * out2 * 0.55 * height * stir * 0.35;\n"         \
+    "        return wp;\n"                                                                                                           \
+    "    }\n"                                                                                                                        \
+    "    middle.y += sin( time * 1.2 + beat ) * 0.006 * height * stir;\n"                                                            \
+    "    vec3 to = facing.xyz - middle * facing.w;\n"                                                                                \
+    "    vec3 z = normalize( to );\n"                                                                                                \
+    "    vec3 r = cross( vec3( 0.0, 1.0, 0.0 ), z );\n"                                                                              \
+    "    r = dot( r, r ) < 1e-5 ? vec3( 1.0, 0.0, 0.0 ) : normalize( r );\n"                                                         \
+    "    vec3 u = cross( z, r );\n"                                                                                                  \
+    "    float a = 0.13 * stir * sin( time * 1.6 + beat * 1.7 );\n"                                                                  \
+    "    float ca = cos( a ), sa = sin( a );\n"                                                                                      \
+    "    vec2 k = vertexTexCoord2;\n"                                                                                                \
+    "    k = vec2( k.x * ca - k.y * sa, k.x * sa + k.y * ca ) * vec2( wide, mix( wide, height, u.y * u.y ) );\n"                     \
+    "    cardRight = r;\n"                                                                                                           \
+    "    cardUp = u;\n"                                                                                                              \
+    "    cardAt = k;\n"                                                                                                              \
+    "    // A little towards the eye: the clusters stand before the crown's dark core.\n"                                            \
+    "    return middle + r * k.x + u * k.y + z * abs( vertexTexCoord2.x ) * wide * 0.5;\n"                                           \
+    "}\n"
 
 /** @brief Vertex stage of the trees in the picture: the corner's place, its light, its haze. */
 inline const char *FoliageVs = EVERGREEN_FOLIAGE_PLACE R"(
