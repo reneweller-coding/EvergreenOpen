@@ -183,8 +183,12 @@ void drawGhostName( const HudContextS &h )
     const Ui     &ui = *h.m_ui;
     const InsetS  in = Ui::inset();
     const float   size = S( 19 ), w = ui.width( g_g.m_friendName, size ) + S( 20 );
-    const Vector2 p = { std::clamp( g_g.m_label.x - in.m_left, w * 0.5f, std::max( w * 0.5f, Ui::viewW() - w * 0.5f ) ), g_g.m_label.y - in.m_top };
-    const auto    a = [&]( int v ) { return static_cast<unsigned char>( static_cast<float>( v ) * g_g.m_labelSeen ); };
+    const Vector2 p = { g_g.m_label.x - in.m_left, g_g.m_label.y - in.m_top };
+    // It leaves the picture along with the ball, fading at the edge.
+    const float   edge = std::min( std::min( p.x, Ui::viewW() - p.x ), std::min( p.y, Ui::viewH() - p.y ) );
+    const float   seen = g_g.m_labelSeen * std::clamp( edge / S( 40 ), 0.0f, 1.0f );
+    if ( seen <= 0.02f ) return;
+    const auto a = [&]( int v ) { return static_cast<unsigned char>( static_cast<float>( v ) * seen ); };
     ui.panel( { p.x - w * 0.5f, p.y - S( 28 ), w, S( 27 ) }, { 252, 250, 255, a( 215 ) } );
     ui.text( g_g.m_friendName, p.x, p.y - S( 25 ), size, { 84, 92, 138, a( 255 ) }, AlignE::CENTER, false );
 }

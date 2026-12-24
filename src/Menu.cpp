@@ -539,6 +539,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              true, L( "Niedriger ist flüssiger auf schwachen Geräten.", "Lower is smoother on weaker devices." ) );
         add( L( "Überflug am Lochbeginn", "Flyover at each hole" ), onOff( st.m_flyover ), [&]( int ) { st.m_flyover = !st.m_flyover; }, true,
              L( "Die Kamera fliegt vom Grün zurück zum Abschlag.", "The camera flies from the green back to the tee." ) );
+        add( L( "Schönste Schläge", "Best shots" ), onOff( st.m_bestShots ), [&]( int ) { st.m_bestShots = !st.m_bestShots; }, true,
+             L( "Nach der Runde zeigt die Scorekarte auf Wunsch ihre drei schönsten Schläge.", "After a round the scorecard offers its three best shots to watch." ) );
         add( L( "Bildrate", "Frame rate" ), st.m_fpsCap == 30 ? "30" : st.m_fpsCap == 60 ? "60" : L( "automatisch", "automatic" ),
              [&]( int d )
              {

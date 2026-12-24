@@ -155,6 +155,22 @@ public:
     void stopReplay() { m_replay = false; }
     /** @return the replayed ball */
     Vector3 replayBall() const { return m_replayBall; }
+    /** @return the last shot's facts */
+    const ShotFactsS &facts() const { return m_facts; }
+    /**
+     * @brief Goes through the last shot's recorded frames (the best shots, HighlightShow.h).
+     * @param[in] f  called with the ball's time and place
+     */
+    template <class F> void eachFrame( F f ) const
+    {
+        for ( const FrameS &m : m_frames ) f( m.m_t, m.m_pos );
+    }
+    /**
+     * @brief The best shots' show moves the replay's ball itself.
+     * @param[in] on    it runs
+     * @param[in] ball  the ball
+     */
+    void bestBall( bool on, Vector3 ball ) { m_replay = on, m_replayBall = ball, m_replayNear = false; }
     /** @return the replay is over or cut short (a replay ran and ended this frame) */
     bool replayDone() const { return m_replayEnded; }
     /**

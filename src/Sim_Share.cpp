@@ -107,7 +107,8 @@ void names( SimLog &log )
     log.check( shareName( "Mia" ) == "Mia" && shareName( "Jörg-Uwe 2." ) == "Jörg-Uwe 2." &&
                    shareName( "Čeněk" ) == "Čeněk",
                "plain names stay" );
-    log.check( shareName( "  A   B  " ) == "A B" && shareName( "Mi\na\r\t\x01\x7f\x1b[31m" ) == "Mia31m",
+    log.check( shareName( "  A   B  " ) == "A B" &&
+                   shareName( "Mi\na\r\t\x01" + std::string( 1, static_cast<char>( 127 ) ) + "\x1b[31m" ) == "Mia31m",
                "line ends and control characters go" );
     log.check( shareName( "../../etc/passwd" ) == "....etcpassw" && shareName( "C:\\x|y*?<>" ) == "Cxy",
                "nothing of a path but letters" );

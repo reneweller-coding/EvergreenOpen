@@ -19,6 +19,7 @@
 #include "Decor.h"
 #include "GameHud.h"
 #include "Golfer.h"
+#include "HighlightShow.h"
 #include "Input.h"
 #include "Menu.h"
 #include "Renderer.h"
@@ -83,6 +84,7 @@ public:
 private:
     friend class InputScript;   ///< --script: the test runs' player reads the screen and the meter (InputScript.h)
     std::string m_scriptShot;   ///< --script: a picture to take at the end of the next drawn frame
+    friend class HighlightShow;   ///< the best shots after a round (HighlightShow.h) use the game's renderer, scenery and golfer
     friend class Cosy;   ///< the cosy modes (minigolf, the walk) drive the game's renderer, scenery, golfer and camera
     SettingsS &m_settings;
     LaunchS    m_launch;
@@ -288,6 +290,7 @@ private:
     /** @brief Tells the caddie companion what goes on (GameCompanion.cpp). */
     void companionFrame( DecorContextS &ctx );
     Cosy m_cosy;   ///< the cosy modes (Cosy.h), outside the rounds
+    HighlightShow m_best;      ///< the round's best shots (HighlightShow.h), offered on the scorecard
     bool m_cosyShot = false;   ///< a ball played on the walk: no stroke count, no score banners or calls
 };
 

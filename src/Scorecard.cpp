@@ -9,6 +9,7 @@
 #include "Course.h"
 #include "Lang.h"
 #include "Palette.h"
+#include "Platform.h"
 
 #include <algorithm>
 
@@ -120,7 +121,8 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     const float        pw = std::max( tableW + S( 60 ), S( 700 ) );
     const int          rowsPerChunk = 2 + players;
     const float        gap = S( 16 );
-    const float        footer = view.m_final ? S( 150 ) : S( 56 );
+    const float        buttonH = view.m_button.empty() ? 0.0f : Ui::touch() ? std::max( S( 58 ), 9.0f * screenDpi() / 25.4f ) : S( 50 );
+    const float        footer = ( view.m_final ? S( 150 ) : S( 56 ) ) + ( buttonH > 0.0f ? buttonH + S( 14 ) : 0.0f );
     const float        head = S( 96 ), maxH = H * 0.94f;
     const float        rowH = std::min( S( 46 ), ( maxH - head - footer - gap * ( chunks - 1 ) - S( 10 ) ) / ( rowsPerChunk * chunks ) );
     const float        ph = std::min( maxH, head + rowsPerChunk * chunks * rowH + gap * ( chunks - 1 ) + footer + S( 10 ) );
@@ -216,7 +218,15 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
             verdict = TextFormat( L( "%s gewinnt – schön gespielt, ihr alle!", "%s wins – lovely golf, all of you!" ), character( r.m_character[winner] ).m_name.c_str() );
         else
             verdict = L( "Unentschieden – ein gerechter Ausgang!", "A tie – a fair result!" );
-        ui.text( verdict, W * 0.5f, py + ph - S( 88 ), S( 28 ), Leaf, AlignE::CENTER, false );
+        ui.text( verdict, W * 0.5f, py + ph - S( 88 ) - ( buttonH > 0.0f ? buttonH + S( 14 ) : 0.0f ), S( 28 ), Leaf, AlignE::CENTER, false );
+    }
+    if ( buttonH > 0.0f )
+    {
+        const float     bw = std::min( pw - S( 60 ), ui.width( view.m_button, S( 24 ) ) + S( 70 ) );
+        const Rectangle b = { W * 0.5f - bw * 0.5f, py + ph - S( 54 ) - buttonH, bw, buttonH };
+        DrawRectangleRounded( b, 0.45f, 8, Leaf );
+        ui.text( view.m_button, W * 0.5f, b.y + ( buttonH - S( 29 ) ) * 0.5f, S( 24 ), WHITE, AlignE::CENTER, false );
+        if ( view.m_buttonAt ) *view.m_buttonAt = b;
     }
     if ( !view.m_hint.empty() ) ui.text( view.m_hint, W * 0.5f, py + ph - S( 44 ), S( 20 ), Soft, AlignE::CENTER, false );
 }

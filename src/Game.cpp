@@ -217,6 +217,7 @@ void Game::init()
 void Game::shutdown()
 {
     steamShutdown();
+    m_best.shutdown();
     m_cosy.shutdown( *this );   // the garden's meshes
     eventShutdown();   // the tournament field's worker ends before anything it reads goes away
     if ( m_launch.m_bench && !m_frameTimes.empty() )
@@ -285,6 +286,7 @@ void Game::startRound()
     }
     if ( eventSetupRound( m_round, m_settings ) ) m_loadedHole = -1;   // a tournament, a match, a drill
     ghostRoundStart( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() && !m_tutorialRun, m_demo );
+    m_best.roundStart( m_settings.m_bestShots && !m_tutorialRun );   // the best shots (HighlightShow.h)
     for ( int &n : m_powerLeft ) n = 3;
     m_powerShots = 3;
     m_player = 0;
@@ -931,6 +933,7 @@ void Game::doTakeBack()
     --m_round.m_mulligans[m_player];
     m_play.takeBack();
     ghostTakeBack( m_player );
+    m_best.takeBack( m_player );
     m_plays[m_player] = m_play;
     m_note.clear();
     m_audio.play( SoundE::MENU_SELECT );
@@ -1063,6 +1066,7 @@ void Game::handleMenu( const MenuOutS &o )
         break;
     case MenuEventE::RESTART_HOLE:
         m_menuUi.close();
+        m_best.holeAgain( m_loadedHole );
         m_screen = ScreenE::INTRO;
         m_loadedHole = -1;
         loadHole();
@@ -1116,6 +1120,13 @@ void Game::frame( float realDt, bool render )
         // A cosy mode (Cosy.h) takes the whole frame: minigolf in the garden, the walk.
         m_cosy.frame( *this, dt, render );
         if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+        return;
+    }
+    if ( m_best.active() )
+    {
+        m_best.frame( *this, dt, render );   // the round's best shots take the whole frame, too (HighlightShow.h)
+        if ( m_launch.m_quitAfter > 0.0f && m_time >= m_launch.m_quitAfter ) m_quit = true;
+        if ( m_launch.m_soak ) soakCheck();
         return;
     }
     steamUpdate();
@@ -1231,6 +1242,7 @@ void Game::frame( float realDt, bool render )
         break;
     }
     case ScreenE::SCORECARD:
+        if ( m_best.offer( *this ) ) break;   // the button "Die schönsten Schläge" (HighlightShow.h)
         if ( ( m_demo && m_screenTime > 8.0f && !m_launch.m_scorecard ) )
         {
             if ( eventFinished() ) returnToMenu();   // a demo of an event ends on its prize-giving
@@ -1542,7 +1554,11 @@ void Game::updateFlight( float dt )
         m_landingCam = true;
     ghostFlight( m_player, dt * speed, m_play.ballPos(), events, o );
     m_show.flight( m_play, events );
-    if ( o != OutcomeE::NONE ) shotEnded( o );
+    if ( o != OutcomeE::NONE )
+    {
+        m_best.shotDone( *this, o );
+        shotEnded( o );
+    }
 }
 
 void Game::updateCamera( float dt )
@@ -1613,7 +1629,7 @@ void Game::draw()
     BeginDrawing();
     ClearBackground( BLACK );
     benchMark( BenchMarkE::START );
-    if ( m_holeLoaded ) drawScene();
+    if ( m_holeLoaded && !m_best.worldHidden() ) drawScene();
     if ( m_holeLoaded && clubhouseShown() && m_menuUi.homeShowing() ) m_clubhouse.drawBoard( m_ui, m_camera.camera() );   // the notes and polaroids
     if ( m_holeLoaded && m_show.photo() )   // the photo mode's filter and frame: in the picture (PhotoFrames.h)
     {
@@ -1712,7 +1728,8 @@ void Game::draw()
     if ( h.m_paused && h.m_touch ) h.m_left = std::max( h.m_left, Touch::menuGutter( screenDpi() ) / Ui::scale() );   // the Back circle is in that corner
     h.m_underHole = ghostShown() || eventDaily() ? 48.0f : 0.0f;
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
-    if ( play && !m_launch.m_closeup ) drawHud( h );
+    if ( m_best.active() ) m_best.drawOver( *this );
+    if ( play && !m_launch.m_closeup && ( !m_best.active() || h.m_photo ) ) drawHud( h );
     if ( m_screen == ScreenE::HOLE_DONE && ( !m_demo || eventKind() != EventKindE::NONE ) && !m_round.over() &&
          !eventDrawBetween( m_ui, m_round, m_screenTime ) )   // a tournament's leaderboard, a match's state
     {
@@ -1726,6 +1743,7 @@ void Game::draw()
         CardViewS v;
         v.m_title = L( "Scorekarte", "Scorecard" );
         v.m_final = true;
+        if ( m_best.offered() ) v.m_button = m_best.buttonText( *this ), v.m_buttonAt = m_best.button();
         v.m_hint = !m_launch.m_page.empty() ? "" : m_touch.enabled() ? L( "Tippen: zurück zum Menü", "Tap: back to the menu" ) : L( "Leertaste: zurück zum Menü", "Space: back to the menu" );
         drawScorecard( m_ui, m_round, v );
     }
@@ -1897,7 +1915,7 @@ void Game::drawScene()
                              { 0, 0, 0, static_cast<unsigned char>( 150 * clampf( 1.0f - hgt / 40.0f, 0.1f, 1.0f ) ) } );
         }
     }
-    if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE ) drawOtherBalls( cam );
+    if ( m_round.m_players > 1 && m_screen != ScreenE::TITLE && !m_best.active() ) drawOtherBalls( cam );
     if ( showGolfer && !charPage && !replay && !m_show.photo() ) ghostDraw( m_renderer, cam, m_terrain, m_play.ballPos(), m_setup.m_type == ShotTypeE::PUTT, m_time );
     if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) drawPreview();
     if ( m_screen == ScreenE::AIM && m_settings.m_assists.m_guideLine && !m_show.photo() && !m_launch.m_closeup && !computerTurn() ) drawGuideLine();
@@ -1906,7 +1924,8 @@ void Game::drawScene()
     if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING ) && m_setup.m_type == ShotTypeE::PUTT && m_settings.m_assists.m_slopeGrid )
         drawSlopeGrid();
     // A short, fading trail behind the ball (not near the camera, where it would be a band across the screen).
-    if ( m_trail.size() > 1 && m_screen == ScreenE::FLIGHT && m_setup.m_type != ShotTypeE::PUTT )
+    const bool flying = m_screen == ScreenE::FLIGHT || m_best.active();
+    if ( m_trail.size() > 1 && flying && m_setup.m_type != ShotTypeE::PUTT )
     {
         std::vector<Vector3> tr;
         for ( size_t i = m_trail.size() > 45 ? m_trail.size() - 45 : 0; i < m_trail.size(); ++i )
@@ -1918,7 +1937,7 @@ void Game::drawScene()
         if ( ribbon )
             m_renderer.drawRibbon( tr.data(), static_cast<int>( tr.size() ), tw, tc, tg, 0.0f );
     }
-    if ( m_trail.size() > 1 && m_screen == ScreenE::FLIGHT && m_setup.m_type != ShotTypeE::PUTT )
+    if ( m_trail.size() > 1 && flying && m_setup.m_type != ShotTypeE::PUTT )
     {
         const size_t first = m_trail.size() > 70 ? m_trail.size() - 70 : 0;   // the glowing streak in the dark (Night.h)
         nightBallTrail( m_renderer, m_trail.data() + first, static_cast<int>( m_trail.size() - first ),

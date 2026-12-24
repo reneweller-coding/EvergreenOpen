@@ -68,6 +68,8 @@ struct CardViewS
 {
     std::string m_title;          ///< the heading
     bool        m_final = false;  ///< the round is over: totals and the verdict
+    std::string m_button;               ///< a button over the hint ("" none; the best shots, HighlightShow.h)
+    Rectangle  *m_buttonAt = nullptr;   ///< ... where it was drawn
     std::string m_hint;           ///< a line at the bottom ("Taste drücken")
 };
 
