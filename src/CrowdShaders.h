@@ -172,11 +172,12 @@ void main()
         face5 = vec2( d2.z > 0.5 ? 0.02 : 0.0, 1.0 );
     }
     figureMain();
-    // Whoever carries a lantern stands in its light.
-    if ( d2.w < 1.5 && outline <= 0.0 )
+    // Whoever carries a lantern stands in its light, and the neighbours too.
+    if ( d2.w < 2.5 && outline <= 0.0 )
     {
         float k = 1.0 - smoothstep( 0.05, 0.75, abs( objPos.y - 0.45 ) );
-        finalColor.rgb += ( fragColor.rgb * 0.6 + 0.12 ) * pal( 10 ).rgb * vec3( 1.0, 0.80, 0.55 ) * ( 0.10 + 0.34 * k );
+        vec3 glow = d2.w < 1.5 ? pal( 10 ).rgb * vec3( 1.0, 0.80, 0.55 ) : vec3( 0.62, 0.42, 0.18 );
+        finalColor.rgb += ( fragColor.rgb * 0.6 + 0.12 ) * glow * ( 0.10 + 0.34 * k );
     }
 }
 )";

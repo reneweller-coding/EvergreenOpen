@@ -174,6 +174,7 @@ private:
     Vector3              m_eye{};             ///< the camera
     bool                 m_putt = false;      ///< the shot is a putt
     float                m_nearest = 1e9f;    ///< a rolling ball's least distance to the cup
+    bool                 m_heard = false;     ///< the sound knows where they stand (Audio::setGallery())
     bool                 m_gasped = false;    ///< ... they saw it go by
     mutable std::array<std::vector<Matrix>, static_cast<size_t>( PieceCount )>
         m_lists;   ///< scratch: a piece's instances
@@ -181,6 +182,7 @@ private:
         m_lined{};   ///< ... how many of them get an outline (the first ones)
 
     void dress();
+    void listen( const DecorContextS &ctx );
     void cueAll( CrowdCueE cue, float strength, float share = 1.0f );
     void drawLists( Renderer &r, bool dogs ) const;
 };
@@ -280,6 +282,16 @@ void CrowdLayer::dress()
         if ( w.m_beard ) add( CrowdPieceE::BEARD );
         if ( w.m_glasses ) add( CrowdPieceE::GLASSES );
     }
+    if ( m_day.m_dark )
+        // A lantern lights the neighbours too.
+        for ( const PersonS &p : m_people )
+            for ( const PersonS &o : m_people )
+            {
+                Color &data = pixels[static_cast<size_t>( p.m_row * ROLE_COUNT + ROLE_DATA2 )];
+                if ( data.a == 255 && o.m_wear.m_colors[ROLE_DATA2].a == 1 &&
+                     Vector3Distance( p.m_who.m_at, o.m_who.m_at ) < 1.7f )
+                    data.a = 2;
+            }
     static const Color Ropes[][2] = { { { 208, 74, 66, 255 }, { 250, 246, 236, 255 } },
                                       { { 72, 132, 122, 255 }, { 250, 246, 236, 255 } },
                                       { { 226, 160, 60, 255 }, { 250, 246, 236, 255 } } };
@@ -372,8 +384,29 @@ void CrowdLayer::onEvent( const DecorEventS &e )
     }
 }
 
+void CrowdLayer::listen( const DecorContextS &ctx )
+{
+    if ( !ctx.m_audio || ( m_people.empty() && !m_heard ) ) return;
+    m_heard = !m_people.empty();
+    float pan = 0.0f, nearness = 0.0f, sum = 0.0f, nearest = 1e9f;
+    // The nearer a stand, the more of the applause is its.
+    const Vector3 ahead =
+        Vector3Normalize( { ctx.m_cameraTarget.x - ctx.m_camera.x, 0.0f, ctx.m_cameraTarget.z - ctx.m_camera.z } );
+    for ( const PersonS &p : m_people )
+    {
+        if ( p.m_dog ) continue;
+        const float dx = p.m_who.m_at.x - ctx.m_camera.x, dz = p.m_who.m_at.z - ctx.m_camera.z;
+        const float d = std::max( std::hypot( dx, dz ), 1.0f ), w = 1.0f / ( d * d );
+        pan += w * ( -ahead.z * dx + ahead.x * dz ) / d;   // to the right of the view
+        sum += w, nearest = std::min( nearest, d );
+    }
+    if ( sum > 0.0f ) pan /= sum, nearness = clampf( 1.12f - nearest / 150.0f, 0.02f, 1.0f );
+    ctx.m_audio->setGallery( pan, nearness );
+}
+
 void CrowdLayer::update( float dt, const DecorContextS &ctx )
 {
+    listen( ctx );
     if ( m_people.empty() ) return;
     m_time = ctx.m_time;
     const Vector3 lastEye = m_eye;

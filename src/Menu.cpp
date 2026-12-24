@@ -358,6 +358,12 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Kleine Überraschungen", "Little surprises" ), onOff( st.m_surprises ), [&]( int ) { st.m_surprises = !st.m_surprises; }, true,
              L( "Selten und kurz: ein Eichhörnchen, eine Ente, ein Maulwurf, ein Schmetterling. Ball und Zählung bleiben unberührt.",
                 "Rare and short: a squirrel, a duck, a mole, a butterfly. The ball and the score are never touched." ) );
+        {
+            const char *const shows[] = { L( "Turniere", "Tournaments" ), L( "Immer", "Always" ), L( "Aus", "Off" ) };
+            add( L( "Zuschauer", "Spectators" ), shows[std::clamp( st.m_crowd, 0, 2 )], [&]( int d ) { st.m_crowd = cyc( st.m_crowd, d, 3 ); }, true,
+                 L( "Turniere: an den letzten Löchern von Turnieren und Lochspielen, am letzten Grün die meisten. Sie stehen nie im Weg.",
+                    "Tournaments: along the last holes of tournaments and matches, most of them at the last green. They are never in the way." ) );
+        }
         add( L( "Geist", "Ghost" ), onOff( st.m_ghost ), [&]( int ) { st.m_ghost = !st.m_ghost; }, true,
              L( "Allein gespielt: der Ball deiner besten Runde auf diesem Platz fliegt durchscheinend mit. Nur zum Anschauen.",
                 "Playing alone: the ball of your best round on this course flies along, translucent. Just to look at." ) );

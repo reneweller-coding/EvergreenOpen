@@ -84,7 +84,7 @@ enum CrowdRoleE : int
     ROLE_SHIN,       ///< bare legs, tights
     ROLE_DATA0,      ///< the eyes' size (128: 1), their shape, the mouth's style, sleepy lids
     ROLE_DATA1,      ///< freckles, wrinkles, lashes, the mouth's width (128: 1)
-    ROLE_DATA2,      ///< the top's pattern, a rain jacket, a beard, 1: lit by the own lantern
+    ROLE_DATA2,      ///< the top's pattern, a rain jacket, a beard, lit by the own lantern (1) or a neighbour's (2)
     ROLE_COUNT       ///< the palette's width
 };
 
