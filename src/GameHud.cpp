@@ -129,7 +129,9 @@ void holePanel( const HudContextS &h )
         // Whose turn it is: a dot in the golfer's colour and the name.
         DrawCircleV( { x + S( 26 ), S( 136 ) }, S( 9 ), playerMarkColor( h.m_player, h.m_golfer->m_shirt ) );
         DrawCircleLinesV( { x + S( 26 ), S( 136 ) }, S( 9 ), Ink );
-        ui.text( !h.m_turnText.empty() ? h.m_turnText : TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), x + S( 44 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
+        const std::string turn = !h.m_turnText.empty() ? h.m_turnText : TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() );
+        const float       tw = ui.width( turn, S( 22 ) );
+        ui.text( turn, x + S( 44 ), S( 123 ), h.m_turnText.empty() || tw < S( 244 ) ? S( 22 ) : S( 22 ) * S( 244 ) / tw, Ink, AlignE::LEFT, false );
     }
 }
 

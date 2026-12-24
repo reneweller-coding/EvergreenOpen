@@ -74,6 +74,7 @@ void teamLine( const HudContextS &h )
     const int player = std::clamp( h.m_player, 0, t.m_players - 1 ), team = t.m_teamOf[player];
     const int size = static_cast<int>( t.m_members[team].size() );
     const Rectangle r = holeLineRect( h, S( 168 ), S( 300 ), S( teamHudHeight() - 6.0f ), S( 270 ) );
+    if ( h.m_touch && !clearOfTouch( h, r, -S( 4 ) ) ) return;   // a button is there: the hole's panel says it (teamTurnText())
     ui.panel( r, Paper );
     // Which team, and how they play.
     const std::string head = teamName( team ) + "  ·  " + teamModeName( t.m_mode );
@@ -127,6 +128,17 @@ void ballTag( const Ui &ui, Vector2 at, int player, const std::string &name, Col
 TeamHudS &teamHud()
 {
     return g_hud;
+}
+
+std::string teamTurnText( const RoundS &r, int player )
+{
+    const TeamRoundS &t = teamRound();
+    if ( !t.active() ) return "";
+    const int   team = t.m_teamOf[player & 3], size = static_cast<int>( t.m_members[team].size() );
+    std::string s = nameOf( r, player );
+    if ( t.m_teams > 1 ) s = teamName( team ) + ": " + s;
+    if ( t.shared() ) return s + TextFormat( L( ", danach %s", ", then %s" ), nameOf( r, t.turnAfter( team, 1 ) ).c_str() );
+    return s + TextFormat( L( " · Schlag %d von %d", " · shot %d of %d" ), std::min( t.m_shots[team] + 1, size ), size );
 }
 
 float teamHudHeight()

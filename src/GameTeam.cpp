@@ -241,6 +241,7 @@ void Game::teamGoOn( const TeamStepS &step )
         m_screen = ScreenE::CHOICE;
         m_screenTime = 0.0f;
         m_note.clear();
+        say( "", "", WHITE );   // what the last shot was called
         teamChoiceCamera();
         m_camera.snap();
         return;
@@ -269,7 +270,7 @@ void Game::teamChoiceCamera()
         first = std::min( first, a ), last = std::max( last, a ), top = std::max( top, b.y );
     }
     float back = 5.5f;   // so far back that all fit across
-    for ( const Vector3 &b : balls ) back = std::max( back, std::fabs( Vector3DotProduct( b - mid, R ) ) / 0.44f - ( Vector3DotProduct( b - mid, F ) - first ) );
+    for ( const Vector3 &b : balls ) back = std::max( back, std::fabs( Vector3DotProduct( b - mid, R ) ) / 0.35f - ( Vector3DotProduct( b - mid, F ) - first ) );
     float bestCost = 1e9f;
     for ( float tall : { 1.0f, 1.6f, 0.7f, 2.4f } )
     {
@@ -681,6 +682,7 @@ void Game::teamHudFrame( HudContextS &h )
     if ( !teamRound().active() || m_screen == ScreenE::TITLE ) return;
     h.m_underHole = teamHudHeight();
     h.m_watching = !m_demo && computerTurn();
+    if ( m_touch.enabled() && !m_demo && m_screen == ScreenE::AIM ) h.m_turnText = teamTurnText( m_round, m_player );
     t.m_choosing = m_screen == ScreenE::CHOICE || ( m_screen == ScreenE::PAUSE && m_paused == ScreenE::CHOICE );
     if ( t.m_choosing ) h.m_turnText = L( "Das Team wählt", "The team chooses" );
     t.m_words = m_team.m_words, t.m_wordsAge = m_team.m_wordsAge, t.m_speaker = m_team.m_speaker;

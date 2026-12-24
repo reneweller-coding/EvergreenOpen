@@ -33,6 +33,15 @@ TeamHudS &teamHud();
 /** @return the height that the team's line takes under the hole's panel (design pixels; 0: no team round) */
 float teamHudHeight();
 
+/**
+ * @brief Whose turn it is and what comes next, in one short line for the hole's panel: with the touch buttons on the
+ *        screen there is no room for the team's own line.
+ * @param[in] round   the round
+ * @param[in] player  who strikes
+ * @return the text ("" without teams)
+ */
+std::string teamTurnText( const RoundS &round, int player );
+
 /** @brief What the choice's panel needs. */
 struct ChoiceViewS
 {
