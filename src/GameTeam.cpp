@@ -745,7 +745,14 @@ void Game::teamDrawChoice()
 void Game::teamHoleFinished()
 {
     TeamRoundS &t = teamRound();
-    if ( keeping() ) teamHoleMoments( t, m_round, m_terrain.hole().m_par );
+    if ( keeping() )
+    {
+        teamHoleMoments( t, m_round, m_terrain.hole().m_par );
+        // The feasts come once a year: a team's hole brings their stickers and gifts as one's own does.
+        for ( int k = 0; k < t.m_teams; ++k )
+            if ( const std::vector<HoleScoreS> &card = m_round.m_card[t.m_members[k].front()]; teamOfPlayers( k ) && !card.empty() )
+                holeMoments( m_settings, m_terrain.hole().m_par, card.back() );
+    }
     teamHoleDone( t, m_round );
 }
 
@@ -758,6 +765,7 @@ void Game::teamRoundOver()
             toastShow( L( "Neuer Teamrekord", "New team record" ),
                        TextFormat( L( "%s: so gut wart ihr hier noch nie.", "%s: never better on this course." ), teamName( k ).c_str() ), { 140, 214, 120, 255 } );
     teamRoundMoments( t );
+    roundMoments( m_settings, course( m_round.m_course ) );
 }
 
 // ---- Sample pages for the pictures ------------------------------------------------------------------------------

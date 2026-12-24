@@ -313,11 +313,27 @@ bool highlightRoom( const Terrain &t, Vector3 c, float room )
     t.treesNear( c.x, c.z, 16.0f, near );
     for ( int i : near )
         if ( inTree( t.trees()[static_cast<size_t>( i )], c, room ) ) return false;
-    return true;
+    // The feasts' things: a step away from every snowman, post and bunch of balloons.
+    return t.obstacles().empty() || obstacleDistance( t.obstacles(), c.x, c.z ) > room + 0.6f;
+}
+
+/** @return one of the feasts' things stands between a camera and what it looks at */
+static bool behindThing( const Terrain &t, Vector3 c, Vector3 p )
+{
+    const Vector2 d = { p.x - c.x, p.z - c.z };
+    const float   len = std::max( d.x * d.x + d.y * d.y, 1e-6f );
+    for ( const ObstacleS &o : t.obstacles() )
+    {
+        const float   k = std::clamp( ( ( o.m_at.x - c.x ) * d.x + ( o.m_at.z - c.z ) * d.y ) / len, 0.0f, 1.0f );
+        const Vector3 q = Vector3Lerp( c, p, k );
+        if ( q.y < o.m_at.y + o.m_top + o.m_round && flat( q, o.m_at ) < o.m_round + std::max( o.m_halfX, o.m_halfZ ) ) return true;
+    }
+    return false;
 }
 
 bool highlightSees( const Terrain &t, Vector3 c, Vector3 p )
 {
+    if ( behindThing( t, c, p ) ) return false;
     const float                          len = Vector3Distance( c, p );
     const int                            n = std::clamp( static_cast<int>( len / 0.8f ), 2, 500 );
     static thread_local std::vector<int> near;

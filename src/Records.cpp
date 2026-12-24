@@ -75,6 +75,20 @@ int bestOf( const SettingsS &s, const std::string &key )
     return it == s.m_best.end() ? 0 : it->second;
 }
 
+void holeMoments( SettingsS &s, int par, const HoleScoreS &h )
+{
+    if ( weatherNow().m_rainbow > 0.25f ) stickerMoment( "rainbow" );
+    xmasHoleMoments( s, par, h );   // the seasonal page (Xmas.h)
+    feastHoleMoments( s, par, h );   // ... and the feasts' (Feasts.h)
+}
+
+void roundMoments( const SettingsS &s, const CourseSpecS &c )
+{
+    if ( activeSeason() == SeasonE::WINTER ) stickerMoment( "snow_round" );
+    xmasRoundMoments();
+    if ( ( c.m_mood == MoodE::EVENING || s.m_teeMood >= 3 ) && weatherNow().m_dusk > 0.5f ) stickerMoment( "starry_evening" );
+}
+
 unsigned recordHole( SettingsS &s, const CourseSpecS &c, int hole, const HoleScoreS &h )
 {
     unsigned     flags = REC_NONE;
@@ -135,12 +149,10 @@ unsigned recordHole( SettingsS &s, const CourseSpecS &c, int hole, const HoleSco
     const int putt = static_cast<int>( std::lround( h.m_holedPutt * 10.0f ) );
     if ( putt > 0 && raise( s, "putt:" + c.m_id, putt ) ) flags |= REC_PUTT;
     if ( h.m_holedPutt >= 10.0f ) achievementUnlock( "long_putt" );
-    // The sticker book's moments (Stickers.h): the hundredth hole finished with a putt, a rainbow after the shower.
+    // The sticker book's moments (Stickers.h): the hundredth hole finished with a putt, the season's and the feasts'.
     if ( !h.m_pickedUp && !h.m_chipIn && !h.m_gimmie && h.m_putts > 0 && h.m_strokes > 1 ) s.count( "putts_holed" );
     if ( stat( s, "putts_holed" ) >= 100.0f ) stickerMoment( "putts_100" );
-    if ( weatherNow().m_rainbow > 0.25f ) stickerMoment( "rainbow" );
-    xmasHoleMoments( s, par, h );   // the seasonal page (Xmas.h)
-    feastHoleMoments( s, par, h );   // ... and the feasts' (Feasts.h)
+    holeMoments( s, par, h );
     if ( flags != REC_NONE && flags != REC_ACE ) s.count( "records_set" );
     achievementsCheck();
     if ( flags & REC_DRIVE ) steamDrive( drive / 10 );
@@ -175,10 +187,7 @@ unsigned recordRound( SettingsS &s, const RoundS &r, int player )
     for ( const HoleScoreS &h : r.m_card[player] ) penalties += h.m_penalties;
     // A "dry" round: no ball in the water (out of bounds counts here too; a kind rule of thumb).
     if ( penalties == 0 && !r.m_card[player].empty() ) achievementUnlock( "dry_round" );
-    // The sticker book's moments: a round in the snow, an evening round played until the stars came out.
-    if ( activeSeason() == SeasonE::WINTER ) stickerMoment( "snow_round" );
-    xmasRoundMoments();
-    if ( ( c.m_mood == MoodE::EVENING || s.m_teeMood >= 3 ) && weatherNow().m_dusk > 0.5f ) stickerMoment( "starry_evening" );
+    roundMoments( s, c );
     if ( player == 0 )
     {
         // The last round, for the clubhouse's cork board (stats "last:*"; the day as days since 1970).

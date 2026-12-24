@@ -45,6 +45,22 @@ std::string roundLength( const RoundS &round );
 std::string roundKey( const std::string &courseId, const std::string &length );
 
 /**
+ * @brief The sticker book's moments of a finished hole that belong to the day, not to a score of one's own: the rainbow,
+ *        Christmas, the feasts. A team's hole has them too (GameTeam.cpp).
+ * @param[in,out] s      the settings
+ * @param[in]     par    the hole's par
+ * @param[in]     score  what was done
+ */
+void holeMoments( SettingsS &s, int par, const HoleScoreS &score );
+
+/**
+ * @brief ... and those of a finished round: a round in the snow, at Christmas, one that lasted until the stars came out.
+ * @param[in] s  the settings
+ * @param[in] c  the course
+ */
+void roundMoments( const SettingsS &s, const CourseSpecS &c );
+
+/**
  * @brief Records one finished hole of one player (records and counters; achievements are looked at).
  * @param[in,out] s      the settings
  * @param[in]     c      the course

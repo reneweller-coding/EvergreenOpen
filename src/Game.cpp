@@ -420,7 +420,7 @@ void Game::loadHole()
                                         m_launch.background() ? m_launch.m_seed : 0u );
     m_scenery.setLawnSnow( m_screen == ScreenE::TITLE );   // the clubhouse looks out on a snowed-in course
     if ( m_screen == ScreenE::TITLE && !m_cosy.active() && feastActive( FeastE::NEW_YEAR ) ) weatherRaiseDusk( 1.0f, 0.75f );   // a darker sky behind the terrace's rockets
-    if ( m_screen != ScreenE::TITLE && !eventDaily() && mood == MoodE::EVENING && feastActive( FeastE::LANTERN ) ) weatherRaiseDusk( 0.6f );   // dark enough for paper lanterns from the first tee on
+    if ( m_screen != ScreenE::TITLE ) lanternDusk( mood );
     if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
     else
     {
@@ -664,13 +664,17 @@ void Game::placeGolfer()
     m_pose.m_groundR = clampf( m_terrain.heightAt( r.x, r.z ) - feet.y, -0.15f, 0.15f );
 }
 
-void Game::gazeAtBall()
+void Game::lanternDusk( MoodE mood ) const
 {
-    // The eyes follow the ball once it is struck (in the model's own space: a left-hander is drawn mirrored).
-    const bool follow = m_screen == ScreenE::FLIGHT && m_play.ball().m_phase != BallPhaseE::HOLED;
+    if ( mood == MoodE::EVENING && !eventDaily() && feastActive( FeastE::LANTERN ) ) weatherRaiseDusk( 0.6f );
+}
+
+void Game::gazeAtBall( bool follow, Vector3 ball )
+{
+    // In the model's own space: a left-hander is drawn mirrored.
     m_pose.m_gazeW = follow ? 1.0f : 0.0f;
     if ( !follow ) return;
-    const Vector3 d = m_play.ballPos() - m_golferAt, z = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) }, x = { z.z, 0.0f, -z.x };
+    const Vector3 d = ball - m_golferAt, z = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) }, x = { z.z, 0.0f, -z.x };
     m_pose.m_gaze = { Vector3DotProduct( d, x ) * ( leftHanded() ? -1.0f : 1.0f ), d.y, Vector3DotProduct( d, z ) };
 }
 
@@ -1361,7 +1365,7 @@ void Game::frame( float realDt, bool render )
         // In play the golfers wear the season's dress over their outfits; on the menus (the characters page, the
         // editor) the outfit as chosen.
         m_golfer.setSeasonDress( m_screen == ScreenE::TITLE && m_lineup.empty() ? -1 : static_cast<int>( activeSeason() ) );
-        gazeAtBall();
+        gazeAtBall( m_screen == ScreenE::FLIGHT && m_play.ball().m_phase != BallPhaseE::HOLED, m_play.ballPos() );
         if ( faceSheetOn() ) faceSheetPose( m_time, m_round.m_character[0], m_pose );   // to look at the faces (FaceSheet.h)
         const SwingPoseS &pose = teamFigures( dt );   // a team's partner stands by; the high five
         m_golfer.update( pose, golfer(), dt );
@@ -1401,10 +1405,10 @@ void Game::frame( float realDt, bool render )
         if ( const float t = feastFinaleTime(); t >= 0.0f )
         {
             weatherRaiseDusk( smooth01( t / 2.6f ), 0.9f * smooth01( ( t - 0.6f ) / 3.4f ) );   // the night falls for the fireworks
-            if ( m_screen == ScreenE::SCORECARD && feastFinaleSeen() && recording() ) stickerMoment( "feast_fireworks" );   // its toast stays out of the sky
+            if ( m_screen == ScreenE::SCORECARD && feastFinaleSeen() && keeping() ) stickerMoment( "feast_fireworks" );   // its toast stays out of the sky
         }
-        feastBasket().m_open = m_demo || !computerTurn();   // the Easter eggs are not for a computer rival
-        feastBasket().m_real = recording();
+        feastBasket().m_open = m_demo || !computerTurn() || teamPilot( m_round, m_player );   // the Easter eggs are not for a computer rival, but for a partner
+        feastBasket().m_real = keeping();
         feastBasket().m_foot = false;
         if ( !clubhouseShown() ) for ( auto &d : m_decor ) d->update( dt, ctx );   // the terrace: the hole's animals keep still (and unseen)
         if ( m_screen != ScreenE::FLIGHT && m_screen != ScreenE::PAUSE && !m_show.replaying() ) ghostUpdate( dt );

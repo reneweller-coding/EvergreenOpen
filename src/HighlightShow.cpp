@@ -8,6 +8,7 @@
 #include "Characters.h"
 #include "Course.h"
 #include "Events.h"
+#include "FeastDecor.h"
 #include "Feasts.h"
 #include "Game.h"
 #include "Lang.h"
@@ -176,6 +177,7 @@ void HighlightShow::build( Game &g )
                         [&g, spec, h]()
                         {
                             g.m_terrain.build( spec );
+                            g.m_terrain.setObstacles( feastGroundObstacles( g.m_terrain, activeSeason() ) );   // no camera inside a snowman
                             return highlightPlan( g.m_terrain, h );
                         } );
 }
@@ -194,6 +196,7 @@ void HighlightShow::stage( Game &g )
         g.m_loadedCourse = g.m_round.m_course;
         weatherForHole( std::max( 0, g.m_round.m_weather ), -1, g.m_scenery.look().m_theme,
                         static_cast<MoodE>( h.m_mood ), h.m_hole, 1u );
+        g.lanternDusk( static_cast<MoodE>( h.m_mood ) );
         g.m_light = lightFor( static_cast<MoodE>( h.m_mood ), g.m_scenery.look() );
     }
     feastBasket().m_open = false;   // the ball of long ago finds no Easter eggs
@@ -507,6 +510,7 @@ void HighlightShow::frame( Game &g, float dt, bool render )
         if ( g.m_screen == ScreenE::RESULT )
         {
             g.m_golfer.setSeasonDress( static_cast<int>( activeSeason() ) );
+            g.gazeAtBall( m_step == StepE::PLAY && m_t > 0.0f && m_t < shot().duration(), shot().at( std::max( m_t, 0.0f ) ) );
             g.m_golfer.update( g.m_pose, g.golfer(), dt );
             g.companionFrame( ctx );
             camera( g, dt );

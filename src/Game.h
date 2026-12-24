@@ -192,8 +192,10 @@ private:
     void applyFrameRate();
     /** @brief Sets up the next shot. */
     void beginShot();
-    /** @brief The golfer's eyes follow the struck ball (SwingPoseS::m_gaze). */
-    void gazeAtBall();
+    /** @brief The golfer's eyes follow the struck ball (SwingPoseS::m_gaze), in play and in the show of the best shots. */
+    void gazeAtBall( bool follow, Vector3 ball );
+    /** @brief The lantern festival's evening rounds: dark enough for paper lanterns from the first tee on. */
+    void lanternDusk( MoodE mood ) const;
     /** @brief Recomputes the trajectory preview. */
     void updatePreview();
     /** @brief Keeps the aim camera's focus where the preview lands, except while the marker rises. */
