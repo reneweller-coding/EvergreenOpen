@@ -236,6 +236,7 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              true, L( "3 Loch, 9 vorne, 9 hinten oder alle 18.", "3 holes, front 9, back 9 or all 18." ) );
         add( L( "Spieler", "Players" ), TextFormat( "%d", st.m_players ), [&]( int d ) { st.m_players = 1 + cyc( st.m_players - 1, d, 4 ); }, true,
              L( "Bis zu vier Spieler an einem Gerät, reihum.", "Up to four players on one device, taking turns." ) );
+        teamRows( r, st );   // how it is played: each for themselves or as a team (MenuTeam.cpp)
         for ( int p = 0; p < st.m_players; ++p )
         {
             if ( !characterUnlocked( st, st.m_playerChar[p] ) ) st.m_playerChar[p] = p;

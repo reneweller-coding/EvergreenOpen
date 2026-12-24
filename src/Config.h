@@ -110,6 +110,9 @@ struct SettingsS
     int   m_players = 1;                 ///< hot-seat players 1..4
     int   m_playerChar[4] = { 0, 1, 2, 3 };   ///< each player's character (index into the registry)
     int   m_playerOutfit[4] = { -1, -1, -1, -1 };   ///< hot seat, players 2-4: -1 automatic (see playerOutfit()), else an outfit; not saved
+    int   m_teamMode = 0;                ///< how a free round is played: TeamModeE (TeamPlay.h; key team_mode), 0 everybody for themselves
+    bool  m_teamSplit = false;           ///< four players: two teams of two instead of one team (key team_split)
+    int   m_teamPartner = 1;             ///< who partners somebody playing alone (index into the registry; key team_partner)
     int   m_teeMood = -1;                ///< tee time: -1 the course's own, else MoodE 0 morning .. 3 evening
     int   m_weather = -1;                ///< weather: -1 as the course likes (per round), else WeatherE (Weather.h)
     int   m_season = -1;                 ///< season: -1 the course's own look, else SeasonE 0 spring .. 3 winter (Season.h)

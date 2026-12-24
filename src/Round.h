@@ -123,6 +123,8 @@ public:
     bool canTakeBack() const { return m_undoValid && !m_finished && !moving(); }
     /** @brief Takes the last shot back: the ball and the count as they were before it. */
     void takeBack();
+    /** @brief The last shot is settled (a team has chosen its ball, TeamPlay.h): it can no longer be taken back. */
+    void forgetUndo() { m_undoValid = false; }
     /** @return putts so far (strokes played from the green) */
     int putts() const { return m_st.m_putts; }
     /** @return penalty strokes so far */

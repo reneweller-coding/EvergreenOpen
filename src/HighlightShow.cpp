@@ -149,6 +149,8 @@ void HighlightShow::begin( Game &g )
     m_total = 0.0f;
     m_player = g.m_player;
     m_photo = false;
+    g.m_team.m_shown = false;   // a team's partner stood by the round's last ball
+    g.m_team.m_five = -1.0f;
     g.m_audio.play( SoundE::MENU_SELECT );
     step( StepE::COVER );
 }

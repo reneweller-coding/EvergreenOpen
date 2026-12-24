@@ -71,6 +71,7 @@ enum AlbumRewardE : int
     REWARD_WEATHERVANE,    ///< the page "Schöne Tage" full: the cockerel weathervane on the clubhouse's roof
     REWARD_STICKER_FRAME,  ///< every page full: the sticker photo frame
     REWARD_SNOW_GLOBE,     ///< the page "Weihnachten" full: a snow globe on the shelf (and the bauble ball, the snowflake trail)
+    REWARD_TEAM_PENNANT = 14,   ///< the page "Gemeinsam" full: the team's pennant beside the trophy shelf
     REWARD_COUNT           ///< how many
 };
 

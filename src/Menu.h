@@ -457,6 +457,9 @@ private:
     Vector2           bookSlot( int slot, int count, float *radius ) const;
     void              drawClubhousePage( const MenuEnvS &env ) const;
     void              drawStub( const MenuEnvS &env, const char *title, const char *line ) const;
+    // The team rounds' rows of the play setup (MenuTeam.cpp).
+    void              teamRows( std::vector<RowS> &rows, SettingsS &st );
+    std::string       teamBestText( const SettingsS &st, const RoundS &round, int par ) const;
     // The cosy page (MenuCosy.cpp).
     std::vector<RowS> cosyRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         cosyListArea() const;

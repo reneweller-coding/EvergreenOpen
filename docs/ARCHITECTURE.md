@@ -35,6 +35,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `GhostShare`, `MenuGhosts.cpp`, `Documents.cpp` | ghosts as `.evghost` files: writing, reading and checking a stranger's file; the page `PageE::GHOSTS`; opening the folder (see "Ghosts from friends") | no; page: yes |
 | `Highlights`, `HighlightShow` | the round's best shots: collecting, choosing three, planning the cameras; the show behind the scorecard's button (see "The best shots") | no; show: yes |
 | `Stats`, `MenuStats.cpp` | the statistics per course and overall, the medals; their page | no; page: yes |
+| `TeamPlay`, `GameTeam`, `TeamHud`, `MenuTeam.cpp` | playing together ("Spielart"): the rules, the computer partner and the team records; the partner's figure, the high five and the choice of the best ball; the HUD line and the choice's cards; the setup's rows (see "Team rounds") | rules: no |
 | `BallLook` | the ball's looks (twelve colours and patterns) and trails (nine), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
 | `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
 | `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, five of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
@@ -739,6 +740,44 @@ with the environment variable `EVERGREEN_EVENT=tournament|match|career|range|put
 together with `--demo`. Pages for screenshots: `career`, `tourney`, `match`, `standings`, `prizes`, `prizesmatch`,
 `trainingdone` (the result pages with sample results). Sim suites: `balance` (course x skill table), `career` (the
 rules above).
+
+## Team rounds
+
+"Spielart" in the play setup (`team_mode`: 0 everybody for themselves, 1 alternate shot, 2 best ball; `team_split`: four
+players as two teams of two; `team_partner`: who partners somebody playing alone). Only a free round can be one:
+`teamRoundStart()` is asked by `Game::startRound()` with `free` false for events, the tour, the daily round and the drills.
+
+**The rules** (`src/TeamPlay.*`, no window). A team round is an ordinary `RoundS`. After a stroke the team's `HolePlay` is
+copied to all members, so every member's card says the team's score and the rest of the game (drops, penalties, pick-up,
+holing out, the hole's end) needs no second set of rules; `teamCards()` gives the round with one row per team for the
+scorecard and the winner. `teamShotDone()` returns what comes next (`TeamStepS`: a player, a choice, the hole's end),
+`teamChoose()` takes a ball, `teamTakeBackShared()` / `teamTakeBackBall()` undo. Who begins alternates by hole inside a
+team; a team strikes all its shots of a spot and chooses before the other team plays; between the teams the honour and
+the distance decide. One candidate, or a holed ball, skips the choice.
+
+**The partner** (`teamPilot()`) is an `Autopilot` with the skill 0.42 / 0.55 / 0.70 by difficulty, a little below the
+rivals (0.45 / 0.6 / 0.8). It plays through the same meter as a rival; X hurries it.
+
+**What is kept.** `Game::recording()` (personal records, statistics, achievements, ghost, medals) is false in a team
+round, `Game::keeping()` (album, stickers, team records) is not. Team records are best scores with keys of their own
+(`best:team_alt2:<course>:<length>`), one per way of playing and team size. The keys are lines of `settings.ini`, so the
+save backup has them.
+
+**On the screen** (`src/GameTeam.*`, `src/TeamHud.*`). `Game::ScreenE::CHOICE` is the choice: one still overview from
+behind the rearmost ball (`teamChoiceCamera()`), a tag on each ball, the cards. `teamWatchPlace()` finds the partner's place
+(in the picture, off the line, out of the swing, dry); the second figure is the same `Golfer` with a swapped pose
+(`poseOther()`, `swapPose()`), not a second skeleton. The high five (`ReactionE::HIGH_FIVE`): `teamFivePlan()` works out
+from both figures' arms (`Golfer::armOf()`) how far apart they stand and at what height the palms meet; the arms are then
+solved to that point (`SwingPoseS::m_handAt`, `m_handW`). When no place is found (very unequal custom figures on a slope)
+they only cheer. The partner's companion is a second caddie (`CaddieStateS::m_second`, `DecorContextS::m_partner`).
+The HUD element is `team` (order 14); while the touch buttons need its place, the hole's panel says it (`teamTurnText()`).
+
+Test runs: `EVERGREEN_TEAM=alt|ball[,split]` makes `--demo`, `--soak` and the sample pages team rounds (with
+`--players N`; pages: `EVERGREEN_TEAM_PLAYERS=1..4`); `EVERGREEN_TEAM_FIVE=1` counts the first shot as holed, so that the
+high five comes at once, and logs how far the palms are from their meeting point. Pages: `teamsetup`, `teamhud`,
+`teamchoice` (`EVERGREEN_TEAM_SPOT=green`), `teaminterim`, `teamcard`; the sticker page is `EVERGREEN_STICKER_PAGE=13`.
+Sim suite `team`: the rules of both ways of playing with penalties, take-backs, pick-up and two teams, records, what a
+team round must not touch, the partner's places on every hole, the high five of every pair of figures.
 
 ## Daily round, ghost, statistics, medals
 

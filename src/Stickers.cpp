@@ -24,12 +24,14 @@ namespace
 struct MomentS
 {
     const char  *m_id;            ///< without "moment:"
-    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 photo tasks, 4 Christmas
+    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 photo tasks, 4 Christmas, TeamPage
     StickerIconE m_icon;          ///< its art
     const char  *m_achievement;   ///< the achievement that finds it ("" none: stickerMoment())
     const char  *m_nameDe, *m_nameEn, *m_howDe, *m_howEn;
     int          m_kind = -1;     ///< CRITTER art: the animal
 };
+
+constexpr int TeamPage = 5;   ///< the place of "page:team" in MomentPages
 
 const MomentS Moments[] = {
     { "first_birdie", 0, StickerIconE::BIRDIE, "first_birdie", "Erstes Birdie", "First birdie", "Ein Loch einen Schlag unter Par.", "A hole one under par." },
@@ -74,6 +76,12 @@ const MomentS Moments[] = {
     { "xmas_birdie", 4, StickerIconE::XMAS_TREE, "", "Birdie am Christbaum", "Christmas birdie", "Zur Weihnachtszeit ein Loch unter Par gespielt.", "Played a hole under par at Christmas time." },
     { "xmas_candy", 4, StickerIconE::XMAS_CANDY, "", "Süßer Schlag", "Sweet stroke", "Zur Weihnachtszeit mit dem Ball „Zuckerstange“ gespielt.", "Played the \"Candy cane\" ball at Christmas time." },
     { "xmas_cap", 4, StickerIconE::XMAS_CAP, "", "Zipfelmütze", "Pointed cap", "Den Begleiter in seiner Zipfelmütze gestreichelt.", "Petted the companion in its pointed cap." },
+    { "team_five", TeamPage, StickerIconE::TEAM_FIVE, "", "Schlag ein!", "High five!", "Mit dem Partner abgeklatscht.", "Clapped hands with your partner." },
+    { "team_alternate", TeamPage, StickerIconE::TEAM_ALTERNATE, "", "Ein Ball für zwei", "One ball for two", "Eine Runde „Abwechselnd“ beendet.", "Finished a round of alternate shot." },
+    { "team_best", TeamPage, StickerIconE::TEAM_BEST, "", "Der beste zählt", "The best one counts", "Eine Runde „Bester Ball“ beendet.", "Finished a best ball round." },
+    { "team_birdie", TeamPage, StickerIconE::TEAM_BIRDIE, "", "Birdie zu zweit", "A shared birdie", "Als Team ein Loch unter Par gespielt.", "Played a hole under par as a team." },
+    { "team_both", TeamPage, StickerIconE::TEAM_BOTH, "", "Hand in Hand", "Hand in hand", "Auf einem Loch zählte von jedem ein Ball.", "On one hole a ball of everyone counted." },
+    { "team_rescue", TeamPage, StickerIconE::TEAM_RESCUE, "", "Gerettet!", "Rescued!", "Ein Ball ging verloren, der des Partners lag gut.", "One ball was lost, the partner's lay well." },
 };
 constexpr int MomentCount = static_cast<int>( sizeof( Moments ) / sizeof( Moments[0] ) );
 
@@ -83,12 +91,13 @@ const struct
     const char *m_id, *m_nameDe, *m_nameEn;
     int         m_reward;
     Color       m_paper;
-    bool        m_extra = false;   ///< seasonal: not needed for the whole book
+    bool        m_extra = false;   ///< seasonal, or added later: not needed for the whole book
 } MomentPages[] = { { "page:shots", "Schöne Schläge", "Lovely shots", REWARD_GOLD_FRAME, { 248, 240, 222, 255 } },
                     { "page:rounds", "Besondere Runden", "Special rounds", REWARD_BUNTING, { 238, 244, 236, 255 } },
                     { "page:days", "Schöne Tage", "Lovely days", REWARD_WEATHERVANE, { 246, 238, 242, 255 } },
                     { "page:photos", "Fotoaufgaben", "Photo tasks", -1, { 236, 240, 248, 255 } },
-                    { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true } };
+                    { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true },
+                    { "page:team", "Gemeinsam", "Together", REWARD_TEAM_PENNANT, { 246, 240, 228, 255 }, true } };
 constexpr int MomentPageCount = static_cast<int>( sizeof( MomentPages ) / sizeof( MomentPages[0] ) );
 
 /** @return a landscape's page tint */

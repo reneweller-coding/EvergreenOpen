@@ -539,6 +539,7 @@ void customRemove( SettingsS &s, int slot )
         else if ( c > gone ) --c;
     };
     for ( int &c : s.m_playerChar ) fix( c );
+    fix( s.m_teamPartner );
     fix( s.m_character );
     s.m_outfits.erase( "custom" + std::to_string( slot ) );
     customLoadAll( s );

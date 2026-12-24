@@ -71,6 +71,11 @@ struct CardViewS
     std::string m_button;               ///< a button over the hint ("" none; the best shots, HighlightShow.h)
     Rectangle  *m_buttonAt = nullptr;   ///< ... where it was drawn
     std::string m_hint;           ///< a line at the bottom ("Taste drücken")
+    bool        m_teams = false;  ///< the rows are teams (TeamHud.cpp): their names, longer names and colours instead of the players'
+    std::string m_names[4];       ///< ... in the table
+    std::string m_long[4];        ///< ... in the totals
+    Color       m_colors[4] = {}; ///< ... their dots
+    std::string m_extra;          ///< a line under the course's name (who is in the team, whose ball counted)
 };
 
 /**

@@ -22,7 +22,7 @@ namespace evergreen
 namespace
 {
 
-const char *const Screens[] = { "TITLE", "INTRO", "AIM", "SWING", "FLIGHT", "RESULT", "HOLE_DONE", "SCORECARD", "PAUSE" };   ///< ScreenE's names
+const char *const Screens[] = { "TITLE", "INTRO", "AIM", "SWING", "FLIGHT", "RESULT", "HOLE_DONE", "SCORECARD", "PAUSE", "CHOICE" };   ///< ScreenE's names
 
 /** @return the raylib key of a name, or 0 */
 int keyOf( const std::string &name )
@@ -228,7 +228,8 @@ void InputScript::step( Game &g )
     else if ( s.m_name == "play" )
     {
         if ( m_holesLeft < 0 ) m_holesLeft = std::max( 1, std::atoi( s.m_text.c_str() ) );
-        if ( ( g.m_screen == ScreenE::AIM || g.m_screen == ScreenE::SWING ) ) (void)swingStep( g );
+        if ( ( g.m_screen == ScreenE::AIM || g.m_screen == ScreenE::SWING ) && !g.computerTurn() ) (void)swingStep( g );
+        else if ( g.m_screen == ScreenE::CHOICE ) { if ( m_phase++ % 30 == 25 && g.m_screenTime > 0.6f ) press( KEY_SPACE ); }   // the ball proposed
         else m_phase = std::max( m_phase, 1 );
         if ( g.m_screen == ScreenE::INTRO && g.m_screenTime > 0.4f ) press( KEY_X );
         if ( g.m_screen == ScreenE::HOLE_DONE && g.m_screenTime > 1.5f )

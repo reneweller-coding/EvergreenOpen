@@ -129,7 +129,9 @@ void holePanel( const HudContextS &h )
         // Whose turn it is: a dot in the golfer's colour and the name.
         DrawCircleV( { x + S( 26 ), S( 136 ) }, S( 9 ), playerMarkColor( h.m_player, h.m_golfer->m_shirt ) );
         DrawCircleLinesV( { x + S( 26 ), S( 136 ) }, S( 9 ), Ink );
-        ui.text( TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), x + S( 44 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
+        const std::string turn = !h.m_turnText.empty() ? h.m_turnText : TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() );
+        const float       tw = ui.width( turn, S( 22 ) );
+        ui.text( turn, x + S( 44 ), S( 123 ), h.m_turnText.empty() || tw < S( 244 ) ? S( 22 ) : S( 22 ) * S( 244 ) / tw, Ink, AlignE::LEFT, false );
     }
 }
 
@@ -576,16 +578,16 @@ void swingMeter( const HudContextS &h )
  * @brief A waiting player's ball on the map: a dot in the shirt's colour; in a colour-blind mode each player has a shape
  *        of their own too (circle, square, triangle, diamond).
  */
-void playerMark( Vector2 p, int player, Color shirt )
+void playerMark( Vector2 p, int player, Color shirt, float scale = 1.0f )
 {
     if ( !colourAid() )
     {
-        DrawCircleV( p, S( 4 ), shirt );
-        DrawCircleLinesV( p, S( 4 ), Ink );
+        DrawCircleV( p, S( 4 ) * scale, shirt );
+        DrawCircleLinesV( p, S( 4 ) * scale, Ink );
         return;
     }
     const Color c = playerMarkColor( player, shirt );
-    const float r = S( 5.5f );
+    const float r = S( 5.5f ) * scale;
     switch ( player )
     {
     case 1:
@@ -947,6 +949,8 @@ void hints( const HudContextS &h )
         t = h.m_gamepad ? L( "Y: Wiederholung · A: weiter", "Y: replay · A: continue" ) : L( "C: Wiederholung · Leertaste: weiter", "C: replay · Space: continue" );
     else if ( !h.m_aiming && !h.m_swinging )
         return;
+    else if ( h.m_watching )
+        t = "";   // how to speed it up stands under the hole panel (TeamHud.cpp)
     else if ( h.m_swinging )
         t = h.m_gamepad ? L( "A: Kraft, dann Treffpunkt", "A: power, then accuracy" ) : L( "Leertaste: Kraft, dann Treffpunkt", "Space: power, then accuracy" );
     else
@@ -955,7 +959,7 @@ void hints( const HudContextS &h )
                         : L( "Pfeile zielen/Schläger · F Fahne · Tab Schlagart · WASD Spin · Q Power · C Blick · F12 Foto · Leertaste Schwung",
                              "Arrows aim/club · F pin · Tab shot type · WASD spin · Q power · C look · F12 photo · Space swing" );
     if ( h.m_aiming && h.m_canTakeBack )
-        t += std::string( "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
+        t += std::string( t.empty() ? "" : "  ·  " ) + ( h.m_gamepad ? TextFormat( L( "L3 Schlag zurück (%d)", "L3 take back (%d)" ), h.m_mulligansLeft )
                                                      : TextFormat( L( "M Schlag zurück (%d)", "M take back (%d)" ), h.m_mulligansLeft ) );
     // While a shot is set up the line belongs right of the shot panel (which reaches down to the edge) and under the meter:
     // smaller when it is too long, at last in two lines.
@@ -1309,6 +1313,11 @@ float mapColumnWidth( const Ui &ui, const Texture2D &map )
                      weather.empty() ? 0.0f : ui.width( weather, S( 20 ) ) + S( 42 ) );
 }
 
+void drawPlayerMark( Vector2 p, int player, Color shirt, float scale )
+{
+    playerMark( p, player, shirt, scale );
+}
+
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least )
 {
     // Beside the panel only if it ends before the wind gauge and no button is there.
@@ -1344,7 +1353,7 @@ void drawHud( const HudContextS &h0 )
             h.m_toastY = bc.m_area.y + bc.m_area.height + S( 8 );
     }
     // Paused on a phone the list fills the space under the hole panel: the lines that hang there wait.
-    auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" ); };
+    auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" || id == "team" ); };
     for ( const ElementS &e : elements() )
         if ( !waits( e.m_id ) ) e.m_fn( h );
 }

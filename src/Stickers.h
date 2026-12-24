@@ -74,6 +74,12 @@ enum class StickerIconE : int
     XMAS_TREE,        ///< a decorated fir with a flag on top
     XMAS_CANDY,       ///< the candy-cane ball and a candy cane
     XMAS_CAP,         ///< a pointed cap over two eyes
+    TEAM_FIVE,        ///< two hands that clap together
+    TEAM_ALTERNATE,   ///< one ball, two arrows round it
+    TEAM_BEST,        ///< three balls, the middle one with a crown
+    TEAM_BIRDIE,      ///< two little birds on a branch
+    TEAM_BOTH,        ///< two flags leaning on each other
+    TEAM_RESCUE,      ///< a life belt round a ball
     COUNT             ///< how many
 };
 
@@ -99,7 +105,7 @@ struct StickerPageS
     int                   m_course = -1;   ///< COURSE: the course's index
     int                   m_reward = -1;   ///< the album reward a full page earns (AlbumRewardE), -1 none
     Color                 m_paper{ 250, 244, 228, 255 };       ///< the page's tint
-    bool                  m_extra = false;   ///< a seasonal page: it does not count for the whole book's reward
+    bool                  m_extra = false;   ///< a seasonal page, or one added later: it does not count for the whole book's reward
     std::vector<StickerS> m_stickers;      ///< its stickers, in the order they are placed
 };
 

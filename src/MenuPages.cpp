@@ -14,6 +14,8 @@
 #include "MenuUtil.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "TeamHud.h"
+#include "TeamPlay.h"
 
 #include <raylib.h>
 
@@ -160,7 +162,8 @@ void Menu::drawSetupSide( const MenuEnvS &env, Rectangle r ) const
     fact( L( "Löcher", "Holes" ), TextFormat( "%d", static_cast<int>( round.m_holes.size() ) ) );
     fact( "Par", TextFormat( "%d", par ) );
     fact( L( "Länge", "Length" ), TextFormat( "%s m", number( length, 0 ).c_str() ) );
-    fact( L( "Beste Runde", "Best round" ), best > 0 ? std::string( TextFormat( "%d (%s)", best, relText( best - par ).c_str() ) ) : std::string( "–" ) );
+    if ( teamWished( st ) ) fact( L( "Teamrekord", "Team record" ), teamBestText( st, round, par ) );   // (MenuTeam.cpp)
+    else fact( L( "Beste Runde", "Best round" ), best > 0 ? std::string( TextFormat( "%d (%s)", best, relText( best - par ).c_str() ) ) : std::string( "–" ) );
 }
 
 void Menu::drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) const
@@ -513,7 +516,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         CardViewS v;
         v.m_title = L( "Scorekarte", "Scorecard" );
         v.m_hint = env.m_touch ? L( "Tippen: zurück", "Tap: back" ) : L( "Leertaste oder Esc: zurück", "Space or Esc: back" );
-        if ( env.m_round ) drawScorecard( ui, *env.m_round, v );
+        if ( env.m_round ) teamCardView( *env.m_round, v ), drawScorecard( ui, v.m_teams ? teamCards( teamRound(), *env.m_round ) : *env.m_round, v );
         return;
     }
     case PageE::TOURNAMENT:
