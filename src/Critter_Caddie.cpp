@@ -435,7 +435,7 @@ Vector3 buildCompanionRod( Mesh &rod, int companion )
         top = head.y + p.m_head.y * 1.05f + ( k == static_cast<int>( CompanionE::FOX_CUB ) ? p.m_earR.y * 0.7f : 0.0f );
     }
     const float   z = B.z * 0.18f;
-    const Vector3 a = { 0.0f, B.y * 0.86f, z }, tip = { B.x * 0.95f, top + 0.052f, head.z + 0.03f }, knee = { 0.0f, top + 0.085f, z - 0.004f };
+    const Vector3 a = { 0.0f, B.y * 0.86f, z }, tip = { B.x * 0.6f, top + 0.104f, head.z + 0.05f }, knee = { 0.0f, top + 0.165f, z - 0.004f };
     MeshBuilder   mb;
     Vector3       last = a;
     for ( int i = 1; i <= 14; ++i )

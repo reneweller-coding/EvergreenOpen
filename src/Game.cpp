@@ -19,6 +19,7 @@
 #include "CritterAlbum.h"
 #include "Events.h"
 #include "FeastDecor.h"
+#include "FeastHud.h"
 #include "Feasts.h"
 #include "GhostPlay.h"
 #include "Lang.h"
@@ -401,6 +402,7 @@ void Game::loadHole()
                                         m_launch.background() ? m_launch.m_seed : 0u );
     m_scenery.setLawnSnow( m_screen == ScreenE::TITLE );   // the clubhouse looks out on a snowed-in course
     if ( m_screen == ScreenE::TITLE && !m_cosy.active() && feastActive( FeastE::NEW_YEAR ) ) weatherRaiseDusk( 1.0f, 0.75f );   // a darker sky behind the terrace's rockets
+    if ( m_screen != ScreenE::TITLE && !eventDaily() && mood == MoodE::EVENING && feastActive( FeastE::LANTERN ) ) weatherRaiseDusk( 0.6f );   // dark enough for paper lanterns from the first tee on
     if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
     else
     {
@@ -1764,6 +1766,7 @@ void Game::draw()
     h.m_paused = m_screen == ScreenE::PAUSE;
     if ( h.m_paused && h.m_touch ) h.m_left = std::max( h.m_left, Touch::menuGutter( screenDpi() ) / Ui::scale() );   // the Back circle is in that corner
     h.m_underHole = ghostShown() || eventDaily() ? 48.0f : 0.0f;
+    if ( !h.m_touch && feastBasketShown() ) h.m_underHole += FeastLineHeight;   // the Easter basket's line, below that
     const bool play = m_screen != ScreenE::TITLE && m_screen != ScreenE::SCORECARD;
     if ( play && !m_launch.m_closeup ) drawHud( h );
     if ( m_screen == ScreenE::HOLE_DONE && ( !m_demo || eventKind() != EventKindE::NONE ) && !m_round.over() &&

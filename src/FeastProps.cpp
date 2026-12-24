@@ -164,7 +164,8 @@ void feastPig( MeshBuilder &soft, MeshBuilder &thin, Vector3 at, float yaw, floa
     s.cone( v( 0.0f, 0.53f, 0.16f ), v( 0.0f, 0.525f, 0.235f ), 0.09f * k, 0.078f * k, MarzipanDeep, 0.02f * k );
     for ( float sd : { -1.0f, 1.0f } )
     {
-        s.carve( v( sd * 0.03f, 0.53f, 0.318f ), v( 0.014f, 0.022f, 0.016f ), 0.004f * k );
+        blob( thin, placed( v( sd * 0.031f, 0.548f, 0.312f ), at, yaw ), v( 0.0125f, 0.019f, 0.007f ),
+              { 190, 84, 104, 255 }, { 190, 84, 104, 255 }, 10, 6 );   // the snout's holes
         s.cone( v( sd * 0.13f, 0.7f, 0.0f ), v( sd * 0.2f, 0.75f, 0.09f ), 0.062f * k, 0.022f * k, Marzipan,
                 0.02f * k );   // ears, folded forward
         s.paint( v( sd * 0.18f, 0.74f, 0.09f ), v( 0.05f, 0.05f, 0.05f ), MarzipanDeep, 0.6f );
@@ -177,17 +178,20 @@ void feastPig( MeshBuilder &soft, MeshBuilder &thin, Vector3 at, float yaw, floa
     for ( int i = -2; i <= 2; ++i )   // the smile, below the snout
         blob( thin, placed( v( 0.022f * i, 0.433f + 0.006f * i * i, 0.185f - 0.004f * i * i ), at, yaw ),
               v( 0.012f, 0.008f, 0.01f ), { 176, 84, 96, 255 }, { 176, 84, 96, 255 }, 6, 4 );
-    s.build( soft, 44, at, yaw );
+    s.build( soft, 39, at, yaw );
     // the chimney sweep's hat, a little to one side
     s = Sculpt{};
     const Vector3 tilt = { -0.06f, 0.0f, -0.2f };
     s.ellipsoid( v( 0.05f, 0.745f, -0.01f ), v( 0.155f, 0.02f, 0.155f ), Ink, 0.0f, tilt );
     s.box( v( 0.068f, 0.83f, -0.016f ), v( 0.1f, 0.095f, 0.1f ), 0.045f * k, Ink, 0.012f * k, tilt );
-    s.paint( v( 0.056f, 0.775f, -0.013f ), v( 0.2f, 0.022f, 0.2f ), Red, 0.1f, tilt );
     s.build( soft, 34, at, yaw );
+    s = Sculpt{};   // its red band, a piece of its own: a clean edge
+    s.box( v( 0.058f, 0.782f, -0.0135f ), v( 0.104f, 0.021f, 0.104f ), 0.018f * k, Red, 0.0f, tilt );
+    s.build( soft, 30, at, yaw );
     // the clover: four hearts, held up in front
     s = Sculpt{};
-    const Vector3 heart = v( 0.0f, 0.385f, 0.315f );
+    const Vector3 heart = v( 0.0f, 0.355f, 0.318f );
+    s.ellipsoid( heart, v( 0.03f, 0.03f, 0.011f ), LeafPale, 0.006f * k );   // where they meet
     for ( int i = 0; i < 4; ++i )
         for ( float sd : { -1.0f, 1.0f } )
         {
@@ -259,7 +263,7 @@ void feastNest( MeshBuilder &thin, Vector3 at, float size, unsigned seed )
 
 void feastHare( MeshBuilder &soft, MeshBuilder &thin, float scale )
 {
-    const Color fur = { 186, 140, 98, 255 }, pale = { 250, 236, 214, 255 }, dark = { 140, 98, 66, 255 };
+    const Color fur = { 186, 140, 98, 255 }, pale = { 250, 236, 214, 255 };
     const float k = scale;
     auto        v = [&]( float x, float y, float z ) { return Vector3{ x * k, y * k, z * k }; };
     Sculpt      s;
@@ -286,7 +290,13 @@ void feastHare( MeshBuilder &soft, MeshBuilder &thin, float scale )
         blob( thin, v( sd * 0.045f - 0.004f, 0.385f, 0.0945f ), v( 0.0045f, 0.0045f, 0.004f ), WHITE, WHITE, 6, 4 );
     }
     s.ellipsoid( v( 0.0f, 0.302f, 0.078f ), v( 0.018f, 0.018f, 0.016f ), pale, 0.006f * k );
-    s.box( v( 0.0f, 0.302f, 0.099f ), v( 0.011f, 0.013f, 0.005f ), 0.003f * k, WHITE );   // the teeth
+    for ( float sd : { -1.0f, 1.0f } )   // the mouth: two small bows under the nose
+        for ( int i = 0; i < 6; ++i )
+        {
+            const float a = 0.25f + 0.5f * i, x = 0.0115f * ( 1.0f - std::cos( a ) );
+            blob( thin, v( sd * x, 0.3275f - 0.009f * std::sin( a ), 0.1085f ), v( 0.003f, 0.003f, 0.003f ),
+                  { 128, 78, 62, 255 }, { 128, 78, 62, 255 }, 6, 4 );
+        }
     s.ellipsoid( v( 0.0f, 0.35f, 0.107f ), v( 0.013f, 0.009f, 0.008f ), { 224, 120, 128, 255 }, 0.002f * k );
     // a blue bow tie
     for ( float sd : { -1.0f, 1.0f } )
@@ -306,7 +316,7 @@ void feastHareEar( MeshBuilder &soft, float scale, float side )
             { 150, 106, 72, 255 }, 10, 0.004f * k );
     s.paint( { side * 0.016f * k, 0.1f * k, 0.022f * k }, { 0.016f * k, 0.085f * k, 0.018f * k },
              { 248, 186, 178, 255 }, 0.4f, { 0.0f, 0.0f, -side * 0.16f } );
-    s.build( soft, 38 );
+    s.build( soft, 27 );
 }
 
 Vector3 feastHareEarRoot( float scale, float side )

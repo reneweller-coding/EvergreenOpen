@@ -10,6 +10,11 @@ namespace evergreen
 
 class Ui;
 
+constexpr float FeastLineHeight = 48.0f;   ///< the room the line takes under the hole's panel (design pixels)
+
+/** @return the line shows now (toasts go below it) */
+bool feastBasketShown();
+
 /**
  * @brief Draws the line ("Osterei! 3 von 8") for a few seconds at a hole's start and after every egg; nothing otherwise.
  * @param[in] ui      the text renderer

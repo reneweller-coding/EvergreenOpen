@@ -51,12 +51,17 @@ void drawBasket( Vector2 c, float r, float a )
 
 }   // namespace
 
-void feastBasketLine( const Ui &ui, float x, float y, bool middle )
+bool feastBasketShown()
 {
     const BasketS &b = feastBasket();
-    if ( b.m_hidden <= 0 ) return;
-    const bool fresh = b.m_age < 4.5f, start = b.m_found == 0 && b.m_shown < 6.0f;
-    if ( !fresh && !start ) return;
+    return b.m_hidden > 0 && ( b.m_age < 4.5f || ( b.m_found == 0 && b.m_shown < 6.0f ) );
+}
+
+void feastBasketLine( const Ui &ui, float x, float y, bool middle )
+{
+    if ( !feastBasketShown() ) return;
+    const BasketS    &b = feastBasket();
+    const bool        fresh = b.m_age < 4.5f;
     const float       a = fresh ? smooth01( b.m_age / 0.2f ) * smooth01( ( 4.5f - b.m_age ) / 0.6f )
                                 : smooth01( b.m_shown / 0.4f ) * smooth01( ( 6.0f - b.m_shown ) / 0.6f );
     const bool        all = b.m_found >= b.m_hidden;
@@ -81,9 +86,9 @@ void drawBasketLine( const HudContextS &h )
 {
     if ( h.m_intro >= 0.0f || h.m_photo || h.m_paused || ( h.m_show && h.m_show->replaying() ) ) return;
     if ( h.m_touch )
-        feastBasketLine( *h.m_ui, Ui::viewW() * 0.5f, S( 150 ), true );
+        feastBasketLine( *h.m_ui, Ui::viewW() * 0.5f, S( 163 ), true );
     else
-        feastBasketLine( *h.m_ui, S( h.m_left ), S( 136 + h.m_underHole ), false );
+        feastBasketLine( *h.m_ui, S( h.m_left ), S( 136 + h.m_underHole - FeastLineHeight ), false );   // Game counts it in
 }
 
 /** @brief The finale: how to go on, once the first flowers have opened (drawHud() is not called behind the scorecard). */

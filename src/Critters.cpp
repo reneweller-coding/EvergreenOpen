@@ -1452,7 +1452,7 @@ private:
         Color   m_tint;     ///< colour and strength
         float   m_radius;   ///< how wide
     };
-    static constexpr float CompanionLantern = 0.27f;                   ///< the lantern's size in the companion's own units
+    static constexpr float CompanionLantern = 0.245f;                  ///< the lantern's size in the companion's own units
     Mesh           m_rod[static_cast<int>( CompanionE::COUNT )]{};     ///< the lantern festival's rods (built when first needed)
     Mesh           m_paper[static_cast<int>( CompanionE::COUNT )]{};   ///< ... their lanterns by day
     Mesh           m_paperLit[static_cast<int>( CompanionE::COUNT )]{};   ///< ... and aglow
