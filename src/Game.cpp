@@ -867,7 +867,7 @@ void Game::finishHole()
         // New Year's Eve: the dusk falls, the camera looks up over the flag, fireworks (FeastDecor.cpp).
         feastFinaleStart( feastFinaleView( m_terrain, m_golferAt ) );
         m_camera.snap();
-        say( L( "Prosit Neujahr!", "Happy New Year!" ), L( "Danke für die schöne Runde.", "Thank you for a lovely round." ), Gold );
+        say( feastGreeting(), L( "Danke für die schöne Runde.", "Thank you for a lovely round." ), Gold );
     }
     m_audio.setMusic( MusicE::ROUND );
     if ( m_launch.m_scorecard )
