@@ -129,3 +129,27 @@ Werte **ausdrücklich** schreiben, Lücken aushalten. Neue Stickerseiten sind `e
    Deck.
 3. Durchsicht (Zusammenspiel, Dauerläufe auf allen Plätzen, Spielstand aus 0.7, Messung), Pakete, Deck. GitHub nur auf
    „Hochladen“.
+
+## Stufe 2 (ab 2026-12-24, 09:30): der neue Look auf alle Plätze
+
+Der Besitzer hat die drei Proben gesehen und „Ja, alle Plätze" gesagt. Gemeinsamer Ausgangsstand ist `ec5f124`: alle sechs Zweige
+sind zusammengeführt (35 Reihen grün, 26 Shader). `bild`, `gras` und `licht` arbeiten von dort gleichzeitig weiter.
+
+**Deck, gemeinsamer Stand** (1280x800, hoch; Median / 95 %, in Klammern 0.7): Lindenhain 1 7,9 / 11,4 (7,1 / 10,2), Lindenhain 5 im
+Flug 8,8 / 13,3 (7,6 / 9,9), Lindenhain 18 im Flug 9,8 / 14,2, Silbersee 3 7,9 / 11,6 (6,7 / 10,0), Tempelteich 8,0 / 10,9
+(7,0 / 9,8), Heidekamp 4 5,2 / 8,0 (5,2 / 7,9). Zuschauer kosten höchstens 0,4 ms. Der Schattendurchgang ist der Treiber: in
+Lindenhain 18 im Flug 2,2 Median / 4,4 bei 95 % (0.7: rund 1,0 / 1,9). Die Nachbearbeitung kostet 0,85 statt 0,46.
+
+| Zweig | Gebiet | Eigene Dateien |
+|---|---|---|
+| `bild` | alle Tafeln, Kameras, Touch, Texte im Spielbild | `HudSlim.*`, `HudStyle.h`, `GameHud.cpp`, `CameraRig.*`, `Touch.*`, `SwingHud.*`, die HUD-Teile von `StoryGame.*`, `MasterPlay.cpp`, `TeamHud` und Verwandten |
+| `gras` | Boden, Halme, Heide, Bewuchs | `Grass*`, die Bewuchs-Teile von `Scenery.*`, Boden in `Shaders.h` |
+| `licht` | Bäume, Hecken, Himmel, Stimmung, Schatten, Nachbearbeitung | `Foliage*`, `Light*`, `lightMood()`, Baum-Teile von `Scenery.*`, `CompositeFs` und Schattendurchgang |
+
+In `Renderer.*`, `Shaders.h`, `Scenery.*` arbeiten `gras` und `licht` beide: kleine, örtliche Änderungen, nichts umsortieren, nichts
+umformatieren. Wer in einem fremden Gebiet etwas braucht, ändert so wenig wie möglich und nennt es im Bericht.
+
+**Für alle:** Zielmarke auf dem Deck ist **95 % höchstens 13 ms** im Flug auf dem schwersten Loch; `licht` senkt dafür den Schatten.
+Auf Telefonen und bei „niedrig" bleibt der Aufwand wie in 0.7. Mutige und sichere Linie, Puttlinie, Ball, Fahne und Landepunkt
+bleiben auf jedem Platz, in jeder Jahreszeit und bei Nacht gut zu sehen. Raw-Strings nie in ein `#define` (gcc 11). Am Ende:
+`check_all.py`, `--soak` auf jedem veränderten Platz, Vorher-Nachher-Bilder gegen `ref07` in `work/shots08/<zweig>/stufe2_*.png`.
