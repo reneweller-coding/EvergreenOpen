@@ -25,6 +25,17 @@ struct LightS;
  */
 void lightMood( LightS &light, const CourseLookS &look, MoodE mood );
 
+/**
+ * @brief A uniform's place in a program, asked of the driver only once (a frame sets several hundred of them).
+ * @param[in] shader  the program
+ * @param[in] name    the uniform's name, a string literal (it is remembered by its address)
+ * @return its location, -1 if the program has none
+ */
+int uniformAt( const Shader &shader, const char *name );
+
+/** @brief Forgets the places: a program was made or freed, its number may belong to another one now. */
+void uniformsForget();
+
 /** @brief Makes the light's extra pictures; the renderer owns one. */
 class LightPost
 {

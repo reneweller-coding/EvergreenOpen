@@ -429,14 +429,14 @@ void Renderer::init()
     m_inst.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib( m_inst, "instanceTransform" );
     for ( Shader *s : { &m_skin } )
     {
-        s->locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation( *s, "boneMatrices" );
+        s->locs[SHADER_LOC_BONE_MATRICES] = uniformAt( *s, "boneMatrices" );
         s->locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib( *s, "vertexBoneIds" );
         s->locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib( *s, "vertexBoneWeights" );
     }
-    m_litMode = GetShaderLocation( m_lit, "mode" );
-    m_instMode = GetShaderLocation( m_inst, "mode" );
+    m_litMode = uniformAt( m_lit, "mode" );
+    m_instMode = uniformAt( m_inst, "mode" );
     const int body = static_cast<int>( LitModeE::BODY );
-    SetShaderValue( m_skin, GetShaderLocation( m_skin, "mode" ), &body, SHADER_UNIFORM_INT );
+    SetShaderValue( m_skin, uniformAt( m_skin, "mode" ), &body, SHADER_UNIFORM_INT );
     m_litMat = LoadMaterialDefault();
     m_litMat.shader = m_lit;
     m_instMat = LoadMaterialDefault();
@@ -449,7 +449,7 @@ void Renderer::init()
     m_depthInst = load( InstVs, DepthFs );
     m_depthInst.locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib( m_depthInst, "instanceTransform" );
     m_depthSkin = load( SkinVs, DepthFs );
-    m_depthSkin.locs[SHADER_LOC_BONE_MATRICES] = GetShaderLocation( m_depthSkin, "boneMatrices" );
+    m_depthSkin.locs[SHADER_LOC_BONE_MATRICES] = uniformAt( m_depthSkin, "boneMatrices" );
     m_depthSkin.locs[SHADER_LOC_VERTEX_BONEIDS] = GetShaderLocationAttrib( m_depthSkin, "vertexBoneIds" );
     m_depthSkin.locs[SHADER_LOC_VERTEX_BONEWEIGHTS] = GetShaderLocationAttrib( m_depthSkin, "vertexBoneWeights" );
     m_depthMat = LoadMaterialDefault();
@@ -544,6 +544,7 @@ void Renderer::init()
         uniform( "natureTex", &nslot, SHADER_UNIFORM_INT );
     }
     m_post.init();
+    uniformsForget();
     m_bright = load( nullptr, BrightFs );
     m_blur = load( nullptr, BlurFs );
     m_composite = load( nullptr, CompositeFs );
@@ -670,12 +671,12 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &holeLight,
     m_shadowSun = sun;
     m_shadowAge = 0;
     m_shadowKept = true;
-    SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "time" ), &time, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_depthInst, uniformAt( m_depthInst, "time" ), &time, SHADER_UNIFORM_FLOAT );
     if ( m_depthFoliage.id > 0 )
     {
         const Vector4 facing = { sun.x, sun.y, sun.z, 0.0f };
-        SetShaderValue( m_depthFoliage, GetShaderLocation( m_depthFoliage, "time" ), &time, SHADER_UNIFORM_FLOAT );
-        SetShaderValue( m_depthFoliage, GetShaderLocation( m_depthFoliage, "facing" ), &facing, SHADER_UNIFORM_VEC4 );
+        SetShaderValue( m_depthFoliage, uniformAt( m_depthFoliage, "time" ), &time, SHADER_UNIFORM_FLOAT );
+        SetShaderValue( m_depthFoliage, uniformAt( m_depthFoliage, "facing" ), &facing, SHADER_UNIFORM_VEC4 );
     }
     Camera3D      lc = {};
     lc.target = focus;
@@ -712,8 +713,8 @@ void Renderer::composite()
     {
         const Vector2 texel = { 1.0f / w, 1.0f / h };
         const float   threshold = 1.15f;
-        SetShaderValue( m_bright, GetShaderLocation( m_bright, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
-        SetShaderValue( m_bright, GetShaderLocation( m_bright, "threshold" ), &threshold, SHADER_UNIFORM_FLOAT );
+        SetShaderValue( m_bright, uniformAt( m_bright, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+        SetShaderValue( m_bright, uniformAt( m_bright, "threshold" ), &threshold, SHADER_UNIFORM_FLOAT );
         BeginShaderMode( m_bright );
         DrawTexturePro( m_scene.texture, { 0, 0, w, -h }, { 0, 0, qw, qh }, { 0, 0 }, 0.0f, WHITE );
         EndShaderMode();
@@ -724,7 +725,7 @@ void Renderer::composite()
         RenderTexture2D &from = pass % 2 == 0 ? m_glowA : m_glowB, &to = pass % 2 == 0 ? m_glowB : m_glowA;
         const float      reach = pass < 2 ? 1.2f : 2.6f;
         const Vector2    step = pass % 2 == 0 ? Vector2{ reach / qw, 0.0f } : Vector2{ 0.0f, reach / qh };
-        SetShaderValue( m_blur, GetShaderLocation( m_blur, "stepUv" ), &step, SHADER_UNIFORM_VEC2 );
+        SetShaderValue( m_blur, uniformAt( m_blur, "stepUv" ), &step, SHADER_UNIFORM_VEC2 );
         BeginTextureMode( to );
         ClearBackground( BLACK );
         BeginShaderMode( m_blur );
@@ -734,26 +735,26 @@ void Renderer::composite()
     }
     const Vector2 texel = { 1.0f / w, 1.0f / h };
     const float   strength = m_hdr ? m_light.m_bloom : 0.0f, tone = m_hdr ? 1.0f : 0.0f;
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "toneMap" ), &tone, SHADER_UNIFORM_FLOAT );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "grade" ), &m_light.m_grade, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_composite, uniformAt( m_composite, "toneMap" ), &tone, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_composite, uniformAt( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( m_composite, uniformAt( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_composite, uniformAt( m_composite, "grade" ), &m_light.m_grade, SHADER_UNIFORM_VEC3 );
     const Vector4 low = { m_light.m_lowTint.x, m_light.m_lowTint.y, m_light.m_lowTint.z, m_light.m_saturation };
     const Vector3 rays = m_post.shafts().id > 0 ? m_post.shaftColor() : Vector3{};
     const Vector2 half = m_post.contactSize();
     const Vector3 near = { m_post.contact().id > 0 ? 0.85f * g_profile.m_contact * m_light.m_rich : 0.0f, 1.0f / std::max( half.x, 1.0f ), 1.0f / std::max( half.y, 1.0f ) };
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "lowTint" ), &low, SHADER_UNIFORM_VEC4 );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "highTint" ), &m_light.m_highTint, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "shaftColor" ), &rays, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "contact" ), &near, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_composite, uniformAt( m_composite, "lowTint" ), &low, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_composite, uniformAt( m_composite, "highTint" ), &m_light.m_highTint, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_composite, uniformAt( m_composite, "shaftColor" ), &rays, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_composite, uniformAt( m_composite, "contact" ), &near, SHADER_UNIFORM_VEC3 );
     const float aperture = m_depthTex ? m_aperture : 0.0f;
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "aperture" ), &aperture, SHADER_UNIFORM_FLOAT );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "focusDist" ), &m_focus, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_composite, uniformAt( m_composite, "aperture" ), &aperture, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_composite, uniformAt( m_composite, "focusDist" ), &m_focus, SHADER_UNIFORM_FLOAT );
     BeginShaderMode( m_composite );
-    SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
-    if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
-    if ( m_post.contact().id > 0 ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "contactTex" ), m_post.contact() );
-    if ( m_post.shafts().id > 0 ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "shaftTex" ), m_post.shafts() );
+    SetShaderValueTexture( m_composite, uniformAt( m_composite, "bloom" ), m_glowA.texture );
+    if ( m_depthTex ) SetShaderValueTexture( m_composite, uniformAt( m_composite, "depthTex" ), m_scene.depth );
+    if ( m_post.contact().id > 0 ) SetShaderValueTexture( m_composite, uniformAt( m_composite, "contactTex" ), m_post.contact() );
+    if ( m_post.shafts().id > 0 ) SetShaderValueTexture( m_composite, uniformAt( m_composite, "shaftTex" ), m_post.shafts() );
     DrawTexturePro( m_scene.texture, { 0, 0, w, -h },
                     { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) }, { 0, 0 }, 0.0f,
                     WHITE );
@@ -764,6 +765,7 @@ void Renderer::shutdown()
 {
     if ( !m_ready ) return;
     m_post.shutdown();
+    uniformsForget();
     if ( m_depthTex && m_scene.depth.id > 0 ) rlUnloadTexture( m_scene.depth.id ), m_scene.depth.id = 0;
     for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_reflect } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
@@ -786,28 +788,29 @@ void Renderer::shutdown()
 
 void Renderer::uniform( const char *name, const void *value, int type )
 {
-    for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValue( *s, GetShaderLocation( *s, name ), value, type );
-    if ( m_foliage.id > 0 ) SetShaderValue( m_foliage, GetShaderLocation( m_foliage, name ), value, type );
-    for ( Shader &s : m_extra ) SetShaderValue( s, GetShaderLocation( s, name ), value, type );
+    for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValue( *s, uniformAt( *s, name ), value, type );
+    if ( m_foliage.id > 0 ) SetShaderValue( m_foliage, uniformAt( m_foliage, name ), value, type );
+    for ( Shader &s : m_extra ) SetShaderValue( s, uniformAt( s, name ), value, type );
 }
 
 void Renderer::addLitShader( Shader shader )
 {
     m_extra.push_back( shader );
+    uniformsForget();
     const int   slot = 10;
     const float texel = 1.0f / static_cast<float>( m_shadowRes ), off = 0.0f;
-    SetShaderValue( shader, GetShaderLocation( shader, "shadowMap" ), &slot, SHADER_UNIFORM_INT );
-    SetShaderValue( shader, GetShaderLocation( shader, "shadowTexel" ), &texel, SHADER_UNIFORM_FLOAT );
-    SetShaderValue( shader, GetShaderLocation( shader, "shadowOn" ), &off, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( shader, uniformAt( shader, "shadowMap" ), &slot, SHADER_UNIFORM_INT );
+    SetShaderValue( shader, uniformAt( shader, "shadowTexel" ), &texel, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( shader, uniformAt( shader, "shadowOn" ), &off, SHADER_UNIFORM_FLOAT );
 }
 
 void Renderer::setOutfit( Color shirt, Color trousers, Color shoes, Color skin )
 {
     const Vector3 a = rgb( shirt ), b = rgb( trousers ), c = rgb( shoes ), d = rgb( skin );
-    SetShaderValue( m_skin, GetShaderLocation( m_skin, "shirtColor" ), &a, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_skin, GetShaderLocation( m_skin, "trousersColor" ), &b, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_skin, GetShaderLocation( m_skin, "shoesColor" ), &c, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_skin, GetShaderLocation( m_skin, "skinColor" ), &d, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_skin, uniformAt( m_skin, "shirtColor" ), &a, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_skin, uniformAt( m_skin, "trousersColor" ), &b, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_skin, uniformAt( m_skin, "shoesColor" ), &c, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_skin, uniformAt( m_skin, "skinColor" ), &d, SHADER_UNIFORM_VEC3 );
 }
 
 void Renderer::bindTextures( bool on )
@@ -837,16 +840,16 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     auto sky = [&]( const char *name, const void *value, int type )
     {
         const Shader &s = skyMaterial().shader;
-        SetShaderValue( s, GetShaderLocation( s, name ), value, type );
+        SetShaderValue( s, uniformAt( s, name ), value, type );
     };
     const float on = m_shadowValid ? 1.0f : 0.0f, hw = m_shadowValid && shadowHw() ? 1.0f : 0.0f;
     uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
     uniform( "shadowHw", &hw, SHADER_UNIFORM_FLOAT );
     if ( m_shadowValid )
     {
-        for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
-        for ( Shader &s : m_extra ) SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
-        if ( m_foliage.id > 0 ) SetShaderValueMatrix( m_foliage, GetShaderLocation( m_foliage, "lightVP" ), m_lightVP );
+        for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, uniformAt( *s, "lightVP" ), m_lightVP );
+        for ( Shader &s : m_extra ) SetShaderValueMatrix( s, uniformAt( s, "lightVP" ), m_lightVP );
+        if ( m_foliage.id > 0 ) SetShaderValueMatrix( m_foliage, uniformAt( m_foliage, "lightVP" ), m_lightVP );
     }
     const Vector2 mist = { light.m_mist, m_mistBase + light.m_mistHeight };
     uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
@@ -868,8 +871,8 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
         const Vector3 above = sky0 * k, ground = Vector3Multiply( light.m_groundAmbient, light.m_figureGround ) * std::max( k, 1.25f );
         for ( Shader &s : m_extra )
         {
-            SetShaderValue( s, GetShaderLocation( s, "skyAmbient" ), &above, SHADER_UNIFORM_VEC3 );
-            SetShaderValue( s, GetShaderLocation( s, "groundAmbient" ), &ground, SHADER_UNIFORM_VEC3 );
+            SetShaderValue( s, uniformAt( s, "skyAmbient" ), &above, SHADER_UNIFORM_VEC3 );
+            SetShaderValue( s, uniformAt( s, "groundAmbient" ), &ground, SHADER_UNIFORM_VEC3 );
         }
     }
     uniform( "shadeLift", &light.m_shade, SHADER_UNIFORM_FLOAT );
@@ -881,12 +884,12 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     uniform( "skyHorizon", &light.m_horizon, SHADER_UNIFORM_VEC3 );
     const Vector3 sway = { wind.x, wind.y, std::max( light.m_wind, wind.z ) };
     uniform( "windSway", &sway, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_depthInst, uniformAt( m_depthInst, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
     if ( m_foliage.id > 0 )
     {
         const Vector4 facing = { eye.x, eye.y, eye.z, 1.0f };
-        SetShaderValue( m_foliage, GetShaderLocation( m_foliage, "facing" ), &facing, SHADER_UNIFORM_VEC4 );
-        SetShaderValue( m_depthFoliage, GetShaderLocation( m_depthFoliage, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
+        SetShaderValue( m_foliage, uniformAt( m_foliage, "facing" ), &facing, SHADER_UNIFORM_VEC4 );
+        SetShaderValue( m_depthFoliage, uniformAt( m_depthFoliage, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
     }
     const float   drift = time * 0.01f * light.m_cloudSpeed;
     const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };

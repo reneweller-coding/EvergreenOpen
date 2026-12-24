@@ -14,7 +14,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
+#include <unordered_map>
 
 namespace evergreen
 {
@@ -24,6 +26,8 @@ namespace
 
 constexpr float NearPlane = 0.05f, FarPlane = 6000.0f;   // Renderer::begin()
 constexpr int   CloudSize = 512;
+
+std::unordered_map<std::uint64_t, int> g_places;   ///< uniformAt(): by the program's number and the name's address
 
 /** @return a program; vs null: raylib's own vertex stage */
 Shader load( const char *vs, const char *fs )
@@ -83,6 +87,20 @@ void liftSun( LightS &l, float least )
 }
 
 }   // namespace
+
+int uniformAt( const Shader &shader, const char *name )
+{
+    const std::uint64_t key = ( static_cast<std::uint64_t>( shader.id ) << 48 ) ^
+                              static_cast<std::uint64_t>( reinterpret_cast<std::uintptr_t>( name ) );
+    const auto          it = g_places.find( key );
+    if ( it != g_places.end() ) return it->second;
+    return g_places[key] = GetShaderLocation( shader, name );
+}
+
+void uniformsForget()
+{
+    g_places.clear();
+}
 
 void lightMood( LightS &l, const CourseLookS &look, MoodE mood )
 {
@@ -197,11 +215,11 @@ void LightPost::render( const Texture2D &depth, const Camera3D &camera, const Li
     const float   aspect = static_cast<float>( depth.width ) / static_cast<float>( std::max( depth.height, 1 ) );
     const float   tanHalf = std::tan( camera.fovy * 0.5f * DegToRad );
     const Vector4 lens = { NearPlane, FarPlane, 0.5f / tanHalf, 1.0f / aspect };
-    SetShaderValue( m_distance, GetShaderLocation( m_distance, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_distance, uniformAt( m_distance, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
     fill( m_halfDistance, m_distance, depth );
     if ( m_contact.id > 0 && m_halfRaw.id > 0 && m_half.id > 0 )
     {
-        SetShaderValue( m_contact, GetShaderLocation( m_contact, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
+        SetShaderValue( m_contact, uniformAt( m_contact, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
         fill( m_halfRaw, m_contact, m_halfDistance.texture );
         fill( m_half, m_contactSoft, m_halfRaw.texture );
         m_contactOut = m_half.texture;
@@ -221,11 +239,11 @@ void LightPost::render( const Texture2D &depth, const Camera3D &camera, const Li
     if ( k < 0.02f ) return;
     const Vector3 sunAt = { 0.5f + 0.5f * at.x, 0.5f + 0.5f * at.y, 1.0f / aspect };
     float         second = 0.0f;
-    SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "sunAt" ), &sunAt, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "second" ), &second, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_shaft, uniformAt( m_shaft, "sunAt" ), &sunAt, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_shaft, uniformAt( m_shaft, "second" ), &second, SHADER_UNIFORM_FLOAT );
     fill( m_quarterA, m_shaft, m_halfDistance.texture );
     second = 1.0f;
-    SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "second" ), &second, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( m_shaft, uniformAt( m_shaft, "second" ), &second, SHADER_UNIFORM_FLOAT );
     fill( m_quarterB, m_shaft, m_quarterA.texture );
     m_shaftOut = m_quarterB.texture;
     m_shaftColor = mixed( light.m_sunColor, { 1.12f, 1.08f, 0.98f }, 0.6f ) * ( 0.46f * k );
