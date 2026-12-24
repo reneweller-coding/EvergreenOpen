@@ -1203,6 +1203,7 @@ void Renderer::setGrass( const GrassFrameS &g )
     {
         SetShaderValueV( *s, GetShaderLocation( *s, "pressA" ), g.m_pressA, SHADER_UNIFORM_VEC4, GrassPresses );
         SetShaderValueV( *s, GetShaderLocation( *s, "pressB" ), g.m_pressB, SHADER_UNIFORM_VEC4, GrassPresses );
+        SetShaderValue( *s, GetShaderLocation( *s, "pressRound" ), &g.m_pressRound, SHADER_UNIFORM_VEC3 );
     }
     const std::pair<int, unsigned> slots[3] = { { 7, g.m_grid.id }, { 8, g.m_tone.id }, { 9, g.m_field.id } };
     for ( const auto &[slot, id] : slots )

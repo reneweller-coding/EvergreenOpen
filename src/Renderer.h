@@ -136,6 +136,7 @@ struct GrassFrameS
     float     m_dew = 0.0f;                     ///< dew drops 0..1
     Vector3   m_calm{};                         ///< the calm ground round the ball: x, z, its radius
     Vector4   m_pressA[10]{}, m_pressB[10]{};   ///< the places pressed down (grassPress())
+    Vector3   m_pressRound{};                   ///< a circle round them: its middle (x, z), its radius squared; 0: none
 };
 
 /** @brief One draw of drawGrass(): some of the instances of a buffer, with some of the mesh's triangles. */

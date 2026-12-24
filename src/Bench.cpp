@@ -45,7 +45,14 @@ struct SlowS
     float  m_update, m_draw, m_swap;      ///< where the time went, ms
 };
 std::vector<SlowS> g_slow;                ///< the frames of more than SlowMs
-constexpr float    SlowMs = 25.0f;
+constexpr float    SlowMs = 20.0f;
+/** @brief A frame that kept the graphics card longer than SlowMs. */
+struct SlowGpuS
+{
+    double m_at;                ///< when its times came back (a few frames later), seconds since the start
+    float  m_pass[Marks];       ///< per pass, ms
+};
+std::vector<SlowGpuS> g_slowGpu;
 // GL 3.3's timestamp queries (not in GLES 3.0: there the GPU columns stay empty).
 using GenQueriesF = void ( * )( int, unsigned * );
 using QueryCounterF = void ( * )( unsigned, unsigned );
@@ -93,6 +100,12 @@ void collect( int slot )
         last = at;
     }
     g_gpuFrame.push_back( static_cast<float>( ( t[Marks - 1] - t[0] ) * 1e-6 ) );
+    if ( g_gpuFrame.back() > SlowMs )
+    {
+        SlowGpuS s = { now(), {} };
+        for ( int m = 1; m < Marks; ++m ) s.m_pass[m] = g_gpu[m].back();
+        g_slowGpu.push_back( s );
+    }
 }
 
 /** @return the mean and the 95 % value of a list in ms (the mean: passes that skip frames still add up to the frame) */
@@ -195,6 +208,16 @@ void benchReport( std::FILE *out )
         std::fprintf( out, "bench slow (%d frames over %.0f ms):", static_cast<int>( g_slow.size() ), SlowMs );
         for ( size_t i = 0; i < std::min<size_t>( g_slow.size(), 12 ); ++i )
             std::fprintf( out, " %.2f s %.0f+%.0f+%.0f", g_slow[i].m_at, g_slow[i].m_update, g_slow[i].m_draw, g_slow[i].m_swap );
+        std::fprintf( out, "\n" );
+    }
+    if ( !g_slowGpu.empty() )
+    {
+        std::fprintf( out, "bench slow gpu (%d; shadow+reflect+scene+post+hud ms):", static_cast<int>( g_slowGpu.size() ) );
+        for ( size_t i = 0; i < std::min<size_t>( g_slowGpu.size(), 12 ); ++i )
+        {
+            std::fprintf( out, " %.2f s ", g_slowGpu[i].m_at );
+            for ( int m = 1; m < Marks; ++m ) std::fprintf( out, "%s%.0f", m > 1 ? "+" : "", g_slowGpu[i].m_pass[m] );
+        }
         std::fprintf( out, "\n" );
     }
     if ( !g_startup.empty() )
