@@ -61,6 +61,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   nur Bälle, Figur und Puttlinie.
 - Laternen beleuchten Halme und Pflanzen, nicht die Figur, die im Lichtkreis steht.
 - Auf „niedrig“ ist die Heide gemalt: aus der Nähe flach.
+- Nach der Landung verdecken Halme den Ball praktisch nie mehr (Testläufe auf allen Plätzen, Bild für Bild mit und ohne
+  Halme verglichen). Bäume und Hügel verdecken ihn vor der Lande- und Seitenkamera weiterhin manchmal, wie in 0.7.
 
 **Tagesrunde**
 
