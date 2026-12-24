@@ -1041,14 +1041,12 @@ float linearDepth( vec2 uv )
     const float n = 0.05, f = 6000.0;
     return 2.0 * n * f / ( f + n - z * ( f - n ) );
 }
-// The contact shadow at a pixel: four soft fetches between the texels of its smaller picture take in just its 4 x 4
-// pattern, so it needs no pass of its own to even it out; what lies at another distance is left out.
+// The contact shadow at a pixel: four soft fetches from its smaller picture; what lies at another distance is left out.
 float contactAt( vec2 uv )
 {
     float far = linearDepth( uv );
     if ( far > 110.0 ) return 1.0;   // ContactFs has none there: the sky and the far woods cost one fetch
     vec2 o = contact.yz;
-    uv = floor( uv / o + 0.5 ) * o;
     vec2 a = texture( contactTex, uv + vec2( -o.x, -o.y ) ).rg, b = texture( contactTex, uv + vec2( o.x, -o.y ) ).rg;
     vec2 c = texture( contactTex, uv + vec2( -o.x, o.y ) ).rg, d = texture( contactTex, uv + vec2( o.x, o.y ) ).rg;
     float here = 1.0 / far;

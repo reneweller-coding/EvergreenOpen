@@ -28,7 +28,7 @@ void main()
  * @brief Contact shadows at half the frame's size. No normals: opposite neighbours are compared with the point between
  *        them. One over the distance runs straight over a plane in the picture, so a flat ground gives nothing at any
  *        angle, and what stands on it darkens the corner. Four pairs, turned from pixel to pixel in a 4 x 4 pattern
- *        that contactAt() in CompositeFs evens out.
+ *        that ContactSoftFs evens out.
  */
 inline const char *ContactFs = R"(
 in vec2 fragTexCoord;
@@ -64,6 +64,23 @@ void main()
         dark += smoothstep( 0.03, 0.45, bend ) * ( 1.0 - smoothstep( 1.0, 2.6, bend ) ) * ( 1.0 - smoothstep( 0.5, 1.4, close ) );
     }
     finalColor = vec4( 1.0 - fade * dark * 0.25, w0, 0.0, 1.0 );
+}
+)";
+
+/** @brief Evens out the contact shadows' 4 x 4 pattern: the sixteen pixels round a point, those at another distance left out. */
+inline const char *ContactSoftFs = R"(
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;
+void main()
+{
+    vec2 o = 1.0 / vec2( textureSize( texture0, 0 ) );
+    float here = texture( texture0, fragTexCoord ).g;
+    vec2 uv = fragTexCoord + 0.5 * o;
+    vec2 a = texture( texture0, uv + vec2( -o.x, -o.y ) ).rg, b = texture( texture0, uv + vec2( o.x, -o.y ) ).rg;
+    vec2 c = texture( texture0, uv + vec2( -o.x, o.y ) ).rg, d = texture( texture0, uv + vec2( o.x, o.y ) ).rg;
+    vec4 w = 1.0 / ( 0.08 + abs( vec4( a.g, b.g, c.g, d.g ) / max( here, 1e-6 ) - 1.0 ) );
+    finalColor = vec4( dot( vec4( a.r, b.r, c.r, d.r ), w ) / dot( w, vec4( 1.0 ) ), here, 0.0, 1.0 );
 }
 )";
 
