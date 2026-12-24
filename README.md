@@ -29,7 +29,7 @@ Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obs
 
 - **Ein perfekter Treffer ist sofort zu spüren:** der Moment des Treffens steht für ein paar Bilder still, die Kamera gibt um ein
   Haar nach, unter dem Klang des Schlägers liegen ein satter Schlag und ein helles Knacken, Funken fliegen, das Gamepad
-  antwortet. Gute Treffer haben etwas davon; ein *dünner* (zu spät) klackt hart, ein *fetter* (zu früh) dumpft und wirft Gras.
+  antwortet (die Vibration geht jetzt auch wirklich an die Motoren). Gute Treffer haben etwas davon; ein *dünner* (zu spät) klackt hart, ein *fetter* (zu früh) dumpft und wirft Gras.
   Das Einlochen hat sein eigenes kleines Leuchten. *Optionen → Steuerung → Schlagwirkung*: voll, sanft (nichts hält an, alles
   leiser) oder aus (wie bisher). Auf den Ball, den Wind und den Balken hat das keinen Einfluss.
 - **Schwung durch Ziehen** (*Optionen → Steuerung → Schwung*; die drei Klicks bleiben die Voreinstellung): den rechten Stick, den

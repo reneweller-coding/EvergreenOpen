@@ -29,6 +29,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Wind` | hole wind with gusts and a height profile | no |
 | `Shot` | shot setup, three-click `SwingMeter` (two-click assist; the drawn swing sets it), `computeLaunch`, club/type suggestions | no |
 | `Favourite`, `SwingStick`, `Impact` | the eight favourite shots and their charge; the drawn swing's measure; what a strike does to picture, sound and hand (see "The strike, the drawn swing, the favourite shots") | no; `Impact`'s layer: yes |
+| `Rumble` | the gamepad's motors by platform (XInput, evdev; none on Android) | no |
 | `GameSwing.cpp`, `SwingStage.h`, `SwingHud` | the three of them in the game: the stage kept per round, the hooks, the two slips | yes |
 | `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
 | `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`), "critters" (`CritterAlbum.cpp`) and "moments" (`Stickers.cpp`) | no |
@@ -453,7 +454,8 @@ and the power to a hold, a nudge of the camera, sounds under the club's own, a r
 `Game::strikeFelt()` (`GameSwing.cpp`) carries it out. **The hold leaves out whole frames of `updateFlight()` before its
 first one** (`HoldS`, at most `ImpactHoldMost` = 0.08 s): the ball, the wind's clock, the ghosts and the replay's recorder all
 start together a moment later and see the same steps, so nothing may be "caught up" afterwards. A computer golfer's shot has
-no hold, no nudge, no rumble; *off* is 0.7's sound and rumble exactly. Holing out: `holedFelt()`. A new sound for a strike: a
+no hold, no nudge, no rumble; *off* asks for 0.7's sound and rumble exactly. Holing out: `holedFelt()`. The motors are run by
+`src/Rumble.*` (XInput, evdev), since raylib's `SetGamepadVibration()` is empty on the desktop; it stays silent in hidden runs. A new sound for a strike: a
 `SoundE`, a recipe in `Sfx.cpp`, a line in the table; its loudness by `--audio-test` and `tools/loudness.py` against the
 clubs' hits. The flight trail is `flightTrail()` (0.75 s long at every frame rate: a halo, a line, a bright core; the satin
 ribbon `BallTrailE::RIBBON` as two strands).
@@ -486,7 +488,7 @@ average) plays as before.
 
 The HUD's parts are elements of their own (`src/SwingHud.*`: `favourite` 31, `stroke` 51). Suite: `swing`
 (`EVERGREEN_SWING_ROUNDS=4` measures the favourites' worth over all courses). Test runs without a hand:
-`--script "set swing_mode=1; until AIM 20; draw 0.8"`.
+`--script "set swing_mode=1; until AIM 20; draw 0.8"` (the mouse; the finger with `--touch`; `pad on` before it: a gamepad's stick).
 
 ## Command line
 

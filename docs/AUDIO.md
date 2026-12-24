@@ -25,6 +25,21 @@ Musik 0,8, Effekte/Umgebung/Stimmen 1). Die Dateien selbst sind unverändert.
 
 `sfx_*` sind bei voller Stärke gemessen; im Spiel sind viele leiser (Stärke < 1).
 
+## Der Schlag in Schichten (0.8)
+
+Lauteste 400 ms in LUFS, vor der Gesamtlautstärke; 0.7 und *Schlagwirkung voll*. Gemischt gerechnet, nicht aufgenommen.
+
+| Treffer | 0.7 | voll |
+|---|---|---|
+| Driver perfekt | -15,0 | -13,3 (sanft etwa -14,1) |
+| Driver gut / mäßig / dünn / fett | | -15,8 / -16,6 / -17,4 / -17,1 |
+| Eisen perfekt | -16,4 | -14,5 |
+| Eisen gut / mäßig / dünn / fett | | -17,9 / -19,0 / -18,0 / -17,2 |
+| Putt perfekt | -25,9 | -23,1 |
+| Einlochen | -15,0 | -12,9 |
+
+Der perfekte Driver hat Spitzen von +2,3 dB vor Gesamtlautstärke (0,8) und weichem Begrenzer.
+
 ## Vorher / nachher
 
 | group | files | before: median (min .. max) | after: median (min .. max) | loudest peak |
