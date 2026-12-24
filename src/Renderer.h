@@ -412,6 +412,7 @@ private:
     bool     m_grassOn = false;    ///< setGrass(): GROUND is drawn with m_ground
     Vector2  m_gustAt = {};        ///< how far the gusts have drifted downwind (m)
     float    m_gustTime = -1.0f;   ///< ... when it was last moved on
+    Vector2  m_gustDir = {};       ///< the way the fronts lie (kept while the wind only wavers)
     std::unordered_map<const char *, std::vector<int>> m_locs;   ///< uniform(): each name's place in every program
     int      m_litMode = -1, m_instMode = -1;
     Vector3  m_camPos = {};

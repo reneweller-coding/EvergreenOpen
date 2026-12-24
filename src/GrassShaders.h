@@ -30,16 +30,18 @@ constexpr int GrassPresses = 6;
 
 /** @brief What the ground, the blades and the plants share: the gusts, the stripes, the wild ground's tufts. */
 inline const char *GrassCommonGlsl = R"(
-uniform vec4 gust;          // xy how far the gusts have drifted (m), z the wind's strength 0..1
+uniform vec4 gust;          // xy how far the gusts have drifted (m), z the wind's strength 0..1, w the way they run (a turn, radians)
 uniform vec4 grassFair;     // rgb the fairway, a the stripes' contrast
 uniform sampler2D grassField;
 uniform sampler2D grassTone;
-// A gust running over the grass: 0 calm .. 1 the middle of it. The pattern drifts downwind.
+// A gust running over the grass: 0 calm .. 1 the middle of it. Fronts lying across the wind, drifting downwind.
 float gustAt( vec2 p )
 {
-    vec2 q = ( p - gust.xy ) * 0.06;
-    float w = noise( q + 0.35 * noise( q * 2.3 + 9.0 ) ) * 0.68 + noise( q * 2.6 + 5.0 ) * 0.32;
-    return smoothstep( 0.44, 0.76, w );
+    vec2 r = p - gust.xy, d = vec2( cos( gust.w ), sin( gust.w ) );
+    vec2 q = vec2( dot( r, d ) * 0.115, dot( r, vec2( -d.y, d.x ) ) * 0.042 );
+    q.x += 0.9 * noise( q.yx * vec2( 1.7, 0.6 ) + 9.0 );
+    float w = noise( q ) * 0.72 + noise( q * 2.7 + 5.0 ) * 0.28;
+    return smoothstep( 0.42, 0.74, w );
 }
 // The mown fairway: a light and a dark stripe side by side (the blades lie away from the eye or towards it).
 vec3 stripeTone( float band, float strength )
@@ -99,7 +101,7 @@ void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout f
             float k = grassTip.a * wild * show;
             rough *= mix( vec3( 1.0 ), mix( vec3( 0.80, 0.84, 0.88 ), mix( vec3( 1.0 ), grassTip.rgb, 0.58 ), tuft ), k );
         }
-        rough *= 1.0 + 0.26 * gust.z * ( gustAt( p ) - 0.3 ) * smoothstep( 0.3, 0.9, wild );
+        rough *= 1.0 + 0.40 * gust.z * ( gustAt( p ) - 0.3 ) * smoothstep( 0.3, 0.9, wild );
         float pk = 0.0;
         if ( heathland )
         {
@@ -434,7 +436,7 @@ void main()
     // Farther off a blade is a pixel or two: its shaded foot goes first, then its light tip comes closer to the ground's.
     float flat1 = smoothstep( 8.0, 26.0, d ), flat2 = smoothstep( 20.0, 60.0, d );
     col = mix( col, ground + ( tip - ground ) * ( 0.25 + 0.55 * up ) * ( 1.0 - 0.55 * flat2 ), flat1 );
-    col *= 1.0 + ( mown ? 0.06 : 0.30 ) * gust.z * ( g - 0.25 ) * t;
+    col *= 1.0 + ( mown ? 0.06 : 0.46 ) * gust.z * ( g - 0.25 ) * ( 0.35 + 0.65 * t );
     if ( weatherFx.y > 0.0 ) col *= 1.0 - 0.08 * weatherFx.y;
     vec3 n = normalize( vec3( -slope.x, 1.0, -slope.y ) + vec3( side.x, 0.0, side.y ) * 0.25 * vertexTexCoord.x );
     float sh = sunAt( root + vec3( 0.0, 0.05, 0.0 ), grid.w );

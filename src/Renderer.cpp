@@ -861,7 +861,10 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     if ( m_gustTime >= 0.0f && time > m_gustTime && time < m_gustTime + 0.5f )
         m_gustAt = m_gustAt + Vector2{ sway.x, sway.y } * ( ( 2.0f + 6.5f * sway.z ) * ( time - m_gustTime ) );
     m_gustTime = time;
-    const Vector4 gust = { m_gustAt.x, m_gustAt.y, sway.z, 0.0f };
+    if ( sway.x * m_gustDir.x + sway.y * m_gustDir.y < 0.85f ) m_gustDir = { sway.x, sway.y };
+    // A light breeze already runs over the grass to be seen; a calm stays a calm.
+    const float   blow = std::min( 1.0f, sway.z + 0.3f * std::clamp( sway.z / 0.12f, 0.0f, 1.0f ) );
+    const Vector4 gust = { m_gustAt.x, m_gustAt.y, blow, std::atan2( m_gustDir.y, m_gustDir.x ) };
     uniform( "gust", &gust, SHADER_UNIFORM_VEC4 );
     const float   drift = time * 0.01f * light.m_cloudSpeed;
     const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };
