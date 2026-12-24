@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Ehrliche Liste für 0.9.0 in Arbeit (Stand 2026-12-24; auf dem Deck und in `dist/` liegt 0.8.0). Was hier steht, ist entweder **nur
+Ehrliche Liste für 0.9.0 in Arbeit (Stand 2026-12-24; auf dem Deck liegt eine Vorabversion von 0.9.0). Was hier steht, ist entweder **nur
 automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skripte in versteckten Fenstern, Bilder) oder
 **bekannt schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchgespielt.
 
@@ -314,8 +314,9 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
 
 **0.9.0 in Arbeit (2026-12-24):** `check_all.py` 36 von 36 Reihen und 2 x 26 Shader ohne Fehler, 330 Zeichen vorhanden; fünf Dauerläufe
 (9 Löcher, zu viert, Touch zu zweit, Minigolf, Spaziergang) ohne Warnung; drei mit 0.8.0 erspielte Stände behalten unter 0.9.0 jede
-Zeile; alle vier Absturzarten stehen unter Windows und Linux mit Quellzeilen im Protokoll. Auf dem Deck lief bisher nur ein Zwischenstand
-zum Messen, ohne die neuen Kameras.
+Zeile; alle vier Absturzarten stehen unter Windows und Linux mit Quellzeilen im Protokoll. Auf dem Deck bei 1280x800, hoch, Ball
+im Flug (Median / 95 % in ms): Lindenhain 18 7,7 / 10,4, Goldbuche 10 9,8 / 11,8, Silbersee 10 7,7 / 10,8, Dünenkamm 15 4,7 / 7,2;
+sechs Prüfreihen dort ohne Fehler, die Kopie des echten Spielstands behält alle 279 Zeilen.
 
 **0.8.0 (2026-12-24):**
 
