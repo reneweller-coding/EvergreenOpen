@@ -251,6 +251,41 @@ void rewardItem( MeshBuilder &mb, int r )
         blob( mb, { -0.02f, 0.03f, -0.090f }, { 0.012f, 0.012f, 0.010f }, { 70, 150, 200, 255 } );
         mb.tube( { 0.075f, 0.03f, -0.05f }, { 0.11f, 0.15f, -0.02f }, 0.012f, 5, { 232, 226, 210, 255 } );
         break;
+    case REWARD_MASTER_PLATE:
+    {
+        // a round golden plate leaning on a dark wooden shield: a flag on a green, a laurel branch on either side
+        const float lean = 0.16f;
+        auto        at = [&]( float x, float y, float out ) { return Vector3{ x, 0.012f + y * std::cos( lean ) + out * std::sin( lean ), y * std::sin( lean ) - out * std::cos( lean ) }; };
+        auto        disc = [&]( float r, float out, Color c, Color rim )
+        {
+            const int     n = 24;
+            const Vector3 back = at( 0, 0, -0.012f ) - at( 0, 0, 0 ), m = at( 0, 0.12f, out );
+            for ( int i = 0; i < n; ++i )
+            {
+                const float   a0 = 2.0f * Pi * static_cast<float>( i ) / static_cast<float>( n ), a1 = 2.0f * Pi * static_cast<float>( i + 1 ) / static_cast<float>( n );
+                const Vector3 p = at( std::cos( a0 ) * r, 0.12f + std::sin( a0 ) * r, out ), q = at( std::cos( a1 ) * r, 0.12f + std::sin( a1 ) * r, out );
+                tri2( mb, m, p, q, c );
+                tri2( mb, p, q, q + back, rim );
+                tri2( mb, p, q + back, p + back, rim );
+            }
+        };
+        disc( 0.118f, 0.012f, WoodDark, scaleColor( WoodDark, 0.8f ) );
+        disc( 0.094f, 0.020f, scaleColor( Gold, 0.82f ), scaleColor( Gold, 0.7f ) );
+        disc( 0.082f, 0.024f, Gold, Gold );
+        mb.tube( at( -0.008f, 0.075f, 0.028f ), at( -0.008f, 0.17f, 0.028f ), 0.004f, 5, { 255, 246, 214, 255 } );
+        tri2( mb, at( -0.006f, 0.17f, 0.029f ), at( -0.006f, 0.132f, 0.029f ), at( 0.036f, 0.151f, 0.029f ), { 206, 58, 48, 255 } );
+        blob( mb, at( 0.0f, 0.074f, 0.026f ), { 0.040f, 0.010f, 0.006f }, { 116, 166, 78, 255 } );
+        for ( float sd : { -1.0f, 1.0f } )
+        {
+            for ( int i = 0; i < 6; ++i )
+            {
+                const float a = -1.1f + 0.36f * static_cast<float>( i );
+                blob( mb, at( sd * std::cos( a ) * 0.064f, 0.12f + std::sin( a ) * 0.064f, 0.026f ), { 0.008f, 0.012f, 0.004f }, { 255, 236, 164, 255 } );
+            }
+            mb.cube( { sd * 0.05f, 0.012f, -0.012f }, { 0.024f, 0.024f, 0.07f }, WoodDark );
+        }
+        break;
+    }
     default: blob( mb, { 0, 0.05f, 0 }, { 0.05f, 0.05f, 0.05f }, Gold ); break;
     }
 }

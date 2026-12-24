@@ -44,6 +44,7 @@ enum class BallLookE : int
     EASTER_EGG = 12,   ///< painted bands, zigzags and dots (twelve Easter eggs in the basket, Feasts.h)
     LAMPION = 13,      ///< a round paper lantern with its ribs (a hole at the lantern festival)
     KOI = 14,      ///< a white koi with orange patches, a few ink spots, two eyes (the page "Am Wasser")
+    MASTER_GOLD = 15,   ///< brushed gold with a laurel wreath and a star (the page "Meisterlöcher")
     COUNT          ///< how many
 };
 

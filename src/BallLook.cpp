@@ -54,7 +54,7 @@ constexpr int NoLook = -3;        ///< a number of another branch: not there, ne
 
 /** @brief The album page that opens a look (-1: free). */
 const int LookPage[LookCount] = { -1, -1, -1, -1, -1, REWARD_EARHAT, REWARD_BLOSSOM, REWARD_SKIPPER, REWARD_EDELWEISS, -1, XmasPresent, REWARD_SNOW_GLOBE,
-                                  EggPresent, LampionPresent, REWARD_ANGLER_HAT };
+                                  EggPresent, LampionPresent, REWARD_ANGLER_HAT, REWARD_MASTER_PLATE };
 
 /** @brief ... and a trail. */
 const int TrailPage[TrailCount] = { -1, -1, REWARD_STRAWHAT, REWARD_ACORNS, REWARD_WOOLHAT, REWARD_SOUWESTER, REWARD_GOLDEN_TRAIL,
@@ -221,6 +221,26 @@ Color patternAt( int look, Vector3 n )
         if ( patch( { 0.55f, 0.80f, -0.05f }, 0.17f ) || patch( { -0.70f, 0.55f, 0.25f }, 0.13f ) || patch( { 0.10f, 0.55f, -0.85f }, 0.14f ) ) return black;
         return n.y < -0.7f ? Color{ 244, 230, 220, 255 } : white;
     }
+    case BallLookE::MASTER_GOLD:
+    {
+        // brushed gold: fine rings round it, a star on both poles, a laurel wreath of leaf pairs round the middle
+        const Color gold = { 238, 186, 62, 255 }, light = { 255, 232, 150, 255 }, deep = { 186, 128, 30, 255 };
+        const float phi = std::atan2( n.z, n.x ), lat = std::asin( clampf( n.y, -1.0f, 1.0f ) ), a = std::fabs( lat );
+        if ( const float r = Pi * 0.5f - a; r < 0.50f )
+        {
+            const float w = std::fabs( std::remainder( phi, 2.0f * Pi / 5.0f ) ) / ( Pi / 5.0f );   // 0 at a tip, 1 between two
+            return r < lerpf( 0.40f, 0.15f, std::pow( w, 0.75f ) ) ? light : deep;
+        }
+        if ( a < 0.34f )
+        {
+            const float u = phi * 14.0f / ( 2.0f * Pi ), k = u - std::floor( u ) - 0.5f, v = a - 0.15f;
+            const float x = k * 0.40f + v * 0.62f, y = v - k * 0.18f;
+            if ( a < 0.022f || x * x / 0.0052f + y * y / 0.0200f < 1.0f ) return light;
+            return deep;
+        }
+        if ( a < 0.40f ) return light;
+        return mixColor( gold, light, 0.22f + 0.22f * std::sin( lat * 64.0f ) );
+    }
     default: return { 252, 252, 250, 255 };
     }
 }
@@ -273,6 +293,7 @@ const char *ballLookName( int look )
     case BallLookE::EASTER_EGG: return L( "Osterei", "Easter egg" );
     case BallLookE::LAMPION: return L( "Lampion", "Paper lantern" );
     case BallLookE::KOI: return L( "Koi", "Koi" );
+    case BallLookE::MASTER_GOLD: return L( "Meistergold", "Master gold" );
     default: return L( "Klassisch weiß", "Classic white" );
     }
 }
@@ -341,6 +362,7 @@ const char *ballLockHint( bool trail, int which )
     case REWARD_GOLDEN_TRAIL: return L( "Album: alle Tiere aller Plätze finden.", "Album: find every animal of every course." );
     case REWARD_SNOW_GLOBE: return L( "Stickerheft: die Seite Weihnachten füllen.", "Sticker book: fill the Christmas page." );
     case REWARD_ANGLER_HAT: return L( "Stickerheft: die Seite Am Wasser füllen (Spaziergang: angeln).", "Sticker book: fill the page By the water (a walk: go fishing)." );
+    case REWARD_MASTER_PLATE: return L( "Stickerheft: die Seite Meisterlöcher füllen (auf jedem den mutigen Weg schaffen).", "Sticker book: fill the page Master holes (manage the bold way on each)." );
     case XmasPresent: return L( "Ein Geschenk: zur Weihnachtszeit ein Loch spielen.", "A present: play a hole at Christmas time." );
     case SparksPresent: return L( "Ein Geschenk: an Silvester ein Loch spielen.", "A present: play a hole on New Year's Eve." );
     case EggPresent: return L( "Zu Ostern zwölf bemalte Eier finden.", "Find twelve painted eggs at Easter." );
@@ -414,6 +436,7 @@ std::vector<Color> ballLookColours( int look )
     case BallLookE::EASTER_EGG: return { { 238, 92, 140, 255 }, { 255, 206, 74, 255 }, { 70, 190, 196, 255 } };
     case BallLookE::LAMPION: return { { 255, 160, 56, 255 }, { 240, 104, 40, 255 } };
     case BallLookE::KOI: return { { 254, 249, 242, 255 }, { 240, 100, 42, 255 } };
+    case BallLookE::MASTER_GOLD: return { { 238, 186, 62, 255 }, { 255, 232, 150, 255 } };
     default: return { patternAt( look, { 0.0f, 1.0f, 0.0f } ) };
     }
 }
