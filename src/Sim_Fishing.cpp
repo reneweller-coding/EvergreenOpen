@@ -10,10 +10,12 @@
 #include "BallLook.h"
 #include "Cosy.h"
 #include "CritterAlbum.h"
+#include "FeastDecor.h"
 #include "Fishing.h"
 #include "Season.h"
 #include "Sim.h"
 #include "Stickers.h"
+#include "XmasDecor.h"
 
 #include <atomic>
 #include <chrono>
@@ -292,6 +294,67 @@ std::vector<PlaceS> placeChecks( SimLog &log )
     return all;
 }
 
+/** @brief The feasts by the water: what stands on the ground leaves room for the angler and the companion. */
+void feastChecks( SimLog &log )
+{
+    std::vector<std::pair<int, int>> holes;
+    for ( int c = 0; c < courseCount(); ++c )
+        for ( int h = 0; h < static_cast<int>( course( c ).m_holes.size() ); ++h ) holes.push_back( { c, h } );
+    std::atomic<int> next{ 0 }, places{ 0 }, beside{ 0 }, close{ 0 }, lost{ 0 };
+    auto             work = [&]()
+    {
+        for ( int i = next++; i < static_cast<int>( holes.size() ); i = next++ )
+        {
+            Terrain t;
+            t.build( course( holes[i].first ).m_holes[static_cast<size_t>( holes[i].second )] );
+            const size_t plain = fishPlaces( t ).size();
+            if ( plain == 0 ) continue;
+            for ( int f = 0; f < static_cast<int>( FeastE::COUNT ); ++f )
+            {
+                FeastStateS on;
+                on.m_on[f] = true;
+                on.m_xmas = static_cast<FeastE>( f ) == FeastE::NEW_YEAR;   // New Year's Eve lies in Christmas time
+                std::vector<ObstacleS> things;
+                if ( on.m_xmas ) xmasObstacles( xmasPlan( t, 0 ), things );
+                feastObstacles( feastPlan( t, on ), things );
+                t.setObstacles( things );
+                const std::vector<FishSpotS> now = fishPlaces( t );
+                lost += now.empty() ? 1 : 0;
+                std::vector<FishSpotS> seats = now;
+                for ( const ObstacleS &o : things )   // whoever walks up to one of the things and sits down there
+                    for ( int k = 0; k < 12; ++k )
+                        if ( FishSpotS q; fishSpotNear( t, { o.m_at.x + 1.5f * std::sin( k * Pi / 6.0f ),
+                                                             o.m_at.z + 1.5f * std::cos( k * Pi / 6.0f ) },
+                                                        2.0f, q ) )
+                            seats.push_back( q ), ++beside;
+                places += static_cast<int>( now.size() );
+                for ( const FishSpotS &s : seats )
+                {
+                    float near = std::min( obstacleDistance( things, s.m_seat.x, s.m_seat.z ),
+                                           obstacleDistance( things, s.m_from.x, s.m_from.z ) );
+                    for ( float sd : { 1.0f, -1.0f } )
+                    {
+                        const Vector3 trail = { std::cos( s.m_yaw ) * sd, 0.0f, -std::sin( s.m_yaw ) * sd },
+                                      pet = fishPetSeat( t, s, trail );
+                        near = std::min( near, obstacleDistance( things, pet.x, pet.z ) );
+                    }
+                    if ( near >= 0.3f ) continue;
+                    ++close;
+                    TraceLog( LOG_WARNING, "%s hole %d, feast %d: a seat at %.1f %.1f (jetty %d) is %.2f m from a thing",
+                              course( holes[i].first ).m_id.c_str(), holes[i].second + 1, f, s.m_seat.x, s.m_seat.z,
+                              s.m_jetty, near );
+                }
+            }
+        }
+    };
+    std::vector<std::thread> pool;
+    for ( int i = 0; i < 4; ++i ) pool.emplace_back( work );
+    for ( std::thread &th : pool ) th.join();
+    log.check( close == 0 && lost == 0 && places > 240,
+               "with a feast's things on the ground: %d places and %d seats beside them, %d too close to one, %d holes without a place",
+               places.load(), beside.load(), close.load(), lost.load() );
+}
+
 /** @brief Every catch, there and then where it lives, with the game's own steps. */
 void catchChecks( SimLog &log, const std::vector<PlaceS> &all, unsigned seed )
 {
@@ -524,6 +587,7 @@ void fishingSuite( SimLog &log, unsigned seed )
     costChecks( log );
     tableChecks( log );
     const std::vector<PlaceS> all = placeChecks( log );
+    feastChecks( log );
     catchChecks( log, all, seed );
     recordChecks( log );
     calmChecks( log, seed );

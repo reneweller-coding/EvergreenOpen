@@ -146,7 +146,8 @@ bool seatClear( const Terrain &t, Vector2 p )
     for ( int i : near )
         if ( Vector2Distance( { t.trees()[i].m_pos.x, t.trees()[i].m_pos.z }, p ) < t.trees()[i].m_trunk + 0.9f )
             return false;
-    return true;
+    // A feast's snowmen, posts and presents: room to get past them.
+    return t.obstacles().empty() || obstacleDistance( t.obstacles(), p.x, p.y ) > 1.3f;
 }
 
 /** @brief The companion's place beside a bank seat: as far down as it stays dry around it. @return there is one */
@@ -158,6 +159,7 @@ bool petSeat( const Terrain &t, Vector3 seat, Vector2 ahead, Vector2 side, Vecto
                             seat.z + side.y * 0.92f - ahead.y * back };   // room for a hop of joy
         out = { p.x, seat.y, p.y };
         bool dry = t.waterLevelAt( p.x, p.y ) == Terrain::NoWater;
+        if ( !t.obstacles().empty() && obstacleDistance( t.obstacles(), p.x, p.y ) < 0.35f ) continue;   // a feast's thing
         for ( float a = 0.0f; a < 6.2f; a += 0.785f )
             dry = dry && t.waterLevelAt( p.x + std::sin( a ) * 0.4f, p.y + std::cos( a ) * 0.4f ) == Terrain::NoWater;
         if ( dry ) return std::fabs( t.heightAt( p.x, p.y ) - seat.y ) < 0.6f;

@@ -189,6 +189,10 @@ struct CaddieStateS
     float           m_rodDown = 0.0f; ///< the lantern festival: 0 its lantern on its back .. 1 stuck in the ground beside it (a trick)
     Vector3         m_rodAt{};        ///< ... where
     float           m_rodYaw = 0.0f;  ///< ... its turn
+    Vector2         m_lampSwing{};    ///< ... how its little lantern swings (rad)
+    Vector2         m_lampV{};        ///< ... how fast (rad/s)
+    Vector3         m_lampAt{};       ///< ... the companion's place a frame ago
+    float           m_lampSpeed = 0.0f;   ///< ... its speed then
     bool            m_second = false; ///< a team round: the partner's companion (it follows DecorContextS::m_partner)
     bool            m_deck = false;   ///< a jetty's planks carry it (fishing on the walk), from m_deckA to m_deckB
     Vector3         m_deckA{};        ///< ... their start

@@ -1397,7 +1397,7 @@ public:
                     under = Vector3Lerp( c.m_pos, c.m_caddie.m_rodAt, down );
                 }
                 const Vector3 hook = Vector3Transform( m_rodTip[k], rod );
-                const Matrix  hang = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( small, small, small ), MatrixRotateX( m_swing.x ) ), MatrixMultiply( MatrixRotateZ( m_swing.y ), MatrixRotateY( c.m_yaw ) ) ),
+                const Matrix  hang = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( small, small, small ), MatrixRotateX( c.m_caddie.m_lampSwing.x ) ), MatrixMultiply( MatrixRotateZ( c.m_caddie.m_lampSwing.y ), MatrixRotateY( c.m_yaw ) ) ),
                                                      MatrixTranslate( hook.x, hook.y, hook.z ) );
                 r.draw( m_ribbon[k], LitModeE::PLAIN, world[0] );
                 r.draw( m_rod[k], LitModeE::PLAIN, rod );
@@ -1479,9 +1479,6 @@ private:
     Mesh           m_paperLit[static_cast<int>( CompanionE::COUNT )]{};   ///< ... and aglow
     Vector3        m_rodTip[static_cast<int>( CompanionE::COUNT )]{};  ///< where they hang
     Vector3        m_rodFoot[static_cast<int>( CompanionE::COUNT )]{}; ///< the rods' lower ends
-    Vector2        m_swing{}, m_swingV{};   ///< the lantern's swing (rad, rad/s)
-    Vector3        m_swingAt{};             ///< the companion's place a frame ago
-    float          m_swingSpeed = 0.0f;     ///< its speed then
     mutable std::vector<LightS> m_lights;   ///< the lights of this frame
     ModelS         m_fx;            ///< the companion's heart and drop
     CompanionFrameS m_frame;        ///< what the game told the companion last
@@ -1734,15 +1731,17 @@ private:
     }
 
     /** @brief The companion's lantern swings: it lags behind when the companion sets off, and dangles with its steps. */
-    void swingLantern( const CritterS &c, float dt )
+    static void swingLantern( CritterS &c, float dt )
     {
-        const float h = clampf( dt, 0.001f, 0.033f ), run = std::hypot( c.m_pos.x - m_swingAt.x, c.m_pos.z - m_swingAt.z );
+        CaddieStateS &s = c.m_caddie;
+        Vector2      &a = s.m_lampSwing, &v = s.m_lampV;
+        const float   h = clampf( dt, 0.001f, 0.033f ), run = std::hypot( c.m_pos.x - s.m_lampAt.x, c.m_pos.z - s.m_lampAt.z );
         const float speed = run > 1.0f ? 0.0f : std::min( run / h, 6.0f );   // a jump is no run
-        const float push = clampf( ( speed - m_swingSpeed ) / h, -14.0f, 14.0f ), step = std::min( speed, 1.5f );
-        m_swingV.x += ( 1.9f * push - 46.0f * m_swing.x - 2.6f * m_swingV.x + 5.0f * step * std::sin( c.m_age * 7.0f ) + 0.5f * std::sin( c.m_age * 1.7f ) ) * h;
-        m_swingV.y += ( -46.0f * m_swing.y - 2.6f * m_swingV.y + 6.0f * step * std::sin( c.m_age * 6.2f + 1.0f ) + 0.9f * std::sin( c.m_age * 1.3f ) ) * h;
-        m_swing.x = clampf( m_swing.x + m_swingV.x * h, -0.8f, 0.8f ), m_swing.y = clampf( m_swing.y + m_swingV.y * h, -0.6f, 0.6f );
-        m_swingAt = c.m_pos, m_swingSpeed = speed;
+        const float push = clampf( ( speed - s.m_lampSpeed ) / h, -14.0f, 14.0f ), step = std::min( speed, 1.5f );
+        v.x += ( 1.9f * push - 46.0f * a.x - 2.6f * v.x + 5.0f * step * std::sin( c.m_age * 7.0f ) + 0.5f * std::sin( c.m_age * 1.7f ) ) * h;
+        v.y += ( -46.0f * a.y - 2.6f * v.y + 6.0f * step * std::sin( c.m_age * 6.2f + 1.0f ) + 0.9f * std::sin( c.m_age * 1.3f ) ) * h;
+        a.x = clampf( a.x + v.x * h, -0.8f, 0.8f ), a.y = clampf( a.y + v.y * h, -0.6f, 0.6f );
+        s.m_lampAt = c.m_pos, s.m_lampSpeed = speed;
     }
 
     /** @brief The caddie's frame: the companion the player chose (another player: another companion). */
