@@ -121,7 +121,9 @@ Rectangle Menu::feastListArea() const
     float       cw = 0.0f, x0 = 0.0f;
     pageSpan( W, x0, cw );
     const float w = std::min( cw, S( 760 ) );
-    return touchFit( { W * 0.5f - w * 0.5f, S( 150 ), w, S( 6 * 52 + 28 ) } );
+    Rectangle   r = touchFit( { W * 0.5f - w * 0.5f, S( 150 ), w, S( 6 * 52 + 28 ) } );
+    r.height = std::min( r.height, Ui::viewH() - S( 146 ) - r.y );   // the hint's lines stay clear of the foot's
+    return r;
 }
 
 void Menu::drawFeastPage( const MenuEnvS &env, const std::vector<RowS> &rs )
@@ -136,7 +138,7 @@ void Menu::drawFeastPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     ui.text( L( "Feste", "Feasts" ), W * 0.5f, S( 60 ), S( 52 ), White, AlignE::CENTER );
     listDraw( env, rs, area, rowHeight() );
     if ( sel < 0 || sel >= static_cast<int>( rs.size() ) ) return;
-    float y = std::max( area.y + area.height + S( 22 ), H - S( 170 ) );
+    float y = std::max( area.y + area.height + S( 18 ), H - S( 170 ) );
     for ( const std::string &l : wrap( ui, rs[static_cast<size_t>( sel )].m_hint, S( 21 ), std::min( cw, S( 900 ) ) ) )
     {
         ui.text( l, W * 0.5f, y, S( 21 ), { 255, 252, 240, 245 }, AlignE::CENTER );

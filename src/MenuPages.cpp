@@ -557,7 +557,8 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
               : scrolls         ? L( "Liste ziehen: blättern", "Drag the list to scroll" )
                                 : "";
     }
-    if ( !tip.empty() ) ui.text( tip, W * 0.5f, H - S( 36 ), S( 18 ), { 255, 255, 255, 200 }, AlignE::CENTER );
+    const float middle = pg == PageE::MAIN ? area.x * 0.5f : W * 0.5f;   // the main menu's card reaches down to the foot: beside it
+    if ( !tip.empty() ) ui.text( tip, middle, H - S( 36 ), S( 18 ), { 255, 255, 255, 200 }, AlignE::CENTER );
 }
 
 void Menu::draw( const MenuEnvS &env )

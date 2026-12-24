@@ -235,7 +235,7 @@ std::string feastWhen( FeastE f, const DayS &day, int birthDay, int birthMonth )
     switch ( f )
     {
     case FeastE::NEW_YEAR: return text( 30, 12 ) + L( " bis ", " to " ) + text( 1, 1 );
-    case FeastE::LANTERN: return text( 1, 11 ) + L( " bis ", " to " ) + text( 15, 11 );
+    case FeastE::LANTERN: return ( language() == LangE::DE ? "1. bis " : "1 to " ) + text( 15, 11 );
     case FeastE::EASTER:
     {
         // this year's, or the next one's when it is over
