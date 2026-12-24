@@ -839,15 +839,19 @@ void Clubhouse::placeAt( const Terrain &terrain, Vector3 site, float siteYaw, in
 void Clubhouse::furnish( float dt, const SettingsS &s )
 {
     if ( !m_parts ) return;
-    TerraceViewS v;
-    v.m_layout = terraceLayout( s );
-    if ( m_show.m_item >= 0 && m_show.m_place >= 0 ) v.m_layout.m_item[m_show.m_place] = m_show.m_item, v.m_layout.m_turn[m_show.m_place] = m_show.m_turn;   // looked at before it is the player's
-    v.m_season = m_season;
-    v.m_snowman = m_season == 3 && xmasActive();
-    v.m_tableTaken = m_tableTaken;
-    for ( int i = 0; i < companionCount(); ++i )
-        if ( companionUnlocked( s, i ) ) v.m_there |= 1u << i;
-    m_parts->m_terrace.want( v );
+    if ( m_furnishNow )
+    {
+        m_furnishNow = false;
+        TerraceViewS v;
+        v.m_layout = terraceLayout( s );
+        if ( m_show.m_item >= 0 && m_show.m_place >= 0 ) v.m_layout.m_item[m_show.m_place] = m_show.m_item, v.m_layout.m_turn[m_show.m_place] = m_show.m_turn;   // looked at before it is the player's
+        v.m_season = m_season;
+        v.m_snowman = m_season == 3 && xmasActive();
+        v.m_tableTaken = m_tableTaken;
+        for ( int i = 0; i < companionCount(); ++i )
+            if ( companionUnlocked( s, i ) ) v.m_there |= 1u << i;
+        m_parts->m_terrace.want( v );
+    }
     m_parts->m_terrace.mates().setStage( m_show.m_companion, m_show.m_trick, StageAt, StageYaw );
     // The camera goes over to the place that is furnished (or the stage) and back, softly.
     Vector3 eye, target;
@@ -883,9 +887,10 @@ void Clubhouse::update( float dt, const SettingsS &s, Audio *audio )
 {
     if ( !m_placed ) return;
     m_time += dt;
-    furnish( dt, s );
     // What the settings show: refreshed now and then (cheap enough, but not every frame).
     m_notesAge += dt;
+    m_furnishNow = m_furnishNow || m_notesAge > 1.0f;
+    furnish( dt, s );
     if ( m_notesAge > 1.0f )
     {
         m_notesAge = 0.0f;

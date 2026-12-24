@@ -678,7 +678,8 @@ void roseBench( TerraceShapeS &o, int season )
 void bush( TerraceShapeS &o, int season )
 {
     o.m_plain.frustum( {}, 0.42f, 0.2f, 0.27f, 12, Clay, scaleColor( Clay, 1.1f ), true );
-    const float top = season == WINTER ? 0.305f : 0.32f;   // the snow weighs on it: with its cap it is as high as without
+    const float top =
+        season == WINTER ? 0.305f : 0.32f;   // the snow weighs on it: with its cap it is as high as without
     blob( o.m_plain, { 0, 0.68f, 0 }, { 0.34f, top, 0.34f }, Leaf, scaleColor( Leaf, 0.7f ), 12, 8 );
     if ( season == WINTER ) snowOn( o.m_soft, { 0.01f, 0.938f, 0.01f }, 0.2f, 0.19f, 0.06f );
 }

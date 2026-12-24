@@ -90,6 +90,8 @@ private:
     using CacheT = std::map<int, std::shared_ptr<const TerraceShapeS>>;
 
     static std::unique_ptr<BuiltS> build( const TerraceViewS &v, CacheT &cache );
+    static int itemAt( const TerraceViewS &v, int place );   ///< the piece there (0: none, or the table is taken)
+    static void makeShapes( const TerraceViewS &v, CacheT &cache );   ///< the shapes not made yet, on several threads
     static void release( BuiltS &b );
     void take( bool wait );
 

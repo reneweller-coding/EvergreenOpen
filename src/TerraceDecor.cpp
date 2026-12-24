@@ -9,6 +9,7 @@
 #include "Renderer.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 
@@ -54,26 +55,53 @@ void TerraceDecor::want( const TerraceViewS &v )
                         } );
 }
 
+int TerraceDecor::itemAt( const TerraceViewS &v, int place )
+{
+    const bool taken = v.m_tableTaken && place == static_cast<int>( TerracePlaceE::TABLE );
+    return taken ? 0 : v.m_layout.m_item[place];
+}
+
+void TerraceDecor::makeShapes( const TerraceViewS &v, CacheT &cache )
+{
+    std::vector<std::pair<int, std::shared_ptr<TerraceShapeS>>> todo;
+    for ( int place = 0; place < TerracePlaces; ++place )
+    {
+        const int                             item = itemAt( v, place );
+        std::shared_ptr<const TerraceShapeS> *slot = item > 0 ? &cache[item * 4 + v.m_season] : nullptr;
+        if ( !slot || *slot ) continue;
+        auto made = std::make_shared<TerraceShapeS>();
+        *slot = made;
+        todo.emplace_back( item, made );
+    }
+    // A whole terrace (the game's start): several hands, each takes the next piece. One piece: this worker alone.
+    std::atomic<size_t> next{ 0 };
+    auto                work = [&]()
+    {
+        for ( size_t i = next++; i < todo.size(); i = next++ )
+            terraceShape( *todo[i].second, todo[i].first, v.m_season );
+    };
+    std::vector<std::future<void>> hands;
+    for ( size_t k = 1; k < std::min<size_t>( 4, todo.size() ); ++k )
+        hands.push_back( std::async( std::launch::async, work ) );
+    work();
+    for ( std::future<void> &h : hands ) h.get();
+}
+
 std::unique_ptr<TerraceDecor::BuiltS> TerraceDecor::build( const TerraceViewS &v, CacheT &cache )
 {
     auto        out = std::make_unique<BuiltS>();
     MeshBuilder plain, soft, lamp;
     out->m_view = v;
     if ( cache.size() > 90 ) cache.clear();
+    makeShapes( v, cache );
     for ( int place = 0; place < TerracePlaces; ++place )
     {
-        const int item = v.m_layout.m_item[place];
-        if ( item <= 0 || ( v.m_tableTaken && place == static_cast<int>( TerracePlaceE::TABLE ) ) ) continue;
-        std::shared_ptr<const TerraceShapeS> &shape = cache[item * 4 + v.m_season];
-        if ( !shape )
-        {
-            auto made = std::make_shared<TerraceShapeS>();
-            terraceShape( *made, item, v.m_season );
-            shape = made;
-        }
-        const Vector3 at = terraceFoot( place, v.m_snowman );
-        const float   yaw = terraceYaw( place, v.m_layout.m_turn[place] ) + shape->m_front;
-        const Matrix  m = MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( at.x, at.y, at.z ) );
+        const int item = itemAt( v, place );
+        if ( item <= 0 ) continue;
+        const std::shared_ptr<const TerraceShapeS> &shape = cache[item * 4 + v.m_season];
+        const Vector3                               at = terraceFoot( place, v.m_snowman );
+        const float  yaw = terraceYaw( place, v.m_layout.m_turn[place] ) + shape->m_front;
+        const Matrix m = MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( at.x, at.y, at.z ) );
         plain.append( shape->m_plain, m );
         soft.append( shape->m_soft, m );
         lamp.append( shape->m_lamp, m );
