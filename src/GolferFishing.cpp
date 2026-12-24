@@ -91,7 +91,9 @@ Golfer::ExprS fishFace( const FishPoseS &f, const Golfer::ExprS &base )
     ExprS e = mixExpr( calm, tense, clampf( f.m_tense, 0.0f, 1.0f ) );
     e = mixExpr( e, wry, clampf( f.m_wry, 0.0f, 1.0f ) );
     e = mixExpr( e, wow, clampf( f.m_wow, 0.0f, 1.0f ) );
-    return mixExpr( e, joy, clampf( f.m_joy, 0.0f, 1.0f ) );
+    e = mixExpr( e, joy, clampf( f.m_joy, 0.0f, 1.0f ) );
+    e.m_shape = clampf( ( e.m_shape - 0.40f ) / 0.2f, 0.0f, 1.0f );   // the laughing eyes come and go at once, no grey between
+    return e;
 }
 
 }   // namespace pose

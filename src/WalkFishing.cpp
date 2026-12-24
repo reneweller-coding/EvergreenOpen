@@ -129,13 +129,13 @@ GearS gearAt( const Terrain &t, const FishSpotS &s, Vector3 lead )
     if ( s.m_jetty )
     {
         g.m_fork = s.m_seat + lead * 0.33f + F * 0.10f;
-        g.m_butt = s.m_seat + lead * 0.27f - F * 0.62f;
+        g.m_butt = s.m_seat + lead * 0.10f - F * 0.72f;   // leaning away from the figure
         g.m_bucket = s.m_seat + lead * 0.27f - F * 0.95f;
     }
     else
     {
         g.m_fork = s.m_seat + lead * 0.46f + F * 0.52f;
-        g.m_butt = s.m_seat + lead * 0.36f - F * 0.22f;
+        g.m_butt = s.m_seat + lead * 0.27f - F * 0.26f;
         g.m_bucket = s.m_seat + lead * 0.72f - F * 0.05f;
     }
     for ( Vector3 *p : { &g.m_fork, &g.m_butt, &g.m_bucket } ) p->y = footing( t, s, *p );
@@ -564,7 +564,7 @@ void Cosy::fishPose( Game &g, SwingPoseS &pose, float dt )
         {
             const float u = t / FishRulesS::LandTime;
             want.m_pull = 1.0f - ramp( u, 0.35f, 0.8f );
-            want.m_show = u > 0.42f ? 1.0f : 0.0f;
+            want.m_show = u > 0.32f ? 1.0f : 0.0f;
             want.m_wow = 0.9f;
             rate = 9.0f;
             break;
@@ -580,7 +580,7 @@ void Cosy::fishPose( Game &g, SwingPoseS &pose, float dt )
             const float u = t / FishRulesS::GiveTime;
             want.m_show = u < FishRulesS::GiveAt + 0.12f ? 1.0f : 0.0f;
             want.m_give = u < FishRulesS::GiveAt + 0.10f ? ( info.m_find ? 0.35f : 1.0f ) : 0.0f;
-            want.m_joy = info.m_find ? 0.0f : 0.55f;
+            want.m_joy = info.m_find ? 0.0f : 0.95f;
             want.m_wry = info.m_find ? 0.6f : 0.0f;
             rate = 7.0f;
             break;
@@ -592,7 +592,7 @@ void Cosy::fishPose( Game &g, SwingPoseS &pose, float dt )
     ease( p.m_out, want.m_out, rate );
     ease( p.m_pull, want.m_pull, rate );
     ease( p.m_reel, want.m_reel, 8.0f );
-    ease( p.m_show, want.m_show, 8.0f );
+    ease( p.m_show, want.m_show, want.m_show < p.m_show ? 4.2f : 5.5f );   // the rod goes into its fork on the way
     ease( p.m_give, want.m_give, 6.5f );
     ease( p.m_turn, want.m_turn, 4.0f );
     ease( p.m_tense, want.m_tense, 7.0f );
@@ -635,7 +635,7 @@ namespace
 /** @return the rod resting: its end on the ground beside the seat, the blank over the fork's head, out over the water */
 RodFrameS restingRod( const GearS &gear, Vector3 forward )
 {
-    const Vector3 fork = gear.m_fork + Vector3{ 0.0f, 0.375f, 0.0f }, butt = gear.m_butt + Vector3{ 0.0f, 0.03f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
+    const Vector3 fork = gear.m_fork + Vector3{ 0.0f, 0.375f, 0.0f }, butt = gear.m_butt + Vector3{ 0.0f, 0.065f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
     RodFrameS     r;
     r.m_dir = Vector3Normalize( fork - butt );
     r.m_at = butt + r.m_dir * 0.22f;
@@ -656,7 +656,7 @@ RodFrameS rodFrame( const WalkFishingS &w, const Golfer &golfer, const Matrix &g
     const Vector3   F = w.m_spot.forward();
     const RodFrameS q = restingRod( gearAt( *w.m_terrain, w.m_spot, leadSide( w, w.m_spot.m_yaw ) ), F );
     // out of the fork while sitting down, back into it while both hands have the catch
-    const float k = std::max( ramp( w.m_pose.m_show, 0.12f, 0.9f ), 1.0f - ramp( w.m_pose.m_take, 0.25f, 1.0f ) );
+    const float k = std::max( ramp( w.m_pose.m_show, 0.04f, 0.92f ), 1.0f - ramp( w.m_pose.m_take, 0.25f, 1.0f ) );
     r.m_at = Vector3Lerp( r.m_at, q.m_at, k );
     r.m_dir = Vector3Normalize( Vector3Lerp( r.m_dir, q.m_dir, k ) );
     r.m_up = Vector3Normalize( up - r.m_dir * Vector3DotProduct( up, r.m_dir ) );
