@@ -153,6 +153,9 @@ struct SettingsS
 /** @brief What the command line asks for. */
 struct LaunchS
 {
+    bool        m_help = false;         ///< --help, -h: the list of options, nothing else (CommandLine.h)
+    bool        m_version = false;      ///< --version
+    std::string m_wrong;                ///< the first thing wrong with the command line: an unknown option, a missing value ("": none)
     bool        m_sim = false;          ///< --sim: the checks without a window
     bool        m_check = false;        ///< --check: fail on bad numbers
     std::string m_suite;                ///< --suite NAME: one sim suite (physics, holes, settings ...); empty: all
@@ -222,7 +225,7 @@ struct LaunchS
 };
 
 /**
- * @brief Reads the command line.
+ * @brief Reads the command line. An option it does not know, or one without its value, ends up in LaunchS::m_wrong.
  * @param[in] argc  count
  * @param[in] argv  arguments
  * @return the options

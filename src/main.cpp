@@ -2,7 +2,7 @@
  * @file main.cpp
  * @brief Entry point: settings, the window (hidden and unfocused for test runs), the game loop; or the checks.
  *
- * Command line (see docs/ARCHITECTURE.md): --sim [--check] [--suite NAME] [--seed N], --skeleton, --demo, --play,
+ * Command line (see docs/ARCHITECTURE.md): --help, --version, --sim [--check] [--suite NAME] [--seed N], --skeleton, --demo, --play,
  * --course N, --hole N, --start tee|approach|green, --no-intro, --closeup [--angle A], --character N, --difficulty N,
  * --lang de|en, --graphics N, --size WxH, --windowed, --fullscreen, --mute, --screenshot file.png --shot-at S
  * [--shot-every S], --script FILE|"COMMANDS" [--out DIR], --quit-after S, --scorecard, --title, --bench, --settings-dir PATH, --daily-date JJJJ-MM-TT.
@@ -11,6 +11,7 @@
  */
 #include "Config.h"
 #include "AudioTest.h"
+#include "CommandLine.h"
 #include "Bench.h"
 #include "Critters.h"
 #include "Daily.h"
@@ -72,6 +73,8 @@ int main( int argc, char **argv )
 {
     using namespace evergreen;
     const LaunchS launch = parseCommandLine( argc, argv );
+    // Before anything is touched: a list, the version, or an option nobody knows (it must not start the player's own game).
+    if ( const int code = commandLineAnswer( launch.m_help, launch.m_version, launch.m_wrong ); code >= 0 ) return code;
     if ( !launch.m_settingsDir.empty() ) setSettingsDir( launch.m_settingsDir );
     if ( !launch.m_dailyDate.empty() )
     {

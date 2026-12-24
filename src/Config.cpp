@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -95,13 +96,24 @@ DifficultyS difficultyFor( int difficulty )
 LaunchS parseCommandLine( int argc, char **argv )
 {
     LaunchS o;
+    auto    wrong = [&]( const std::string &what ) { if ( o.m_wrong.empty() ) o.m_wrong = what; };
     for ( int i = 1; i < argc; ++i )
     {
         const std::string a = argv[i];
-        auto              next = [&]() { return i + 1 < argc ? std::string( argv[++i] ) : std::string(); };
+        auto              next = [&]()
+        {
+            // "--settings-dir --mute" has lost its folder: that must not become a run in the player's own.
+            if ( i + 1 < argc && std::strncmp( argv[i + 1], "--", 2 ) != 0 ) return std::string( argv[++i] );
+            wrong( a + " wants a value" );
+            return std::string();
+        };
         auto              nextF = [&]() { return static_cast<float>( std::atof( next().c_str() ) ); };
         auto              nextI = [&]() { return std::atoi( next().c_str() ); };
-        if ( a == "--sim" )
+        if ( a == "--help" || a == "-h" || a == "-?" || a == "/?" )
+            o.m_help = true;
+        else if ( a == "--version" )
+            o.m_version = true;
+        else if ( a == "--sim" )
             o.m_sim = true;
         else if ( a == "--check" )
             o.m_check = true;
@@ -176,7 +188,10 @@ LaunchS parseCommandLine( int argc, char **argv )
         else if ( a == "--lang" )
             o.m_language = next() == "en" ? 1 : 0;
         else if ( a == "--settings-dir" )
+        {
             o.m_settingsDir = next();
+            if ( o.m_settingsDir.empty() ) wrong( a + " wants a folder" );
+        }
         else if ( a == "--title" )
             o.m_title = "1";
         else if ( a == "--pose" )
@@ -236,6 +251,8 @@ LaunchS parseCommandLine( int argc, char **argv )
             char               x = 0;
             s >> o.m_width >> x >> o.m_height;
         }
+        else
+            wrong( "unknown option \"" + a + "\"" );
     }
     return o;
 }
