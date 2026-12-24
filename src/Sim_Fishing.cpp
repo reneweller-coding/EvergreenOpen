@@ -505,12 +505,17 @@ void costChecks( SimLog &log )
         for ( int k = 0; k < 400; ++k, ++n )
         {
             FishSpotS q;
-            found += fishSpotNear( t, { s.m_from.x + 0.05f * ( k % 20 - 10 ), s.m_from.z + 0.05f * ( k / 20 - 10 ) }, 2.0f, q ) ? 1 : 0;
+            found += fishSpotNear( t, { s.m_from.x + 0.05f * ( k % 20 - 10 ), s.m_from.z + 0.05f * ( k / 20 - 10 ) },
+                                   2.0f, q )
+                         ? 1
+                         : 0;
         }
     const auto  t2 = ClockT::now();
     const float once = std::chrono::duration<float, std::milli>( t1 - t0 ).count();
     const float look = std::chrono::duration<float, std::milli>( t2 - t1 ).count() / std::max( 1, n );
-    log.check( once < 60.0f && look < 3.0f, "the places of a hole cost %.1f ms once, a look round the bank %.3f ms (%d of %d found a seat)", once, look, found, n );
+    log.check( once < 60.0f && look < 3.0f,
+               "the places of a hole cost %.1f ms once, a look round the bank %.3f ms (%d of %d found a seat)", once,
+               look, found, n );
 }
 
 /** @brief The suite "fishing". */

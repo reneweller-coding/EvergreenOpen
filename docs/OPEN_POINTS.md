@@ -90,8 +90,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 **Angeln beim Spaziergang, Gesichter** (0.7, Zweig `angeln`)
 
 - Geangelt haben nur der Computer und Eingabe-Skripte (Tastatur und Finger, versteckte Fenster). Ob das Tempo der Leiste,
-  die Zeit zum Anschlagen (1,5 bis 3 s) und das Feld beim Einholen sich gemütlich anfühlen, hat niemand mit der Hand
-  geprüft. **Gamepad und Vibration** sind im Code, aber ohne Controller gelaufen.
+  die Zeit zum Anschlagen (1,5 bis 2,6 s, nach Verpassen länger) und das Feld beim Einholen sich gemütlich
+  anfühlen, hat niemand mit der Hand geprüft. **Gamepad und Vibration** sind im Code, aber ohne Controller gelaufen.
 - Die Geräusche (Auswerfen, Zupfen, Abtauchen, Platschen) sind vorhandene Klänge des Spiels, von niemandem gehört.
 - Aus der Spielkamera angesehen sind 30 der 119 Angelplätze; die übrigen kennt nur die Prüfung `fishing`.
 - Beim Hinsetzen verschwindet der Putter von einem Bild aufs nächste. Der Griff nach der Rute und der Wechsel zum Fang
