@@ -16,6 +16,8 @@
 #include <filesystem>
 #include <set>
 #include <sstream>
+#include <string>
+#include <vector>
 
 namespace evergreen
 {
@@ -235,11 +237,33 @@ void rewardChecks( SimLog &log )
     achievementsBind( nullptr );
 }
 
+/** @brief The command line: a mistyped option never becomes a run with the player's own save (CommandLine.h). */
+void commandLineChecks( SimLog &log )
+{
+    auto read = []( std::vector<std::string> words )
+    {
+        words.insert( words.begin(), "Evergreen" );
+        std::vector<char *> argv;
+        for ( std::string &w : words ) argv.push_back( w.data() );
+        return parseCommandLine( static_cast<int>( argv.size() ), argv.data() );
+    };
+    const LaunchS none = read( {} );
+    log.check( none.m_wrong.empty() && !none.m_help && !none.m_version, "without options (Steam, the Deck, a phone) the game just starts" );
+    log.check( read( { "--help" } ).m_help && read( { "-h" } ).m_help && read( { "--version" } ).m_version, "--help, -h and --version are known" );
+    bool wrong = true;
+    for ( const std::vector<std::string> &w : { std::vector<std::string>{ "--hlep" }, { "save.txt" }, { "--settings-dir" }, { "--settings-dir", "--mute" }, { "--course" }, { "--mute", "--demo", "--nonsense" } } )
+        wrong = wrong && !read( w ).m_wrong.empty();
+    log.check( wrong, "an unknown option, a stray word, an option that has lost its value are wrong" );
+    const LaunchS test = read( { "--settings-dir", "x", "--mute", "--demo", "--course", "3", "--angle", "-30", "--feast", "easter", "--size", "1280x800" } );
+    log.check( test.m_wrong.empty() && test.m_settingsDir == "x" && test.m_course == 3 && test.m_closeAngle == -30.0f && test.m_feast == "easter", "a test's options are read, a negative number is a value" );
+}
+
 const SimSuiteRegistrarS g_settings( "settings", []( SimLog &log, unsigned seed )
                                      {
                                          settingsSuite( log, seed );
                                          customChecks( log );
                                          rewardChecks( log );
+                                         commandLineChecks( log );
                                      } );   ///< registers the suite
 
 }   // namespace

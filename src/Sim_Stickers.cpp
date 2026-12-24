@@ -117,6 +117,22 @@ void stickersSuite( SimLog &log, unsigned seed )
     SettingsS fresh;
     clubhouseRecall( fresh, &season, &mood );
     log.check( season == -1 && mood == -1, "a new player's clubhouse takes the course's own look" );
+
+    // A full book of 0.6.0 (its stickers, as its file names them) stays full: what came later is extra.
+    SettingsS         six;
+    std::stringstream file;
+    for ( const char *id : { "badger", "bee", "butterfly", "cat", "dachshund", "deer", "dragonfly", "duck", "firefly", "fish", "fox", "frog", "gull", "hedgehog", "heron", "marmot", "mole", "owl", "rabbit",
+                             "sheep", "sparrow", "squirrel", "swan" } )
+        file << "disc:critter:" << id << "=1\n";
+    for ( const char *id : { "first_birdie", "eagle", "ace", "chip_in", "long_drive", "long_putt", "perfect", "putts_100", "rainbow", "snow_round", "starry_evening", "dry_round", "under_par", "foursome",
+                             "full_round", "trophy", "daily", "practice", "streak", "own_golfer", "gimme", "second_chance", "course_tour", "champion", "photo_badger", "photo_squirrel", "photo_duck",
+                             "photo_companion", "photo_pose", "photo_snow", "photo_autumn", "photo_evening", "photo_lantern", "photo_bridge", "photo_bench", "photo_flag" } )
+        file << "disc:moment:" << id << "=1\n";
+    readSettings( file, six );
+    achievementsBind( &six );
+    int earned = 0;
+    for ( int r = 0; r <= REWARD_STICKER_FRAME; ++r ) earned += albumRewardEarned( r ) ? 1 : 0;
+    log.check( stickerBookPages( true ) == stickerBookPages( false ) && earned == REWARD_STICKER_FRAME + 1, "a full book of 0.6.0 stays full, its %d rewards stay earned (%d)", REWARD_STICKER_FRAME + 1, earned );
     achievementsBind( nullptr );
 }
 
