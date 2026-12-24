@@ -703,6 +703,26 @@ static bool thingBefore( const Terrain &terrain, Vector3 from, Vector3 to )
     return false;
 }
 
+/** @brief Whether spectators stand close before a fixed camera: they would be cut off by the picture's edge.
+ *  @param[in] terrain the hole @param[in] eye the camera @param[in] to what it looks at @return they do */
+static bool crowdClose( const Terrain &terrain, Vector3 eye, Vector3 to )
+{
+    const Vector3 look = flat( to - eye, { 0, 0, 1 } );
+    for ( const ObstacleS &o : terrain.obstacles() )
+    {
+        if ( o.m_kind != ObstacleKindE::CROWD ) continue;
+        const Vector3 wide = Vector3{ std::cos( o.m_yaw ), 0.0f, -std::sin( o.m_yaw ) } * o.m_halfX;
+        for ( const float k : { -1.0f, 0.0f, 1.0f } )
+        {
+            Vector3 d = o.m_at + wide * k - eye;
+            d.y = 0.0f;
+            const float away = Vector3Length( d );
+            if ( away < 8.0f && Vector3DotProduct( d, look ) > 0.45f * away ) return true;
+        }
+    }
+    return false;
+}
+
 void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &terrain )
 {
     const Vector3 up = { 0, 1, 0 };
@@ -718,9 +738,12 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
     auto  take = [&]( Vector3 p, bool land, bool incoming )
     {
         const bool  r = CameraRig::sees( terrain, p, rest ) && overGrass( terrain, p, rest ), m = CameraRig::sees( terrain, p, roll );
-        const float score = ( land ? 4.0f : 0.0f ) + ( incoming ? 1.5f : 0.0f ) + ( r ? 2.0f : 0.0f ) + ( m ? 1.0f : 0.0f );
+        float       score = ( land ? 4.0f : 0.0f ) + ( incoming ? 1.5f : 0.0f ) + ( r ? 2.0f : 0.0f ) + ( m ? 1.0f : 0.0f );
+        if ( score <= best + 0.01f ) return false;
+        const bool crowd = crowdClose( terrain, p, in.m_landing );   // counts less than anything of the ball
+        score -= crowd ? 0.4f : 0.0f;
         if ( score > best + 0.01f ) best = score, m_fixed = p;
-        return land && incoming && r && m;
+        return land && incoming && r && m && !crowd;
     };
     if ( mode == CamModeE::LANDING )
     {
@@ -737,7 +760,7 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
                     if ( !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || thingBefore( terrain, p, land ) ) continue;
                     if ( take( p, clearView( terrain, p, land ), clearView( terrain, p, incoming ) ) ) return;
                 }
-        if ( best >= 4.0f ) return;
+        if ( best > 3.5f ) return;
         m_fixed = in.m_landing - back * 26.0f + up * 20.0f;   // over it all
         m_fixed.y = std::max( m_fixed.y, inTrees( terrain, m_fixed ) + 2.0f );
         return;
@@ -767,7 +790,7 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
              terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f || thingBefore( terrain, p, pin ) )
             return false;
         const bool here = clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f );
-        return ( here || best < 4.0f ) && take( p, here, here && clearView( terrain, p, incoming, 0.3f ) );
+        return ( here || best < 3.5f ) && take( p, here, here && clearView( terrain, p, incoming, 0.3f ) );
     };
     for ( float r : { 17.0f, 22.0f, 13.0f } )
         for ( float ang : { 135.0f, 120.0f, 150.0f, 105.0f, 160.0f, 90.0f } )
@@ -778,7 +801,7 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
         for ( float r : { 17.0f, 12.0f, 26.0f } )
             for ( float ang : { 135.0f, 105.0f, 165.0f, 75.0f, 50.0f, 25.0f } )
                 for ( float sg : { first, -first } )
-                    if ( best < 7.0f && good( r, sg * ang, lift ) ) return;
+                    if ( best < 6.5f && good( r, sg * ang, lift ) ) return;
     if ( best >= 3.0f ) return;   // the landing, or all of the roll
     // Woods close round the green: from the fairway's side, where it is always open.
     m_fixed = in.m_pin + back * 16.0f;
