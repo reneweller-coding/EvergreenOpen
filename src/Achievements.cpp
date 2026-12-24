@@ -209,8 +209,9 @@ void toastsDraw( const Ui &ui, bool bottom, const Rectangle *card )
     const float   a = std::max( 0.0f, std::min( in, out ) );
     const float   w = std::max( 360.0f * s, std::max( ui.width( t.m_title, 28 * s ), ui.width( t.m_sub, 20 * s ) ) + 90 * s ), h = 74 * s;
     const float   H = Ui::viewH();
-    // A menu: the corner at the lower right, under the panels and beside the hints, never on a button.
-    float         x = bottom ? W - w - 12 * s : W * 0.5f - w * 0.5f, y = bottom ? H - h - ( 10.0f - 30.0f * ( 1.0f - in ) ) * s : ( 126.0f - 30.0f * ( 1.0f - in ) ) * s;
+    // A menu: at the lower left, under the wide panels, over the hints and beside the button in the middle. (The main
+    // menu's list stands on the right.)
+    float         x = bottom ? 14 * s : W * 0.5f - w * 0.5f, y = bottom ? H - h - ( 38.0f - 30.0f * ( 1.0f - in ) ) * s : ( 126.0f - 30.0f * ( 1.0f - in ) ) * s;
     if ( card )
     {
         const bool above = card->y > h + 14 * s;

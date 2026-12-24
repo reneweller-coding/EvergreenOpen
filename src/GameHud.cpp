@@ -921,6 +921,14 @@ void banner( const HudContextS &h )
     if ( own && h.m_show->replaying() ) return;
     const Ui   &ui = *h.m_ui;
     const float W = Ui::viewW(), H = Ui::viewH();
+    if ( !score && h.m_slim && h.m_aiming )
+    {
+        // While aiming ("Ole has the honour") the middle belongs to the line of play and its marks: a slip in the column.
+        std::vector<hud::SlipRowS> rows = { { text, hud::Cream, 23.0f } };
+        if ( !sub.empty() ) rows.push_back( { sub, hud::Cream, 19.0f } );
+        hud::slip( h, rows, 0.0f, smooth01( age / 0.25f ) * ( 1.0f - smooth01( ( age - 2.1f ) / 0.5f ) ) );
+        return;
+    }
     if ( !score )
     {
         // A message: soft text on a gentle band of shade.
