@@ -9,29 +9,36 @@
 namespace evergreen
 {
 
+/** @brief One over the distance at half the frame's size, in one half float: what the programs below read again and again. */
+inline const char *DistanceFs = R"(
+in vec2 fragTexCoord;
+out vec4 finalColor;
+uniform sampler2D texture0;   // the scene's depth
+uniform vec4 lens;            // x near, y far
+void main()
+{
+    // Always the same one of the four pixels, or the ground's slope from one pixel to the next would count as a bend.
+    vec2 size = vec2( textureSize( texture0, 0 ) );
+    float z = texture( texture0, ( floor( fragTexCoord * size + 0.25 ) + 0.5 ) / size ).r * 2.0 - 1.0;
+    finalColor = vec4( ( lens.y + lens.x - z * ( lens.y - lens.x ) ) / ( 2.0 * lens.x * lens.y ), 0.0, 0.0, 1.0 );
+}
+)";
+
 /**
  * @brief Contact shadows at half the frame's size. No normals: opposite neighbours are compared with the point between
- *        them. The depth buffer holds values that run straight over a plane, so a flat ground gives nothing at any
+ *        them. One over the distance runs straight over a plane in the picture, so a flat ground gives nothing at any
  *        angle, and what stands on it darkens the corner. Four pairs, turned from pixel to pixel in a 4 x 4 pattern
- *        that the composite's four taps even out.
+ *        that ContactSoftFs evens out.
  */
 inline const char *ContactFs = R"(
 in vec2 fragTexCoord;
 out vec4 finalColor;
-uniform sampler2D texture0;   // the scene's depth
-uniform vec4 lens;            // x near, y far, z the picture's height in focal lengths' pixels (uv per metre at 1 m), w height / width
-float inverse( vec2 uv )
-{
-    // One over the distance: straight over a plane.
-    float z = texture( texture0, uv ).r * 2.0 - 1.0;
-    return ( lens.y + lens.x - z * ( lens.y - lens.x ) ) / ( 2.0 * lens.x * lens.y );
-}
+uniform sampler2D texture0;   // one over the distance (DistanceFs)
+uniform vec4 lens;            // z the picture's height per metre at 1 m (uv), w height / width
 void main()
 {
-    // All fetches fall on the same spot of a pixel, or the ground's slope from one pixel to the next would count as a bend.
-    vec2 size = vec2( textureSize( texture0, 0 ) );
-    vec2 uv = ( floor( fragTexCoord * size + 0.25 ) + 0.5 ) / size;
-    float w0 = inverse( uv );
+    vec2 size = vec2( textureSize( texture0, 0 ) ), uv = fragTexCoord;
+    float w0 = texture( texture0, uv ).r;
     float d = 1.0 / w0;
     float fade = 1.0 - smoothstep( 45.0, 110.0, d );
     if ( fade <= 0.0 )
@@ -49,7 +56,7 @@ void main()
         float a = turn + float( i ) * 0.7854;
         float r = span * ( 0.22 + 0.26 * float( i ) );
         vec2 o = floor( vec2( cos( a ) * lens.w, sin( a ) ) * r * size + 0.5 ) / size;
-        float wa = inverse( uv + o ), wb = inverse( uv - o );
+        float wa = texture( texture0, uv + o ).r, wb = texture( texture0, uv - o ).r;
         float bend = ( 0.5 * ( wa + wb ) - w0 ) * d * d / reach;
         // Bent in: shade, if one of the two is really close by (rolling ground seen at a flat angle also bends, but
         // over many metres); much nearer than the reach: something else in front, no shade.
@@ -85,7 +92,7 @@ void main()
 inline const char *ShaftFs = R"(
 in vec2 fragTexCoord;
 out vec4 finalColor;
-uniform sampler2D texture0;   // the first pass: the scene's depth, the second: the first one's picture
+uniform sampler2D texture0;   // the first pass: one over the distance (DistanceFs), the second: the first one's picture
 uniform vec3 sunAt;           // the sun's place in the picture (it may lie outside), z height / width
 uniform float second;
 void main()
@@ -108,7 +115,7 @@ void main()
         vec2 off = ( uv - sunAt.xy ) * vec2( 1.0, sunAt.z );
         float glow = exp( -dot( off, off ) * 5.0 );            // the sky is brightest round the sun
         vec2 inside = step( vec2( 0.0 ), uv ) * step( uv, vec2( 1.0 ) );
-        sum += w * glow * step( 0.99999, texture( texture0, clamp( uv, 0.001, 0.999 ) ).r ) * mix( 0.6, 1.0, inside.x * inside.y );
+        sum += w * glow * step( texture( texture0, clamp( uv, 0.001, 0.999 ) ).r, 0.00018 ) * mix( 0.6, 1.0, inside.x * inside.y );
         weight += w;
         w *= 0.93;
     }

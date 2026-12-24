@@ -60,6 +60,8 @@ public:
 private:
     Shader          m_contact = {}, m_contactSoft = {}, m_shaft = {};
     Material        m_sky = {};                         ///< the sky's program and the baked clouds
+    Shader          m_distance = {};
+    RenderTexture2D m_halfDistance = {};           ///< one over the distance
     RenderTexture2D m_halfRaw = {}, m_half = {};        ///< the contact shadows: raw, evened out
     RenderTexture2D m_quarterA = {}, m_quarterB = {};   ///< the shafts' two passes
     Texture2D       m_contactOut = {}, m_shaftOut = {};

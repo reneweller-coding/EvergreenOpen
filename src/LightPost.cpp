@@ -32,12 +32,11 @@ Shader load( const char *vs, const char *fs )
     return LoadShaderFromMemory( vs ? v.c_str() : nullptr, f.c_str() );
 }
 
-/** @return a small target; half floats where the driver has them (the distances in it), else bytes */
-RenderTexture2D target( int w, int h, bool floats )
+/** @return a small target without depth, id 0 if the driver cannot draw into the format */
+RenderTexture2D target( int w, int h, int format )
 {
     RenderTexture2D t = {};
     t.id = rlLoadFramebuffer();
-    const int format = floats ? PIXELFORMAT_UNCOMPRESSED_R16G16B16A16 : PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
     rlEnableFramebuffer( t.id );
     t.texture = { rlLoadTexture( nullptr, w, h, format, 1 ), w, h, 1, format };
     rlFramebufferAttach( t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
@@ -47,7 +46,7 @@ RenderTexture2D target( int w, int h, bool floats )
     {
         if ( t.texture.id > 0 ) rlUnloadTexture( t.texture.id );
         rlUnloadFramebuffer( t.id );
-        return floats ? target( w, h, false ) : RenderTexture2D{};
+        return {};
     }
     SetTextureFilter( t.texture, TEXTURE_FILTER_BILINEAR );
     SetTextureWrap( t.texture, TEXTURE_WRAP_CLAMP );
@@ -132,6 +131,7 @@ void LightPost::init()
 {
     const RenderProfileS &p = renderProfile();
     if ( p.m_contact > 0.0f ) m_contact = load( nullptr, ContactFs ), m_contactSoft = load( nullptr, ContactSoftFs );
+    if ( p.m_contact > 0.0f || p.m_shafts > 0.0f ) m_distance = load( nullptr, DistanceFs );
     if ( p.m_shafts > 0.0f ) m_shaft = load( nullptr, ShaftFs );
     if ( p.m_moods )
     {
@@ -158,39 +158,47 @@ void LightPost::bakeClouds()
 
 void LightPost::shutdown()
 {
-    for ( Shader *s : { &m_contact, &m_contactSoft, &m_shaft, &m_sky.shader } )
+    for ( Shader *s : { &m_distance, &m_contact, &m_contactSoft, &m_shaft, &m_sky.shader } )
         if ( s->id > 0 ) UnloadShader( *s ), *s = {};
     if ( m_sky.maps ) UnloadTexture( m_sky.maps[MATERIAL_MAP_DIFFUSE].texture );
     m_sky.maps = nullptr;
-    for ( RenderTexture2D *t : { &m_halfRaw, &m_half, &m_quarterA, &m_quarterB } )
+    for ( RenderTexture2D *t : { &m_halfDistance, &m_halfRaw, &m_half, &m_quarterA, &m_quarterB } )
         if ( t->id > 0 ) UnloadRenderTexture( *t ), *t = {};
 }
 
 void LightPost::ensure( int w, int h )
 {
-    auto make = [&]( RenderTexture2D &t, int tw, int th, bool floats )
+    constexpr int Four = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16, One = PIXELFORMAT_UNCOMPRESSED_R16, Bytes = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+    auto          make = [&]( RenderTexture2D &t, int tw, int th, int format )
     {
         tw = std::max( tw, 8 ), th = std::max( th, 8 );
         if ( t.id > 0 && t.texture.width == tw && t.texture.height == th ) return;
         if ( t.id > 0 ) UnloadRenderTexture( t );
-        t = target( tw, th, floats );
+        t = target( tw, th, format );
     };
-    if ( m_contact.id > 0 ) make( m_halfRaw, w / 2, h / 2, true ), make( m_half, w / 2, h / 2, true );
-    if ( m_shaft.id > 0 ) make( m_quarterA, w / 4, h / 4, false ), make( m_quarterB, w / 4, h / 4, false );
+    make( m_halfDistance, w / 2, h / 2, One );
+    if ( m_halfDistance.id == 0 ) make( m_halfDistance, w / 2, h / 2, Four );
+    SetTextureFilter( m_halfDistance.texture, TEXTURE_FILTER_POINT );
+    if ( m_contact.id > 0 ) make( m_halfRaw, w / 2, h / 2, Four ), make( m_half, w / 2, h / 2, Four );
+    if ( m_shaft.id > 0 ) make( m_quarterA, w / 4, h / 4, Bytes ), make( m_quarterB, w / 4, h / 4, Bytes );
 }
 
 void LightPost::render( const Texture2D &depth, const Camera3D &camera, const LightS &light, int quality )
 {
     m_contactOut = m_shaftOut = {};
     if ( light.m_rich <= 0.0f || depth.id == 0 || quality < 1 ) return;
+    if ( m_distance.id == 0 ) return;
     ensure( depth.width, depth.height );
+    if ( m_halfDistance.id == 0 ) return;
     const float aspect = static_cast<float>( depth.width ) / static_cast<float>( std::max( depth.height, 1 ) );
     const float tanHalf = std::tan( camera.fovy * 0.5f * DegToRad );
+    const Vector4 lens = { NearPlane, FarPlane, 0.5f / tanHalf, 1.0f / aspect };
+    SetShaderValue( m_distance, GetShaderLocation( m_distance, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
+    fill( m_halfDistance, m_distance, depth );
     if ( m_contact.id > 0 && m_halfRaw.id > 0 && m_half.id > 0 )
     {
-        const Vector4 lens = { NearPlane, FarPlane, 0.5f / tanHalf, 1.0f / aspect };
         SetShaderValue( m_contact, GetShaderLocation( m_contact, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
-        fill( m_halfRaw, m_contact, depth );
+        fill( m_halfRaw, m_contact, m_halfDistance.texture );
         fill( m_half, m_contactSoft, m_halfRaw.texture );
         m_contactOut = m_half.texture;
     }
@@ -211,7 +219,7 @@ void LightPost::render( const Texture2D &depth, const Camera3D &camera, const Li
     float         second = 0.0f;
     SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "sunAt" ), &sunAt, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "second" ), &second, SHADER_UNIFORM_FLOAT );
-    fill( m_quarterA, m_shaft, depth );
+    fill( m_quarterA, m_shaft, m_halfDistance.texture );
     second = 1.0f;
     SetShaderValue( m_shaft, GetShaderLocation( m_shaft, "second" ), &second, SHADER_UNIFORM_FLOAT );
     fill( m_quarterB, m_shaft, m_quarterA.texture );
