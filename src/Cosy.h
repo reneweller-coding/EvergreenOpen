@@ -274,4 +274,11 @@ private:
     Matrix walkMatrix( const Game &g, float yaw ) const;
 };
 
+/**
+ * @param[in] t  the hole
+ * @param[in] p  a point (x, z)
+ * @return the walk's golfer can stand there: inside the hole, dry, not in a trunk (Walk.cpp; the suite "fishing" too)
+ */
+bool walkGround( const Terrain &t, Vector3 p );
+
 }   // namespace evergreen

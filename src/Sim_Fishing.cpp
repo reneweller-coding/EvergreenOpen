@@ -8,6 +8,7 @@
  */
 #include "Achievements.h"
 #include "BallLook.h"
+#include "Cosy.h"
 #include "CritterAlbum.h"
 #include "Fishing.h"
 #include "Season.h"
@@ -75,6 +76,51 @@ bool petDry( const Terrain &t, const FishSpotS &s )
     return true;
 }
 
+/** @brief Where the walk's golfer gets to from the tee (steps of 0.8 m, as Cosy::walkMove() lets them). */
+struct ReachS
+{
+    static constexpr float Cell = 0.8f;   ///< m
+    Vector2                m_lo{};
+    int                    m_nx = 0, m_nz = 0;
+    std::vector<char>      m_seen;
+
+    /** @brief Floods the hole from its tee. */
+    explicit ReachS( const Terrain &t )
+    {
+        m_lo = t.gridMin();
+        const Vector2 hi = t.gridMax();
+        m_nx = static_cast<int>( ( hi.x - m_lo.x ) / Cell ) + 1, m_nz = static_cast<int>( ( hi.y - m_lo.y ) / Cell ) + 1;
+        m_seen.assign( static_cast<size_t>( m_nx ) * static_cast<size_t>( m_nz ), 0 );
+        std::vector<int> open = { cell( t.tee() ) };
+        while ( !open.empty() )
+        {
+            const int c = open.back();
+            open.pop_back();
+            for ( const auto &[dx, dz] : { std::pair{ 1, 0 }, std::pair{ -1, 0 }, std::pair{ 0, 1 }, std::pair{ 0, -1 } } )
+            {
+                const int x = c % m_nx + dx, z = c / m_nx + dz, n = z * m_nx + x;
+                if ( x < 0 || z < 0 || x >= m_nx || z >= m_nz || m_seen[static_cast<size_t>( n )] ) continue;
+                if ( !walkGround( t, { m_lo.x + x * Cell, 0.0f, m_lo.y + z * Cell } ) ) continue;
+                m_seen[static_cast<size_t>( n )] = 1;
+                open.push_back( n );
+            }
+        }
+    }
+    /** @return the cell of a point */
+    int cell( Vector3 p ) const
+    {
+        return std::clamp( static_cast<int>( ( p.z - m_lo.y ) / Cell + 0.5f ), 0, m_nz - 1 ) * m_nx + std::clamp( static_cast<int>( ( p.x - m_lo.x ) / Cell + 0.5f ), 0, m_nx - 1 );
+    }
+    /** @return the golfer gets within a step of p */
+    bool near( Vector3 p ) const
+    {
+        for ( float dx : { -Cell, 0.0f, Cell } )
+            for ( float dz : { -Cell, 0.0f, Cell } )
+                if ( m_seen[static_cast<size_t>( cell( p + Vector3{ dx, 0.0f, dz } ) )] ) return true;
+        return false;
+    }
+};
+
 /** @return every hole's places, looked at by four threads */
 std::vector<PlaceS> allPlaces( int &banks, int &bad )
 {
@@ -89,13 +135,15 @@ std::vector<PlaceS> allPlaces( int &banks, int &bad )
         {
             Terrain t;
             t.build( course( holes[i].first ).m_holes[static_cast<size_t>( holes[i].second )] );
-            for ( const FishSpotS &s : fishPlaces( t ) )
+            const std::vector<FishSpotS> places = fishPlaces( t );
+            if ( places.empty() ) continue;
+            const ReachS reach( t );
+            for ( const FishSpotS &s : places )
             {
                 PlaceS p;
                 p.m_course = holes[i].first, p.m_hole = holes[i].second, p.m_spot = s;
                 p.m_dry = seatDry( t, s ), p.m_open = castOpen( t, s ), p.m_pet = petDry( t, s );
-                const Vector2 c = t.centreAt( t.alongOf( { s.m_from.x, s.m_from.z } ) );
-                p.m_near = Vector2Distance( c, { s.m_from.x, s.m_from.z } ) < 65.0f;
+                p.m_near = reach.near( s.m_from );
                 FishSpotS q;   // the key works where the bucket stands
                 p.m_found = fishSpotNear( t, { s.m_from.x, s.m_from.z }, 2.0f, q );
                 found[static_cast<size_t>( i )].push_back( p );
@@ -216,10 +264,10 @@ std::vector<PlaceS> placeChecks( SimLog &log )
         courses.insert( p.m_course );
         if ( p.m_dry && p.m_open && p.m_pet && p.m_found && p.m_near ) continue;
         ++wrong;
-        log.info( "%s hole %d at %.0f %.0f: dry %d, open water %d, companion %d, found again %d, near the hole %d", course( p.m_course ).m_id.c_str(), p.m_hole + 1, p.m_spot.m_seat.x,
+        log.info( "%s hole %d at %.0f %.0f: dry %d, open water %d, companion %d, found again %d, on foot from the tee %d", course( p.m_course ).m_id.c_str(), p.m_hole + 1, p.m_spot.m_seat.x,
                   p.m_spot.m_seat.z, p.m_dry, p.m_open, p.m_pet, p.m_found, p.m_near );
     }
-    log.check( wrong == 0 && all.size() > 60, "%d fishing places (%d jetties): a dry seat, open water for every cast, a dry spot for the companion", static_cast<int>( all.size() ), jetties );
+    log.check( wrong == 0 && all.size() > 60, "%d fishing places (%d jetties): on foot from the tee, a dry seat, open water for every cast, a dry spot for the companion", static_cast<int>( all.size() ), jetties );
     log.check( static_cast<int>( courses.size() ) == courseCount(), "every course has one (%d of %d)", static_cast<int>( courses.size() ), courseCount() );
     log.check( bad == 0 && banks > 300, "%d other seats along those banks are as good (%d are not)", banks, bad );
     return all;

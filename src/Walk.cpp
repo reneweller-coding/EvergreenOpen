@@ -61,7 +61,11 @@ const DecorSpotS *seatNear( const Terrain &t, Vector3 at, float reach )
 
 bool Cosy::walkFree( const Game &g, Vector3 p ) const
 {
-    const Terrain &t = g.m_terrain;
+    return walkGround( g.m_terrain, p );
+}
+
+bool walkGround( const Terrain &t, Vector3 p )
+{
     const Vector2  lo = t.gridMin(), hi = t.gridMax();
     if ( p.x < lo.x + 4.0f || p.z < lo.y + 4.0f || p.x > hi.x - 4.0f || p.z > hi.y - 4.0f ) return false;
     // Water: the feet stay on the bank (a band's or a pond's level over the ground).
