@@ -143,9 +143,27 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Im Fotomodus bleibt der sitzende Angler bei „Pose!“ dem Wasser zugewandt; nur der Begleiter schaut in die Kamera.
 - Bildzeiten nur am PC gemessen (Angeln wie Spaziergang, knapp 4 ms), nicht auf dem Deck oder einem Telefon.
 - Gras der Umgebung wächst an manchen Stegen durch die Planken (schon vorher so).
-- Das Regal im Clubhaus zeigt nur die ersten acht verdienten Belohnungen: wer mehr hat, sieht den Anglerhut dort nicht.
+- Das Regal im Clubhaus hat Platz für acht verdiente Belohnungen: wer mehr hat, sieht die acht neuesten.
 - Der Rock (Tilda, eigene Figuren) folgt jetzt im Sitzen den Schenkeln; in sehr tiefen Posen steht der Saum seitlich ab.
 - Die neuen Gesichtsausdrücke sind auf Kontaktbögen (1,7 m und 8 m) beurteilt, nicht im Spielverlauf von jemandem.
+
+**Terrasse einrichten, Freundschaft (0.7)**
+
+- Eingerichtet haben nur Eingabe-Skripte (Tastatur und Tippen, versteckte Fenster), niemand mit der Hand, mit einem
+  Gamepad, auf dem Deck oder auf Glas. Ob das Tauschen beim Eichhörnchen Freude macht, muss jemand spielen.
+- *Balance* ist gerechnet (Sim `terrace`: 1,1 bis 1,4 neue Stücke je Neun-Loch-Runde, alle 44 nach 24 bis 29 Runden),
+  nicht erspielt. Wer schon viel gespielt hat, kann gleich fast alles tauschen (163 Löcher sind rund 600 Eicheln).
+- *Bildzeit* nur am PC gemessen: die Terrasse von früher wie in 0.6 (3,1 ms), voll eingerichtet 3,55 gegen 3,15 ms, bei
+  belastetem Rechner. Voll eingerichtet steht das Titelbild rund 0,4 s später fertig da.
+- „Wie es war“ ist nicht ganz wie früher: die Buchskugeln tragen im Winter eine Schneehaube.
+- Kleine Stücke (Zwerg, Töpfe) werfen kaum einen Schatten; sie wirken bei flachem Licht etwas leicht.
+- Alles unter der Dachkante (Lampions, Futterhäuschen) verdeckt vom Titel aus den Teamwimpel dahinter zum Teil.
+- Das Gemälde ist klein: es teilt sich die Wand mit dem Teamwimpel.
+- *Freundschaft:* das früher Gespielte zählt nur für den Begleiter der ersten Figur (höchstens vier Herzen).
+- *Kunststücke:* als Bildfolgen von nahem und per Sim geprüft (`friends`, `companions`), nicht im Spielverlauf von jemandem.
+  Im Hot Seat und beim Stehen am steilen Hang nicht angesehen. Der Begleiter des Partners zeigt keine.
+- Mit abgestellter Laterne sind alle sechs angesehen (je zwei bis fünf Kunststücke), nur auf flachem Rasen.
+- Feste mit voller und mit sparsamer Terrasse angesehen, im Titelbild; aus den Kameras der Einrichten-Seite nicht.
 
 ## 3. Bekannte Schwächen
 

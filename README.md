@@ -69,14 +69,16 @@ bringt einen Wimpel neben das Pokalregal; für den Sticker-Rahmen des ganzen Hef
   mehr. Platz wählen, Stück wählen, drehen: man sieht es sofort, die Kamera schaut hin. Lampen leuchten abends, Pflanzen
   folgen der Jahreszeit, im Winter liegt Schnee darauf. *Wie es war* zeigt die Terrasse von früher (und auf Knopfdruck
   wieder die eigene).
-- **Eicheln:** jedes gespielte Loch bringt drei, ein Par eine mehr, ein Birdie zwei, jeder Sticker drei, eine Runde
-  Minigolf neun; beim Eichhörnchen werden daraus neue Stücke – etwa eines je Neun-Loch-Runde. Elf Stücke sind von Anfang
+- **Eicheln:** jedes gespielte Loch bringt drei, ein Par eine mehr, ein Birdie zwei, jeder Sticker (auch ein neuer Fang)
+  drei, eine Runde Minigolf neun; Tagesrunden und Teamlöcher zählen wie jedes Loch. Beim Eichhörnchen werden daraus neue
+  Stücke – etwa eines je Neun-Loch-Runde. Elf Stücke sind von Anfang
   an da, alles früher Gespielte zählt mit. Nichts geht verloren, nichts kostet Geld. *Alle Stücke sofort* öffnet alles.
 - **Freundschaft:** jeder Begleiter hat fünf Herzen. Sie wachsen mit jedem gemeinsamen Loch und mit dem Streicheln (einmal
   je Loch) und werden nie weniger. Mit jedem Herz lernt er ein Kunststück – der Dackel Pfötchen, Männchen und Rolle, der
   Igel Kuckuck und Purzelbaum, das Lamm Bocksprünge – und zeigt es in ruhigen Momenten, nach dem Streicheln oder nach
   einem Birdie; nie im Schwung, nie auf der Linie. Die Seite *Begleiter & Kunststücke* zeigt Herzen und Kunststücke. Auf
-  der Terrasse schläft er in seinem Bettchen. Kein Spielvorteil.
+  der Terrasse schläft er in seinem Bettchen. Zum Laternenfest steckt er für ein Kunststück seine Laterne in die Wiese; wer
+  angelt, hat einen stillen Begleiter neben sich. Kein Spielvorteil.
 
 ## Neu in 0.6: Tagesrunde, Geist, Statistik, Medaillen
 

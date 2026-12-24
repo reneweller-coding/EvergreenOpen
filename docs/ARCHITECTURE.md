@@ -274,7 +274,12 @@ computer player, at a putt only when petted; the swing and the flight end it at 
 root (what rolls travels as far as it turns), `companionTrickPose()` poses over the standing or sitting pose, and
 `onGround()` keeps every paw and the nose out of the ground by bending the leg. Sim suites `friends` (points, once a hole,
 the start, the table; all thirty motions vertex by vertex: nothing through the floor, nothing hanging in the air, no
-joint jumping) and `companions` (where and when on eight courses).
+joint jumping) and `companions` (where and when on eight courses; none beside an angler).
+
+Beside an angler (`CompanionFrameS::m_sitBy`) and on a jetty (`CaddieStateS::m_deck`) it shows no tricks, one that runs
+ends. At the lantern festival it sticks its lantern into the ground on its right for a trick (`CaddieStateS::m_rodDown`;
+rod and ribbon are two meshes) and takes it up again afterwards. The partner's companion in a team round has its own
+hearts, but shows no tricks (`m_computer`).
 
 ### The furnished terrace
 
@@ -288,8 +293,10 @@ save sees its terrace). `terraceReset()` ("Wie es war") puts the player's own ar
 **Acorns are not a purse.** `terraceEarned()` works them out from the statistics (`holes`, `pars`, `birdies`, `aces`,
 `mini:rounds`, stickers found), `terraceSpent()` from the pieces owned (`terrace_own:<id>`). So what was played before
 counts at once, and no restart and no restored backup can count anything twice. A hole brings three, a par one more, a
-birdie two, a sticker three, a round of minigolf nine; a piece takes 20 to 35 (the suite plays it: 1.1 to 1.4 new pieces a
-nine-hole round). `terrace_all` opens everything and leaves no trace.
+birdie two, a sticker three (a new catch is one: `fish:<id>`), a round of minigolf nine; a piece takes 20 to 35 (the suite
+plays it: 1.1 to 1.4 new pieces a nine-hole round). The holes of the daily round and the weekly cup pass `recordHole()`
+like any other. A team's hole is in nobody's statistics, so `terraceTeamHole()` adds its acorns to a counter of their own
+(`terrace_team`, once a team with somebody at the controls). `terrace_all` opens everything and leaves no trace.
 
 **A new piece:** a number at the end of `TerraceItemE`, a row in `Items[]` (`Terrace.cpp`), a `case` in `terraceShape()`
 (`TerraceItems.cpp`: `m_plain` timber and pots, `m_soft` toy-shaded, `m_lamp` glows at dusk, movers, halos, `m_bed` where a
@@ -299,9 +306,16 @@ title's camera. `TerraceDecor` builds what is shown on a worker, merged into at 
 plus the movers; a change swaps when the new ones are ready (hidden runs wait).
 
 `Clubhouse::show( TerraceShowS )` is what the pages want to see: a place (the camera goes there), a piece not yet owned as a
-preview, a companion on the stage with a trick. **Hooks for others:** `Clubhouse::reserveTable( true )` clears the table for
-something of the day (a birthday cake) and leaves the player's choice alone; the trophy shelf, its boards and the air over
-the terrace are no place of the player's.
+preview, a companion on the stage with a trick.
+
+**Guests.** `terraceGuests()` says who else is there (`TerraceGuestE`), `terraceFoot( place, guests )` where a place is then:
+Christmas time's snowman moves the lawn's hump, a feast's pig, hare, lantern or cake (`ClubhouseFeasts.cpp`: `Middle`) what
+lies on the boards in front. Eggs hang in the bush and lie in the flower box only while these stand there
+(`ClubhouseFeasts::hosts()`). On the house's wall the player's place, the team's pennant (`WallPennant`) and the weekly
+cups' bracket (`WallCups`) each have their own stretch. The suite `terrace` measures it: every corner of every feast's and
+of Christmas time's things (`ClubhouseFeasts::corners()`, `ClubhouseXmas::corners()`) keeps 2.5 cm off every piece in every
+place, turn and season. The trophy shelf, its boards and the air over the terrace are no place of the player's. The lower
+board holds eight rewards: with more, what hangs elsewhere anyway goes first, then the oldest.
 
 The pages are in `MenuTerrace.cpp` (`PageE::TERRACE`, `PageE::COMPANIONS`; `--page terrace`, `--page companions`). Debug env:
 `EVERGREEN_TERRACE="place item turn"` puts a piece somewhere and looks at it, `EVERGREEN_MATE="companion trick"` a

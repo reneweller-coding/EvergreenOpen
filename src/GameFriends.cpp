@@ -48,7 +48,8 @@ void Game::friendsHole()
     // A team's hole counts once for the team (the statistics know only one's own).
     const TeamRoundS &t = teamRound();
     for ( int k = 0; t.active() && k < t.m_teams; ++k )
-        if ( const std::vector<HoleScoreS> &card = m_round.m_card[t.m_members[k].front()]; teamOfPlayers( k ) && !card.empty() )
+        if ( const std::vector<HoleScoreS> &card = m_round.m_card[t.m_members[k].front()];
+             teamOfPlayers( k ) && !card.empty() )
             terraceTeamHole( m_settings, m_terrain.hole().m_par, card.back().m_strokes, card.back().m_pickedUp );
 }
 
@@ -71,7 +72,8 @@ void Game::acornsRound()
     for ( int p = 0; p < m_round.m_players; ++p )
     {
         // each player's card, in a team round one a team
-        const bool counts = t.active() ? p == t.mates( p ).front() && teamOfPlayers( t.m_teamOf[p] ) : !m_round.m_computer[p];
+        const bool counts =
+            t.active() ? p == t.mates( p ).front() && teamOfPlayers( t.m_teamOf[p] ) : !m_round.m_computer[p];
         for ( size_t i = 0; counts && i < m_round.m_card[p].size() && i < m_round.m_holes.size(); ++i )
         {
             const HoleScoreS &h = m_round.m_card[p][i];

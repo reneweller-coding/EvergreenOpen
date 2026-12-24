@@ -1834,8 +1834,8 @@ void cuckoo( TerraceShapeS &o )
 
 void picture( TerraceShapeS &o )
 {
-    MeshBuilder  mb, knobs;   // painted large, hung small: the team's pennant shares the wall
-    const float  w = 0.33f, h = 0.27f;
+    MeshBuilder mb, knobs;   // painted large, hung small: the team's pennant shares the wall
+    const float w = 0.33f, h = 0.27f;
     for ( float s : { -1.0f, 1.0f } )
     {
         mb.cube( { 0, s * h, 0.025f }, { 2 * w + 0.07f, 0.06f, 0.05f }, Brass );

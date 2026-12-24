@@ -26,10 +26,10 @@ class Renderer;
 /** @brief What is to be seen. */
 struct TerraceViewS
 {
-    TerraceLayoutS m_layout;               ///< what stands where
-    int            m_season = 1;           ///< SeasonE shown
-    unsigned       m_guests = 0;           ///< who else is there (TerraceGuestE)
-    unsigned       m_there = 0;            ///< the companions that may lie in their beds (bits by CompanionE)
+    TerraceLayoutS m_layout;       ///< what stands where
+    int            m_season = 1;   ///< SeasonE shown
+    unsigned       m_guests = 0;   ///< who else is there (TerraceGuestE)
+    unsigned       m_there = 0;    ///< the companions that may lie in their beds (bits by CompanionE)
 
     bool operator==( const TerraceViewS &o ) const = default;
 };

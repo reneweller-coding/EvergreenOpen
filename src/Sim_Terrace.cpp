@@ -64,8 +64,16 @@ std::vector<ObstacleS> obstacles()
           0,
           { 0.42f, 0.735f, 0.42f },
           0 },   // the round top's inner square; its rim is a check of its own
-        { "the team's pennant", { WallPennant.x, 0, WallPennant.z }, 0, { 0.1f, WallPennant.y + 0.03f, 0.24f }, WallPennant.y - 0.75f },
-        { "the weekly cups", { WallCups.x, 0, WallCups.z }, 0, { 0.14f, WallCups.y + 0.28f, 0.26f }, WallCups.y - 0.16f },
+        { "the team's pennant",
+          { WallPennant.x, 0, WallPennant.z },
+          0,
+          { 0.1f, WallPennant.y + 0.03f, 0.24f },
+          WallPennant.y - 0.75f },
+        { "the weekly cups",
+          { WallCups.x, 0, WallCups.z },
+          0,
+          { 0.14f, WallCups.y + 0.28f, 0.26f },
+          WallCups.y - 0.16f },
     };
     for ( float z : { -4.6f, 0.9f, 3.9f } )
         o.push_back( { "a window's flower box", { 3.97f, 0, z }, 0, { 0.15f, 1.25f, 0.5f }, 0.77f } );
@@ -374,9 +382,10 @@ void feasts( SimLog &log )
             const TerracePlaceS &p = terracePlace( place );
             const Vector3        at = terraceFoot( place, g.m_guests );
             std::vector<Vector3> close;
-            const float          reach = 0.02f + ( p.m_round > 0.0f ? p.m_round : std::hypot( p.m_half.x, p.m_half.z ) );
+            const float reach = 0.02f + ( p.m_round > 0.0f ? p.m_round : std::hypot( p.m_half.x, p.m_half.z ) );
             for ( const Vector3 &v : g.m_at )
-                if ( std::hypot( v.x - at.x, v.z - at.z ) < reach && v.y > at.y + p.m_low - 0.02f && v.y < at.y + p.m_high + 0.02f )
+                if ( std::hypot( v.x - at.x, v.z - at.z ) < reach && v.y > at.y + p.m_low - 0.02f &&
+                     v.y < at.y + p.m_high + 0.02f )
                     close.push_back( v );
             if ( close.empty() ) continue;
             // Then the pieces themselves: a corner of the feast's closer than 2.5 cm to one of the piece's.
@@ -392,7 +401,8 @@ void feasts( SimLog &log )
                     terraceShape( s, item, season );
                     for ( int turn = 0; turn < p.m_turns; ++turn )
                     {
-                        const Matrix         m = MatrixMultiply( MatrixRotateY( terraceYaw( place, turn ) ), MatrixTranslate( at.x, at.y, at.z ) );
+                        const Matrix         m = MatrixMultiply( MatrixRotateY( terraceYaw( place, turn ) ),
+                                                                 MatrixTranslate( at.x, at.y, at.z ) );
                         std::vector<Vector3> tri = triangles( s, 0.0f );
                         for ( Vector3 &v : tri ) v = Vector3Transform( v, m );
                         for ( const Vector3 &c : close )
@@ -401,11 +411,15 @@ void feasts( SimLog &log )
                     }
                 }
                 near = std::sqrt( near );
-                if ( near < 0.025f ) ++bad, log.info( "  %s: %s in \"%s\" is %.3f m from it at %.2f %.2f %.2f", g.m_name, terraceItem( item ).m_id, p.m_id, near, where.x, where.y, where.z );
+                if ( near < 0.025f )
+                    ++bad, log.info( "  %s: %s in \"%s\" is %.3f m from it at %.2f %.2f %.2f", g.m_name,
+                                     terraceItem( item ).m_id, p.m_id, near, where.x, where.y, where.z );
             }
         }
     }
-    log.check( bad == 0 && corners > 20000, "the feasts' things and the Christmas decoration keep clear of every piece (%d corners, %d touch)", corners, bad );
+    log.check( bad == 0 && corners > 20000,
+               "the feasts' things and the Christmas decoration keep clear of every piece (%d corners, %d touch)",
+               corners, bad );
 }
 
 void choices( SimLog &log )
@@ -503,14 +517,16 @@ void acorns( SimLog &log )
     {
         SettingsS t = s;
         terraceTeamHole( t, 4, 4, false ), terraceTeamHole( t, 5, 4, false ), terraceTeamHole( t, 3, 9, true );
-        log.check( terraceEarned( t ) == terraceEarned( s ) + 4 + 5 + 3, "a team's holes count like one's own, once for the team" );
+        log.check( terraceEarned( t ) == terraceEarned( s ) + 4 + 5 + 3,
+                   "a team's holes count like one's own, once for the team" );
         std::stringstream io;
         writeSettings( io, t );
         SettingsS r;
         readSettings( io, r );
         const int catches = terraceEarned( t );
         t.m_discovered.insert( "fish:trout" ), t.m_discovered.insert( "fish:trout" );
-        log.check( terraceEarned( r ) == catches && terraceEarned( t ) == catches + AcornsSticker, "... also after a restore; a new catch brings %d, the same fish again none", AcornsSticker );
+        log.check( terraceEarned( r ) == catches && terraceEarned( t ) == catches + AcornsSticker,
+                   "... also after a restore; a new catch brings %d, the same fish again none", AcornsSticker );
     }
     // One by one, never into debt, never twice.
     bool honest = true;

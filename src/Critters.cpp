@@ -1389,8 +1389,9 @@ public:
                 if ( const float down = smooth01( c.m_caddie.m_rodDown ); down > 0.0f )
                 {
                     // a trick: over to the ground beside it in a little arc, and back
-                    const Vector3 a = c.m_caddie.m_rodAt - m_rodFoot[k] * size + Vector3{ 0.0f, -0.015f + 0.35f * down * ( 1.0f - down ), 0.0f };
-                    const Matrix  stuck = MatrixMultiply( MatrixMultiply( MatrixScale( size, size, size ), MatrixRotateY( c.m_caddie.m_rodYaw ) ), MatrixTranslate( a.x, a.y, a.z ) );
+                    constexpr float Tall = 1.4f;   // a little longer there, so that the lantern hangs clear of the grass
+                    const Vector3 a = c.m_caddie.m_rodAt + Vector3{ 0.0f, -m_rodFoot[k].y * size * Tall - 0.015f + 0.35f * down * ( 1.0f - down ), 0.0f };
+                    const Matrix  stuck = MatrixMultiply( MatrixMultiply( MatrixScale( size, size * Tall, size ), MatrixRotateY( c.m_caddie.m_rodYaw ) ), MatrixTranslate( a.x, a.y, a.z ) );
                     const float *from = &world[0].m0, *to = &stuck.m0;   // (sixteen floats in a row)
                     for ( int i = 0; i < 16; ++i ) ( &rod.m0 )[i] = lerpf( from[i], to[i], down );
                     under = Vector3Lerp( c.m_pos, c.m_caddie.m_rodAt, down );

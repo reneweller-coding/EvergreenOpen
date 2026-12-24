@@ -53,7 +53,7 @@ struct ShotS
  */
 void tricksRun( SimLog &log )
 {
-    int  byItself = 0, petted = 0, dances = 0, brought = 0, wrongPhase = 0, wrongPlace = 0, tooMany = 0, none = 0, reported = 0;
+    int  byItself = 0, petted = 0, dances = 0, brought = 0, wrongPhase = 0, wrongPlace = 0, tooMany = 0, none = 0, reported = 0, angling = 0, sat = 0;
     bool seen[6][FriendHearts] = {};
     for ( int ci = 0; ci < courseCount(); ++ci )
     {
@@ -149,6 +149,25 @@ void tricksRun( SimLog &log )
                 companionEvent( c, DecorEventS{ DecorEventE::HOLED, pin, 1.0f, 3 + ci % 2, 4 }, w, f );
                 f.m_phase = CompanionPhaseE::HOLE_DONE;
                 step( 14.0f );
+                // Somebody fishes: it sits by. Petted, joyful or left alone, no tricks there (one that runs ends).
+                if ( hearts == 0 ) continue;
+                f.m_phase = CompanionPhaseE::AIM, f.m_putt = false, f.m_onGreen = false;
+                f.m_ball = fair, f.m_golfer = fair, w.m_golfer = fair;
+                step( 4.0f );
+                f.m_pet = true;
+                step( dt );
+                f.m_pet = false;
+                step( 3.0f );
+                f.m_sitBy = true, f.m_sitAt = fair + Vector3{ 0.7f, 0.0f, 0.1f }, f.m_sitLook = fair + Vector3{ 0.0f, 0.0f, 6.0f };
+                for ( int i = 0; i < 1200; ++i )
+                {
+                    f.m_pet = i == 500, f.m_sitCue = i == 700 ? 1 : 0;
+                    w.m_time += dt;
+                    companionUpdate( c, dt, w, f );
+                    c.m_age += dt, c.m_t += dt;
+                    if ( companionTrickNow( c ) >= 0 ) ++angling;
+                }
+                sat += std::hypot( c.m_pos.x - f.m_sitAt.x, c.m_pos.z - f.m_sitAt.z ) < 0.35f ? 1 : 0;
             }
     }
     int kinds = 0;
@@ -162,6 +181,7 @@ void tricksRun( SimLog &log )
     log.check( wrongPlace == 0, "while a shot is set up no trick leads onto the line, into the swing or into water (%d wrong frames)", wrongPlace );
     log.check( tooMany == 0, "at most one trick by itself at a shot (%d)", tooMany );
     log.check( none == 0, "without hearts no tricks (%d)", none );
+    log.check( angling == 0 && sat >= courseCount() * companionCount() - 2, "beside an angler it sits still, petted or not (%d of %d sit there, %d frames of a trick)", sat, courseCount() * companionCount(), angling );
     log.check( kinds >= companionCount() * FriendHearts - 4, "nearly every trick is seen in this short time (%d of %d)", kinds, companionCount() * FriendHearts );
 }
 

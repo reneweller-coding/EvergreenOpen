@@ -166,11 +166,14 @@ bool terraceFits( int item, int place );
 enum TerraceGuestE : unsigned
 {
     GUEST_SNOWMAN = 1u,   ///< Christmas time's snowman in the garden: the lawn's hump gives way
-    GUEST_FEAST = 2u      ///< a feast's lucky pig, hare, lantern or cake on the boards (ClubhouseFeasts.cpp): what lies in front moves aside
+    GUEST_FEAST =
+        2u   ///< a feast's lucky pig, hare, lantern or cake on the boards (ClubhouseFeasts.cpp): what lies in front moves aside
 };
 
-constexpr Vector3 WallPennant = { 4.06f, 2.26f, 5.15f };   ///< the team's pennant hangs from here, 0.75 m long (Clubhouse.cpp)
-constexpr Vector3 WallCups = { 4.07f, 1.12f, 5.45f };      ///< the weekly cups' bracket over the cat's bench (WeekCupShelf.cpp)
+constexpr Vector3 WallPennant = { 4.06f, 2.26f,
+                                  5.15f };   ///< the team's pennant hangs from here, 0.75 m long (Clubhouse.cpp)
+constexpr Vector3 WallCups = { 4.07f, 1.12f,
+                               5.45f };   ///< the weekly cups' bracket over the cat's bench (WeekCupShelf.cpp)
 
 /** @return the guests there are just now (Feasts.h, Xmas.h) */
 unsigned terraceGuests( bool winter );
