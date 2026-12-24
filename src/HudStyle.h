@@ -264,4 +264,7 @@ Rectangle mapPlace( const HudContextS &h );
 /** @return the map's place as last drawn (width 0: none shows), for the finger that taps it */
 Rectangle mapDrawn();
 
+/** @return the drop over hidden water with its word (HudWater.cpp), empty when it is not shown */
+Rectangle waterDrawn();
+
 }   // namespace evergreen::hud
