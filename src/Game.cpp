@@ -2114,11 +2114,15 @@ void Game::drawScene()
         const Vector3 land = aiming ? m_preview[std::min( m_previewLand, m_preview.size() - 1 )] : Vector3{};
         waterHintUpdate( m_terrain, cam, aiming, m_play.ballPos(), land, aiming ? m_preview.back() : land );
     }
-    if ( showGolfer && !charPage )
-        grassRound( m_terrain, cam.position, m_play.ballPos(), &m_golferAt,
-                    m_setup.m_type == ShotTypeE::PUTT );   // the ball's nest (Grass.h)
-    else
-        grassRelease();
+    grassRelease();   // where the grass is pressed down (Grass.h): the ball's nest, the golfer, the others' balls
+    if ( m_screen != ScreenE::TITLE && m_screen != ScreenE::INTRO && !charPage )
+    {
+        const bool replaying = m_show.replaying() && m_screen == ScreenE::RESULT;
+        grassRound( m_terrain, cam.position, replaying ? m_show.replayBall() : m_play.ballPos(),
+                    showGolfer ? &m_golferAt : nullptr, m_setup.m_type == ShotTypeE::PUTT && !replaying );
+        for ( int p = 0; p < m_round.m_players; ++p )
+            if ( p != m_player && !m_plays[p].finished() ) grassNest( m_terrain, cam.position, m_plays[p].ballPos() );
+    }
     m_renderer.begin( cam, m_light, m_time, sway );
     m_scenery.draw( m_renderer, cam );
     // On the clubhouse's terrace the hole's own furniture and animals stay away (they would stand in its knoll).

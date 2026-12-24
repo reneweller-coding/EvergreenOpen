@@ -135,8 +135,26 @@ public:
     /** @brief The tree and plant prototypes (index into the instance lists). */
     enum ProtoE : int
     {
-        BROAD_A = 0, BROAD_B, BROAD_C, CONIFER_A, CONIFER_B, BIRCH, ACCENT, BUSH, TUFT, REED, BROAD_FAR, CONIFER_FAR,
-        HEATHER, FLOWERS, BLOSSOM_FAR, HEDGE, VINE, WALL, VINE_FAR, PROTO_COUNT
+        BROAD_A = 0,
+        BROAD_B,
+        BROAD_C,
+        CONIFER_A,
+        CONIFER_B,
+        BIRCH,
+        ACCENT,
+        BUSH,
+        TUFT,
+        REED,
+        BROAD_FAR,
+        CONIFER_FAR,
+        HEATHER,
+        FLOWERS,
+        BLOSSOM_FAR,
+        HEDGE,
+        VINE,
+        WALL,
+        VINE_FAR,
+        PROTO_COUNT
     };
 
 private:
@@ -151,17 +169,17 @@ private:
     std::vector<ChunkS> m_chunks;
     Mesh                m_water = {};
     Mesh                m_backdrop = {};
-    Mesh                m_trees[PROTO_COUNT] = {};      ///< see ProtoE
-    Mesh                m_lod[PROTO_COUNT] = {};        ///< cheaper far versions (empty: the prototype has none)
-    Mesh                m_shade[PROTO_COUNT] = {};      ///< what the shadow map gets of the trees of leaf clusters
-    bool                m_leafy[PROTO_COUNT] = {};      ///< the prototype is a tree of leaf clusters (Foliage.h, Renderer::drawFoliage())
-    std::vector<Matrix> m_instances[PROTO_COUNT];       ///< per prototype (the build's; the trees then live in m_cells)
+    Mesh                m_trees[PROTO_COUNT] = {};   ///< see ProtoE
+    Mesh                m_lod[PROTO_COUNT] = {};     ///< cheaper far versions (empty: the prototype has none)
+    Mesh                m_shade[PROTO_COUNT] = {};   ///< what the shadow map gets of the trees of leaf clusters
+    bool m_leafy[PROTO_COUNT] = {};   ///< the prototype is a tree of leaf clusters (Foliage.h, Renderer::drawFoliage())
+    std::vector<Matrix> m_instances[PROTO_COUNT];   ///< per prototype (the build's; the trees then live in m_cells)
     /** @brief The trees of a patch of land (culled and given their far versions as a whole). */
     struct TreeCellS
     {
-        Vector3             m_centre{};                  ///< the middle of what stands in it
-        float               m_radius = 0.0f;             ///< a ball round all of it
-        std::vector<Matrix> m_at[PROTO_COUNT];           ///< per prototype
+        Vector3             m_centre{};          ///< the middle of what stands in it
+        float               m_radius = 0.0f;     ///< a ball round all of it
+        std::vector<Matrix> m_at[PROTO_COUNT];   ///< per prototype
     };
     std::vector<TreeCellS>      m_cells;
     mutable std::vector<Matrix> m_drawNear[PROTO_COUNT], m_drawFar[PROTO_COUNT];   ///< this pass's visible trees
@@ -185,30 +203,30 @@ private:
         Vector2 m_centre{};       ///< its middle (x, z)
         float   m_area = 0.0f;    ///< m^2
     };
-    std::vector<PoolS>  m_pools;
-    Mesh                m_village = {};                 ///< houses and a church on the backdrop
-    Mesh                m_lilies = {};                  ///< water lilies
-    Mesh                m_props = {};                   ///< huts, fences, the lighthouse, sailboats, hedges' posts
-    Mesh                m_sea = {};                     ///< the sea (LINKS) or a far lake (LAKES), drawn with the water
-    Mesh                m_windows = {};                 ///< the houses' and the clubhouse's windows, the lanterns' lamps (lit at dusk)
-    Mesh                m_lanterns = {};                ///< the lanterns' posts by the tee, the clubhouse
-    std::vector<Vector3> m_glows;                       ///< where a warm halo shows at dusk (lanterns, lit windows)
-    std::vector<float>  m_glowSize;                     ///< each halo's radius (m)
-    SeasonE             m_season = SeasonE::SUMMER;     ///< the season
-    Vector3             m_clubAt{};                     ///< where the clubhouse stands (m_club)
-    bool                m_club = false;                 ///< the hole has the clubhouse (the first and the last)
-    int                 m_hole = 0, m_holes = 18;       ///< the hole's index on the course and the course's length
-    CourseLookS         m_look;                         ///< the landscape and its tints
-    float               m_seaLevel = -1e9f;             ///< the sea's or far lake's level (-1e9: none)
-    Texture2D           m_mask = {};                    ///< the ground's masks (Renderer::setGround)
-    MoodE               m_mood = MoodE::AFTERNOON;
-    int                 m_quality = 2;
-    Mesh                m_pole = {}, m_flag = {}, m_cup = {}, m_marker = {};
-    Matrix              m_flagAt{}, m_cupAt{};
-    Matrix              m_markers[2]{};
-    float               m_flagYaw = 0.0f;   ///< the flag turned to blow downwind
-    bool                m_ready = false;
-    bool                m_lawnSnow = false;   ///< winter: the mown grass under snow too (setLawnSnow())
+    std::vector<PoolS> m_pools;
+    Mesh               m_village = {};   ///< houses and a church on the backdrop
+    Mesh               m_lilies = {};    ///< water lilies
+    Mesh               m_props = {};     ///< huts, fences, the lighthouse, sailboats, hedges' posts
+    Mesh               m_sea = {};       ///< the sea (LINKS) or a far lake (LAKES), drawn with the water
+    Mesh               m_windows = {};   ///< the houses' and the clubhouse's windows, the lanterns' lamps (lit at dusk)
+    Mesh               m_lanterns = {};                ///< the lanterns' posts by the tee, the clubhouse
+    std::vector<Vector3> m_glows;                      ///< where a warm halo shows at dusk (lanterns, lit windows)
+    std::vector<float>   m_glowSize;                   ///< each halo's radius (m)
+    SeasonE              m_season = SeasonE::SUMMER;   ///< the season
+    Vector3              m_clubAt{};                   ///< where the clubhouse stands (m_club)
+    bool                 m_club = false;               ///< the hole has the clubhouse (the first and the last)
+    int                  m_hole = 0, m_holes = 18;     ///< the hole's index on the course and the course's length
+    CourseLookS          m_look;                       ///< the landscape and its tints
+    float                m_seaLevel = -1e9f;           ///< the sea's or far lake's level (-1e9: none)
+    Texture2D            m_mask = {};                  ///< the ground's masks (Renderer::setGround)
+    MoodE                m_mood = MoodE::AFTERNOON;
+    int                  m_quality = 2;
+    Mesh                 m_pole = {}, m_flag = {}, m_cup = {}, m_marker = {};
+    Matrix               m_flagAt{}, m_cupAt{};
+    Matrix               m_markers[2]{};
+    float                m_flagYaw = 0.0f;   ///< the flag turned to blow downwind
+    bool                 m_ready = false;
+    bool                 m_lawnSnow = false;   ///< winter: the mown grass under snow too (setLawnSnow())
 
     /** @brief Builds the ground chunks. */
     void buildGround( int quality );
@@ -253,13 +271,13 @@ private:
      * @param[in]     camera  the view
      */
     void drawPlants( Renderer &r, const Camera3D &camera ) const;
-    BoundingBox         m_seaBox{};                     ///< the sea's extent (the mirror's choice)
-    Vector2             m_flowDir = { 0.0f, 1.0f };     ///< the river's current (the vineyard's valley; the water shader's drift)
+    BoundingBox m_seaBox{};                   ///< the sea's extent (the mirror's choice)
+    Vector2     m_flowDir = { 0.0f, 1.0f };   ///< the river's current (the vineyard's valley; the water shader's drift)
     /** @brief Places the vine rows ("vines" spots), the dry-stone walls ("wall") and the extra heather ("heather"). */
     void buildSpots();
-    Mesh                 m_barge = {}, m_bargeLit = {};   ///< the river barge and its wheelhouse's windows (lit at dusk)
-    std::vector<Vector3> m_bargePath;                     ///< its way at the water's level: it glides up and down it
-    float                m_bargeScale = 1.0f;             ///< its size (smaller on the hole's own river)
+    Mesh m_barge = {}, m_bargeLit = {};         ///< the river barge and its wheelhouse's windows (lit at dusk)
+    std::vector<Vector3> m_bargePath;           ///< its way at the water's level: it glides up and down it
+    float                m_bargeScale = 1.0f;   ///< its size (smaller on the hole's own river)
     /**
      * @brief Where the barge is: up the river, a slow turn at the end, down again, a turn.
      * @param[in] time  seconds
@@ -268,8 +286,8 @@ private:
     Matrix bargeAt( double time ) const;
     /** @return the prototype a tree is drawn with (the palette's vineyard flag and accent share given) */
     int protoOf( const TreeS &t, bool vineyard, float accentShare ) const;
-    int                  m_capture = -1;                  ///< prototypeShape(): the prototype buildTrees() keeps as vertices (no meshes)
-    std::vector<Vector3> m_captured;                      ///< ... its vertices
+    int m_capture = -1;                ///< prototypeShape(): the prototype buildTrees() keeps as vertices (no meshes)
+    std::vector<Vector3> m_captured;   ///< ... its vertices
 };
 
 /**

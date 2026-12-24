@@ -45,8 +45,9 @@ struct PressS
     Vector4 m_how{};    ///< radius, the height that stays, how far the blades lean out, unused
 };
 
-PressS g_press[GrassPresses];   ///< this frame's places
-int    g_presses = 0;           ///< how many
+PressS  g_press[GrassPresses];   ///< this frame's places
+int     g_presses = 0;           ///< how many
+Vector3 g_calm{};                ///< the calm ground round the ball: x, z, its radius (0: none)
 
 /**
  * @brief The squared distance to the nearest set cell along one line (Felzenszwalb and Huttenlocher's lower envelope).
@@ -261,31 +262,163 @@ void grassTuft( MeshBuilder &mb, Color lo, Color hi, Rng &rng )
     }
 }
 
-GrassLookS grassLook( ThemeE theme, SeasonE season )
+namespace
+{
+
+/** @return a landscape's grass in its own season */
+GrassLookS nativeLook( ThemeE theme )
 {
     GrassLookS g;
-    if ( season != nativeSeason( theme ) ) return g;   // stage 1: the courses as they were made
+    // The parkland: lush, a scatter of clover blossoms.
+    g.m_fairway = { 100, 160, 56, 255 }, g.m_green = { 116, 184, 80, 255 };
+    g.m_semi = { 86, 144, 52, 255 }, g.m_rough = { 72, 116, 46, 255 }, g.m_forest = { 76, 94, 46, 255 };
+    g.m_tip = { 1.62f, 1.46f, 1.12f };
     switch ( theme )
     {
-    case ThemeE::PARKLAND:
-        g.m_on = true;
-        g.m_fairway = { 100, 160, 56, 255 }, g.m_green = { 116, 184, 80, 255 };
-        g.m_semi = { 86, 144, 52, 255 }, g.m_rough = { 72, 116, 46, 255 }, g.m_forest = { 76, 94, 46, 255 };
-        g.m_stripes = 1.0f;
-        g.m_tip = { 1.62f, 1.46f, 1.12f };
-        g.m_strawShare = 0.05f;
+    case ThemeE::LAKES:
+        // Cool and dewy, sedge along the lakes.
+        g.m_fairway = { 92, 160, 68, 255 }, g.m_green = { 110, 184, 94, 255 };
+        g.m_semi = { 76, 140, 62, 255 }, g.m_rough = { 58, 106, 58, 255 }, g.m_forest = { 62, 80, 50, 255 };
+        g.m_tip = { 1.60f, 1.48f, 1.22f };
+        g.m_flower[0] = { 247, 247, 242, 255 }, g.m_flower[1] = { 150, 166, 244, 255 },
+        g.m_flower[2] = { 247, 247, 242, 255 };
+        g.m_leaf[0] = { 128, 97, 61, 255 }, g.m_leaf[1] = { 104, 80, 52, 255 }, g.m_leaf[2] = { 146, 116, 70, 255 };
+        g.m_leaves = 0.03f;
+        g.m_dew = 1.0f;
+        g.m_sedge = { 84, 128, 54, 255 }, g.m_sedgeTall = 0.42f;
+        break;
+    case ThemeE::LINKS:
+        // The dunes: marram in clumps over the sand, a short dry fairway.
+        g.m_fairway = { 124, 152, 74, 255 }, g.m_green = { 112, 172, 84, 255 };
+        g.m_semi = { 130, 138, 78, 255 }, g.m_rough = { 132, 128, 82, 255 }, g.m_forest = { 116, 110, 72, 255 };
+        g.m_semiTall = 0.09f, g.m_roughTall = 0.30f, g.m_forestTall = 0.18f;
+        g.m_tip = { 1.46f, 1.44f, 1.30f };
+        g.m_straw = { 0.80f, 0.75f, 0.54f }, g.m_strawShare = 0.4f;
+        g.m_flower[0] = { 250, 219, 77, 255 }, g.m_flower[1] = { 242, 204, 219, 255 },
+        g.m_flower[2] = { 250, 219, 77, 255 };
+        g.m_between = { 196, 180, 140, 255 }, g.m_clumps = 0.8f;
+        g.m_bloom = { 0.70f, 0.44f, 0.66f }, g.m_bloomShare = 0.5f;
+        g.m_heather = 0.8f, g.m_heatherPatches = true;
+        break;
+    case ThemeE::AUTUMN:
+        // The beech woods: yellowing grass full of fallen leaves.
+        g.m_fairway = { 118, 160, 58, 255 }, g.m_green = { 126, 182, 80, 255 };
+        g.m_semi = { 108, 138, 54, 255 }, g.m_rough = { 100, 108, 48, 255 }, g.m_forest = { 106, 82, 46, 255 };
+        g.m_tip = { 1.48f, 1.46f, 1.12f };
+        g.m_straw = { 0.76f, 0.68f, 0.38f }, g.m_strawShare = 0.14f;
+        g.m_flower[0] = { 204, 158, 219, 255 }, g.m_flower[1] = { 245, 235, 214, 255 },
+        g.m_flower[2] = { 204, 158, 219, 255 };
+        g.m_leaf[0] = { 216, 132, 36, 255 }, g.m_leaf[1] = { 178, 54, 30, 255 }, g.m_leaf[2] = { 232, 186, 70, 255 };
+        g.m_leaves = 0.20f;
+        break;
+    case ThemeE::ALPINE:
+        // The flower meadows of the valley: tall and full of blossoms.
+        g.m_fairway = { 100, 168, 66, 255 }, g.m_green = { 114, 188, 88, 255 };
+        g.m_semi = { 86, 148, 56, 255 }, g.m_rough = { 70, 120, 48, 255 }, g.m_forest = { 68, 90, 48, 255 };
+        g.m_roughTall = 0.21f;
+        g.m_flower[0] = { 158, 100, 224, 255 }, g.m_flower[1] = { 255, 214, 50, 255 },
+        g.m_flower[2] = { 250, 112, 136, 255 };
+        g.m_blossoms = 0.055f;
+        break;
+    case ThemeE::ORCHARD:
+        // The orchard in spring: young grass, daisies, the cherries' petals.
+        g.m_fairway = { 112, 176, 64, 255 }, g.m_green = { 126, 198, 88, 255 };
+        g.m_semi = { 94, 156, 54, 255 }, g.m_rough = { 76, 126, 44, 255 }, g.m_forest = { 82, 110, 46, 255 };
+        g.m_flower[0] = { 252, 250, 240, 255 }, g.m_flower[1] = { 255, 209, 31, 255 },
+        g.m_flower[2] = { 252, 250, 240, 255 };
+        g.m_blossoms = 0.035f;
+        g.m_leaf[0] = { 255, 230, 237, 255 }, g.m_leaf[1] = { 250, 194, 214, 255 },
+        g.m_leaf[2] = { 255, 214, 226, 255 };
+        g.m_leaves = 0.14f;
         break;
     case ThemeE::HEATH:
-        g.m_on = true;
         g.m_fairway = { 102, 152, 58, 255 }, g.m_green = { 114, 176, 80, 255 };
         g.m_semi = { 112, 118, 62, 255 }, g.m_rough = { 98, 82, 74, 255 }, g.m_forest = { 92, 86, 58, 255 };
         g.m_semiTall = 0.08f, g.m_roughTall = 0.18f;
         g.m_tip = { 1.42f, 1.34f, 1.08f };
         g.m_straw = { 0.78f, 0.70f, 0.44f }, g.m_strawShare = 0.16f;
+        g.m_flower[0] = { 250, 214, 71, 255 }, g.m_flower[1] = { 245, 242, 230, 255 },
+        g.m_flower[2] = { 250, 214, 71, 255 };
         g.m_bloom = { 0.75f, 0.49f, 0.72f }, g.m_bloomShare = 0.62f;
         g.m_heather = 0.8f;
         break;
+    case ThemeE::VINEYARD:
+        // Between the terraces: dry late-summer grass over stony earth, vine leaves in it.
+        g.m_fairway = { 114, 162, 62, 255 }, g.m_green = { 122, 182, 82, 255 };
+        g.m_semi = { 128, 142, 62, 255 }, g.m_rough = { 144, 126, 64, 255 }, g.m_forest = { 118, 96, 56, 255 };
+        g.m_tip = { 1.48f, 1.42f, 1.10f };
+        g.m_straw = { 0.86f, 0.74f, 0.42f }, g.m_strawShare = 0.5f;
+        g.m_flower[0] = { 224, 51, 36, 255 }, g.m_flower[1] = { 102, 138, 240, 255 },
+        g.m_flower[2] = { 250, 245, 230, 255 };
+        g.m_leaf[0] = { 206, 172, 64, 255 }, g.m_leaf[1] = { 182, 66, 42, 255 }, g.m_leaf[2] = { 160, 112, 52, 255 };
+        g.m_between = { 156, 128, 90, 255 }, g.m_clumps = 0.5f;
+        break;
     default: break;
+    }
+    return g;
+}
+
+/** @return a colour mixed with another */
+Color blend( Color a, Color b, float k )
+{
+    return ColorLerp( a, b, k );
+}
+
+}   // namespace
+
+GrassLookS grassLook( ThemeE theme, SeasonE season )
+{
+    GrassLookS g = nativeLook( theme );
+    if ( season == nativeSeason( theme ) ) return g;
+    if ( theme == ThemeE::AUTUMN || theme == ThemeE::ORCHARD )
+    {
+        // Made for their own season: in another one a meadow like the parkland's.
+        const GrassLookS p = nativeLook( ThemeE::PARKLAND );
+        g.m_fairway = p.m_fairway, g.m_green = p.m_green;
+        g.m_semi = p.m_semi, g.m_rough = p.m_rough, g.m_forest = p.m_forest;
+        g.m_tip = p.m_tip, g.m_strawShare = p.m_strawShare;
+    }
+    if ( theme == ThemeE::VINEYARD )
+        g.m_semi = { 104, 146, 56, 255 }, g.m_rough = { 112, 124, 56, 255 }, g.m_strawShare = 0.25f, g.m_clumps = 0.35f;
+    switch ( season )
+    {
+    case SeasonE::SPRING:
+        // Young light grass, little of last year's straw; petals where the trees blossom.
+        g.m_fairway = blend( g.m_fairway, { 116, 178, 60, 255 }, 0.4f );
+        g.m_semi = blend( g.m_semi, { 100, 164, 58, 255 }, 0.45f );
+        g.m_rough =
+            blend( g.m_rough, { 82, 138, 50, 255 }, theme == ThemeE::HEATH || theme == ThemeE::LINKS ? 0.35f : 0.55f );
+        g.m_strawShare *= 0.4f;
+        g.m_leaf[0] = { 255, 230, 237, 255 }, g.m_leaf[1] = { 250, 200, 218, 255 },
+        g.m_leaf[2] = { 255, 242, 246, 255 };
+        g.m_bloom = { 0.60f, 0.65f, 0.38f }, g.m_bloomShare *= 0.6f;
+        break;
+    case SeasonE::AUTUMN:
+        // Yellowing, straw in the rough, the woods' leaves in it.
+        g.m_fairway = blend( g.m_fairway, { 124, 156, 56, 255 }, 0.45f );
+        g.m_semi = blend( g.m_semi, { 124, 138, 58, 255 }, 0.5f );
+        g.m_rough = blend( g.m_rough, { 124, 110, 52, 255 }, 0.55f );
+        g.m_forest = blend( g.m_forest, { 112, 84, 48, 255 }, 0.6f );
+        g.m_strawShare = std::min( g.m_strawShare + 0.2f, 0.6f );
+        for ( int k = 0; k < 3; ++k ) g.m_leaf[k] = GrassLookS{}.m_leaf[k];
+        g.m_leaves = 0.13f;
+        g.m_bloom = { 0.78f, 0.46f, 0.29f };
+        break;
+    case SeasonE::WINTER:
+        // Pale straw and rime standing out of the snow, the mown grass dull green (the snow itself is the shaders').
+        g.m_fairway = { 88, 136, 72, 255 }, g.m_green = { 96, 152, 84, 255 };
+        g.m_semi = { 108, 124, 78, 255 }, g.m_rough = { 116, 112, 80, 255 }, g.m_forest = { 110, 100, 82, 255 };
+        if ( theme == ThemeE::HEATH ) g.m_rough = { 108, 88, 76, 255 };
+        g.m_tip = { 1.40f, 1.36f, 1.28f };
+        g.m_straw = { 0.80f, 0.75f, 0.60f }, g.m_strawShare = 0.6f;
+        g.m_bloom = { 0.62f, 0.52f, 0.56f }, g.m_bloomShare *= 0.7f;
+        g.m_blossoms = 0.0f;
+        g.m_dew = 0.0f;
+        g.m_sedge = { 150, 134, 92, 255 };
+        break;
+    default:
+        // Summer where it is not the landscape's own.
+        break;
     }
     return g;
 }
@@ -294,6 +427,7 @@ void grassRelease()
 {
     for ( PressS &p : g_press ) p = {};
     g_presses = 0;
+    g_calm = {};
 }
 
 void grassPress( Vector3 from, Vector3 to, float radius, float keep, float lean )
@@ -302,18 +436,23 @@ void grassPress( Vector3 from, Vector3 to, float radius, float keep, float lean 
     g_press[g_presses++] = { { from.x, from.z, to.x, to.z }, { radius, keep, lean, 0.0f } };
 }
 
-void grassRound( const Terrain &terrain, Vector3 eye, Vector3 ball, const Vector3 *golfer, bool putting )
+void grassNest( const Terrain &terrain, Vector3 eye, Vector3 ball )
 {
-    grassRelease();
-    // The ball's nest: the blades beside it lean out of the way, towards the eye they stay low, so it can be seen. It
-    // is drawn larger with the distance (Game::drawScene()), the nest with it.
+    const float up = ball.y - terrain.heightAt( ball.x, ball.z ), open = 1.0f - smooth01( ( up - 0.1f ) / 0.7f );
+    if ( open <= 0.0f ) return;
+    // The ball is drawn larger with the distance (Game::drawScene()), the nest with it.
     const float   s = clampf( Vector3Distance( eye, ball ) / 9.0f, 1.0f, 7.0f );
     const Vector3 to = Vector3Normalize( { eye.x - ball.x, 0.0f, eye.z - ball.z } );
-    if ( ball.y - terrain.heightAt( ball.x, ball.z ) < 0.5f )
-    {
-        grassPress( ball, ball, 0.07f + 0.09f * s, 0.10f, 0.35f );
-        grassPress( ball, ball + to * ( 0.35f * s ), 0.10f + 0.10f * s, 0.32f, 0.0f );
-    }
+    grassPress( ball, ball, 0.07f + 0.09f * s, lerpf( 1.0f, 0.10f, open ), 0.35f * open );
+    grassPress( ball, ball + to * ( 0.35f * s ), 0.10f + 0.10f * s, lerpf( 1.0f, 0.32f, open ), 0.0f );
+}
+
+void grassRound( const Terrain &terrain, Vector3 eye, Vector3 ball, const Vector3 *golfer, bool putting )
+{
+    grassNest( terrain, eye, ball );
+    const float s = clampf( Vector3Distance( eye, ball ) / 9.0f, 1.0f, 7.0f ),
+                up = ball.y - terrain.heightAt( ball.x, ball.z );
+    g_calm = { ball.x, ball.z, 0.9f * s * ( 1.0f - smooth01( ( up - 0.1f ) / 1.5f ) ) };
     if ( golfer ) grassPress( *golfer, *golfer, 0.55f, 0.3f, 0.2f );
     if ( putting ) grassPress( ball, terrain.pin(), 0.4f, 0.0f, 0.0f );
 }
@@ -397,8 +536,13 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
                     sum += tall[static_cast<size_t>( jj ) * nx + ii], ++n;
                 }
             px[k * 4] = fieldByte( dm[k] ), px[k * 4 + 1] = fieldByte( dg[k] );
-            if ( sum > 0.0f ) sum *= 1.0f - spot( lo.x + i * cell, lo.y + j * cell ).m_shore;
-            px[k * 4 + 2] = static_cast<unsigned char>( clampf( sum / n / GrassFieldTall, 0.0f, 1.0f ) * 255.0f );
+            sum /= static_cast<float>( n );
+            if ( sum > 0.0f )
+            {
+                const GrassSpotS at = spot( lo.x + i * cell, lo.y + j * cell );
+                sum = std::max( sum, look.m_sedgeTall * at.m_damp ) * ( 1.0f - at.m_shore );
+            }
+            px[k * 4 + 2] = static_cast<unsigned char>( clampf( sum / GrassFieldTall, 0.0f, 1.0f ) * 255.0f );
             px[k * 4 + 3] = fieldByte( ds[k] );
         }
     };
@@ -409,9 +553,10 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
     SetTextureWrap( m_field, TEXTURE_WRAP_CLAMP );
     // At every metre the ground's height, the stripes, the shade, the wild ground's colour. The texels stand where the
     // field's uv puts them: ( p - lo + cell / 2 ) / ( cell n ).
-    const int                  gx = ( nx + 1 ) / 2, gz = ( nz + 1 ) / 2;
-    const float                sx = cell * nx / gx, sz = cell * nz / gz;
-    std::vector<float>         grid( static_cast<size_t>( gx ) * gz * 4 );
+    const int           gx = ( nx + 1 ) / 2, gz = ( nz + 1 ) / 2;
+    const float         sx = cell * nx / gx, sz = cell * nz / gz;
+    std::vector<float> &grid = m_gridData;
+    grid.assign( static_cast<size_t>( gx ) * gz * 4, 0.0f );
     std::vector<unsigned char> tone( grid.size() );
     const auto                 toneRow = [&]( int j )
     {
@@ -421,7 +566,7 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
             const size_t     k = ( static_cast<size_t>( j ) * gx + i ) * 4;
             const GrassSpotS at = spot( x, z );
             grid[k] = terrain.heightAt( x, z ), grid[k + 1] = stripeAt( x, z );
-            grid[k + 2] = at.m_foot, grid[k + 3] = at.m_sun;
+            grid[k + 2] = std::min( at.m_foot, 0.996f ), grid[k + 3] = at.m_sun;
             Vector3 sum{};
             float   wild = 0.0f;
             for ( float dz = -1.0f; dz <= 1.0f; dz += 1.0f )
@@ -439,10 +584,14 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
             const float var = 1.0f + ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 0.36f,
                         dry = smooth01( ( fbm( x * 0.045f + 40.0f, z * 0.045f ) - 0.46f ) / 0.2f );
             sum = Vector3Multiply( sum, Vector3Lerp( { 1, 1, 1 }, { 1.20f, 1.08f, 0.86f }, dry ) );
-            // The pale strip of gravel and dried mud along the water.
+            // The sedge's own green, the pale strip of gravel and dried mud (the coast's sand) along the water.
+            if ( look.m_sedgeTall > 0.0f ) sum = Vector3Lerp( sum, rgb( look.m_sedge ) * 9.0f, 0.7f * at.m_damp );
             sum = Vector3Lerp( sum, rgb( look.m_shore ) * ( 9.0f / var ), 0.8f * at.m_shore );
-            const float heather = look.m_heather * ( 1.0f - at.m_shore ) * wild / 9.0f *
-                                  smooth01( ( fbm( x * 0.12f + 8.0f, z * 0.12f ) - 0.22f ) / 0.2f );
+            const float patch = look.m_heather <= 0.0f ? 0.0f
+                                : look.m_heatherPatches
+                                    ? smooth01( ( fbm( x * 0.05f + 31.0f, z * 0.05f ) - 0.54f ) / 0.1f )
+                                    : smooth01( ( fbm( x * 0.12f + 8.0f, z * 0.12f ) - 0.22f ) / 0.2f );
+            const float heather = look.m_heather * ( 1.0f - at.m_shore ) * wild / 9.0f * patch;
             tone[k] = static_cast<unsigned char>( clampf( sum.x / 9.0f * var, 0.0f, 1.0f ) * 255.0f );
             tone[k + 1] = static_cast<unsigned char>( clampf( sum.y / 9.0f * var, 0.0f, 1.0f ) * 255.0f );
             tone[k + 2] = static_cast<unsigned char>( clampf( sum.z / 9.0f * var, 0.0f, 1.0f ) * 255.0f );
@@ -478,6 +627,33 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
         }
 }
 
+void Grass::setLamps( const std::vector<Vector3> &lamps, float radius )
+{
+    if ( !m_on || m_grid.id == 0 || lamps.empty() ) return;
+    // In whole numbers beside the shade at the trees' feet (z: 0..1 the shade, 0..255 the light), read back by
+    // gridAt().
+    const Vector2      lo = m_terrain->gridMin();
+    const float        cell = m_terrain->cell(), sx = cell * m_terrain->nx() / m_grid.width,
+                       sz = cell * m_terrain->nz() / m_grid.height, ox = lo.x - cell * 0.5f, oz = lo.y - cell * 0.5f;
+    std::vector<float> light( static_cast<size_t>( m_grid.width ) * m_grid.height );
+    for ( const Vector3 &p : lamps )
+    {
+        const int i0 = std::max( 0, static_cast<int>( ( p.x - radius - ox ) / sx ) ),
+                  i1 = std::min( m_grid.width - 1, static_cast<int>( ( p.x + radius - ox ) / sx ) + 1 ),
+                  j0 = std::max( 0, static_cast<int>( ( p.z - radius - oz ) / sz ) ),
+                  j1 = std::min( m_grid.height - 1, static_cast<int>( ( p.z + radius - oz ) / sz ) + 1 );
+        for ( int j = j0; j <= j1; ++j )
+            for ( int i = i0; i <= i1; ++i )
+            {
+                const float d = std::hypot( ox + ( i + 0.5f ) * sx - p.x, oz + ( j + 0.5f ) * sz - p.z ) / radius;
+                float      &l = light[static_cast<size_t>( j ) * m_grid.width + i];
+                l = std::min( 1.0f, l + ( 1.0f - smooth01( d ) ) );
+            }
+    }
+    for ( size_t k = 0; k < light.size(); ++k ) m_gridData[k * 4 + 2] += std::floor( light[k] * 255.0f );
+    UpdateTexture( m_grid, m_gridData.data() );
+}
+
 void Grass::unload()
 {
     for ( Texture2D *t : { &m_grid, &m_tone, &m_field } )
@@ -495,6 +671,7 @@ void Grass::unload()
         if ( *b > 0 ) rlUnloadVertexBuffer( *b );
         *b = 0;
     }
+    m_gridData.clear();
     m_bare.clear();
     m_line.clear();
     m_teeTo = 0.0f;
@@ -517,7 +694,18 @@ void Grass::bind( Renderer &r ) const
         f.m_full = FullTo;
         f.m_reach = ( m_quality >= 2 ? 70.0f : 45.0f ) * rp.m_grassReach;
         f.m_density = m_quality >= 2 ? rp.m_grass : 0.5f * rp.m_grass;
-        f.m_tall = { 0.032f, 0.026f, 1.0f, ( m_quality >= 2 ? 85.0f : 50.0f ) * rp.m_tuftReach };
+        f.m_tall = { 0.032f, 1.0f / std::max( m_look.m_roughTall, 0.05f ), 1.0f,
+                     ( m_quality >= 2 ? 85.0f : 50.0f ) * rp.m_tuftReach };
+        for ( int k = 0; k < 3; ++k )
+        {
+            const Vector3 flower = rgb( m_look.m_flower[k] ), leaf = rgb( m_look.m_leaf[k] );
+            f.m_flower[k] = { flower.x, flower.y, flower.z, m_look.m_blossoms };
+            f.m_leaf[k] = { leaf.x, leaf.y, leaf.z, m_look.m_leaves };
+        }
+        const Vector3 between = rgb( m_look.m_between );
+        f.m_clump = { between.x, between.y, between.z, m_look.m_clumps };
+        f.m_dew = m_look.m_dew;
+        f.m_calm = g_calm;
         for ( int k = 0; k < GrassPresses; ++k ) f.m_pressA[k] = g_press[k].m_line, f.m_pressB[k] = g_press[k].m_how;
     }
     r.setGrass( f );

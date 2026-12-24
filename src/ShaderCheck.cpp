@@ -65,17 +65,20 @@ struct ProgramS
 
 int runShaderCheck( const LaunchS &launch )
 {
-    const GlslE dialect = launch.m_glsl == "es" ? GlslE::ES_300 : launch.m_glsl == "desktop" ? GlslE::DESKTOP_330 : defaultGlsl();
+    const GlslE dialect = launch.m_glsl == "es"        ? GlslE::ES_300
+                          : launch.m_glsl == "desktop" ? GlslE::DESKTOP_330
+                                                       : defaultGlsl();
     SetTraceLogLevel( LOG_INFO );
     SetTraceLogCallback( collect );
     SetConfigFlags( FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED );
     InitWindow( 64, 64, "shader check" );
     const std::string version = rlGetVersion() == RL_OPENGL_ES_30 ? "OpenGL ES 3.0 context" : "desktop GL context";
-    std::printf( "shader check: GLSL %s on a %s (%s)\n", dialect == GlslE::ES_300 ? "ES 3.00" : "330", version.c_str(), "" );
+    std::printf( "shader check: GLSL %s on a %s (%s)\n", dialect == GlslE::ES_300 ? "ES 3.00" : "330", version.c_str(),
+                 "" );
 
     const std::string           ground = groundSource( LitFs ), blades = grassVertexSource( GrassBladeVs ),
                                 plants = grassVertexSource( GrassPlantVs );
-    const std::string crowd = crowdFragment( FigureFs );
+    const std::string           crowd = crowdFragment( FigureFs );
     const std::vector<ProgramS> programs = {
         { "lit", LitVs, LitFs },
         { "lit instanced", InstVs, LitFs },
@@ -90,13 +93,22 @@ int runShaderCheck( const LaunchS &launch )
         { "blur", DefaultVs, BlurFs },
         // The composite holds the depth of field; the lit programs the water's mirror (clip plane, mirrored winding)
         // and the weather (wet sheen, rain rings, drifting mist); the sky the rainbow.
-        { "composite+dof", DefaultVs, CompositeFs }, { "critter toon", CritterVs, CritterFs },
-        { "foliage", FoliageVs, FoliageFs }, { "foliage depth", FoliageDepthVs, FoliageDepthFs }, { "distance", DefaultVs, DistanceFs }, { "contact", DefaultVs, ContactFs }, { "contact soft", DefaultVs, ContactSoftFs },
-        { "sun shafts", DefaultVs, ShaftFs }, { "cloud bake", DefaultVs, CloudBakeFs }, { "sky heaps", SkyVs, SkyHeapsFs },
+        { "composite+dof", DefaultVs, CompositeFs },
+        { "critter toon", CritterVs, CritterFs },
+        { "foliage", FoliageVs, FoliageFs },
+        { "foliage depth", FoliageDepthVs, FoliageDepthFs },
+        { "distance", DefaultVs, DistanceFs },
+        { "contact", DefaultVs, ContactFs },
+        { "contact soft", DefaultVs, ContactSoftFs },
+        { "sun shafts", DefaultVs, ShaftFs },
+        { "cloud bake", DefaultVs, CloudBakeFs },
+        { "sky heaps", SkyVs, SkyHeapsFs },
         { "ground", LitVs, ground.c_str() },
         { "grass blades", blades.c_str(), GrassFs },
         { "grass plants", plants.c_str(), GrassFs },
-        { "crowd", CrowdVs, crowd.c_str() }, { "crowd depth", CrowdVs, CrowdDepthFs } };
+        { "crowd", CrowdVs, crowd.c_str() },
+        { "crowd depth", CrowdVs, CrowdDepthFs }
+    };
     int failed = 0;
     for ( const ProgramS &p : programs )
     {

@@ -28,7 +28,7 @@ namespace evergreen
 /** @brief How a landscape's grass looks (grassLook()). */
 struct GrassLookS
 {
-    bool    m_on = false;                      ///< the landscape has the new grass (else the older ground alone)
+    bool    m_on = true;                       ///< the hole has this grass (else the older ground alone: the garden)
     Color   m_fairway{}, m_green{};            ///< the mown grass
     Color   m_semi{}, m_rough{}, m_forest{};   ///< the wild grass, from short to tall, and the woods' floor
     Color   m_bank{}, m_shore{};               ///< the ground under water and the pale strip beside it (the Scenery's)
@@ -41,6 +41,16 @@ struct GrassLookS
     Vector3 m_bloom = { 0.7f, 0.45f, 0.66f };    ///< the heather's spikes
     float   m_bloomShare = 0.0f;                 ///< how many of its sprigs are in flower 0..1
     float   m_heather = 0.0f;                    ///< how much heather stands in the rough 0..1
+    bool    m_heatherPatches = false;            ///< ... only in big patches (the coast), not everywhere (the heath)
+    Color   m_flower[3] = { { 250, 247, 235, 255 }, { 255, 219, 64, 255 }, { 219, 140, 199, 255 } };   ///< the blossoms
+    float   m_blossoms = 0.05f;   ///< how many of the blades carry one where the landscape's flowers grow 0..1
+    Color   m_leaf[3] = { { 219, 143, 41, 255 }, { 189, 77, 31, 255 }, { 230, 189, 77, 255 } };   ///< what lies in it
+    float   m_leaves = 0.10f;   ///< how many of the blades are such a leaf (petal) where they lie thick 0..1
+    Color   m_between = { 120, 104, 70, 255 };   ///< the ground between the clumps
+    float   m_clumps = 0.0f;                     ///< how much the wild grass stands in clumps 0..1
+    float   m_dew = 0.0f;                        ///< dew drops on the blades 0..1
+    Color   m_sedge = { 78, 122, 52, 255 };      ///< the tall grass along the water
+    float   m_sedgeTall = 0.0f;                  ///< ... its height (m; 0: none)
 };
 
 /** @brief What the Scenery knows of a place on the ground (Grass::build() asks for it). */
@@ -49,12 +59,13 @@ struct GrassSpotS
     float m_foot = 1.0f;    ///< the shade at the trees' feet 0..1
     float m_sun = 1.0f;     ///< the trees' baked sun shadow 0..1
     float m_shore = 0.0f;   ///< how much of the pale strip along the water lies there: no grass on it 0..1
+    float m_damp = 0.0f;    ///< the damp ground beside it where tall grass stands 0..1
 };
 
 /**
  * @param[in] theme   a landscape
  * @param[in] season  the season shown
- * @return its grass (m_on false: it keeps the older ground)
+ * @return its grass
  */
 GrassLookS grassLook( ThemeE theme, SeasonE season );
 
@@ -81,8 +92,17 @@ void grassRelease();
 void grassPress( Vector3 from, Vector3 to, float radius, float keep, float lean );
 
 /**
- * @brief The places a round presses down: the ball's nest (it stays to be found from where the camera stands), the
- *        golfer's feet, the line of a putt over short grass.
+ * @brief A ball's nest: the blades beside it lean out of the way, towards the camera they stay low, so it is found from
+ *        wherever the camera stands. It opens as the ball comes down to the ground.
+ * @param[in] terrain  the hole
+ * @param[in] eye      the camera
+ * @param[in] ball     the ball
+ */
+void grassNest( const Terrain &terrain, Vector3 eye, Vector3 ball );
+
+/**
+ * @brief The places a round presses down: the ball's nest and the calm ground round it (no blossoms, petals or leaves,
+ *        less snow: nothing there looks like a ball), the golfer's feet, the line of a putt over short grass.
  * @param[in] terrain  the hole
  * @param[in] eye      the camera
  * @param[in] ball     the ball
@@ -106,6 +126,13 @@ public:
      */
     void build( const Terrain &terrain, const GrassLookS &look, int quality,
                 const std::function<GrassSpotS( float, float )> &spot );
+
+    /**
+     * @brief The lanterns that shine on the blades (after build(); the ground has its own pools of light, Night.cpp).
+     * @param[in] lamps   their feet
+     * @param[in] radius  how far their light reaches (m)
+     */
+    void setLamps( const std::vector<Vector3> &lamps, float radius );
 
     /** @brief Frees it. */
     void unload();
@@ -153,6 +180,7 @@ private:
     int                          m_quality = 2;                            ///< 0 low .. 2 high
     Texture2D                    m_grid = {}, m_tone = {}, m_field = {};   ///< see GrassShaders.h
     Mesh                         m_near = {}, m_far = {};   ///< the tile: bent blades, and plain ones for the distance
+    std::vector<float>           m_gridData;                ///< grassGrid's values (setLamps() adds to them)
     std::vector<char>            m_bare;                    ///< per tile of the hole: what grows on it
     std::vector<Vector2>         m_line;                    ///< the hole's centre line, a point every metre
     float                        m_teeTo = 0.0f;            ///< the last tee ends here along the hole (m)

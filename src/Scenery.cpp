@@ -8,6 +8,7 @@
 #include "Ball.h"
 #include "Fishing.h"
 #include "MeshBuilder.h"
+#include "Night.h"
 #include "Rng.h"
 #include "WaterHint.h"
 #include "Xmas.h"
@@ -271,31 +272,38 @@ void heatherClump( MeshBuilder &mb, Color lo, Color hi, Color bloom, int sprigs,
  * @param[in]     far     the far version (no forks, no snow lines, coarse tufts)
  * @param[in]     trunkTop where the trunk ends and the limbs begin
  */
-void bareTree( MeshBuilder &mb, Vector3 crown, float radius, float squash, int limbs, Color bark, Color twigLo, Color twigHi, Color snow,
-               Rng &rng, bool far, float trunkTop )
+void bareTree( MeshBuilder &mb, Vector3 crown, float radius, float squash, int limbs, Color bark, Color twigLo,
+               Color twigHi, Color snow, Rng &rng, bool far, float trunkTop )
 {
     const Vector3 top = { crown.x * 0.5f, trunkTop, crown.z * 0.5f };
     for ( int k = 0; k < limbs; ++k )
     {
         const float   a = 2.0f * Pi * k / limbs + rng.range( -0.3f, 0.3f );
         const float   rise = rng.range( 0.15f, 0.85f );
-        const Vector3 dir = Vector3Normalize( { std::cos( a ) * ( 1.0f - rise * 0.6f ), rise * squash * 1.2f, std::sin( a ) * ( 1.0f - rise * 0.6f ) } );
+        const Vector3 dir = Vector3Normalize(
+            { std::cos( a ) * ( 1.0f - rise * 0.6f ), rise * squash * 1.2f, std::sin( a ) * ( 1.0f - rise * 0.6f ) } );
         const Vector3 from = top + Vector3{ 0, rng.range( -0.06f, 0.04f ), 0 };
-        const Vector3 end = crown + Vector3{ dir.x * radius * 0.82f, dir.y * radius * squash * 0.8f, dir.z * radius * 0.82f };
-        const float   r0 = far ? 0.014f : 0.011f;
+        const Vector3 end =
+            crown + Vector3{ dir.x * radius * 0.82f, dir.y * radius * squash * 0.8f, dir.z * radius * 0.82f };
+        const float r0 = far ? 0.014f : 0.011f;
         mb.tube( from, end, r0, far ? 4 : 5, bark );
-        if ( !far ) mb.tube( from + Vector3{ 0, r0 * 0.9f, 0 }, end + Vector3{ 0, r0 * 0.7f, 0 }, r0 * 0.55f, 4, snow );   // snow along the limb
+        if ( !far )
+            mb.tube( from + Vector3{ 0, r0 * 0.9f, 0 }, end + Vector3{ 0, r0 * 0.7f, 0 }, r0 * 0.55f, 4,
+                     snow );   // snow along the limb
         // Forks off the limb's outer half, then tufts of twigs where they end.
         const int forks = far ? 1 : 3;
         for ( int f = 0; f < forks; ++f )
         {
             const Vector3 at = Vector3Lerp( from, end, rng.range( 0.45f, 0.8f ) );
             const float   b = a + rng.range( -0.9f, 0.9f );
-            const Vector3 tip = at + Vector3{ std::cos( b ) * radius * 0.42f, rng.range( 0.02f, 0.2f ) * squash, std::sin( b ) * radius * 0.42f };
+            const Vector3 tip = at + Vector3{ std::cos( b ) * radius * 0.42f, rng.range( 0.02f, 0.2f ) * squash,
+                                              std::sin( b ) * radius * 0.42f };
             if ( !far ) mb.tube( at, tip, r0 * 0.55f, 4, bark );
-            blob( mb, far ? end : tip, radius * ( far ? 0.34f : 0.2f ), 0.75f, crown, radius * 1.1f, twigLo, twigHi, rng, far ? 3 : 4, far ? 5 : 6 );
+            blob( mb, far ? end : tip, radius * ( far ? 0.34f : 0.2f ), 0.75f, crown, radius * 1.1f, twigLo, twigHi,
+                  rng, far ? 3 : 4, far ? 5 : 6 );
         }
-        blob( mb, end, radius * ( far ? 0.3f : 0.24f ), 0.8f, crown, radius * 1.1f, twigLo, twigHi, rng, far ? 3 : 4, far ? 5 : 7 );
+        blob( mb, end, radius * ( far ? 0.3f : 0.24f ), 0.8f, crown, radius * 1.1f, twigLo, twigHi, rng, far ? 3 : 4,
+              far ? 5 : 7 );
     }
 }
 
@@ -762,8 +770,12 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
     p.m_ground.m_green = lin( p.m_ground.m_green.x, p.m_ground.m_green.y, p.m_ground.m_green.z, gr );
     p.m_ground.m_water = lin( 1.0f, 1.0f, 1.0f, look.m_waterTint );
     // The moor's ponds dark and peat-brown; the river a calm green-blue.
-    if ( look.m_theme == ThemeE::HEATH ) p.m_ground.m_water = { p.m_ground.m_water.x * 0.84f, p.m_ground.m_water.y * 0.72f, p.m_ground.m_water.z * 0.52f };
-    if ( look.m_theme == ThemeE::VINEYARD ) p.m_ground.m_water = { p.m_ground.m_water.x * 0.86f, p.m_ground.m_water.y * 1.02f, p.m_ground.m_water.z * 0.98f };
+    if ( look.m_theme == ThemeE::HEATH )
+        p.m_ground.m_water = { p.m_ground.m_water.x * 0.84f, p.m_ground.m_water.y * 0.72f,
+                               p.m_ground.m_water.z * 0.52f };
+    if ( look.m_theme == ThemeE::VINEYARD )
+        p.m_ground.m_water = { p.m_ground.m_water.x * 0.86f, p.m_ground.m_water.y * 1.02f,
+                               p.m_ground.m_water.z * 0.98f };
     if ( p.m_ground.m_ice > 0.0f ) p.m_ground.m_water = { p.m_ground.m_water.x * 0.86f, p.m_ground.m_water.y * 0.94f, p.m_ground.m_water.z * 1.04f };   // cold, dark winter water
     p.m_ground.m_theme = static_cast<float>( look.m_theme );
     p.m_ground.m_litter = std::max( p.m_ground.m_litter, look.m_leafFall * ( look.m_theme == ThemeE::ORCHARD ? 0.7f : 0.9f ) );
@@ -926,6 +938,14 @@ void Scenery::build( const Terrain &terrain, int quality )
     buildFoliageTrees();
     buildCells();
     buildLanterns();
+    if ( m_mood == MoodE::EVENING && quality > 0 )
+    {
+        // What shines on the blades: the lanterns of the dusk (Night.cpp) and the two beside the tee.
+        std::vector<Vector3> lamps = nightLanternSpots( terrain );
+        for ( size_t k = 0; k < m_glows.size(); ++k )
+            if ( m_glowSize[k] < 2.0f ) lamps.push_back( m_glows[k] );
+        m_grass.setLamps( lamps, 4.2f );
+    }
     m_seaBox = m_sea.vertexCount > 0 ? GetMeshBoundingBox( m_sea ) : BoundingBox{};
 
     // The flag, the cup, the tee markers.
@@ -1082,7 +1102,7 @@ void Scenery::buildGround( int quality )
     // water itself lies low or behind a rise (the coast has its beach instead).
     const int          snx = t.nx(), snz = t.nz();
     std::vector<float> shoreDist( static_cast<size_t>( snx ) * snz, 99.0f );
-    if ( m_look.m_theme != ThemeE::LINKS )
+    const bool         coast = m_look.m_theme == ThemeE::LINKS;
     {
         for ( int j = 0; j < snz; ++j )
             for ( int i = 0; i < snx; ++i )
@@ -1100,31 +1120,51 @@ void Scenery::buildGround( int quality )
         for ( int j = snz - 1; j >= 0; --j )
             for ( int i = snx - 1; i >= 0; --i ) relax( i, j, 1, 0, c1 ), relax( i, j, 0, 1, c1 ), relax( i, j, 1, 1, c2 ), relax( i, j, -1, 1, c2 );
     }
-    const Color shoreCol = m_look.m_theme == ThemeE::HEATH ? Color{ 150, 128, 96, 255 } : Color{ 188, 178, 144, 255 };
+    const Color shoreCol = coast                             ? Color{ 226, 210, 166, 255 }
+                           : m_look.m_theme == ThemeE::HEATH ? Color{ 150, 128, 96, 255 }
+                                                             : Color{ 188, 178, 144, 255 };
     auto        shoreBand = [&]( float x, float z )
     {
         const int i = std::clamp( static_cast<int>( std::lround( ( x - lo.x ) / t.cell() ) ), 0, snx - 1 );
         const int j = std::clamp( static_cast<int>( std::lround( ( z - lo.y ) / t.cell() ) ), 0, snz - 1 );
         const float d = shoreDist[static_cast<size_t>( j ) * snx + i];
+        // The coast has its beach instead: sand up into the first marram, in tongues.
+        if ( coast )
+            return d > 13.0f ? 0.0f
+                             : 1.0f - smooth01( ( d - 1.0f - 5.0f * fbm( x * 0.16f + 4.0f, z * 0.16f ) ) / 5.0f );
         if ( d <= 0.0f || d > 4.0f ) return 0.0f;
         const float nearPlay = 1.0f - smooth01( ( t.fairwayEdgeAt( x, z ) - 15.0f ) / 35.0f );
         const float ragged = 0.75f + 0.5f * fbm( x * 0.35f + 4.0f, z * 0.35f );
         return ( 1.0f - smooth01( ( d - 0.6f * ragged ) / ( 2.4f * ragged ) ) ) * nearPlay;
     };
 
+    // Tall sedge on the damp ground behind it, in stretches with gaps.
+    auto dampBand = [&]( float x, float z )
+    {
+        if ( coast ) return 0.0f;
+        const int   i = std::clamp( static_cast<int>( std::lround( ( x - lo.x ) / t.cell() ) ), 0, snx - 1 );
+        const int   j = std::clamp( static_cast<int>( std::lround( ( z - lo.y ) / t.cell() ) ), 0, snz - 1 );
+        const float d = shoreDist[static_cast<size_t>( j ) * snx + i];
+        if ( d <= 0.0f || d > 6.0f ) return 0.0f;
+        return smooth01( ( d - 1.0f ) / 1.0f ) * ( 1.0f - smooth01( ( d - 3.0f ) / 2.5f ) ) *
+               smooth01( ( fbm( x * 0.09f + 13.0f, z * 0.09f ) - 0.42f ) / 0.14f );
+    };
+
     {
         // The grass: its colours with the course's tint, the trees' shade and the shore band as the ground has them.
         GrassLookS  look = grassLook( m_look.m_theme, m_season );
         const Color gt = m_look.m_grassTint;
-        for ( Color *c : { &look.m_fairway, &look.m_green, &look.m_semi, &look.m_rough, &look.m_forest } )
+        for ( Color *c :
+              { &look.m_fairway, &look.m_green, &look.m_semi, &look.m_rough, &look.m_forest, &look.m_sedge } )
             *c = tint( *c, gt );
+        if ( m_mood != MoodE::MORNING ) look.m_dew *= 0.3f;   // the sun dries it
         look.m_bank = pal.m_bank, look.m_shore = shoreCol;
         look.m_on = look.m_on && !t.hole().m_garden;
         m_grass.build( t, look, quality,
                        [&]( float x, float z )
                        {
                            return GrassSpotS{ std::max( baked( aoMap, x, z ), 0.45f ), baked( sunMap, x, z ),
-                                              shoreBand( x, z ) };
+                                              shoreBand( x, z ), dampBand( x, z ) };
                        } );
     }
 
@@ -1157,7 +1197,7 @@ void Scenery::buildGround( int quality )
                             ++cnt;
                         }
                     // On the coast a sandy beach round the water: pale sand, no wild grass.
-                    if ( m_look.m_theme == ThemeE::LINKS )
+                    if ( coast && !m_grass.on() )
                     {
                         int wet = 0;
                         for ( float rr : { 2.5f, 5.0f, 8.0f } )
@@ -1168,7 +1208,7 @@ void Scenery::buildGround( int quality )
                         wild *= 1.0f - beach;
                     }
                     // The pale shore band near the line of play.
-                    if ( const float sb = shoreBand( x, z ); sb > 0.0f )
+                    if ( const float sb = coast && !m_grass.on() ? 0.0f : shoreBand( x, z ); sb > 0.0f )
                     {
                         const float k = 0.8f * sb;
                         r = lerpf( r, shoreCol.r * static_cast<float>( cnt ), k ), gg = lerpf( gg, shoreCol.g * static_cast<float>( cnt ), k );
@@ -1654,7 +1694,9 @@ void Scenery::buildBackdrop( int quality )
             const Color rock = scaleColor( { 132, 132, 142, 255 }, 0.78f + 0.4f * fbm( x * 0.02f, z * 0.02f ) );
             c = mixColor( c, rock, clampf( smooth01( ( rel - 380.0f - wobble ) / 110.0f ) + smooth01( ( slope - 0.42f ) / 0.15f ) * smooth01( ( rel - 150.0f ) / 100.0f ), 0.0f, 1.0f ) );
             // Snow on the tops and in the gentler hollows high up; the steep faces stay rock (crisp contrast).
-            c = mixColor( c, Color{ 250, 252, 255, 255 }, smooth01( ( rel - 470.0f - wobble ) / 70.0f ) * ( 1.0f - smooth01( ( slope - 0.66f ) / 0.1f ) ) );
+            c = mixColor( c, Color{ 250, 252, 255, 255 },
+                          smooth01( ( rel - 470.0f - wobble ) / 70.0f ) *
+                              ( 1.0f - smooth01( ( slope - 0.66f ) / 0.1f ) ) );
             // Winter: snow down to the valley, only the steepest faces stay grey.
             if ( pal.m_bare ) c = mixColor( c, Color{ 240, 244, 250, 255 }, smooth01( ( rel - 40.0f - wobble * 0.3f ) / 120.0f ) * ( 1.0f - 0.7f * smooth01( ( slope - 0.6f ) / 0.15f ) ) );
         }
@@ -1811,12 +1853,14 @@ void Scenery::buildProps( const std::vector<Vector3> &sites )
             pb.frustum( base + Vector3{ 0, f0 * tower, 0 }, tower / 5.0f, lerpf( 3.6f, 2.5f, f0 ), lerpf( 3.6f, 2.5f, f1 ), 14, c, c );
         }
         pb.frustum( base + Vector3{ 0, tower, 0 }, 0.6f, 3.4f, 3.4f, 14, { 60, 60, 64, 255 }, { 60, 60, 64, 255 } );
-        g_glass.frustum( base + Vector3{ 0, tower + 0.6f, 0 }, 3.0f, 1.9f, 1.9f, 10, { 255, 236, 170, 255 }, { 255, 236, 170, 255 } );   // the lamp
+        g_glass.frustum( base + Vector3{ 0, tower + 0.6f, 0 }, 3.0f, 1.9f, 1.9f, 10, { 255, 236, 170, 255 },
+                         { 255, 236, 170, 255 } );   // the lamp
         m_glows.push_back( base + Vector3{ 0, tower + 2.1f, 0 } );
         m_glowSize.push_back( 9.0f );
         pb.frustum( base + Vector3{ 0, tower + 3.6f, 0 }, 2.4f, 2.3f, 0.2f, 10, { 196, 52, 44, 255 }, { 196, 52, 44, 255 } );
-        house( pb, base + Vector3{ 7.0f, 0, 3.0f }, std::atan2( w.x, w.y ), 6.0f, 8.0f, 3.4f, 3.0f, { 246, 244, 238, 255 },
-               pal.m_bare ? Color{ 232, 236, 242, 255 } : Color{ 70, 78, 90, 255 }, 0.5f, &g_glass );
+        house( pb, base + Vector3{ 7.0f, 0, 3.0f }, std::atan2( w.x, w.y ), 6.0f, 8.0f, 3.4f, 3.0f,
+               { 246, 244, 238, 255 }, pal.m_bare ? Color{ 232, 236, 242, 255 } : Color{ 70, 78, 90, 255 }, 0.5f,
+               &g_glass );
         // Sailboats: white hulls and sails, a coloured one or two, scattered far out.
         for ( int k = 0; k < 7; ++k )
         {
@@ -2514,7 +2558,8 @@ void Scenery::buildTrees()
         MeshBuilder mb;
         // Reeds (winter: straw-coloured, frosted).
         blades( mb, 16, 0.03f, 0.2f, pal.m_bare ? Color{ 140, 124, 90, 255 } : Color{ 54, 90, 42, 255 },
-                pal.m_bare ? Color{ 214, 202, 170, 255 } : Color{ 128, 156, 78, 255 }, rng, pal.m_bare ? Vector3{ 0.5f, 0.45f, 0.5f } : Vector3{ 0, 1, 0 } );
+                pal.m_bare ? Color{ 214, 202, 170, 255 } : Color{ 128, 156, 78, 255 }, rng,
+                pal.m_bare ? Vector3{ 0.5f, 0.45f, 0.5f } : Vector3{ 0, 1, 0 } );
         for ( int k = 0; k < 2; ++k )
         {
             const Vector3 b = { rng.range( -0.06f, 0.06f ), 0, rng.range( -0.06f, 0.06f ) };
@@ -2756,7 +2801,8 @@ void Scenery::buildPlants()
                 m_tufts[static_cast<size_t>( j ) * cx + i].m_centre = t.gridMin() + Vector2{ ( i + 0.5f ) * cell, ( j + 0.5f ) * cell };
         for ( int proto : { TUFT, FLOWERS, HEATHER } )
         {
-            const float keep = proto == TUFT ? renderProfile().m_tuftDensity * ( m_grass.on() ? 0.5f : 1.0f )
+            const bool  blades = m_grass.on() && renderProfile().m_grass > 0.0f;   // they stand between the tufts
+            const float keep = proto == TUFT ? renderProfile().m_tuftDensity * ( blades ? 0.5f : 1.0f )
                                              : 1.0f;   // the plain grass thinned on cheaper profiles
             for ( const Matrix &m : m_instances[proto] )
             {
@@ -3098,7 +3144,8 @@ void Scenery::unload()
     m_cells.clear();
     if ( m_mask.id > 0 ) UnloadTexture( m_mask );
     m_mask = {};
-    m_water = m_backdrop = m_pole = m_flag = m_cup = m_marker = m_village = m_lilies = m_props = m_sea = m_windows = m_lanterns = {};
+    m_water = m_backdrop = m_pole = m_flag = m_cup = m_marker = m_village = m_lilies = m_props = m_sea = m_windows =
+        m_lanterns = {};
     m_glows.clear();
     m_glowSize.clear();
     m_seaLevel = -1e9f;

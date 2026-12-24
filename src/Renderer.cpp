@@ -172,6 +172,7 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         // Phones by their memory and their GPU's class: a weak or small one gets small textures and shadow map, a
         // cheap mirror, near far versions, few tufts and 30 frames a second (the settings' 30/60 row overrides it).
         const int  mb = deviceMemoryMb();
+        p.m_grass = 0.0f;    // no blades: the ground and the tufts alone, as dear as before
         p.m_leafTex = 512;   // the leaves need few pixels on a phone; contact shadows and shafts only on the strong ones
         p.m_contact = 0.0f;
         p.m_shafts = 0.0f;
@@ -1171,6 +1172,15 @@ void Renderer::setGrass( const GrassFrameS &g )
     uniform( "grassBloom", &g.m_bloom, SHADER_UNIFORM_VEC4 );
     uniform( "grassTall", &g.m_tall, SHADER_UNIFORM_VEC4 );
     uniform( "grassView", &view, SHADER_UNIFORM_VEC4 );
+    uniform( "grassFlower[0]", &g.m_flower[0], SHADER_UNIFORM_VEC4 );
+    uniform( "grassFlower[1]", &g.m_flower[1], SHADER_UNIFORM_VEC4 );
+    uniform( "grassFlower[2]", &g.m_flower[2], SHADER_UNIFORM_VEC4 );
+    uniform( "grassLeaf[0]", &g.m_leaf[0], SHADER_UNIFORM_VEC4 );
+    uniform( "grassLeaf[1]", &g.m_leaf[1], SHADER_UNIFORM_VEC4 );
+    uniform( "grassLeaf[2]", &g.m_leaf[2], SHADER_UNIFORM_VEC4 );
+    uniform( "grassClump", &g.m_clump, SHADER_UNIFORM_VEC4 );
+    uniform( "grassDew", &g.m_dew, SHADER_UNIFORM_FLOAT );
+    uniform( "grassCalm", &g.m_calm, SHADER_UNIFORM_VEC3 );
     const Vector2 under = { g.m_grid.id > 0 ? g.m_density : 0.0f, g.m_full };
     uniform( "grassUnder", &under, SHADER_UNIFORM_VEC2 );
     for ( Shader *s : { &m_blade, &m_plant } )
