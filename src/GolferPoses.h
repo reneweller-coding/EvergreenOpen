@@ -81,6 +81,11 @@ enum class AnchorE : int
     CHEST           ///< from the chest's front (body frame, metres)
 };
 
+/// The trail heel of the standing poses (0..1; the golfer has just finished a swing).
+constexpr float StandHeel = 0.15f;
+/// The middle of the mitten's palm from the wrist: along the fingers, out of the palm (m, for hands of size 1).
+constexpr float PalmAlong = 0.058f, PalmOut = 0.034f;
+
 /** @brief A standing pose (reactions, watching): the torso, the hands relative to the body, the mood. */
 struct StandS
 {
@@ -150,6 +155,23 @@ StandS celebratePose( CelebrateE c, float t, const StandS &base );
  * @return its pose
  */
 StandS ohWellPose( OhWellE o, float t, const StandS &base );
+
+/// When the two hands of a high five meet (s into it), and when they part again.
+constexpr float FiveMeet = 0.52f, FivePart = 0.78f;
+
+/**
+ * @brief A high five: the hand drawn back, the clap (the hand itself goes to SwingPoseS::m_handAt), two little hops.
+ * @param[in] t     seconds into it
+ * @param[in] base  the standing pose to start from
+ * @return its pose
+ */
+StandS highFivePose( float t, const StandS &base );
+
+/**
+ * @param[in] t  seconds into a high five
+ * @return its face
+ */
+Golfer::ExprS highFiveFace( float t );
 
 /**
  * @param[in] c  the celebration

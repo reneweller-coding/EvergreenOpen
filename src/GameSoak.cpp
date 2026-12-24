@@ -15,7 +15,7 @@ namespace evergreen
 
 void Game::soakCheck()
 {
-    static const char *names[] = { "TITLE", "INTRO", "AIM", "SWING", "FLIGHT", "RESULT", "HOLE_DONE", "SCORECARD", "PAUSE" };
+    static const char *names[] = { "TITLE", "INTRO", "AIM", "SWING", "FLIGHT", "RESULT", "HOLE_DONE", "SCORECARD", "PAUSE", "CHOICE" };
     const int          s = static_cast<int>( m_screen );
     if ( m_screen != m_soakScreen )
     {

@@ -63,6 +63,7 @@ struct DecorContextS
     bool           m_evening = false;     ///< the course's mood is evening (fireflies)
     ThemeE         m_theme = ThemeE::PARKLAND;   ///< the course's landscape (which animals and decor)
     CompanionFrameS m_companion;          ///< what the caddie companion should know (Companion.h)
+    CompanionFrameS m_partner;            ///< the same for a team partner's companion (m_on only while one stands by; GameTeam.cpp)
 };
 
 /** @brief A layer of decoration or critters. */

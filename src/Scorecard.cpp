@@ -121,7 +121,8 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     const int          rowsPerChunk = 2 + players;
     const float        gap = S( 16 );
     const float        footer = view.m_final ? S( 150 ) : S( 56 );
-    const float        head = S( 96 ), maxH = H * 0.94f;
+    const float        head = S( view.m_extra.empty() ? 96 : 122 ), maxH = H * 0.94f;
+    auto               name = [&]( int p ) { return view.m_teams ? view.m_names[p] : character( r.m_character[p] ).m_name; };
     const float        rowH = std::min( S( 46 ), ( maxH - head - footer - gap * ( chunks - 1 ) - S( 10 ) ) / ( rowsPerChunk * chunks ) );
     const float        ph = std::min( maxH, head + rowsPerChunk * chunks * rowH + gap * ( chunks - 1 ) + footer + S( 10 ) );
     const float        px = W * 0.5f - pw * 0.5f, py = ( H - ph ) * 0.5f;
@@ -129,6 +130,11 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     ui.text( view.m_title, W * 0.5f, py + S( 14 ), S( 38 ), Ink, AlignE::CENTER, false );
     ui.text( TextFormat( "%s  ·  %d %s  ·  Par %d", courseName( c ), n, L( "Loch", "holes" ), cardSums( r, 0, 0, n ).m_par ), W * 0.5f,
              py + S( 58 ), S( 22 ), Soft, AlignE::CENTER, false );
+    if ( !view.m_extra.empty() )
+    {
+        const float w = ui.width( view.m_extra, S( 20 ) ), room = pw - S( 40 );
+        ui.text( view.m_extra, W * 0.5f, py + S( 86 ), w > room ? S( 20 ) * room / w : S( 20 ), Soft, AlignE::CENTER, false );
+    }
     const float top = py + head;
     const float fs = std::min( S( 26 ), rowH * 0.62f );
     float       y = top;
@@ -165,8 +171,8 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
             const float ry = y + ( 2 + p ) * rowH;
             const CharacterS &g = character( r.m_character[p] );
             if ( p % 2 == 1 ) DrawRectangleRec( { x0, ry, tableW, rowH }, { 245, 238, 224, 255 } );
-            DrawCircleV( { x0 + S( 18 ), ry + rowH * 0.5f }, S( 8 ), g.m_shirt );
-            ui.text( g.m_name, x0 + S( 34 ), ry + ( rowH - fs ) * 0.5f, fs * 0.9f, Ink, AlignE::LEFT, false );
+            DrawCircleV( { x0 + S( 18 ), ry + rowH * 0.5f }, S( 8 ), view.m_teams ? view.m_colors[p] : g.m_shirt );
+            ui.text( name( p ), x0 + S( 34 ), ry + ( rowH - fs ) * 0.5f, fs * ( view.m_teams ? 0.8f : 0.9f ), Ink, AlignE::LEFT, false );
             const std::vector<HoleScoreS> &card = r.m_card[p];
             for ( int i = first; i < last; ++i )
             {
@@ -203,9 +209,8 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
         const int winner = roundWinner( r );
         for ( int p = 0; p < players; ++p )
         {
-            const CharacterS &g = character( r.m_character[p] );
             const int         d = r.total( p ) - r.parSoFar( p );
-            const std::string line = TextFormat( L( "%s: %d Schläge (%s)", "%s: %d strokes (%s)" ), g.m_name.c_str(), r.total( p ), relText( d ).c_str() );
+            const std::string line = TextFormat( L( "%s: %d Schläge (%s)", "%s: %d strokes (%s)" ), ( view.m_teams ? view.m_long[p] : name( p ) ).c_str(), r.total( p ), relText( d ).c_str() );
             const float       lx = players > 2 ? px + pw * ( ( p % 2 ) ? 0.52f : 0.08f ) : W * 0.5f;
             const float       ly = fy + ( players > 2 ? ( p / 2 ) * S( 30 ) : p * S( 30 ) );
             ui.text( line, lx, ly, S( 22 ), p == winner && players > 1 ? Leaf : Ink, players > 2 ? AlignE::LEFT : AlignE::CENTER, false );
@@ -213,7 +218,7 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
         std::string verdict;
         if ( players == 1 ) verdict = verdictFor( r.total( 0 ) - r.parSoFar( 0 ), n );
         else if ( winner >= 0 )
-            verdict = TextFormat( L( "%s gewinnt – schön gespielt, ihr alle!", "%s wins – lovely golf, all of you!" ), character( r.m_character[winner] ).m_name.c_str() );
+            verdict = TextFormat( L( "%s gewinnt – schön gespielt, ihr alle!", "%s wins – lovely golf, all of you!" ), name( winner ).c_str() );
         else
             verdict = L( "Unentschieden – ein gerechter Ausgang!", "A tie – a fair result!" );
         ui.text( verdict, W * 0.5f, py + ph - S( 88 ), S( 28 ), Leaf, AlignE::CENTER, false );

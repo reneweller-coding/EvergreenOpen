@@ -14,6 +14,7 @@
 #include "MenuUtil.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "TeamPlay.h"
 
 #include <raylib.h>
 
@@ -160,7 +161,8 @@ void Menu::drawSetupSide( const MenuEnvS &env, Rectangle r ) const
     fact( L( "Löcher", "Holes" ), TextFormat( "%d", static_cast<int>( round.m_holes.size() ) ) );
     fact( "Par", TextFormat( "%d", par ) );
     fact( L( "Länge", "Length" ), TextFormat( "%s m", number( length, 0 ).c_str() ) );
-    fact( L( "Beste Runde", "Best round" ), best > 0 ? std::string( TextFormat( "%d (%s)", best, relText( best - par ).c_str() ) ) : std::string( "–" ) );
+    if ( teamWished( st ) ) fact( L( "Teamrekord", "Team record" ), teamBestText( st, round, par ) );   // (MenuTeam.cpp)
+    else fact( L( "Beste Runde", "Best round" ), best > 0 ? std::string( TextFormat( "%d (%s)", best, relText( best - par ).c_str() ) ) : std::string( "–" ) );
 }
 
 void Menu::drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) const

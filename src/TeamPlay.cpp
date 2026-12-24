@@ -11,6 +11,7 @@
 #include "Lang.h"
 #include "Palette.h"
 #include "Records.h"
+#include "Stickers.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -108,6 +109,8 @@ int teamHoleStart( TeamRoundS &t, int hole )
         t.m_last[k] = -1;
     }
     std::fill( std::begin( t.m_takenHole ), std::end( t.m_takenHole ), 0 );
+    t.m_struck = 0;
+    t.m_rescue = false;
     t.m_choosing = -1;
     return t.turnOf( t.m_honour[0] );
 }
@@ -125,6 +128,7 @@ TeamStepS teamShotDone( TeamRoundS &t, HolePlay *plays, int player )
     }
     if ( plays[player].holed() ) return teamChoose( t, plays, player );   // no partner can do better from the same spot
     ++t.m_shots[team];
+    t.m_struck |= 1u << player;
     if ( t.m_shots[team] < static_cast<int>( t.m_members[team].size() ) )
     {
         pass( t, team );
@@ -165,8 +169,9 @@ std::vector<int> teamCandidates( const TeamRoundS &t, int team, const HolePlay *
 TeamStepS teamChoose( TeamRoundS &t, HolePlay *plays, int player )
 {
     const int team = t.m_teamOf[player];
+    for ( int m : t.m_members[team] ) t.m_rescue = t.m_rescue || ( m != player && t.struck( m ) && plays[m].strokes() > plays[player].strokes() );
     share( t, plays, player, true );
-    ++t.m_taken[player];
+    for ( int m : t.m_members[team] ) t.m_struck &= ~( 1u << m );
     ++t.m_takenHole[player];
     t.m_shots[team] = 0;
     t.m_turn[team] = t.m_first[team];
@@ -188,6 +193,7 @@ void teamTakeBackBall( TeamRoundS &t, HolePlay *plays, int player )
 {
     const int team = t.m_teamOf[player];
     plays[player].takeBack();
+    t.m_struck &= ~( 1u << player );
     t.m_choosing = -1;
     t.m_shots[team] = std::max( 0, static_cast<int>( t.m_members[team].size() ) - 1 );
     for ( size_t i = 0; i < t.m_members[team].size(); ++i )
@@ -196,6 +202,7 @@ void teamTakeBackBall( TeamRoundS &t, HolePlay *plays, int player )
 
 void teamHoleDone( TeamRoundS &t, const RoundS &r )
 {
+    for ( int p = 0; p < 4; ++p ) t.m_taken[p] += t.m_takenHole[p], t.m_takenHole[p] = 0;
     if ( t.m_teams < 2 ) return;
     const std::vector<HoleScoreS> &a = r.m_card[t.m_members[t.m_honour[0]].front()],
                                   &b = r.m_card[t.m_members[t.m_honour[1]].front()];
@@ -233,6 +240,24 @@ bool teamRecord( SettingsS &s, const TeamRoundS &t, const RoundS &r, int team )
     if ( old > 0 && old <= total ) return false;
     s.m_best[key] = total;
     return old > 0;
+}
+
+void teamHoleMoments( const TeamRoundS &t, const RoundS &r, int par )
+{
+    for ( int k = 0; k < t.m_teams; ++k )
+    {
+        const std::vector<int>        &m = t.m_members[k];
+        const std::vector<HoleScoreS> &card = r.m_card[m.front()];
+        if ( card.empty() ) continue;
+        if ( !card.back().m_pickedUp && card.back().m_strokes < par ) stickerMoment( "team_birdie" );
+        if ( t.m_mode == TeamModeE::BEST_BALL && std::all_of( m.begin(), m.end(), [&]( int p ) { return t.m_takenHole[p] > 0; } ) ) stickerMoment( "team_both" );
+    }
+    if ( t.m_rescue ) stickerMoment( "team_rescue" );
+}
+
+void teamRoundMoments( const TeamRoundS &t )
+{
+    stickerMoment( t.m_mode == TeamModeE::ALTERNATE ? "team_alternate" : "team_best" );
 }
 
 float teamPartnerSkill( int difficulty )

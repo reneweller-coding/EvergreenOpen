@@ -74,6 +74,12 @@ enum class StickerIconE : int
     XMAS_TREE,        ///< a decorated fir with a flag on top
     XMAS_CANDY,       ///< the candy-cane ball and a candy cane
     XMAS_CAP,         ///< a pointed cap over two eyes
+    TEAM_FIVE,        ///< two hands that clap together
+    TEAM_ALTERNATE,   ///< one ball, two arrows round it
+    TEAM_BEST,        ///< three balls, the middle one with a crown
+    TEAM_BIRDIE,      ///< two little birds on a branch
+    TEAM_BOTH,        ///< two flags leaning on each other
+    TEAM_RESCUE,      ///< a life belt round a ball
     COUNT             ///< how many
 };
 

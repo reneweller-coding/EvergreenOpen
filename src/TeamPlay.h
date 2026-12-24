@@ -47,10 +47,18 @@ struct TeamRoundS
     int              m_shots[2] = {};            ///< best ball: how many of the team have struck from this spot
     int              m_last[2] = { -1, -1 };     ///< the player who struck the team's last shot
     int              m_choosing = -1;            ///< the team that has a ball to choose (-1: none)
-    int              m_taken[4] = {};            ///< best ball: how often each player's ball counted this round
+    int              m_taken[4] = {};            ///< best ball: how often each player's ball counted on the holes done
     int              m_takenHole[4] = {};        ///< ... on this hole
     int              m_partner = -1;             ///< the computer golfer's player index (-1: none)
+    bool             m_rescue = false;           ///< best ball: on this hole a partner's ball saved a penalty stroke
 
+    unsigned         m_struck = 0;               ///< best ball: who has struck from this spot (a bit per player)
+
+    /**
+     * @param[in] player  0-based
+     * @return they have struck from this spot: their ball lies somewhere of its own
+     */
+    bool struck( int player ) const { return ( m_struck >> ( player & 3 ) & 1u ) != 0; }
     /** @return a team round runs */
     bool active() const { return m_mode != TeamModeE::EACH && m_teams > 0; }
     /** @return the players of a team share one ball at every moment */
@@ -204,6 +212,20 @@ bool teamWished( const SettingsS &s );
  * @return how many players a team of the coming round has (0: no teams)
  */
 int teamSizeWished( const SettingsS &s );
+
+/**
+ * @brief The stickers of the page "Gemeinsam" that a hole earns (call before teamHoleDone()).
+ * @param[in] t      the team round
+ * @param[in] round  the round, the hole on its cards
+ * @param[in] par    the hole's par
+ */
+void teamHoleMoments( const TeamRoundS &t, const RoundS &round, int par );
+
+/**
+ * @brief ... and that the finished round earns.
+ * @param[in] t  the team round
+ */
+void teamRoundMoments( const TeamRoundS &t );
 
 // ---- The team round that runs (one at a time, like the events) ----
 

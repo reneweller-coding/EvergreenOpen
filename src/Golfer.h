@@ -40,7 +40,8 @@ enum class ReactionE : int
     SHRUG,      ///< a shrug with open hands (a so-so shot)
     FOREHEAD,   ///< a hand to the forehead (water, out of bounds, a short miss)
     SCRATCH,    ///< scratching the head (the rough, the sand)
-    WAVE        ///< a friendly wave over the head (the clubhouse's terrace)
+    WAVE,       ///< a friendly wave over the head (the clubhouse's terrace)
+    HIGH_FIVE = 8   ///< two partners clap their free hands together (GameTeam.cpp; the hand goes to SwingPoseS::m_handAt)
 };
 
 /** @brief Where the golfer is in a swing. */
@@ -64,7 +65,15 @@ struct SwingPoseS
     float     m_stride = 0.0f;       ///< with m_carry: the gait's phase (rad; one step of each foot per 2 pi)
     float     m_sit = 0.0f;          ///< with m_carry: sitting, the seat's height over the ground at the feet (m; 0 standing)
     float     m_reactClock = -1.0f;  ///< >= 0: the reaction's clock is this (several figures posed by one Golfer: the clubhouse)
+    bool      m_carryReact = false;  ///< with m_carry: the reaction blends over the standing figure by m_react, the feet stay (a team's partners)
+    float     m_headYaw = 0.0f;      ///< with m_carry: the head turned on top of the pose (deg, + to the figure's left)
+    float     m_headPitch = 0.0f;    ///< ... and up (deg)
+    float     m_handW = 0.0f;        ///< 0..1: the free (trail) hand's palm goes to m_handAt, the fingers up, the palm forward
+    Vector3   m_handAt{};            ///< ... that place (model space)
 };
+
+/** @brief A figure as posed, to be drawn later (Golfer::swapPose()): several figures at once from one Golfer. */
+struct FigurePoseS;
 
 /** @brief The skinned golfer. */
 class Golfer
@@ -103,6 +112,32 @@ public:
      * @param[in] figure  the other character
      */
     void poseOther( const SwingPoseS &pose, const CharacterS &figure );
+
+    /** @brief The free arm of a posed figure (where the hand can reach). */
+    struct ArmS
+    {
+        Vector3 m_shoulder{};       ///< the trail shoulder (model space)
+        float   m_reach = 0.5f;     ///< shoulder to wrist, the arm straight (m)
+        float   m_hand = 1.0f;      ///< the hand's size
+        float   m_top = 1.3f;       ///< the head's top (m)
+        float   m_front = 0.2f;     ///< how far the figure reaches forward (the tummy, the head; m)
+        Vector3 m_palm{};           ///< the free hand's palm now (model space)
+    };
+
+    /**
+     * @brief Poses a figure (as poseOther()) and measures its free arm.
+     * @param[in] pose    the pose
+     * @param[in] figure  the character
+     * @return the measures
+     */
+    ArmS armOf( const SwingPoseS &pose, const CharacterS &figure );
+
+    /**
+     * @brief Exchanges the figure as posed now with a kept one (cheap): pose the partner, swap it out, pose the player;
+     *        then draw the player, swap, draw the partner, swap back.
+     * @param[in,out] kept  the kept figure (valid after the first swap)
+     */
+    void swapPose( FigurePoseS &kept );
 
     /**
      * @brief Draws the golfer and the club (cel shaded with outlines; plain depth in the shadow pass).
@@ -274,6 +309,23 @@ private:
     };
     SwayS                  m_sway[2];            ///< the ponytail's and the bobble's
     std::string            m_swayOwner;          ///< whose figure the sway belongs to
+    friend struct FigurePoseS;
+};
+
+struct FigurePoseS
+{
+    std::vector<Matrix>         m_bones;               ///< the skin matrices (empty: nothing kept yet)
+    const Golfer::FigureCacheS *m_current = nullptr;   ///< the figure
+    Matrix                      m_clubAt{};            ///< its club
+    Vector3                     m_head{};              ///< ... the club's head
+    int                         m_kind = 1;            ///< ... which
+    Golfer::ExprS               m_expr;                ///< its face
+    float                       m_squash = 0.0f;       ///< its squash
+    float                       m_spin = 0.0f;         ///< its turn
+    bool                        m_putt = true;         ///< no bag beside it
+    bool                        m_tee = false;         ///< a tee peg
+    float                       m_phase = 0.0f;        ///< the swing's phase
+    Vector3                     m_ballAt{};            ///< the ball at address
 };
 
 }   // namespace evergreen

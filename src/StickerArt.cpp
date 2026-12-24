@@ -777,6 +777,77 @@ void momentIcon( const Ui &ui, const PenS &p, StickerIconE icon, float t )
         p.ell( 0.0f, 0.02f, 0.44f, 0.1f, { 250, 240, 220, 255 } );
         p.circ( 0.44f, -0.48f, 0.1f, { 250, 240, 220, 255 } );
         break;
+    case StickerIconE::TEAM_FIVE:
+    {
+        // Two mittens that meet, a burst of little rays over them.
+        const Color a = { 230, 104, 92, 255 }, b = { 88, 152, 214, 255 }, skin = { 250, 214, 186, 255 };
+        for ( int i = 0; i < 5; ++i )
+        {
+            const float u = Pi * ( 1.14f + 0.18f * i );
+            p.line( std::cos( u ) * 0.5f, -0.06f + std::sin( u ) * 0.5f, std::cos( u ) * 0.66f, -0.06f + std::sin( u ) * 0.66f, 0.05f, gold );
+        }
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Color sleeve = s < 0.0f ? a : b;
+            p.line( s * 0.56f, 0.52f, s * 0.24f, 0.2f, 0.2f, sleeve );
+            p.ell( s * 0.13f, -0.06f, 0.13f, 0.27f, skin, s * -0.12f );   // the mitten
+            p.ell( s * 0.27f, 0.06f, 0.07f, 0.14f, skin, s * 0.6f );      // its thumb
+            p.line( s * 0.17f, 0.23f, s * 0.31f, 0.13f, 0.07f, White );   // the cuff
+        }
+        p.line( 0.0f, -0.28f, 0.0f, 0.16f, 0.025f, { 214, 164, 136, 255 } );
+        break;
+    }
+    case StickerIconE::TEAM_ALTERNATE:
+    {
+        const Color a = { 230, 104, 92, 255 }, b = { 88, 152, 214, 255 };
+        p.arc( 0.0f, 0.0f, 0.44f, Pi * 1.08f, Pi * 1.8f, 0.1f, a, 12 );
+        p.tri( 0.5f, -0.02f, 0.2f, -0.22f, 0.5f, -0.36f, a );
+        p.arc( 0.0f, 0.0f, 0.44f, Pi * 0.08f, Pi * 0.8f, 0.1f, b, 12 );
+        p.tri( -0.5f, 0.02f, -0.2f, 0.22f, -0.5f, 0.36f, b );
+        ball( p, 0.0f, 0.0f, 0.2f );
+        break;
+    }
+    case StickerIconE::TEAM_BEST:
+        p.ell( 0.0f, 0.36f, 0.6f, 0.16f, { 96, 170, 84, 255 } );
+        ball( p, -0.38f, 0.24f, 0.15f );
+        ball( p, 0.38f, 0.24f, 0.15f );
+        ball( p, 0.0f, 0.12f, 0.24f );
+        p.quad( -0.2f, -0.16f, 0.2f, -0.16f, 0.2f, -0.28f, -0.2f, -0.28f, gold );
+        for ( int i = 0; i < 3; ++i ) p.tri( -0.2f + 0.133f * i, -0.26f, -0.067f + 0.133f * i, -0.26f, -0.24f + 0.24f * i, -0.5f - ( i == 1 ? 0.05f : 0.0f ), gold );
+        for ( int i = 0; i < 3; ++i ) p.circ( -0.24f + 0.24f * i, -0.5f - ( i == 1 ? 0.05f : 0.0f ), 0.045f, { 220, 80, 90, 255 } );
+        break;
+    case StickerIconE::TEAM_BIRDIE:
+        p.line( -0.62f, 0.34f, 0.62f, 0.26f, 0.08f, { 138, 98, 66, 255 } );
+        p.ell( 0.5f, 0.12f, 0.13f, 0.07f, { 118, 184, 96, 255 }, -0.6f );
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Color c = s < 0.0f ? Color{ 238, 128, 112, 255 } : Color{ 112, 172, 228, 255 };
+            p.ell( s * 0.21f, 0.06f, 0.21f, 0.24f, c );
+            p.ell( s * 0.18f, 0.14f, 0.12f, 0.13f, { 252, 238, 214, 255 } );
+            p.ell( s * 0.34f, 0.1f, 0.08f, 0.15f, scaleColor( c, 0.84f ), s * 0.3f );
+            p.circ( s * 0.15f, -0.04f, 0.035f, Ink );
+            p.tri( s * 0.06f, -0.02f, s * -0.02f, 0.03f, s * 0.07f, 0.06f, { 246, 180, 60, 255 } );
+        }
+        p.circ( -0.035f, -0.36f, 0.06f, { 232, 84, 110, 255 } );   // a little heart
+        p.circ( 0.035f, -0.36f, 0.06f, { 232, 84, 110, 255 } );
+        p.tri( -0.092f, -0.34f, 0.092f, -0.34f, 0.0f, -0.23f, { 232, 84, 110, 255 } );
+        break;
+    case StickerIconE::TEAM_BOTH:
+        p.ell( 0.0f, 0.44f, 0.5f, 0.13f, { 96, 170, 84, 255 } );
+        for ( float s : { -1.0f, 1.0f } )
+        {
+            const Color c = s < 0.0f ? Color{ 230, 104, 92, 255 } : Color{ 88, 152, 214, 255 };
+            p.line( s * 0.24f, 0.44f, s * -0.12f, -0.46f, 0.05f, { 245, 245, 240, 255 } );
+            p.tri( s * -0.12f, -0.46f, s * -0.52f, -0.42f, s * -0.02f, -0.2f, c );
+        }
+        ball( p, 0.0f, 0.38f, 0.1f );
+        break;
+    case StickerIconE::TEAM_RESCUE:
+        for ( int i = 0; i < 3; ++i ) p.arc( -0.4f + 0.4f * i, 0.46f, 0.2f, Pi * 1.1f, Pi * 1.9f, 0.06f, { 96, 168, 222, 255 }, 8 );
+        for ( int i = 0; i < 8; ++i )
+            p.arc( 0.0f, -0.04f, 0.4f, Pi * 0.25f * i - 0.04f, Pi * 0.25f * ( i + 1 ) + 0.04f, 0.2f, i % 2 ? White : Color{ 232, 92, 80, 255 }, 6 );
+        ball( p, 0.0f, -0.04f, 0.2f );
+        break;
     default: p.circ( 0.0f, 0.0f, 0.4f, gold ); break;
     }
 }

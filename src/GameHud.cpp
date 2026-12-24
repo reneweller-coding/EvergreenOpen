@@ -129,7 +129,7 @@ void holePanel( const HudContextS &h )
         // Whose turn it is: a dot in the golfer's colour and the name.
         DrawCircleV( { x + S( 26 ), S( 136 ) }, S( 9 ), playerMarkColor( h.m_player, h.m_golfer->m_shirt ) );
         DrawCircleLinesV( { x + S( 26 ), S( 136 ) }, S( 9 ), Ink );
-        ui.text( TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), x + S( 44 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
+        ui.text( !h.m_turnText.empty() ? h.m_turnText : TextFormat( L( "%s ist dran", "%s to play" ), h.m_golfer->m_name.c_str() ), x + S( 44 ), S( 123 ), S( 22 ), Ink, AlignE::LEFT, false );
     }
 }
 
@@ -576,16 +576,16 @@ void swingMeter( const HudContextS &h )
  * @brief A waiting player's ball on the map: a dot in the shirt's colour; in a colour-blind mode each player has a shape
  *        of their own too (circle, square, triangle, diamond).
  */
-void playerMark( Vector2 p, int player, Color shirt )
+void playerMark( Vector2 p, int player, Color shirt, float scale = 1.0f )
 {
     if ( !colourAid() )
     {
-        DrawCircleV( p, S( 4 ), shirt );
-        DrawCircleLinesV( p, S( 4 ), Ink );
+        DrawCircleV( p, S( 4 ) * scale, shirt );
+        DrawCircleLinesV( p, S( 4 ) * scale, Ink );
         return;
     }
     const Color c = playerMarkColor( player, shirt );
-    const float r = S( 5.5f );
+    const float r = S( 5.5f ) * scale;
     switch ( player )
     {
     case 1:
@@ -1300,6 +1300,11 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
     return true;
 }
 
+void drawPlayerMark( Vector2 p, int player, Color shirt, float scale )
+{
+    playerMark( p, player, shirt, scale );
+}
+
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least )
 {
     // Beside the panel only if it ends before the wind gauge and no button is there.
@@ -1335,7 +1340,7 @@ void drawHud( const HudContextS &h0 )
             h.m_toastY = bc.m_area.y + bc.m_area.height + S( 8 );
     }
     // Paused on a phone the list fills the space under the hole panel: the lines that hang there wait.
-    auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" ); };
+    auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" || id == "team" ); };
     for ( const ElementS &e : elements() )
         if ( !waits( e.m_id ) ) e.m_fn( h );
 }
