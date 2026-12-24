@@ -1,6 +1,7 @@
 /**
  * @file Sim_Terrain.cpp
  * @brief The suite "terrain": a hole's ground is the same to the bit however many threads build it; how long it takes.
+ *        With EVERGREEN_FINGERPRINTS=1 it also prints every hole's own number (to compare two versions hole by hole).
  * @author Rene Weller
  */
 #include "Course.h"
@@ -8,6 +9,8 @@
 #include "Terrain.h"
 
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
 
 namespace evergreen
 {
@@ -35,8 +38,23 @@ unsigned long long buildSome( int threads, int &holes, double &seconds )
     return sum;
 }
 
+/** @brief Prints every hole's fingerprint, a line each ("fingerprint COURSE.HOLE NUMBER"). */
+void listAll()
+{
+    Terrain::buildThreads( 4 );
+    for ( int c = 0; c < courseCount(); ++c )
+        for ( size_t h = 0; h < course( c ).m_holes.size(); ++h )
+        {
+            Terrain t;
+            t.build( course( c ).m_holes[h] );
+            std::printf( "fingerprint %d.%d %016llx\n", c, static_cast<int>( h ) + 1, t.fingerprint() );
+        }
+    Terrain::buildThreads( 1 );
+}
+
 void terrainSuite( SimLog &log, unsigned )
 {
+    if ( std::getenv( "EVERGREEN_FINGERPRINTS" ) ) listAll();
     int                      holes = 0;
     double                   s = 0.0;
     const unsigned long long one = buildSome( 1, holes, s );
