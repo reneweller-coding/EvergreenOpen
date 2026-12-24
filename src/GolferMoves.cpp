@@ -363,17 +363,18 @@ StandS highFivePose( float t, const StandS &base )
     b.m_headPitch = 5.0f + 3.0f * at, b.m_headRoll = -4.0f * at;
     // The lead hand with the club stays low, the club behind it (away from the partner).
     s.m_lead = { 0.14f, -0.38f, 0.02f }, s.m_leadDir = { 0.55f, -0.62f, -0.50f };
-    const Vector3 rest = s.m_trail, up = { -0.24f, 0.20f, -0.06f }, high = { -0.27f, 0.26f, 0.04f };
+    const Vector3 rest = s.m_trail, up = { -0.24f, 0.20f, -0.06f };
     s.m_trail = Vector3Lerp( rest, up, std::max( back, smooth01( t / 0.22f ) * ( 1.0f - glad ) ) );
     s.m_trailF = Vector3Lerp( { 0.0f, -1.0f, 0.1f }, { 0.0f, 1.0f, 0.0f }, smooth01( t / 0.16f ) ), s.m_trailPalm = { 0.0f, 0.0f, 1.0f }, s.m_curl = 0.06f;
-    // Two little hops for joy with the hand still up, then it comes down.
-    const float hop = t > 1.02f && t < 1.98f ? std::sin( ( t - 1.02f ) * 2.0f * Pi / 0.48f ) : 0.0f;
-    s.m_trail = Vector3Lerp( s.m_trail, high, glad * ( 1.0f - end ) );
-    if ( end > 0.0f )
+    // Two little hops for joy, the hand a fist before the chest (never before the face), then it comes down.
+    const float   hop = t > 1.02f && t < 1.98f ? std::sin( ( t - 1.02f ) * 2.0f * Pi / 0.48f ) : 0.0f;
+    const Vector3 fist = { -0.10f, -0.17f + 0.05f * hop, 0.20f };
+    s.m_trail = Vector3Lerp( Vector3Lerp( s.m_trail, fist, glad ), rest, end );
+    if ( glad > 0.0f )
     {
-        s.m_trail = Vector3Lerp( high, rest, end );
-        s.m_trailF = Vector3Lerp( { 0.0f, 1.0f, 0.0f }, { 0.0f, -1.0f, 0.1f }, end );
-        s.m_trailPalm = Vector3Lerp( { 0.0f, 0.0f, 1.0f }, { 0.8f, 0.0f, 0.1f }, end ), s.m_curl = 0.06f + 0.24f * end;
+        s.m_trailF = Vector3Lerp( Vector3Lerp( { 0.0f, 1.0f, 0.0f }, { 0.25f, 0.85f, 0.45f }, glad ), { 0.0f, -1.0f, 0.1f }, end );
+        s.m_trailPalm = Vector3Lerp( Vector3Lerp( { 0.0f, 0.0f, 1.0f }, { 0.75f, 0.0f, -0.65f }, glad ), { 0.8f, 0.0f, 0.1f }, end );
+        s.m_curl = 0.06f + 0.94f * glad * ( 1.0f - end ) + 0.24f * end;
     }
     b.m_hop = 0.055f * std::max( 0.0f, hop );
     s.m_squash = hop < 0.0f ? -0.05f * hop : -0.025f * hop;
