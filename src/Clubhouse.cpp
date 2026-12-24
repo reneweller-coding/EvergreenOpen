@@ -115,6 +115,35 @@ void hat( MeshBuilder &mb, Color crown, Color brim, float brimR, float h )
     blob( mb, { 0, 0.015f, 0 }, { 0.085f, h, 0.085f }, crown, scaleColor( crown, 0.85f ), 12, 6 );
 }
 
+/**
+ * @brief The team's pennant: a rod on a cord, a cloth in two colours that comes to a point, two balls and a heart sewn on.
+ *        It hangs from its nail (the origin) and faces -x.
+ */
+void teamPennant( MeshBuilder &mb )
+{
+    const Color cord = { 236, 214, 150, 255 }, cream = { 252, 244, 224, 255 }, red = { 224, 92, 84, 255 }, blue = { 84, 146, 212, 255 };
+    // A flat shape, seen from -x: the left side is +z.
+    const auto cloth = [&]( float x, float half, float top, float side, float tip, float middle, Color c )
+    {
+        const Vector3 m0 = { x, top, middle }, m1 = { x, tip, 0.0f }, a0 = { x, top, half }, a1 = { x, side, half };
+        tri2( mb, m0, a0, a1, c );
+        tri2( mb, m0, a1, m1, c );
+    };
+    blob( mb, { 0, 0, 0 }, { 0.014f, 0.014f, 0.014f }, Gold );
+    for ( float s : { -1.0f, 1.0f } ) mb.tube( { 0, 0, 0 }, { 0, -0.1f, s * 0.17f }, 0.005f, 5, cord );
+    mb.tube( { 0, -0.11f, -0.215f }, { 0, -0.11f, 0.215f }, 0.013f, 8, WoodDark );
+    for ( float s : { -1.0f, 1.0f } )
+    {
+        blob( mb, { 0, -0.11f, s * 0.22f }, { 0.02f, 0.02f, 0.02f }, Gold );
+        cloth( -0.012f, s * 0.19f, -0.1f, -0.42f, -0.68f, 0.0f, cream );
+        cloth( -0.017f, s * 0.165f, -0.125f, -0.405f, -0.64f, 0.0f, s < 0.0f ? blue : red );
+        blob( mb, { -0.02f, -0.36f, s * 0.066f }, { 0.012f, 0.05f, 0.05f }, WHITE, { 224, 228, 232, 255 }, 12, 8 );
+        blob( mb, { -0.024f, -0.215f, s * 0.026f }, { 0.01f, 0.032f, 0.032f }, Gold, scaleColor( Gold, 0.9f ), 10, 6 );
+    }
+    tri2( mb, { -0.03f, -0.226f, 0.054f }, { -0.03f, -0.226f, -0.054f }, { -0.03f, -0.29f, 0.0f }, Gold );
+    blob( mb, { -0.012f, -0.69f, 0 }, { 0.018f, 0.026f, 0.018f }, Gold );   // the tassel's knot
+}
+
 /** @brief The shelf's item for an album reward (small, about 0.2 m). */
 void rewardItem( MeshBuilder &mb, int r )
 {
@@ -191,6 +220,7 @@ void rewardItem( MeshBuilder &mb, int r )
             mb.tube( { std::cos( a0 ) * 0.095f, 0.13f + std::sin( a0 ) * 0.095f, 0 }, { std::cos( a1 ) * 0.095f, 0.13f + std::sin( a1 ) * 0.095f, 0 }, 0.004f, 5, { 226, 240, 250, 255 } );
         }
         break;
+    case REWARD_TEAM_PENNANT: teamPennant( mb ); break;
     default: blob( mb, { 0, 0.05f, 0 }, { 0.05f, 0.05f, 0.05f }, Gold ); break;
     }
 }
@@ -1001,6 +1031,14 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
     {
         if ( rw == REWARD_BUNTING ) bunting = true;
         if ( rw == REWARD_WEATHERVANE ) vane = true;
+        if ( rw == REWARD_TEAM_PENNANT )
+        {
+            // On the wall beside the shelf, where it has room to hang.
+            const Vector3 nail = p.m_shelf[1] + Vector3{ 0.06f, 0.42f, -0.66f };
+            const Matrix  hang = MatrixMultiply( MatrixRotateX( 0.025f * std::sin( m_time * 0.8f ) ), MatrixTranslate( nail.x, nail.y, nail.z ) );
+            r.draw( p.m_reward[rw], LitModeE::PLAIN, MatrixMultiply( hang, m_world ) );
+            continue;
+        }
         if ( slot < 8 ) place( p.m_reward[rw], 0, slot++, -Pi * 0.5f + 0.4f );
     }
     if ( bunting && !xmasActive() ) r.draw( p.m_bunting, LitModeE::PLAIN, m_world );
