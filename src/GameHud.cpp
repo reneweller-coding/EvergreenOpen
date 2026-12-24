@@ -813,10 +813,11 @@ void banner( const HudContextS &h )
         const float tw = std::max( ui.width( text, size ), sub.empty() ? 0.0f : ui.width( sub, S( 26 ) ) );
         // Under the aim read-out also with large text, and under a standing note ("Water: 1 penalty stroke").
         const float y = std::max( { H * 0.24f, S( 190 ), noteShown( h ) ? S( noteTop( h ) + 46.0f + 16.0f ) : 0.0f } );
-        DrawRectangleGradientH( static_cast<int>( W * 0.5f - tw * 0.5f - S( 140 ) ), static_cast<int>( y - S( 8 ) ), static_cast<int>( tw * 0.5f + S( 140 ) ),
-                                static_cast<int>( S( sub.empty() ? 76 : 108 ) ), { 0, 0, 0, 0 }, fade( { 20, 30, 24, 110 }, a ) );
-        DrawRectangleGradientH( static_cast<int>( W * 0.5f ), static_cast<int>( y - S( 8 ) ), static_cast<int>( tw * 0.5f + S( 140 ) ),
-                                static_cast<int>( S( sub.empty() ? 76 : 108 ) ), fade( { 20, 30, 24, 110 }, a ), { 0, 0, 0, 0 } );
+        // Two halves that meet in one column: each rounded by itself, they left a bright line in the middle.
+        const int mid = static_cast<int>( W * 0.5f ), half = static_cast<int>( tw * 0.5f + S( 140 ) );
+        const int top = static_cast<int>( y - S( 8 ) ), high = static_cast<int>( S( sub.empty() ? 76 : 108 ) );
+        DrawRectangleGradientH( mid - half, top, half, high, { 0, 0, 0, 0 }, fade( { 20, 30, 24, 110 }, a ) );
+        DrawRectangleGradientH( mid, top, half, high, fade( { 20, 30, 24, 110 }, a ), { 0, 0, 0, 0 } );
         ui.text( text, W * 0.5f, y, size, fade( col, a ), AlignE::CENTER );
         if ( !sub.empty() ) ui.text( sub, W * 0.5f, y + S( 64 ), S( 26 ), fade( { 255, 255, 255, 240 }, a ), AlignE::CENTER );
         return;
