@@ -93,7 +93,8 @@ std::string toParText( int toPar );
 
 /**
  * @param[in] board  a final leaderboard
- * @param[in] places  name the first three (not where the podium is drawn beside them)
+ * @param[in] places  name the first three and invite everybody to tea (not on the page, which draws the podium and lets a
+ *                    rival speak)
  * @return a few friendly lines for the prize-giving (the podium), in the current language
  */
 std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board, bool places = true );

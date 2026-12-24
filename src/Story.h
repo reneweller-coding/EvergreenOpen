@@ -113,7 +113,7 @@ std::string storyAfter( int rival, const StoryRoundS &r );
 
 /**
  * @param[in] strokes  a difference in strokes (> 0)
- * @return "um drei Schläge" / "by three strokes"
+ * @return "drei Schläge" / "three strokes"
  */
 std::string storyStrokes( int strokes );
 

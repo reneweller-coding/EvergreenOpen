@@ -31,7 +31,7 @@ In Turnieren und Lochspielen stehen an den letzten Löchern **Zuschauer**, die m
 Spielzeugleute mit Fähnchen, Teebechern, Picknickdecke und manchmal einem Hund. Sie schauen dem Ball nach, halten beim
 Schwung still, klatschen, halten den Atem an und seufzen mit. Bei Regen kommen sie mit Schirm, im Winter mit Mütze und
 Schal, abends mit Laterne. Sie stehen nie auf der Spiellinie; einen Ball, der zu ihnen fliegt, hält das Seil weich auf, und
-wer direkt an ihnen liegt, bekommt einen freien Drop. Der Applaus kommt von dort, wo sie stehen. *Optionen → Zuschauer*:
+wer direkt an ihnen liegt, bekommt einen freien Drop. Der Applaus kommt von dort, wo sie stehen. *Optionen → Anzeige & Sprache → Zuschauer*:
 Turniere, Immer (auf jedem Loch ein paar) oder Aus. In Tagesrunde und Übungen steht nie jemand, damit alle dasselbe Loch
 spielen.
 

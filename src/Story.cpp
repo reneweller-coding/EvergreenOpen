@@ -142,8 +142,14 @@ std::string storyAfter( int r, const StoryRoundS &round )
 {
     const RivalStoryS *t = known( r ) ? storyTextOf( rival( r ).m_id.c_str() ) : nullptr;
     if ( !t ) return "";
+    const std::string by = storyStrokes( std::max( 1, std::abs( round.m_margin ) ) );
+    const bool        up = round.m_margin > 0;
+    // In a tournament somebody else may have won it: "besser", not "gewonnen".
     const std::string margin =
-        round.m_match ? round.m_result : storyStrokes( std::max( 1, std::abs( round.m_margin ) ) );
+        round.m_match
+            ? ( up ? L( "Du hast ", "You won " ) : L( "Ich habe ", "I won " ) ) + round.m_result + L( " gewonnen", "" )
+            : ( up ? L( "Du warst ", "You beat me by " ) : L( "Ich war ", "I beat you by " ) ) + by +
+                  L( " besser", "" );
     std::string text = round.m_cup          ? t->m_cup.text()
                        : round.m_margin > 0 ? t->m_beaten.text()
                        : round.m_margin < 0 ? t->m_better.text()
@@ -154,8 +160,7 @@ std::string storyAfter( int r, const StoryRoundS &round )
 
 std::string storyStrokes( int n )
 {
-    return n == 1 ? std::string( L( "um einen Schlag", "by one stroke" ) )
-                  : L( "um ", "by " ) + numberWord( n ) + L( " Schläge", " strokes" );
+    return numberWord( n ) + ( n == 1 ? L( " Schlag", " stroke" ) : L( " Schläge", " strokes" ) );
 }
 
 std::string storyBirdies( int n )

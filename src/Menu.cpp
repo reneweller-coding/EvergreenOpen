@@ -359,12 +359,6 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
         add( L( "Kleine Überraschungen", "Little surprises" ), onOff( st.m_surprises ), [&]( int ) { st.m_surprises = !st.m_surprises; }, true,
              L( "Selten und kurz: ein Eichhörnchen, eine Ente, ein Maulwurf, ein Schmetterling. Ball und Zählung bleiben unberührt.",
                 "Rare and short: a squirrel, a duck, a mole, a butterfly. The ball and the score are never touched." ) );
-        {
-            const char *const shows[] = { L( "Turniere", "Tournaments" ), L( "Immer", "Always" ), L( "Aus", "Off" ) };
-            add( L( "Zuschauer", "Spectators" ), shows[std::clamp( st.m_crowd, 0, 2 )], [&]( int d ) { st.m_crowd = cyc( st.m_crowd, d, 3 ); }, true,
-                 L( "Turniere: an den letzten Löchern von Turnieren und Lochspielen, am letzten Grün die meisten. Sie stehen nie im Weg.",
-                    "Tournaments: along the last holes of tournaments and matches, most of them at the last green. They are never in the way." ) );
-        }
         add( L( "Geist", "Ghost" ), onOff( st.m_ghost ), [&]( int ) { st.m_ghost = !st.m_ghost; }, true,
              L( "Allein gespielt: der Ball deiner besten Runde auf diesem Platz fliegt durchscheinend mit. Nur zum Anschauen.",
                 "Playing alone: the ball of your best round on this course flies along, translucent. Just to look at." ) );
@@ -563,6 +557,12 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
              L( "Die Kamera fliegt vom Grün zurück zum Abschlag.", "The camera flies from the green back to the tee." ) );
         add( L( "Schönste Schläge", "Best shots" ), onOff( st.m_bestShots ), [&]( int ) { st.m_bestShots = !st.m_bestShots; }, true,
              L( "Nach der Runde zeigt die Scorekarte auf Wunsch ihre drei schönsten Schläge.", "After a round the scorecard offers its three best shots to watch." ) );
+        {
+            const char *const shows[] = { L( "Turniere", "Tournaments" ), L( "Immer", "Always" ), L( "Aus", "Off" ) };
+            add( L( "Zuschauer", "Spectators" ), shows[std::clamp( st.m_crowd, 0, 2 )], [&]( int d ) { st.m_crowd = cyc( st.m_crowd, d, 3 ); }, true,
+                 L( "Turniere: an den letzten Löchern von Turnieren und Lochspielen, am letzten Grün die meisten. Sie stehen nie im Weg.",
+                    "Tournaments: along the last holes of tournaments and matches, most of them at the last green. They are never in the way." ) );
+        }
         add( L( "Bildrate", "Frame rate" ), st.m_fpsCap == 30 ? "30" : st.m_fpsCap == 60 ? "60" : L( "automatisch", "automatic" ),
              [&]( int d )
              {
@@ -723,7 +723,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_RESTORE: return accessListArea();
     case PageE::OPT_FEASTS: return feastListArea();
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
-    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), std::min( S( 9 * 52 + 28 ), H - S( 120 + 48 ) ) } );
+    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), std::min( S( 10 * 52 + 28 ), H - S( 120 + 48 ) ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
     case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
     case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), std::min( S( 8 * 52 + 28 ), H - S( 230 ) ) } );   // the heading above stands clear of the wind panel
@@ -772,7 +772,7 @@ Rectangle Menu::touchFit( Rectangle r ) const
 float Menu::rowBase() const
 {
     const PageE pg = page();
-    if ( pg == PageE::OPT_DISPLAY ) return std::min( S( 52 ), ( Ui::viewH() - S( 120 + 28 + 48 ) ) / 9.0f );   // nine rows above the foot's line
+    if ( pg == PageE::OPT_DISPLAY ) return std::min( S( 52 ), ( Ui::viewH() - S( 120 + 28 + 48 ) ) / 10.0f );   // ten rows above the foot's line
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
                    pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS || pg == PageE::GHOSTS || pg == PageE::TOUR_FRIENDS
                ? S( 44 )

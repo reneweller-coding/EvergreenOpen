@@ -923,7 +923,7 @@ with `--start green`.
 ### The rivals' stories
 
 `StoryTexts.cpp` holds sixteen `RivalStoryS` (in both languages): a title, five chapters, three greetings (the first one for the
-first meeting), lines for after the round (`{m}`: by how much, `{b}`: the birdies, both in words) and a friend among the others.
+first meeting), lines for after the round (`{m}`: how it ended, "Du warst drei Schläge besser", `{b}`: the birdies) and a friend among the others.
 **A new rival needs a story there**; the suite `crowd` checks that everybody has one, that friendships are mutual, the length, two or
 three sentences a chapter, the marks and the glyphs.
 

@@ -253,9 +253,9 @@ void lineChecks( SimLog &log )
             m.m_match = true, m.m_margin = 3, m.m_result = "3 & 2";
             after = after && has( storyAfter( r, m ), "3 & 2" );
         }
-        after = after && storyStrokes( 1 ) == L( "um einen Schlag", "by one stroke" ) &&
-                storyStrokes( 3 ) == L( "um drei Schläge", "by three strokes" ) &&
-                storyStrokes( 14 ) == L( "um 14 Schläge", "by 14 strokes" ) &&
+        after = after && storyStrokes( 1 ) == L( "einen Schlag", "one stroke" ) &&
+                storyStrokes( 3 ) == L( "drei Schläge", "three strokes" ) &&
+                storyStrokes( 14 ) == L( "14 Schläge", "14 strokes" ) &&
                 storyBirdies( 2 ) == L( "zwei Birdies", "two birdies" );
         // How it stands: a line exactly on the holes that can end the match.
         for ( int total : { 3, 9, 18 } )

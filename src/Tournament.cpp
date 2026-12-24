@@ -136,7 +136,11 @@ std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board, bool
         out.push_back( L( "Geteilter Sieg – ein Pokal für jeden!", "A shared win – a trophy for each of you!" ) );
     else
     {
-        std::snprintf( buf, sizeof( buf ), L( "%s gewinnt mit %s.", "%s wins at %s." ), board[0].m_name.c_str(), toParText( board[0].m_toPar ).c_str() );
+        std::string names;
+        for ( const LeaderRowS &r : board )
+            if ( r.m_pos == 1 ) names += ( names.empty() ? "" : ", " ) + r.m_name;
+        std::snprintf( buf, sizeof( buf ), board[0].m_tied ? L( "%s teilen sich den Sieg mit %s.", "%s share the win at %s." ) : L( "%s gewinnt mit %s.", "%s wins at %s." ),
+                       names.c_str(), toParText( board[0].m_toPar ).c_str() );
         out.push_back( buf );
     }
     // The podium: up to three places (ties share one).
@@ -160,7 +164,7 @@ std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board, bool
                        toParText( me->m_toPar ).c_str() );
         out.push_back( buf );
     }
-    out.push_back( L( "Bei Tee und Kuchen werden die Pokale überreicht.", "The trophies are handed out over tea and cake." ) );
+    if ( places ) out.push_back( L( "Bei Tee und Kuchen werden die Pokale überreicht.", "The trophies are handed out over tea and cake." ) );
     return out;
 }
 

@@ -3,8 +3,8 @@
  * @brief The words of the rivals' stories: for each of the sixteen a title, five chapters, greetings before a round and
  *        lines after it, German and English. What is told when: Story.h.
  *
- * Marks in the lines after a round: `{m}` is the margin ("um drei Schläge" / "by three strokes", in match play "3 & 2"),
- * `{b}` the player's birdies ("zwei Birdies" / "two birdies").
+ * Marks in the lines after a round: `{m}` is how it ended ("Du warst drei Schläge besser" / "You beat me by three strokes",
+ * in match play "Du hast 3 & 2 gewonnen"), `{b}` the player's birdies ("zwei Birdies" / "two birdies").
  *
  * @author Rene Weller
  */
