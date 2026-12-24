@@ -88,8 +88,9 @@ void toastsUpdate( float dt );
  * @brief Draws the toasts.
  * @param[in] ui      text and panels
  * @param[in] bottom  at the bottom of the screen (over a menu) instead of under the wind gauge
+ * @param[in] card    a scorecard shows there: above it, or beside its heading when it fills the screen (null: none)
  */
-void toastsDraw( const Ui &ui, bool bottom = false );
+void toastsDraw( const Ui &ui, bool bottom = false, const Rectangle *card = nullptr );
 
 /** @return how many toasts wait or show (the checks) */
 int toastsPending();

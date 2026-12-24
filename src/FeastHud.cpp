@@ -5,6 +5,7 @@
  * @author Rene Weller
  */
 #include "FeastHud.h"
+#include "Achievements.h"
 #include "Feasts.h"
 #include "GameHud.h"
 #include "Lang.h"
@@ -86,7 +87,7 @@ void drawBasketLine( const HudContextS &h )
 {
     if ( h.m_intro >= 0.0f || h.m_photo || h.m_paused || ( h.m_show && h.m_show->replaying() ) ) return;
     if ( h.m_touch )
-        feastBasketLine( *h.m_ui, Ui::viewW() * 0.5f, S( 163 ), true );
+        feastBasketLine( *h.m_ui, Ui::viewW() * 0.5f, S( toastsPending() > 0 ? 206 : 163 ), true );   // under a message, not behind it
     else
         feastBasketLine( *h.m_ui, S( h.m_left ), S( ( h.m_playerCount > 1 && h.m_golfer ? 168 : 136 ) + h.m_underHole - FeastLineHeight ), false );   // Game counts it in
 }

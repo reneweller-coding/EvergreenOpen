@@ -108,7 +108,7 @@ std::string verdictFor( int d, int holes )
     return L( "Der Platz war launisch heute – morgen läuft es besser!", "The course was moody today – tomorrow will be better!" );
 }
 
-void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
+Rectangle drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
 {
     const float        W = Ui::viewW(), H = Ui::viewH();
     const CourseSpecS &c = course( r.m_course );
@@ -122,10 +122,13 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     const int          rowsPerChunk = 2 + players;
     const float        gap = S( 16 );
     const float        buttonH = view.m_button.empty() ? 0.0f : Ui::touch() ? std::max( S( 58 ), 9.0f * screenDpi() / 25.4f ) : S( 50 );
-    const float        footer = ( view.m_final ? S( 150 ) : S( 56 ) ) + ( buttonH > 0.0f ? buttonH + S( 14 ) : 0.0f );
+    float              footer = ( view.m_final ? S( 150 ) : S( 56 ) ) + ( buttonH > 0.0f ? buttonH + S( 14 ) : 0.0f );
     const float        head = S( view.m_extra.empty() ? 96 : 122 ), maxH = H * 0.94f;
     auto               name = [&]( int p ) { return view.m_teams ? view.m_names[p] : character( r.m_character[p] ).m_name; };
-    const float        rowH = std::min( S( 46 ), ( maxH - head - footer - gap * ( chunks - 1 ) - S( 10 ) ) / ( rowsPerChunk * chunks ) );
+    auto               rowFor = [&]() { return std::min( S( 46 ), ( maxH - head - footer - gap * ( chunks - 1 ) - S( 10 ) ) / ( rowsPerChunk * chunks ) ); };
+    const bool         tight = view.m_final && chunks > 1 && rowFor() < S( 32 );   // a full card in large text: the totals stand in the table alone
+    if ( tight ) footer -= S( 30.0f * static_cast<float>( players > 2 ? ( players + 1 ) / 2 : players ) );
+    const float        rowH = rowFor();
     const float        ph = std::min( maxH, head + rowsPerChunk * chunks * rowH + gap * ( chunks - 1 ) + footer + S( 10 ) );
     const float        px = W * 0.5f - pw * 0.5f, py = ( H - ph ) * 0.5f;
     ui.panel( { px, py, pw, ph }, Paper );
@@ -209,7 +212,7 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
     if ( view.m_final )
     {
         const int winner = roundWinner( r );
-        for ( int p = 0; p < players; ++p )
+        for ( int p = 0; p < ( tight ? 0 : players ); ++p )
         {
             const int         d = r.total( p ) - r.parSoFar( p );
             const std::string line = TextFormat( L( "%s: %d Schläge (%s)", "%s: %d strokes (%s)" ), ( view.m_teams ? view.m_long[p] : name( p ) ).c_str(), r.total( p ), relText( d ).c_str() );
@@ -234,6 +237,7 @@ void drawScorecard( const Ui &ui, const RoundS &r, const CardViewS &view )
         if ( view.m_buttonAt ) *view.m_buttonAt = b;
     }
     if ( !view.m_hint.empty() ) ui.text( view.m_hint, W * 0.5f, py + ph - S( 44 ), S( 20 ), Soft, AlignE::CENTER, false );
+    return { px, py, pw, ph };
 }
 
 }   // namespace evergreen

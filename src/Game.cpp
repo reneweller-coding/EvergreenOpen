@@ -203,7 +203,11 @@ void Game::init()
     }
     m_demo = m_launch.m_demo;
     if ( !m_launch.m_page.empty() )
+    {
         preparePage();
+        if ( std::getenv( "EVERGREEN_BEST" ) && ( m_screen == ScreenE::SCORECARD || m_screen == ScreenE::HOLE_DONE ) )   // a card with all it can hold
+            toastShow( L( "Neue Bestrunde", "New best round" ), L( "Schöner als je zuvor auf diesem Platz.", "Lovelier than ever on this course." ), { 246, 186, 72, 255 }, true );
+    }
     else if ( m_demo || m_launch.m_play )
     {
         if ( !m_cosy.startFromEnv( *this ) )   // EVERGREEN_EVENT=minigolf|walk (Cosy.h)
@@ -1866,6 +1870,8 @@ void Game::draw()
     if ( m_best.active() ) m_best.drawOver( *this );
     if ( play && !m_launch.m_closeup && ( !m_best.active() || h.m_photo ) ) drawHud( h );
     if ( m_screen == ScreenE::CHOICE && !h.m_photo ) teamDrawChoice();
+    Rectangle  card{};   // the scorecard's place, if one shows
+    const bool full = !m_launch.m_page.empty() && std::getenv( "EVERGREEN_BEST" );   // a sample card with all it can hold
     if ( m_screen == ScreenE::HOLE_DONE && ( !m_demo || eventKind() != EventKindE::NONE ) && !m_round.over() &&
          !eventDrawBetween( m_ui, m_round, m_screenTime ) )   // a tournament's leaderboard, a match's state
     {
@@ -1873,20 +1879,20 @@ void Game::draw()
         v.m_title = TextFormat( L( "Nach Loch %d", "After hole %d" ), m_round.holesDone() );
         teamCardView( m_round, v );
         v.m_hint = m_touch.enabled() ? L( "Tippen: weiter", "Tap: continue" ) : L( "Leertaste: weiter", "Space: continue" );
-        drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
+        card = drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
     }
     if ( m_screen == ScreenE::SCORECARD )
     {
         CardViewS v;
         v.m_title = L( "Scorekarte", "Scorecard" );
         v.m_final = true;
-        if ( m_best.offered() ) v.m_button = m_best.buttonText( *this ), v.m_buttonAt = m_best.button();
-        v.m_hint = !m_launch.m_page.empty() ? "" : m_touch.enabled() ? L( "Tippen: zurück zum Menü", "Tap: back to the menu" ) : L( "Leertaste: zurück zum Menü", "Space: back to the menu" );
+        if ( m_best.offered() || full ) v.m_button = m_best.buttonText( *this ), v.m_buttonAt = m_best.button();
+        v.m_hint = !m_launch.m_page.empty() && !full ? "" : m_touch.enabled() ? L( "Tippen: zurück zum Menü", "Tap: back to the menu" ) : L( "Leertaste: zurück zum Menü", "Space: back to the menu" );
         teamCardView( m_round, v );
-        drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
+        card = drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
     }
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );
-    toastsDraw( m_ui, m_screen == ScreenE::TITLE );
+    toastsDraw( m_ui, m_screen == ScreenE::TITLE, card.width > 0.0f ? &card : nullptr );
     if ( m_demo && play && !m_launch.m_closeup )
         m_ui.text( "Demo", Ui::viewW() - 20 * Ui::scale(), Ui::viewH() - 40 * Ui::scale(),
                    22 * Ui::scale(), { 255, 255, 255, 160 }, AlignE::RIGHT );

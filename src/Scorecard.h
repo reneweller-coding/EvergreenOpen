@@ -83,7 +83,8 @@ struct CardViewS
  * @param[in] ui     text
  * @param[in] round  the round
  * @param[in] view   what to show
+ * @return where the card is (the messages go above it or into its corner: toastsDraw())
  */
-void drawScorecard( const Ui &ui, const RoundS &round, const CardViewS &view );
+Rectangle drawScorecard( const Ui &ui, const RoundS &round, const CardViewS &view );
 
 }   // namespace evergreen

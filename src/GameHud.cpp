@@ -1352,6 +1352,15 @@ void drawHud( const HudContextS &h0 )
         if ( free( { S( 20 ), below, tw, th } ) ) h.m_toastX = S( 20 ), h.m_toastY = below;
         else if ( !free( { W * 0.5f - tw * 0.5f, h.m_toastY, tw, th } ) && bc.m_alpha > 0.0f )
             h.m_toastY = bc.m_area.y + bc.m_area.height + S( 8 );
+        // On a phone a button may be there as well: then the nearest gap beside or below.
+        const float narrow = S( 320 );
+        if ( h.m_touch && h.m_toastX < 0.0f && !free( { W * 0.5f - narrow * 0.5f, h.m_toastY, narrow, th } ) )
+            for ( int k = 0; k < 60 && h.m_toastX < 0.0f; ++k )
+            {
+                const float x = W * 0.5f - narrow * 0.5f + ( k % 2 ? 1.0f : -1.0f ) * S( 24.0f * ( ( k % 12 + 1 ) / 2 ) ),
+                            y = h.m_toastY + S( 14.0f * ( k / 12 ) );
+                if ( free( { x, y, narrow, th } ) ) h.m_toastX = x, h.m_toastY = y;
+            }
     }
     // Paused on a phone the list fills the space under the hole panel: the lines that hang there wait.
     auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" || id == "team" ); };

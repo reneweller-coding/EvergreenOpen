@@ -171,7 +171,7 @@ int toastsPending()
     return static_cast<int>( g_toasts.size() );
 }
 
-void toastsDraw( const Ui &ui, bool bottom )
+void toastsDraw( const Ui &ui, bool bottom, const Rectangle *card )
 {
     if ( g_toasts.empty() || hudQuiet() ) return;
     const ToastS &t = g_toasts.front();
@@ -180,7 +180,14 @@ void toastsDraw( const Ui &ui, bool bottom )
     const float   a = std::max( 0.0f, std::min( in, out ) );
     const float   w = std::max( 360.0f * s, std::max( ui.width( t.m_title, 28 * s ), ui.width( t.m_sub, 20 * s ) ) + 90 * s ), h = 74 * s;
     const float   H = Ui::viewH();
-    const float   x = W * 0.5f - w * 0.5f, y = bottom ? H - ( 150.0f - 30.0f * ( 1.0f - in ) ) * s : ( 126.0f - 30.0f * ( 1.0f - in ) ) * s;
+    float         x = W * 0.5f - w * 0.5f, y = bottom ? H - ( 150.0f - 30.0f * ( 1.0f - in ) ) * s : ( 126.0f - 30.0f * ( 1.0f - in ) ) * s;
+    if ( card )
+    {
+        const bool above = card->y > h + 14 * s;
+        y = above ? card->y - h - 8 * s : std::max( card->y + 6 * s, 6 * s );
+        if ( !above ) x = W - w - 8 * s;
+        y -= 14.0f * ( 1.0f - in ) * s;
+    }
     ui.panel( { x, y, w, h }, { 252, 247, 236, static_cast<unsigned char>( 240 * a ) } );
     DrawCircleV( { x + 34 * s, y + h * 0.5f }, 14 * s, { t.m_color.r, t.m_color.g, t.m_color.b, static_cast<unsigned char>( 255 * a ) } );
     ui.text( "*", x + 34 * s, y + h * 0.5f - 12 * s, 28 * s, { 255, 255, 255, static_cast<unsigned char>( 255 * a ) }, AlignE::CENTER, false );
