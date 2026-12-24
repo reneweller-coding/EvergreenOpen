@@ -36,24 +36,6 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Trockenmauern und im Winter die fernen Rebzeilen sind noch die einfachen Körper von 0.7.
 - Die Stimmung gilt voll nur zur eigenen Tageszeit des Platzes; bei anderer gewählter Zeit bleibt ein Fünftel davon.
 
-**Spielstand-Sicherung** (am Windows- und Linux-Programm über das echte Menü durchgefahren, siehe Abschnitt 4)
-
-- Der echte Ordner `Dokumente/EvergreenOpen` wurde nie beschrieben: jeder Testlauf ohne sichtbares Fenster schreibt in
-  seinen eigenen `--settings-dir`. Der erste echte Klick auf „Jetzt sichern“ ist also der erste dort.
-- Die Geister von Freunden kommen seit 0.7 mit in die Sicherung und beim Wiederherstellen in ihren Ordner zurück
-  (`Dokumente/EvergreenOpen/Geister`); geprüft nur mit eigenem `--settings-dir`, wo der Ordner daneben liegt.
-- Wer 0.6.0 mit einem Stand aus 0.7 startet: es läuft, vergisst aber Geburtstag, Festschalter, Teamwahl und Absendername;
-  Sticker, Eicheln, Herzen, Pokale und Fänge bleiben.
-- Fotos und Geister über 32 MB je Datei bzw. 384 MB zusammen bleiben weg; Geister-Dateinamen mit anderen Zeichen als
-  Buchstaben, Ziffern und `._- ()+,=@` ebenfalls.
-- Gerätewerte (Fenster, Grafik, Bildrate, Vibration, Tasten, Schriftgröße) kommen mit Absicht nicht zurück.
-- Mitten in einer Runde gibt es die Seite mit Absicht nicht (nur vom Hauptmenü aus).
-- **Android:** gesichert wird in den App-Ordner auf dem gemeinsamen Speicher (wird beim Deinstallieren gelöscht),
-  zusätzlich wenn erlaubt nach `Documents/EvergreenOpen`; nach einer Neuinstallation darf die App diese Kopie womöglich
-  nicht mehr lesen. Auf keinem Gerät ausprobiert.
-- Seit 0.6.0 speichert das Spiel seinen Stand am PC und auf dem Deck alle 30 s (vorher dort nur beim Beenden: ein Absturz
-  oder ein leerer Akku kostete die ganze Sitzung).
-
 **Gras und Boden (0.8)**
 
 - Alle acht Plätze haben das neue Gras, in jeder Jahreszeit. Auf dem Steam Deck gemessen ist nur Stufe 1 (Heidekamp 4: Szene
@@ -151,6 +133,24 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
 - Mit den Stimmen sind die Rivalen nicht verbunden: ihre Sätze stehen nur da.
 - Das Feld eines Turniers wird ohne Zuschauer, Wahrzeichen und Festsachen ausgerechnet; nur wer am Gerät spielt, trifft darauf.
 - In einem Turnier über zwei Runden merkt sich jedes Loch nur die Zuschauer des letzten Besuchs.
+
+**Spielstand-Sicherung** (am Windows- und Linux-Programm über das echte Menü durchgefahren, siehe Abschnitt 4)
+
+- Der echte Ordner `Dokumente/EvergreenOpen` wurde nie beschrieben: jeder Testlauf ohne sichtbares Fenster schreibt in
+  seinen eigenen `--settings-dir`. Der erste echte Klick auf „Jetzt sichern“ ist also der erste dort.
+- Die Geister von Freunden kommen seit 0.7 mit in die Sicherung und beim Wiederherstellen in ihren Ordner zurück
+  (`Dokumente/EvergreenOpen/Geister`); geprüft nur mit eigenem `--settings-dir`, wo der Ordner daneben liegt.
+- Wer 0.6.0 mit einem Stand aus 0.7 startet: es läuft, vergisst aber Geburtstag, Festschalter, Teamwahl und Absendername;
+  Sticker, Eicheln, Herzen, Pokale und Fänge bleiben.
+- Fotos und Geister über 32 MB je Datei bzw. 384 MB zusammen bleiben weg; Geister-Dateinamen mit anderen Zeichen als
+  Buchstaben, Ziffern und `._- ()+,=@` ebenfalls.
+- Gerätewerte (Fenster, Grafik, Bildrate, Vibration, Tasten, Schriftgröße) kommen mit Absicht nicht zurück.
+- Mitten in einer Runde gibt es die Seite mit Absicht nicht (nur vom Hauptmenü aus).
+- **Android:** gesichert wird in den App-Ordner auf dem gemeinsamen Speicher (wird beim Deinstallieren gelöscht),
+  zusätzlich wenn erlaubt nach `Documents/EvergreenOpen`; nach einer Neuinstallation darf die App diese Kopie womöglich
+  nicht mehr lesen. Auf keinem Gerät ausprobiert.
+- Seit 0.6.0 speichert das Spiel seinen Stand am PC und auf dem Deck alle 30 s (vorher dort nur beim Beenden: ein Absturz
+  oder ein leerer Akku kostete die ganze Sitzung).
 
 **Tagesrunde**
 

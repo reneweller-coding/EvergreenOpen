@@ -2,8 +2,8 @@
 
 Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, acht Plätze in warmen Landschaften, runde
 Spielzeugfiguren mit eigenen Outfits, Begleiter-Tiere, Tiere am Wegesrand, Wetter und Jahreszeiten, Turniere, Training,
-Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.7.0. Der Plan steht
-in `docs/PLAN.md` und `docs/PLAN_0.5.md` bis `docs/PLAN_0.7.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
+Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.8.0. Der Plan steht
+in `docs/PLAN.md` und `docs/PLAN_0.5.md` bis `docs/PLAN_0.8.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
 `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
 ## Spielen
@@ -25,43 +25,6 @@ Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obs
 
 ## Neu in 0.8
 
-### Meisterlöcher
-
-Jeder Platz hat jetzt **ein Meisterloch**, an dem man sich am Abschlag (oder vor dem Grün) entscheidet: sicher außen herum
-oder mutig direkt. Der Überflug und die Karte zeigen beide Wege (sicher blau gestrichelt, mutig orange), am Abschlag
-steht eine Tafel, und beim ersten Mal sagt ein Satz, worum es geht.
-
-| Platz | Loch | Name | Die Entscheidung |
-|---|---|---|---|
-| Lindenhain | 11, Par 4 | **Tempelteich** | außen um die Teichwiese oder über das Wasser gleich aufs Grün |
-| Silbersee | 10, Par 4 | **Silberkap** | am Ufer entlang oder ein Stück See abkürzen |
-| Dünenkamm | 4, Par 5 | **Kuttertal** | die breite Bahn hinter den Dünen oder das schmale Tal am Strand |
-| Goldbuche | 10, Par 4 | **Burgblick** | hoch über dem Tal: um die Buchen herum oder über ihre Wipfel |
-| Almwiese | 8, Par 5 | **Kapellenbach** | vor dem Bach ablegen oder mit dem zweiten Schlag drüber |
-| Kirschgarten | 16, Par 3 | **Schwanenhals** | rechts auf den Rasen oder aufs Grün auf der Halbinsel |
-| Heidekamp | 13, Par 4 | **Mühlengabel** | die geteilte Bahn: rechts an der Mühle vorbei oder links übers Moorwasser |
-| Rebenhang | 9, Par 4 | **Drei Terrassen** | unten breit oder hinauf auf die mittlere Terrasse |
-
-Mutig lohnt sich für gute Spieler und schwankt mehr; wer noch übt, kommt außen herum genauso gut oder besser ans Ziel. Wer den mutigen
-Weg schafft (über das Hindernis und im Spiel geblieben), findet den Sticker des Lochs; die volle Seite *Meisterlöcher*
-bringt die **Meisterplakette** fürs Regal und den Ball **Meistergold**. Für den Sticker-Rahmen des ganzen Hefts zählt sie nicht.
-
-Bestwerte bleiben, auch auf diesen acht Löchern; dort läuft ein Geist von früher nicht mit, weil der Boden ein anderer ist.
-Alle anderen 136 Löcher sind unverändert.
-
-### Neues Gras auf allen acht Plätzen
-
-- **Man sieht jetzt, wo man liegt:** Fairway, Semirough, Rough, Grün, Sand und Waldboden haben eigene Farben, Höhen und
-  klare Kanten, auch weit vorn auf der Bahn. Im Rough stehen echte Halme, die sich in den Böen neigen.
-- **Jeder Platz hat seinen Bewuchs:** Tau und Schilfgras am Silbersee, Strandhafer mit Sand dazwischen am Dünenkamm, Laub im Gras
-  der Goldbuche, die Blumenwiese auf der Almwiese, Blütenblätter im Kirschgarten, Heidekraut in Heidekamp, trockenes Gras
-  zwischen den Terrassen am Rebenhang.
-- **Jahreszeiten:** frisches Grün im Frühling, Stroh und Laub im Herbst, im Winter Schnee im Rough und Reif auf dem
-  Gemähten. Nachts leuchten die Laternen ins Gras.
-- **Der Ball bleibt zu finden:** er liegt in einer kleinen Mulde, die zur Kamera hin offen ist; ringsum liegen weder
-  Blüten noch Blätter.
-- *Grafik: niedrig* und Telefone zeigen den neuen Boden ohne Halme.
-
 ### Freies Bild
 
 - **Schlanke Anzeige:** Die großen Tafeln sind weg. Unten steht ein einziger Streifen mit Schläger, Lage und Kraftbalken, oben eine
@@ -75,6 +38,19 @@ Alle anderen 136 Löcher sind unverändert.
   das Spin-Feld, ein Tipp auf die Karte vergrößert sie. *Optionen → Barrierefreiheit → Schwungknopf* tauscht die Seiten.
 - **Lesbar auf 7 Zoll und auf dem Telefon:** keine Schrift im Spiel ist mehr kleiner als 18 Punkte bei 800 Zeilen.
 - Wer die Tafeln mag: *Optionen → Anzeige & Sprache → Anzeige: Ausführlich*.
+
+### Neues Gras auf allen acht Plätzen
+
+- **Man sieht jetzt, wo man liegt:** Fairway, Semirough, Rough, Grün, Sand und Waldboden haben eigene Farben, Höhen und
+  klare Kanten, auch weit vorn auf der Bahn. Im Rough stehen echte Halme, die sich in den Böen neigen.
+- **Jeder Platz hat seinen Bewuchs:** Tau und Schilfgras am Silbersee, Strandhafer mit Sand dazwischen am Dünenkamm, Laub im Gras
+  der Goldbuche, die Blumenwiese auf der Almwiese, Blütenblätter im Kirschgarten, Heidekraut in Heidekamp, trockenes Gras
+  zwischen den Terrassen am Rebenhang.
+- **Jahreszeiten:** frisches Grün im Frühling, Stroh und Laub im Herbst, im Winter Schnee im Rough und Reif auf dem
+  Gemähten. Nachts leuchten die Laternen ins Gras.
+- **Der Ball bleibt zu finden:** er liegt in einer kleinen Mulde, die zur Kamera hin offen ist; ringsum liegen weder
+  Blüten noch Blätter.
+- *Grafik: niedrig* und Telefone zeigen den neuen Boden ohne Halme.
 
 ### Neue Bäume, eigenes Licht für jeden Platz
 
@@ -116,6 +92,30 @@ Alle anderen 136 Löcher sind unverändert.
 
   Eigene Figuren wählen ihren im Editor. Auch Rivalen spielen ihren, aber selten. Er gilt überall wie der Power-Schlag, auch in
   Tagesrunde, Wochenpokal und Turnier. Zehn Stück öffnen die Ballspur *Seidenband*.
+
+### Meisterlöcher
+
+Jeder Platz hat jetzt **ein Meisterloch**, an dem man sich am Abschlag (oder vor dem Grün) entscheidet: sicher außen herum
+oder mutig direkt. Der Überflug und die Karte zeigen beide Wege (sicher blau gestrichelt, mutig orange), am Abschlag
+steht eine Tafel, und beim ersten Mal sagt ein Satz, worum es geht.
+
+| Platz | Loch | Name | Die Entscheidung |
+|---|---|---|---|
+| Lindenhain | 11, Par 4 | **Tempelteich** | außen um die Teichwiese oder über das Wasser gleich aufs Grün |
+| Silbersee | 10, Par 4 | **Silberkap** | am Ufer entlang oder ein Stück See abkürzen |
+| Dünenkamm | 4, Par 5 | **Kuttertal** | die breite Bahn hinter den Dünen oder das schmale Tal am Strand |
+| Goldbuche | 10, Par 4 | **Burgblick** | hoch über dem Tal: um die Buchen herum oder über ihre Wipfel |
+| Almwiese | 8, Par 5 | **Kapellenbach** | vor dem Bach ablegen oder mit dem zweiten Schlag drüber |
+| Kirschgarten | 16, Par 3 | **Schwanenhals** | rechts auf den Rasen oder aufs Grün auf der Halbinsel |
+| Heidekamp | 13, Par 4 | **Mühlengabel** | die geteilte Bahn: rechts an der Mühle vorbei oder links übers Moorwasser |
+| Rebenhang | 9, Par 4 | **Drei Terrassen** | unten breit oder hinauf auf die mittlere Terrasse |
+
+Mutig lohnt sich für gute Spieler und schwankt mehr; wer noch übt, kommt außen herum genauso gut oder besser ans Ziel. Wer den mutigen
+Weg schafft (über das Hindernis und im Spiel geblieben), findet den Sticker des Lochs; die volle Seite *Meisterlöcher*
+bringt die **Meisterplakette** fürs Regal und den Ball **Meistergold**. Für den Sticker-Rahmen des ganzen Hefts zählt sie nicht.
+
+Bestwerte bleiben, auch auf diesen acht Löchern; dort läuft ein Geist von früher nicht mit, weil der Boden ein anderer ist.
+Alle anderen 136 Löcher sind unverändert.
 
 ### Zuschauer und die Freunde auf der Tour
 
@@ -446,7 +446,7 @@ Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
 
     .\tools\build_android.ps1                # bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
 
-Die Version (`<version>`, jetzt 0.7.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
+Die Version (`<version>`, jetzt 0.8.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
 `EVERGREEN_VERSION` im Code (klein auf dem Titelbild). Im Android-Manifest stehen `versionName` und
 `versionCode` getrennt davon; sie sind von Hand zu pflegen.
 

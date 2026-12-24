@@ -686,8 +686,6 @@ private:
         // The heart sits high: from below needles are seen, not a bowl.
         core( at + Vector3{ 0.0f, 0.16f * r * squash, 0.0f }, r * 0.64f, squash * 0.78f, scaleColor( dark, 1.15f ), dim,
               near ? 4 : 3, near ? 7 : 5 );
-        RoundS body = crown;
-        body.m_squash = squash;
         const int count = near ? 9 : 5;
         for ( int k = 0; k < count; ++k )
         {
@@ -900,7 +898,6 @@ private:
     void hedge()
     {
         const auto [dark, dim] = heart();
-        const RoundS body = { { 0.0f, 0.5f, 0.0f }, 0.6f, 0.75f };
         box( { 0.0f, 0.45f, 0.0f }, { 0.52f, 0.42f, 0.26f }, dark, dim, KindCore );
         for ( int k = 0; k < 6; ++k )
         {
@@ -979,9 +976,8 @@ private:
         const float wide = shadow ? 0.30f : 0.15f, tall = ( shadow ? 0.42f : 0.36f ) * ( 0.75f + 0.25f * full );
         box( at( 0.0f, 1.08f, 0.0f ), { wide * ( 0.6f + 0.4f * full ), tall, h }, dark, dim, KindCore );
         if ( shadow ) return;
-        const RoundS body = { at( 0.0f, 1.08f, 0.0f ), 0.5f, 1.0f };
-        const int    count = near ? 7 : 3;
-        const float  size = ( near ? 0.36f : 0.56f ) * ( 0.7f + 0.3f * full );
+        const int   count = near ? 7 : 3;
+        const float size = ( near ? 0.36f : 0.56f ) * ( 0.7f + 0.3f * full );
         for ( int k = 0; k < count; ++k )
             for ( int row = 0; row < ( near ? 3 : 2 ); ++row )
             {
