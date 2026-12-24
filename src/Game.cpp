@@ -1173,7 +1173,8 @@ void Game::frame( float realDt, bool render )
     m_time += dt;
     m_screenTime += dt;
     m_bannerAge += dt;
-    if ( m_launch.m_bench ) m_frameTimes.push_back( realDt );
+    static const bool holedOnly = std::getenv( "EVERGREEN_BENCH_DONE" ) != nullptr;   // only what follows the last putt: New Year's finale
+    if ( m_launch.m_bench && ( !holedOnly || m_screen == ScreenE::HOLE_DONE ) ) m_frameTimes.push_back( realDt );
     m_input.setBindings( m_settings.m_bind );
     m_in = m_input.read( dt );
     {   // The touch layer (Touch.h) adds the fingers to the input; the computer's demo needs no controls.
