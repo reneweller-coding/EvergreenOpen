@@ -10,6 +10,7 @@
 #include "Characters.h"
 #include "Course.h"
 #include "CritterAlbum.h"
+#include "Feasts.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "Records.h"
@@ -376,6 +377,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     const std::string navHint = env.m_in && env.m_in->m_gamepad
                                     ? L( "Stick wählen · A bestätigen · B zurück", "Stick choose · A confirm · B back" )
                                     : L( "Hoch/Runter wählen · Links/Rechts ändern · Leertaste bestätigt · Esc zurück", "Up/Down choose · Left/Right change · Space confirms · Esc back" );
+    const char *hello = feastGreeting() ? feastGreeting() : L( "Ein gemütliches Golfspiel", "A cosy golf game" );   // a feast greets
     switch ( pg )
     {
     case PageE::TITLE:
@@ -386,7 +388,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
         ui.panel( { cx - S( 240 ), H * 0.16f, S( 480 ), S( 370 ) }, { 40, 60, 48, 140 } );
         ui.text( "Evergreen", cx, H * 0.16f + S( 20 ), S( 96 ), White, AlignE::CENTER );
         ui.text( "Open", cx, H * 0.16f + S( 112 ), S( 96 ), White, AlignE::CENTER );
-        ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), cx, H * 0.16f + S( 226 ), S( 28 ), { 255, 250, 235, 235 }, AlignE::CENTER );
+        ui.text( hello, cx, H * 0.16f + S( 226 ), S( 28 ), { 255, 250, 235, 235 }, AlignE::CENTER );
         const std::string go = env.m_touch ? L( "Zum Starten tippen", "Tap to start" ) : env.m_in && env.m_in->m_gamepad ? L( "A drücken", "Press A" ) : L( "Leertaste oder Klick", "Press Space or click" );
         ui.text( go, cx, H * 0.16f + S( 292 ), S( 30 ), { 255, 252, 240, static_cast<unsigned char>( 255 * pulse ) }, AlignE::CENTER );
         ui.text( "v" EVERGREEN_VERSION, W * 0.5f, H - S( 34 ), S( 16 ), { 255, 252, 240, 150 }, AlignE::CENTER );   // CMake's project version
@@ -395,7 +397,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::MAIN:
         // The clubhouse's terrace is the scene on the left; the title and the list on the right.
         ui.text( "Evergreen Open", area.x + area.width * 0.5f, S( 30 ), S( 72 ), White, AlignE::CENTER );
-        ui.text( L( "Ein gemütliches Golfspiel", "A cosy golf game" ), area.x + area.width * 0.5f, S( 108 ), S( 23 ), { 255, 250, 235, 230 }, AlignE::CENTER );
+        ui.text( hello, area.x + area.width * 0.5f, S( 108 ), S( 23 ), { 255, 250, 235, 230 }, AlignE::CENTER );
         listDraw( env, rs, area, rowH );
         break;
     case PageE::CLUBHOUSE: drawClubhousePage( env ); return;
@@ -530,6 +532,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::OPT_ACCESS:
     case PageE::OPT_SAVE:
     case PageE::OPT_RESTORE: drawAccessPage( env, rs ); break;
+    case PageE::OPT_FEASTS: drawFeastPage( env, rs ); break;
     case PageE::TUTORIAL: drawTutorial( env ); return;
     case PageE::EDITOR: drawEditorPage( env, rs ); return;
     case PageE::EDITOR_NAME: drawNamePage( env ); return;

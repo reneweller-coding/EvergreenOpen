@@ -62,6 +62,7 @@ enum class PageE : int
     OPT_ACCESS,    ///< accessibility: colours, text size, the touch controls' side (MenuAccess.cpp)
     OPT_SAVE,      ///< back up and restore the save (MenuAccess.cpp)
     OPT_RESTORE,   ///< the question before restoring
+    OPT_FEASTS,    ///< the feasts through the year, Christmas time, the birthday (MenuFeasts.cpp)
     COUNT          ///< how many
 };
 
@@ -471,6 +472,10 @@ private:
     std::vector<RowS> accessRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         accessListArea() const;
     void              drawAccessPage( const MenuEnvS &env, const std::vector<RowS> &rows );
+    // The feasts (MenuFeasts.cpp).
+    std::vector<RowS> feastRows( const MenuEnvS &env, MenuOutS &out );
+    Rectangle         feastListArea() const;
+    void              drawFeastPage( const MenuEnvS &env, const std::vector<RowS> &rows );
     // The competition and training pages (MenuEvents.cpp).
     std::vector<RowS> eventRows( const MenuEnvS &env, MenuOutS &out );
     Rectangle         eventListArea() const;
