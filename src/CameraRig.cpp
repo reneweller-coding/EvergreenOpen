@@ -192,11 +192,40 @@ bool inCrown( const Terrain &terrain, Vector3 p )
     return false;
 }
 
+/** @return a ball on the ground shows over the wild grass between it and a camera (the blades close round it lie flat) */
+bool overGrass( const Terrain &terrain, Vector3 eye, Vector3 p )
+{
+    const float len = Vector3Distance( eye, p );
+    for ( float d = 2.0f; d < len - 0.5f; d += 0.7f )
+    {
+        const Vector3  q = Vector3Lerp( p, eye, d / len );
+        const SurfaceE s = terrain.surfaceAt( q.x, q.z );
+        if ( ( s == SurfaceE::ROUGH || s == SurfaceE::FOREST || s == SurfaceE::OB ) && q.y < terrain.heightAt( q.x, q.z ) + 0.35f ) return false;
+    }
+    return true;
+}
+
 /** @return a point lies on the hole's ground, not out at its edge */
 bool onGrid( const Terrain &terrain, Vector3 p )
 {
     const Vector2 lo = terrain.gridMin(), hi = terrain.gridMax();
     return p.x > lo.x + 4.0f && p.x < hi.x - 4.0f && p.z > lo.y + 4.0f && p.z < hi.y - 4.0f;
+}
+
+constexpr float GreenSteep = 24.0f;   ///< degrees: the green's camera never looks down on the ball or the hole more steeply
+
+constexpr float GreenApart = 56.0f;   ///< degrees: ball and hole lie no further apart for it, both fit its widest picture
+
+/** @return how steeply a camera looks down on a point (deg; below 0 it looks up at it) */
+float steepness( Vector3 eye, Vector3 p )
+{
+    return std::atan2( eye.y - p.y, std::max( Vector2Distance( { eye.x, eye.z }, { p.x, p.z } ), 0.1f ) ) * RadToDeg;
+}
+
+/** @return how far a camera may rise from its place until it looks down on a point as steeply as the green's may (m; 0: it does already) */
+float riseLeft( Vector3 place, Vector3 p )
+{
+    return std::max( 0.0f, p.y + std::tan( GreenSteep * DegToRad ) * Vector2Distance( { place.x, place.z }, { p.x, p.z } ) - place.y );
 }
 
 /** @brief A camera: where it stands, what it looks at, how wide it sees. */
@@ -688,7 +717,7 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
     float best = 0.0f;
     auto  take = [&]( Vector3 p, bool land, bool incoming )
     {
-        const bool  r = CameraRig::sees( terrain, p, rest ), m = CameraRig::sees( terrain, p, roll );
+        const bool  r = CameraRig::sees( terrain, p, rest ) && overGrass( terrain, p, rest ), m = CameraRig::sees( terrain, p, roll );
         const float score = ( land ? 4.0f : 0.0f ) + ( incoming ? 1.5f : 0.0f ) + ( r ? 2.0f : 0.0f ) + ( m ? 1.0f : 0.0f );
         if ( score > best + 0.01f ) best = score, m_fixed = p;
         return land && incoming && r && m;
@@ -720,22 +749,40 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
     // Where the ball comes from: a point over its line some way out (the first try wants a free view of it too).
     const float   out = clampf( Vector3Distance( in.m_origin, in.m_pin ) * 0.35f, 12.0f, 45.0f );
     const Vector3 incoming = in.m_pin + back * out + up * ( 3.0f + out * 0.25f );
+    // Never steeply from above, neither on the hole nor on the ball, wherever it rolls, and both of them in one picture.
+    auto unfit = [&]( Vector3 p )
+    {
+        const Vector3 hole = flat( pin - p, back );
+        if ( steepness( p, pin ) > GreenSteep ) return true;
+        for ( const Vector3 &b : { land, roll, rest } )
+            if ( steepness( p, b ) > GreenSteep || Vector3DotProduct( hole, flat( b - p, hole ) ) < std::cos( GreenApart * DegToRad ) ) return true;
+        return false;
+    };
+    auto good = [&]( float r, float ang, float lift )   // a place there; true: it sees everything
+    {
+        Vector3 p = in.m_pin + turnY( back, ang * DegToRad ) * r;
+        // Higher over water nearby (flat water seen from 1.5 m is only a sliver).
+        p.y = ground( p ) + 1.5f + 2.5f * waterAhead( terrain, p, flat( in.m_origin - p, back ), 70.0f ) + lift;
+        if ( !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) || unfit( p ) ||
+             terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f || thingBefore( terrain, p, pin ) )
+            return false;
+        const bool here = clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f );
+        return ( here || best < 4.0f ) && take( p, here, here && clearView( terrain, p, incoming, 0.3f ) );
+    };
     for ( float r : { 17.0f, 22.0f, 13.0f } )
         for ( float ang : { 135.0f, 120.0f, 150.0f, 105.0f, 160.0f, 90.0f } )
             for ( float sg : { first, -first } )
-            {
-                Vector3 p = in.m_pin + turnY( back, sg * ang * DegToRad ) * r;
-                // Higher over water nearby (flat water seen from 1.5 m is only a sliver).
-                p.y = ground( p ) + 1.5f + 2.5f * waterAhead( terrain, p, flat( in.m_origin - p, back ), 70.0f );
-                if ( !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ||
-                     terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f || thingBefore( terrain, p, pin ) )
-                    continue;
-                if ( take( p, clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f ), clearView( terrain, p, incoming, 0.3f ) ) ) return;
-            }
-    if ( best >= 4.0f ) return;
-    m_fixed = in.m_pin + turnY( back, first * 140.0f * DegToRad ) * 18.0f;
-    m_fixed.y = ground( m_fixed ) + 7.0f;
-    m_fixed.y = std::max( m_fixed.y, inTrees( terrain, m_fixed ) + 1.0f );
+                if ( good( r, sg * ang, 0.0f ) ) return;
+    // Trees or a rise before the landing or the roll from all of them: a little higher, closer, further round.
+    for ( float lift : { 2.0f, 4.0f } )
+        for ( float r : { 17.0f, 12.0f, 26.0f } )
+            for ( float ang : { 135.0f, 105.0f, 165.0f, 75.0f, 50.0f, 25.0f } )
+                for ( float sg : { first, -first } )
+                    if ( best < 7.0f && good( r, sg * ang, lift ) ) return;
+    if ( best >= 3.0f ) return;   // the landing, or all of the roll
+    // Woods close round the green: from the fairway's side, where it is always open.
+    m_fixed = in.m_pin + back * 16.0f;
+    m_fixed.y = std::max( ground( m_fixed ), in.m_pin.y ) + 4.5f;
 }
 
 void CameraRig::keepInSight( CamModeE mode, const CamInputS &in, const Terrain &terrain, Vector3 place, float dt )
@@ -744,29 +791,38 @@ void CameraRig::keepInSight( CamModeE mode, const CamInputS &in, const Terrain &
     const Vector3 ball = in.m_ball + up * 0.12f;
     Vector3       soon = ball + in.m_ballVel * 0.45f;
     soon.y = std::max( soon.y, terrain.heightAt( soon.x, soon.z ) + 0.12f );
-    auto free = [&]( Vector3 p ) { return CameraRig::sees( terrain, p, ball ) && CameraRig::sees( terrain, p, soon ); };
+    const bool low = mode != CamModeE::SIDE && ball.y - terrain.heightAt( ball.x, ball.z ) < 0.3f;   // it rolls or lies: the grass counts
+    auto       free = [&]( Vector3 p ) { return CameraRig::sees( terrain, p, ball ) && CameraRig::sees( terrain, p, soon ) && ( !low || overGrass( terrain, p, ball ) ); };
     m_chosen += dt;
     m_hidden = CameraRig::sees( terrain, m_pos, ball ) ? 0.0f : m_hidden + dt;
+    const float highest = std::min( riseLeft( place, ball ), riseLeft( place, in.m_pin ) );   // the green's camera: not steeply from above
+    if ( mode == CamModeE::GREENSIDE ) m_riseTo = std::min( m_riseTo, highest );
     if ( !free( place + up * m_riseTo ) )
     {
         // Still up in the air behind a crown it soon comes out; once it is down the camera goes as high as it takes.
-        const float most = mode == CamModeE::SIDE ? 15.0f : in.m_ball.y - terrain.heightAt( in.m_ball.x, in.m_ball.z ) < 3.0f ? 12.0f : 4.0f;
-        bool        found = false;
+        float most = mode == CamModeE::SIDE ? 15.0f : in.m_ball.y - terrain.heightAt( in.m_ball.x, in.m_ball.z ) < 3.0f ? 12.0f : 4.0f;
+        if ( mode == CamModeE::GREENSIDE ) most = std::min( most, highest );
+        bool found = false;
         for ( float r = m_riseTo + 1.5f; r <= most && !found; r += 1.5f )
             if ( free( place + up * r ) ) m_riseTo = r, found = true;
         if ( !found && mode != CamModeE::SIDE && m_hidden > 0.3f && m_chosen > 1.0f )
         {
             // Nothing helps there: a cut to another place round the ball, the nearest to where it looks from now.
             const Vector3 from = flat( place - soon, { 0, 0, -1 } );
-            for ( float dist : { 15.0f, 22.0f, 10.0f } )
-                for ( float ang : { 40.0f, -40.0f, 75.0f, -75.0f, 110.0f, -110.0f, 150.0f, -150.0f, 180.0f } )
-                {
-                    Vector3 p = soon + turnY( from, ang * DegToRad ) * dist;
-                    p.y = std::max( terrain.heightAt( p.x, p.z ), terrain.waterLevelAt( p.x, p.z ) ) + 2.2f + 0.08f * dist;
-                    if ( found || !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || thingBefore( terrain, p, soon ) || !free( p ) ) continue;
-                    m_fixed = p, m_rise = m_riseTo = m_hidden = m_chosen = 0.0f;
-                    m_snap = found = true;
-                }
+            for ( const bool both : { true, false } )   // by the green the hole as well, if a place shows both
+                for ( float dist : { 15.0f, 22.0f, 10.0f } )
+                    for ( float ang : { 0.0f, 40.0f, -40.0f, 75.0f, -75.0f, 110.0f, -110.0f, 150.0f, -150.0f, 180.0f } )
+                    {
+                        if ( found || ( both && mode != CamModeE::GREENSIDE ) ) continue;
+                        Vector3 p = soon + turnY( from, ang * DegToRad ) * dist;
+                        p.y = std::max( terrain.heightAt( p.x, p.z ), terrain.waterLevelAt( p.x, p.z ) ) + 2.2f + 0.08f * dist;
+                        if ( !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || thingBefore( terrain, p, soon ) ) continue;
+                        if ( mode == CamModeE::GREENSIDE && ( steepness( p, ball ) > GreenSteep || steepness( p, in.m_pin ) > GreenSteep ) ) continue;
+                        if ( both && ( Vector3DotProduct( flat( in.m_pin - p, from ), flat( soon - p, from ) ) < std::cos( GreenApart * DegToRad ) || !CameraRig::sees( terrain, p, in.m_pin + up * 0.3f ) ) ) continue;
+                        if ( !free( p ) ) continue;
+                        m_fixed = p, m_rise = m_riseTo = m_hidden = m_chosen = 0.0f;
+                        m_snap = found = true;
+                    }
         }
     }
     m_rise = approach( m_rise, m_riseTo, 3.0f, dt );
