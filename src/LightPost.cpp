@@ -168,7 +168,8 @@ void LightPost::shutdown()
 
 void LightPost::ensure( int w, int h )
 {
-    constexpr int Four = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16, One = PIXELFORMAT_UNCOMPRESSED_R16, Bytes = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+    constexpr int Four = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16, One = PIXELFORMAT_UNCOMPRESSED_R16,
+                  Bytes = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
     auto          make = [&]( RenderTexture2D &t, int tw, int th, int format )
     {
         tw = std::max( tw, 8 ), th = std::max( th, 8 );
@@ -190,8 +191,8 @@ void LightPost::render( const Texture2D &depth, const Camera3D &camera, const Li
     if ( m_distance.id == 0 ) return;
     ensure( depth.width, depth.height );
     if ( m_halfDistance.id == 0 ) return;
-    const float aspect = static_cast<float>( depth.width ) / static_cast<float>( std::max( depth.height, 1 ) );
-    const float tanHalf = std::tan( camera.fovy * 0.5f * DegToRad );
+    const float   aspect = static_cast<float>( depth.width ) / static_cast<float>( std::max( depth.height, 1 ) );
+    const float   tanHalf = std::tan( camera.fovy * 0.5f * DegToRad );
     const Vector4 lens = { NearPlane, FarPlane, 0.5f / tanHalf, 1.0f / aspect };
     SetShaderValue( m_distance, GetShaderLocation( m_distance, "lens" ), &lens, SHADER_UNIFORM_VEC4 );
     fill( m_halfDistance, m_distance, depth );
