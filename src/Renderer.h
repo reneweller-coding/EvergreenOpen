@@ -92,7 +92,8 @@ struct GroundLookS
 /**
  * @brief What the renderer spends on the high and medium levels on this machine: the desktop's full look, a cheaper
  *        mix for the Steam Deck, steps for phones by their memory and GPU (pickRenderProfile()). Debug override: the
- *        environment variable EVERGREEN_RP, e.g. "shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8".
+ *        environment variable EVERGREEN_RP, e.g. "shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8";
+ *        leaf, ltex, ao, shafts, mood: the trees and the light (all but ltex at 0 is the look of 0.7).
  */
 struct RenderProfileS
 {

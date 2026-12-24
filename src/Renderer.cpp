@@ -89,7 +89,7 @@ DeleteSamplersF    g_glDeleteSamplers = nullptr;
 BindSamplerF       g_glBindSampler = nullptr;
 SamplerParameteriF g_glSamplerParameteri = nullptr;
 
-/** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8"; "mesh=0" draws no scene). */
+/** @brief Applies EVERGREEN_RP ("shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8"; "leaf=0,ao=0,shafts=0,mood=0" the look of 0.7; "mesh=0" draws no scene). */
 void overrideProfile( RenderProfileS &p )
 {
     std::string s = debugSwitch( "rp" );   // EVERGREEN_RP, on Android the property debug.ev.rp
@@ -162,12 +162,16 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         // Phones by their memory and their GPU's class: a weak or small one gets small textures and shadow map, a
         // cheap mirror, near far versions, few tufts and 30 frames a second (the settings' 30/60 row overrides it).
         const int  mb = deviceMemoryMb();
+        p.m_leafTex = 512;   // the leaves need few pixels on a phone; contact shadows and shafts only on the strong ones
+        p.m_contact = 0.0f;
+        p.m_shafts = 0.0f;
         const bool strongGpu = named( gpu, { "Adreno (TM) 7", "Adreno (TM) 8", "Immortalis", "Xclipse", "Mali-G710", "Mali-G715", "Mali-G720",
                                              "Mali-G610", "Mali-G615", "Mali-G78", "Mali-G77" } );
         const bool weakGpu = named( gpu, { "Adreno (TM) 5", "Adreno (TM) 4", "Mali-G5", "Mali-G3", "Mali-T", "PowerVR", "SwiftShader", "llvmpipe" } );
         if ( weakGpu || ( mb > 0 && mb < 3500 ) )
         {
             p.m_name = "phone-low";
+            p.m_leaves = 0.0f;
             p.m_shadowRes = 1024;
             p.m_reflectDiv = 4;
             p.m_reflectEvery = 2;
@@ -181,6 +185,7 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         else if ( strongGpu && ( mb == 0 || mb >= 7000 ) )
         {
             p.m_name = "phone-high";
+            p.m_contact = 1.0f;
             p.m_shadowRes = 2048;
             p.m_reflectDiv = 4;
             p.m_reflectEvery = 2;
