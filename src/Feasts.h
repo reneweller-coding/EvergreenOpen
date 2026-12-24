@@ -173,13 +173,13 @@ void feastHoleMoments( SettingsS &s, int par, const HoleScoreS &h );
 /** @brief The basket on this hole. */
 struct BasketS
 {
-    int   m_found = 0;       ///< eggs found here
-    int   m_hidden = 0;      ///< eggs on the hole (0: no Easter here)
-    float m_age = 99.0f;     ///< seconds since the last one was found
-    float m_shown = 0.0f;    ///< seconds this hole has been played
-    bool  m_open = true;     ///< eggs may be found now (the game sets it: not while a computer rival plays)
-    bool  m_real = false;    ///< ... and count in the book (a real round or walk)
-    bool  m_foot = false;    ///< on foot (the walk): one has to step close
+    int   m_found = 0;      ///< eggs found here
+    int   m_hidden = 0;     ///< eggs on the hole (0: no Easter here)
+    float m_age = 99.0f;    ///< seconds since the last one was found
+    float m_shown = 0.0f;   ///< seconds this hole has been played
+    bool  m_open = true;    ///< eggs may be found now (the game sets it: not while a computer rival plays)
+    bool  m_real = false;   ///< ... and count in the book (a real round or walk)
+    bool  m_foot = false;   ///< on foot (the walk): one has to step close
 };
 
 /** @return the basket */
@@ -196,16 +196,16 @@ const FeastStateS &feastsNow();
 
 // ---- the finale: the fireworks over the round's last hole (Game.cpp, FeastDecor.cpp) ----
 
-constexpr float FinaleWait = 17.0f;    ///< so long the last hole stays for the fireworks (a press goes on at once)
-constexpr float FinaleFirst = 1.7f;    ///< the first rocket starts so long after the last putt: the dusk falls first
-constexpr float FinaleShow = 14.5f;    ///< the show's length; quiet single ones follow behind the scorecard
+constexpr float FinaleWait = 17.0f;   ///< so long the last hole stays for the fireworks (a press goes on at once)
+constexpr float FinaleFirst = 1.7f;   ///< the first rocket starts so long after the last putt: the dusk falls first
+constexpr float FinaleShow = 14.5f;   ///< the show's length; quiet single ones follow behind the scorecard
 
 /** @brief How the finale is seen: the camera stands by the green and looks up over the flag where the fewest trees are. */
 struct FinaleStageS
 {
-    Vector3 m_pos{};       ///< the camera
-    Vector3 m_target{};    ///< what it looks at
-    Vector3 m_centre{};    ///< the middle of the fireworks
+    Vector3 m_pos{};           ///< the camera
+    Vector3 m_target{};        ///< what it looks at
+    Vector3 m_centre{};        ///< the middle of the fireworks
     float   m_ground = 0.0f;   ///< the rockets start at this height
 };
 

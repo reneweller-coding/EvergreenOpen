@@ -36,14 +36,14 @@ enum class ObstacleKindE : int
 struct ObstacleS
 {
     ObstacleKindE m_kind = ObstacleKindE::PARCEL;   ///< what it is made of
-    Vector3       m_at{};             ///< its foot on the ground
-    float         m_yaw = 0.0f;       ///< turned about y
-    float         m_halfX = 0.0f;     ///< the core's half width (without the skin)
-    float         m_halfZ = 0.0f;     ///< ... half depth
-    float         m_top = 0.5f;       ///< the core's top above the foot
-    float         m_round = 0.1f;     ///< the skin's radius
-    Vector2       m_group{};          ///< the middle of the things standing together (x, z): off it a ball rolls down
-    int           m_thing = 0;        ///< which thing it belongs to (several bodies may make one)
+    Vector3       m_at{};                           ///< its foot on the ground
+    float         m_yaw = 0.0f;                     ///< turned about y
+    float         m_halfX = 0.0f;                   ///< the core's half width (without the skin)
+    float         m_halfZ = 0.0f;                   ///< ... half depth
+    float         m_top = 0.5f;                     ///< the core's top above the foot
+    float         m_round = 0.1f;                   ///< the skin's radius
+    Vector2       m_group{};     ///< the middle of the things standing together (x, z): off it a ball rolls down
+    int           m_thing = 0;   ///< which thing it belongs to (several bodies may make one)
 
     /** @return a radius round the foot (x, z) that holds it */
     float reach() const;
@@ -52,9 +52,9 @@ struct ObstacleS
 /** @brief What a contact did. */
 struct ObstacleHitS
 {
-    int     m_body = -1;        ///< the body met (index into the list), -1 none
-    float   m_speed = 0.0f;     ///< how hard (m/s towards it)
-    Vector3 m_normal{};         ///< away from it
+    int     m_body = -1;      ///< the body met (index into the list), -1 none
+    float   m_speed = 0.0f;   ///< how hard (m/s towards it)
+    Vector3 m_normal{};       ///< away from it
 };
 
 /**
@@ -66,7 +66,8 @@ struct ObstacleHitS
  * @param[in]     rolling  it rolls on the ground (pushed sideways only)
  * @return what was met
  */
-ObstacleHitS obstacleContact( const std::vector<ObstacleS> &list, Vector3 from, Vector3 &pos, Vector3 &vel, bool rolling );
+ObstacleHitS obstacleContact( const std::vector<ObstacleS> &list, Vector3 from, Vector3 &pos, Vector3 &vel,
+                              bool rolling );
 
 /**
  * @brief How far a point on the ground lies from the nearest body.
@@ -77,8 +78,8 @@ ObstacleHitS obstacleContact( const std::vector<ObstacleS> &list, Vector3 from, 
  */
 float obstacleDistance( const std::vector<ObstacleS> &list, float x, float z, int *body = nullptr );
 
-constexpr float ReliefAt = 1.0f;     ///< a ball resting this near a body is moved: nobody plays out of a snowman
-constexpr float ReliefTo = 1.35f;    ///< ... at least this far from every one
+constexpr float ReliefAt = 1.0f;    ///< a ball resting this near a body is moved: nobody plays out of a snowman
+constexpr float ReliefTo = 1.35f;   ///< ... at least this far from every one
 
 /**
  * @brief The free drop from the things on the ground: the nearest good place not nearer the hole, dry, in bounds, off the

@@ -39,25 +39,25 @@ enum class FireworkE : int
 /** @brief One rocket. */
 struct RocketS
 {
-    float     m_open = 0.0f;     ///< when it opens (s on the show's clock; it starts FireworkRise before)
-    Vector3   m_at{};            ///< where it opens
-    float     m_size = 9.0f;     ///< the flower's radius (m)
+    float     m_open = 0.0f;   ///< when it opens (s on the show's clock; it starts FireworkRise before)
+    Vector3   m_at{};          ///< where it opens
+    float     m_size = 9.0f;   ///< the flower's radius (m)
     FireworkE m_kind = FireworkE::CHRYSANTHEMUM;   ///< which flower
-    int       m_colour = 0;      ///< its colours
-    unsigned  m_seed = 0;        ///< its own randomness
+    int       m_colour = 0;                        ///< its colours
+    unsigned  m_seed = 0;                          ///< its own randomness
 };
 
 /** @brief Where and how a show is given. */
 struct FireworkShowS
 {
-    Vector3  m_centre{};          ///< the middle of the flowers
-    Vector3  m_eye{};             ///< who looks (hearts and clovers face it)
-    float    m_width = 34.0f;     ///< they spread this far to both sides (m)
-    float    m_height = 9.0f;     ///< ... and up and down
-    float    m_ground = 0.0f;     ///< the rockets start at this height
-    float    m_length = 0.0f;     ///< how long it lasts (s; 0: it never ends)
-    bool     m_quiet = false;     ///< a rocket every few seconds (the terrace), else the finale
-    unsigned m_seed = 1;          ///< another show
+    Vector3  m_centre{};        ///< the middle of the flowers
+    Vector3  m_eye{};           ///< who looks (hearts and clovers face it)
+    float    m_width = 34.0f;   ///< they spread this far to both sides (m)
+    float    m_height = 9.0f;   ///< ... and up and down
+    float    m_ground = 0.0f;   ///< the rockets start at this height
+    float    m_length = 0.0f;   ///< how long it lasts (s; 0: it never ends)
+    bool     m_quiet = false;   ///< a rocket every few seconds (the terrace), else the finale
+    unsigned m_seed = 1;        ///< another show
 };
 
 /** @brief A show: plans its rockets, plays their sounds, draws them. */
@@ -98,12 +98,12 @@ public:
 
 private:
     FireworkShowS        m_show;
-    std::vector<RocketS> m_rockets;           ///< in the order they open
-    size_t               m_first = 0;         ///< the first one still glowing
-    size_t               m_heardRise = 0;     ///< the next rocket to be heard rising
-    size_t               m_heardOpen = 0;     ///< ... and opening
+    std::vector<RocketS> m_rockets;         ///< in the order they open
+    size_t               m_first = 0;       ///< the first one still glowing
+    size_t               m_heardRise = 0;   ///< the next rocket to be heard rising
+    size_t               m_heardOpen = 0;   ///< ... and opening
     float                m_time = 0.0f;
-    float                m_next = 0.0f;       ///< when the next one opens
+    float                m_next = 0.0f;   ///< when the next one opens
     bool                 m_on = false;
 };
 

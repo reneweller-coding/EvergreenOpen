@@ -25,10 +25,10 @@ namespace
 
 constexpr int FeastCount = static_cast<int>( FeastE::COUNT );
 
-FeastStateS g_state;             ///< what is being shown
-bool        g_ground = true;     ///< setFeastGround()
-BasketS     g_basket;            ///< the Easter basket on this hole
-float       g_finale = -1.0f;    ///< the fireworks' clock
+FeastStateS  g_state;            ///< what is being shown
+bool         g_ground = true;    ///< setFeastGround()
+BasketS      g_basket;           ///< the Easter basket on this hole
+float        g_finale = -1.0f;   ///< the fireworks' clock
 FinaleStageS g_stage;            ///< ... and where they are seen from
 
 /** @return the days since 1 March of the year 0 (the civil calendar) */
@@ -84,7 +84,8 @@ bool feastDate( FeastE f, const DayS &d, int birthDay, int birthMonth )
     }
     case FeastE::LANTERN: return d.m_month == 11 && d.m_day <= 15;
     case FeastE::BIRTHDAY:
-        return birthDay > 0 && birthMonth > 0 && d.m_month == birthMonth && d.m_day == std::min( birthDay, daysInMonth( d.m_year, birthMonth ) );
+        return birthDay > 0 && birthMonth > 0 && d.m_month == birthMonth &&
+               d.m_day == std::min( birthDay, daysInMonth( d.m_year, birthMonth ) );
     default: return false;
     }
 }
@@ -100,7 +101,8 @@ FeastStateS feastsDecide( const SettingsS &s, const LaunchS &o, bool scripted, c
     }
     if ( scripted ) return st;
     if ( s.m_feastAuto == 0 )
-        for ( int f = 0; f < FeastCount; ++f ) st.m_on[f] = feastDate( static_cast<FeastE>( f ), day, s.m_birthDay, s.m_birthMonth );
+        for ( int f = 0; f < FeastCount; ++f )
+            st.m_on[f] = feastDate( static_cast<FeastE>( f ), day, s.m_birthDay, s.m_birthMonth );
     if ( s.m_feastPick <= 0 || s.m_feastPick > FeastCount ) return st;
     // Switched on by hand: this one (a birthday of today stays, it is on the terrace only).
     const FeastE pick = static_cast<FeastE>( s.m_feastPick - 1 );
@@ -109,7 +111,7 @@ FeastStateS feastsDecide( const SettingsS &s, const LaunchS &o, bool scripted, c
     st.m_on[static_cast<int>( pick )] = true;
     if ( s.m_xmas == static_cast<int>( XmasWishE::AUTO ) && o.m_xmas < 0 )
     {
-        if ( pick == FeastE::NEW_YEAR ) st.m_xmas = true;                                    // it lies in Christmas time
+        if ( pick == FeastE::NEW_YEAR ) st.m_xmas = true;                             // it lies in Christmas time
         if ( pick == FeastE::EASTER || pick == FeastE::LANTERN ) st.m_xmas = false;   // no eggs in the snow
     }
     return st;
@@ -203,9 +205,11 @@ const char *feastKey( FeastE f )
 
 std::string feastWhen( FeastE f, const DayS &day, int birthDay, int birthMonth )
 {
-    static const char *const de[12] = { "Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember" };
-    static const char *const en[12] = { "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
-    auto text = [&]( int d, int m ) -> std::string
+    static const char *const de[12] = { "Januar", "Februar", "März",      "April",   "Mai",      "Juni",
+                                        "Juli",   "August",  "September", "Oktober", "November", "Dezember" };
+    static const char *const en[12] = { "January", "February", "March",     "April",   "May",      "June",
+                                        "July",    "August",   "September", "October", "November", "December" };
+    auto                     text = [&]( int d, int m ) -> std::string
     {
         const bool german = language() == LangE::DE;
         return std::to_string( d ) + ( german ? ". " : " " ) + ( german ? de : en )[std::clamp( m, 1, 12 ) - 1];
@@ -223,14 +227,19 @@ std::string feastWhen( FeastE f, const DayS &day, int birthDay, int birthMonth )
         {
             DayS d = sunday;
             d.m_day += by;
-            if ( d.m_day < 1 ) --d.m_month, d.m_day += daysInMonth( d.m_year, d.m_month );
-            else if ( d.m_day > daysInMonth( d.m_year, d.m_month ) ) d.m_day -= daysInMonth( d.m_year, d.m_month ), ++d.m_month;
+            if ( d.m_day < 1 )
+                --d.m_month, d.m_day += daysInMonth( d.m_year, d.m_month );
+            else if ( d.m_day > daysInMonth( d.m_year, d.m_month ) )
+                d.m_day -= daysInMonth( d.m_year, d.m_month ), ++d.m_month;
             return d;
         };
         const DayS a = shift( -7 ), b = shift( 1 );
-        return text( a.m_day, a.m_month ) + L( " bis ", " to " ) + text( b.m_day, b.m_month ) + " " + std::to_string( b.m_year );
+        return text( a.m_day, a.m_month ) + L( " bis ", " to " ) + text( b.m_day, b.m_month ) + " " +
+               std::to_string( b.m_year );
     }
-    case FeastE::BIRTHDAY: return birthDay > 0 && birthMonth > 0 ? text( birthDay, birthMonth ) : std::string( L( "noch nicht eingetragen", "not entered yet" ) );
+    case FeastE::BIRTHDAY:
+        return birthDay > 0 && birthMonth > 0 ? text( birthDay, birthMonth )
+                                              : std::string( L( "noch nicht eingetragen", "not entered yet" ) );
     default: return "";
     }
 }
@@ -310,27 +319,32 @@ FinaleStageS feastFinaleView( const Terrain &t, Vector3 golfer )
             const float    x = pin.x - dir.x * back, z = pin.z - dir.y * back;
             const SurfaceE s = t.surfaceAt( x, z );
             if ( s == SurfaceE::WATER || t.waterLevelAt( x, z ) != Terrain::NoWater ) continue;
-            const float    ground = t.heightAt( x, z );
-            const Vector3  eye = { x, std::max( ground + 1.55f, pin.y + 0.9f ), z };
+            const float   ground = t.heightAt( x, z );
+            const Vector3 eye = { x, std::max( ground + 1.55f, pin.y + 0.9f ), z };
             // the skyline in the view: trees (their tops) and hills
             float skyline = 0.0f, price = 0.0f;
             for ( const TreeS &tr : t.trees() )
             {
                 const Vector2 d = { tr.m_pos.x - x, tr.m_pos.z - z };
-                const float   along = d.x * dir.x + d.y * dir.y, aside = std::fabs( d.x * dir.y - d.y * dir.x ), len = std::hypot( d.x, d.y );
+                const float   along = d.x * dir.x + d.y * dir.y, aside = std::fabs( d.x * dir.y - d.y * dir.x ),
+                              len = std::hypot( d.x, d.y );
                 if ( len < 3.5f ) price += 40.0f;   // a crown at the lens
                 if ( along < 1.0f || aside > along * 0.5f + 2.0f || along > 160.0f ) continue;
                 const float up = ( tr.m_pos.y + tr.m_height - eye.y ) / std::max( len, 1.0f );
                 // in the middle of the picture it counts in full, less towards its sides
-                skyline = std::max( skyline, up * ( 1.0f - 0.5f * clampf( aside / ( along * 0.5f + 2.0f ), 0.0f, 1.0f ) ) );
+                skyline =
+                    std::max( skyline, up * ( 1.0f - 0.5f * clampf( aside / ( along * 0.5f + 2.0f ), 0.0f, 1.0f ) ) );
             }
-            for ( float u = 15.0f; u < 170.0f; u += 12.0f ) skyline = std::max( skyline, ( t.heightAt( x + dir.x * u, z + dir.y * u ) - eye.y ) / u );
+            for ( float u = 15.0f; u < 170.0f; u += 12.0f )
+                skyline = std::max( skyline, ( t.heightAt( x + dir.x * u, z + dir.y * u ) - eye.y ) / u );
             if ( ground < pin.y - 1.4f || ground > pin.y + 2.5f ) price += 6.0f * std::fabs( ground - pin.y );
             if ( s == SurfaceE::BUNKER ) price += 3.0f;
             const Vector2 g = { golfer.x - x, golfer.z - z };
             const float   gl = std::hypot( g.x, g.y ), gd = ( g.x * dir.x + g.y * dir.y ) / std::max( gl, 0.1f );
-            if ( gl < 3.2f ) price += 30.0f;
-            else if ( gl < 24.0f && gd > 0.9f ) price -= 5.0f;   // the golfer watches too
+            if ( gl < 3.2f )
+                price += 30.0f;
+            else if ( gl < 24.0f && gd > 0.9f )
+                price -= 5.0f;   // the golfer watches too
             price += skyline * 57.0f + ( back > 10.0f && back < 11.0f ? 0.0f : 2.0f );
             if ( price >= bestPrice ) continue;
             bestPrice = price, bestHorizon = skyline, bestDir = dir;
@@ -342,7 +356,8 @@ FinaleStageS feastFinaleView( const Terrain &t, Vector3 golfer )
     best.m_centre = { best.m_pos.x + bestDir.x * far, best.m_pos.y + far * rise, best.m_pos.z + bestDir.y * far };
     best.m_ground = t.heightAt( best.m_centre.x, best.m_centre.z );
     const float pitch = clampf( rise - 0.15f, 0.2f, 0.42f );
-    best.m_target = { best.m_pos.x + bestDir.x * 30.0f, best.m_pos.y + 30.0f * pitch, best.m_pos.z + bestDir.y * 30.0f };
+    best.m_target = { best.m_pos.x + bestDir.x * 30.0f, best.m_pos.y + 30.0f * pitch,
+                      best.m_pos.z + bestDir.y * 30.0f };
     return best;
 }
 

@@ -79,29 +79,29 @@ private:
     /** @brief A soft light. */
     struct GlowS
     {
-        Vector3 m_at{};         ///< its place
-        Color   m_colour{};     ///< its colour (alpha: how strong by evening)
-        float   m_radius = 0;   ///< how wide
-        float   m_flicker = 0;  ///< 0 calm .. 1 a candle
+        Vector3 m_at{};          ///< its place
+        Color   m_colour{};      ///< its colour (alpha: how strong by evening)
+        float   m_radius = 0;    ///< how wide
+        float   m_flicker = 0;   ///< 0 calm .. 1 a candle
     };
 
     /** @brief A feast's things. */
     struct SetS
     {
-        std::vector<Mesh>  m_meshes;        ///< the meshes
-        std::vector<PartS> m_parts;         ///< what stands where
-        std::vector<GlowS> m_glow;          ///< the lights
-        std::future<void>  m_job;           ///< the worker
-        bool               m_early = false; ///< started with the game: the first picture waits for it
-        bool               m_built = false; ///< made and on the GPU
+        std::vector<Mesh>  m_meshes;          ///< the meshes
+        std::vector<PartS> m_parts;           ///< what stands where
+        std::vector<GlowS> m_glow;            ///< the lights
+        std::future<void>  m_job;             ///< the worker
+        bool               m_early = false;   ///< started with the game: the first picture waits for it
+        bool               m_built = false;   ///< made and on the GPU
     };
 
     void start( int feast );
     static void build( int feast, SetS &s );
 
-    SetS       m_set[static_cast<int>( FeastE::COUNT )];   ///< by FeastE
-    Fireworks  m_fireworks;                                ///< New Year's Eve over the hills
-    float      m_party = -1.0f;                            ///< the flourish's clock (s; below 0: not yet)
+    SetS      m_set[static_cast<int>( FeastE::COUNT )];   ///< by FeastE
+    Fireworks m_fireworks;                                ///< New Year's Eve over the hills
+    float     m_party = -1.0f;                            ///< the flourish's clock (s; below 0: not yet)
 };
 
 }   // namespace evergreen

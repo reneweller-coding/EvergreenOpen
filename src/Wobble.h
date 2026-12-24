@@ -52,7 +52,9 @@ struct WobbleS
         const float swing = std::exp( -1.9f * m_age ), lean = m_amp * swing * std::sin( 9.5f * m_age );
         const float squash = 1.0f - 0.35f * m_amp * swing * std::cos( 14.0f * m_age );
         const float wide = 1.0f / std::sqrt( std::max( squash, 0.5f ) );
-        return MatrixMultiply( MatrixMultiply( MatrixScale( wide, squash, wide ), MatrixRotate( { m_dir.y, 0.0f, -m_dir.x }, lean ) ), place );
+        return MatrixMultiply(
+            MatrixMultiply( MatrixScale( wide, squash, wide ), MatrixRotate( { m_dir.y, 0.0f, -m_dir.x }, lean ) ),
+            place );
     }
 };
 

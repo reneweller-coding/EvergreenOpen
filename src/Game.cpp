@@ -307,7 +307,7 @@ MoodE Game::moodFor( const CourseSpecS &c ) const
     const char *moodEnv = std::getenv( "EVERGREEN_MOOD" );
     if ( moodEnv ) return static_cast<MoodE>( std::clamp( std::atoi( moodEnv ), 0, 3 ) );
     if ( const int day = eventMood(); day >= 0 ) return static_cast<MoodE>( std::clamp( day, 0, 3 ) );   // the daily round's
-    if ( const int feast = feastMoodWish( m_screen == ScreenE::TITLE, m_settings.m_teeMood ); feast >= 0 ) return static_cast<MoodE>( std::clamp( feast, 0, 3 ) );   // Feasts.h
+    if ( const int feast = feastMoodWish( m_screen == ScreenE::TITLE && !m_cosy.active(), m_settings.m_teeMood ); feast >= 0 ) return static_cast<MoodE>( std::clamp( feast, 0, 3 ) );   // Feasts.h
     if ( m_settings.m_teeMood >= 0 ) return static_cast<MoodE>( std::clamp( m_settings.m_teeMood, 0, 3 ) );
     if ( m_screen == ScreenE::TITLE )
     {
@@ -400,7 +400,7 @@ void Game::loadHole()
     m_round.m_weather = weatherForHole( m_round.m_weather, m_launch.m_weather >= 0 ? m_launch.m_weather : eventWeather( m_settings.m_weather ), m_scenery.look().m_theme, mood, clock,
                                         m_launch.background() ? m_launch.m_seed : 0u );
     m_scenery.setLawnSnow( m_screen == ScreenE::TITLE );   // the clubhouse looks out on a snowed-in course
-    if ( m_screen == ScreenE::TITLE && feastActive( FeastE::NEW_YEAR ) ) weatherRaiseDusk( 1.0f, 0.75f );   // a darker sky behind the terrace's rockets
+    if ( m_screen == ScreenE::TITLE && !m_cosy.active() && feastActive( FeastE::NEW_YEAR ) ) weatherRaiseDusk( 1.0f, 0.75f );   // a darker sky behind the terrace's rockets
     if ( m_screen == ScreenE::TITLE ) m_clubhouse.place( m_terrain, static_cast<int>( season ), mood == MoodE::EVENING );
     else
     {
@@ -1320,9 +1320,14 @@ void Game::frame( float realDt, bool render )
             joysSetPlay( jp );
         }
         feastFinaleUpdate( dt );
-        if ( const float t = feastFinaleTime(); t >= 0.0f ) weatherRaiseDusk( smooth01( t / 2.6f ), 0.9f * smooth01( ( t - 0.6f ) / 3.4f ) );   // the night falls for the fireworks
+        if ( const float t = feastFinaleTime(); t >= 0.0f )
+        {
+            weatherRaiseDusk( smooth01( t / 2.6f ), 0.9f * smooth01( ( t - 0.6f ) / 3.4f ) );   // the night falls for the fireworks
+            if ( t >= 4.0f && t - dt < 4.0f && recording() ) stickerMoment( "feast_fireworks" );   // the first flowers were seen
+        }
         feastBasket().m_open = m_demo || !computerTurn();   // the Easter eggs are not for a computer rival
         feastBasket().m_real = recording();
+        feastBasket().m_foot = false;
         if ( !clubhouseShown() ) for ( auto &d : m_decor ) d->update( dt, ctx );   // the terrace: the hole's animals keep still (and unseen)
         if ( m_screen != ScreenE::FLIGHT && m_screen != ScreenE::PAUSE && !m_show.replaying() ) ghostUpdate( dt );
         updateCamera( dt );

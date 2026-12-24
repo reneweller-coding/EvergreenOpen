@@ -14,9 +14,9 @@
 namespace evergreen
 {
 
-constexpr int PaperLanterns = 5;   ///< the lanterns' designs
-constexpr int EggDesigns = 5;      ///< the eggs' paintings
-constexpr int BalloonColours = 5;  ///< the balloons' colours
+constexpr int PaperLanterns = 5;    ///< the lanterns' designs
+constexpr int EggDesigns = 5;       ///< the eggs' paintings
+constexpr int BalloonColours = 5;   ///< the balloons' colours
 
 /**
  * @brief The marzipan pig: sits upright with a four-leaf clover before its belly, a chimney sweep's hat on.

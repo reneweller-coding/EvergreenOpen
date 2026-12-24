@@ -20,12 +20,12 @@ namespace evergreen
 /** @brief What stands somewhere. */
 enum class FeastThingE : int
 {
-    PIG = 0,    ///< the lucky pig in its clover (solid)
-    HARE,       ///< the Easter hare (hops out of a ball's way)
-    BASKET,     ///< its basket (solid)
-    CROOK,      ///< a crook with a paper lantern (m_kind: which one; solid)
-    POST,       ///< a post of the lantern line (two in a row belong together; solid)
-    BALLOONS    ///< a bunch of balloons tied to a present (solid)
+    PIG = 0,   ///< the lucky pig in its clover (solid)
+    HARE,      ///< the Easter hare (hops out of a ball's way)
+    BASKET,    ///< its basket (solid)
+    CROOK,     ///< a crook with a paper lantern (m_kind: which one; solid)
+    POST,      ///< a post of the lantern line (two in a row belong together; solid)
+    BALLOONS   ///< a bunch of balloons tied to a present (solid)
 };
 
 /** @brief A thing's place. */
@@ -45,11 +45,11 @@ struct FeastPlanS
     std::vector<Vector3>     m_eggs;     ///< hidden Easter eggs (on the ground; no ball ever bounces off one)
 };
 
-constexpr int   EggsPerHole = 8;     ///< hidden on a hole (fewer where there is no room)
-constexpr float EggSize = 0.25f;     ///< an egg's height (m): a big one, so it is found
-constexpr float EggBall = 2.6f;      ///< a ball low over the ground finds an egg this near (m)
-constexpr float EggStand = 4.6f;     ///< the golfer on the way from shot to shot (m)
-constexpr float EggFoot = 1.7f;      ///< on foot in the walk (m)
+constexpr int   EggsPerHole = 8;   ///< hidden on a hole (fewer where there is no room)
+constexpr float EggSize = 0.25f;   ///< an egg's height (m): a big one, so it is found
+constexpr float EggBall = 3.5f;    ///< a ball low over the ground finds an egg this near (m)
+constexpr float EggStand = 7.0f;   ///< the golfer on the way from shot to shot (m)
+constexpr float EggFoot = 1.7f;    ///< on foot in the walk (m)
 
 /**
  * @brief Works a hole's feasts out (the same every time).

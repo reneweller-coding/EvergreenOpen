@@ -59,12 +59,15 @@ void hideEggs( const Terrain &t, const GroundSpots &spots, TakenS &taken, unsign
     auto        dry = [&]( float x, float z )
     {
         const SurfaceE s = t.surfaceAt( x, z );
-        return ( s == SurfaceE::ROUGH || s == SurfaceE::SEMIROUGH || s == SurfaceE::FOREST || s == SurfaceE::FAIRWAY ) && t.waterLevelAt( x, z ) == Terrain::NoWater &&
-               t.normalAt( x, z ).y > 0.9f;
+        return ( s == SurfaceE::ROUGH || s == SurfaceE::SEMIROUGH || s == SurfaceE::FOREST ||
+                 s == SurfaceE::FAIRWAY ) &&
+               t.waterLevelAt( x, z ) == Terrain::NoWater && t.normalAt( x, z ).y > 0.9f;
     };
     auto hide = [&]( float x, float z )
     {
-        if ( static_cast<int>( eggs.size() ) >= EggsPerHole || !dry( x, z ) || !taken.free( x, z, 0.15f ) || spots.offLine( x, z ) < 3.4f ) return false;
+        if ( static_cast<int>( eggs.size() ) >= EggsPerHole || !dry( x, z ) || !taken.free( x, z, 0.15f ) ||
+             spots.offLine( x, z ) < 3.4f )
+            return false;
         for ( const float dx : { -0.5f, 0.5f } )
             if ( !dry( x + dx, z ) || !dry( x, z + dx ) ) return false;
         std::vector<int> near;
@@ -82,7 +85,8 @@ void hideEggs( const Terrain &t, const GroundSpots &spots, TakenS &taken, unsign
         Vector3 p{};
         for ( const float along : { left == ( seed % 2 == 0 ) ? 6.5f : 15.0f, 8.5f, 11.0f, 18.0f, 21.0f } )
             for ( const float outside : { 1.3f, 2.1f, 3.0f } )
-                if ( !done && decorNearTee( t, along + rng.range( -0.8f, 0.8f ), outside, left, p ) ) done = hide( p.x, p.z );
+                if ( !done && decorNearTee( t, along + rng.range( -0.8f, 0.8f ), outside, left, p ) )
+                    done = hide( p.x, p.z );
     }
     // Along the fairway: in turn just beside it and on its edge, where a shot a little off the middle comes by.
     const float on[4] = { 0.36f, 0.52f, 0.68f, 0.82f };
@@ -91,7 +95,8 @@ void hideEggs( const Terrain &t, const GroundSpots &spots, TakenS &taken, unsign
         bool done = false;
         for ( int tries = 0; tries < 8 && !done; ++tries )
         {
-            const float   along = len * clampf( on[i] + ( tries / 2 ) * 0.035f * ( tries % 4 < 2 ? 1.0f : -1.0f ), 0.1f, 0.93f );
+            const float along =
+                len * clampf( on[i] + ( tries / 2 ) * 0.035f * ( tries % 4 < 2 ? 1.0f : -1.0f ), 0.1f, 0.93f );
             const Vector2 c = t.centreAt( along ), d = t.centreAt( along + 3.0f );
             const Vector2 dir = Vector2Normalize( d - c );
             const float   sd = ( ( i + static_cast<int>( seed ) + tries ) % 2 ) ? 1.0f : -1.0f;
@@ -115,7 +120,7 @@ void hideEggs( const Terrain &t, const GroundSpots &spots, TakenS &taken, unsign
         const float sd = seed % 2 ? 1.0f : -1.0f, a = std::atan2( in.x, in.y ) + turn * sd;
         for ( float r = 4.0f; r < 26.0f; r += 0.5f )
         {
-            const float x = pin.x + std::sin( a ) * r, z = pin.z + std::cos( a ) * r;
+            const float    x = pin.x + std::sin( a ) * r, z = pin.z + std::cos( a ) * r;
             const SurfaceE s = t.surfaceAt( x, z );
             if ( s == SurfaceE::PUTTING_GREEN || s == SurfaceE::FRINGE || s == SurfaceE::BUNKER ) continue;
             if ( hide( x + std::sin( a ) * 0.7f, z + std::cos( a ) * 0.7f ) ) break;
@@ -144,8 +149,10 @@ float offWay( Vector3 p, Vector3 a, Vector3 b )
 FeastPlanS feastPlan( const Terrain &t, const FeastStateS &on )
 {
     FeastPlanS p;
-    const bool pig = on.m_on[static_cast<int>( FeastE::NEW_YEAR )], easter = on.m_on[static_cast<int>( FeastE::EASTER )];
-    const bool lantern = on.m_on[static_cast<int>( FeastE::LANTERN )], birthday = on.m_on[static_cast<int>( FeastE::BIRTHDAY )];
+    const bool pig = on.m_on[static_cast<int>( FeastE::NEW_YEAR )],
+               easter = on.m_on[static_cast<int>( FeastE::EASTER )];
+    const bool lantern = on.m_on[static_cast<int>( FeastE::LANTERN )],
+               birthday = on.m_on[static_cast<int>( FeastE::BIRTHDAY )];
     if ( !pig && !easter && !lantern && !birthday ) return p;
     const Vector3     tee = t.tee(), pin = t.pin();
     const unsigned    seed = t.hole().m_seed * 2654435761u >> 9;
@@ -162,22 +169,28 @@ FeastPlanS feastPlan( const Terrain &t, const FeastStateS &on )
         }
         if ( lantern )
             for ( int i = 0; i < 4; ++i )
-                p.m_things.push_back( { FeastThingE::CROOK, spots.ground( i % 2 ? -16.9f : 16.9f, 14.0f + 7.0f * i ), i % 2 ? in : -in, CrookHeight, i } );
+                p.m_things.push_back( { FeastThingE::CROOK, spots.ground( i % 2 ? -16.9f : 16.9f, 14.0f + 7.0f * i ),
+                                        i % 2 ? in : -in, CrookHeight, i } );
         if ( birthday ) p.m_things.push_back( { FeastThingE::BALLOONS, spots.ground( -16.8f, 27.0f ), in, 1.0f, 0 } );
         return p;
     }
     TakenS taken;
     if ( on.m_xmas )
-        for ( const XmasPlaceS &s : xmasPlan( t, 0 ).m_things ) taken.add( s.m_at, s.m_what == XmasThingE::SNOWMAN ? 0.7f * s.m_size : s.m_what == XmasThingE::SLED ? 0.8f : 0.3f );
+        for ( const XmasPlaceS &s : xmasPlan( t, 0 ).m_things )
+            taken.add( s.m_at, s.m_what == XmasThingE::SNOWMAN ? 0.7f * s.m_size
+                               : s.m_what == XmasThingE::SLED  ? 0.8f
+                                                               : 0.3f );
     if ( Vector3 sign{}; decorNearTee( t, 6.0f, 1.5f, true, sign ) ) taken.add( sign, 0.5f );
     for ( const DecorSpotS &s : t.hole().m_decor ) taken.add( { s.m_pos.x, 0.0f, s.m_pos.y }, 1.6f );
     // A free place beside the tee, looking at the player; tried from the best one on.
-    auto byTee = [&]( std::initializer_list<float> alongs, std::initializer_list<float> outs, bool left, float r, Vector3 &at )
+    auto byTee =
+        [&]( std::initializer_list<float> alongs, std::initializer_list<float> outs, bool left, float r, Vector3 &at )
     {
         for ( int side = 0; side < 2; ++side, left = !left )
             for ( const float along : alongs )
                 for ( const float out : outs )
-                    if ( decorNearTee( t, along, out, left, at ) && spots.clear( at.x, at.z, r ) && taken.free( at.x, at.z, r ) && t.normalAt( at.x, at.z ).y > 0.93f )
+                    if ( decorNearTee( t, along, out, left, at ) && spots.clear( at.x, at.z, r ) &&
+                         taken.free( at.x, at.z, r ) && t.normalAt( at.x, at.z ).y > 0.93f )
                     {
                         taken.add( at, r );
                         return true;
@@ -219,7 +232,8 @@ FeastPlanS feastPlan( const Terrain &t, const FeastStateS &on )
                     if ( done || !decorNearTee( t, along, left ? 3.6f : 2.5f, left, at ) ) continue;
                     const Vector2 b = { at.x + fwd.x * len, at.z + fwd.y * len };
                     const Vector3 e = spots.ground( b.x, b.y );
-                    if ( !spots.clear( at.x, at.z, 0.2f ) || !spots.clear( b.x, b.y, 0.2f ) || !taken.free( at.x, at.z, 0.2f ) || !taken.free( b.x, b.y, 0.2f ) ||
+                    if ( !spots.clear( at.x, at.z, 0.2f ) || !spots.clear( b.x, b.y, 0.2f ) ||
+                         !taken.free( at.x, at.z, 0.2f ) || !taken.free( b.x, b.y, 0.2f ) ||
                          std::fabs( e.y - at.y ) > 1.4f )
                         continue;
                     const float yaw = std::atan2( fwd.x, fwd.y );
@@ -233,7 +247,8 @@ FeastPlanS feastPlan( const Terrain &t, const FeastStateS &on )
         auto crook = [&]( float x, float z, Vector2 to )
         {
             if ( !spots.clear( x, z, 0.35f ) || !taken.free( x, z, 0.35f ) ) return false;
-            p.m_things.push_back( { FeastThingE::CROOK, spots.ground( x, z ), std::atan2( to.x - x, to.y - z ), CrookHeight, kind++ } );
+            p.m_things.push_back(
+                { FeastThingE::CROOK, spots.ground( x, z ), std::atan2( to.x - x, to.y - z ), CrookHeight, kind++ } );
             taken.add( { x, 0.0f, z }, 0.35f );
             return true;
         };
@@ -250,7 +265,8 @@ FeastPlanS feastPlan( const Terrain &t, const FeastStateS &on )
         for ( const float a : { 0.7f, 2.4f, 4.1f, 5.5f } )
             for ( float r = 5.0f; r < 26.0f; r += 0.5f )
             {
-                const float    b = a + static_cast<float>( seed % 7u ) * 0.13f, x = pin.x + std::sin( b ) * r, z = pin.z + std::cos( b ) * r;
+                const float    b = a + static_cast<float>( seed % 7u ) * 0.13f, x = pin.x + std::sin( b ) * r,
+                               z = pin.z + std::cos( b ) * r;
                 const SurfaceE s = t.surfaceAt( x, z );
                 if ( s == SurfaceE::PUTTING_GREEN || s == SurfaceE::FRINGE || s == SurfaceE::BUNKER ) continue;
                 if ( crook( x + std::sin( b ) * 1.2f, z + std::cos( b ) * 1.2f, { pin.x, pin.z } ) ) break;
@@ -381,13 +397,15 @@ public:
         // The sky first: by night the flowers of light stand behind everything (they are far away).
         m_fireworks.draw( r, clampf( weatherNow().m_dusk, 0.0f, 1.0f ) );
         if ( !m_built ) return;
-        const bool shadow = r.inShadowPass();
+        const bool    shadow = r.inShadowPass();
         const Vector3 eye = r.cameraPosition();
-        auto       toon = [&]( const Mesh &m, const Matrix &at, float outline )
+        auto          toon = [&]( const Mesh &m, const Matrix &at, float outline )
         {
             if ( m.vertexCount == 0 ) return;
-            if ( shadow ) r.draw( m, LitModeE::PLAIN, at );
-            else m_toon.add( m, at, 2, outline );
+            if ( shadow )
+                r.draw( m, LitModeE::PLAIN, at );
+            else
+                m_toon.add( m, at, 2, outline );
         };
         toon( m_soft, MatrixIdentity(), 0.007f );
         if ( m_pig >= 0 )
@@ -410,8 +428,11 @@ public:
         {
             m_shown.clear();
             for ( const EggS &e : m_eggs )
-                if ( e.m_design == d && e.m_found < 0.75f && Vector3Distance( e.m_at, eye ) < 120.0f && r.inView( e.m_at, 1.2f ) ) m_shown.push_back( eggAt( e ) );
-            if ( !m_shown.empty() ) r.drawInstanced( m_egg[d], LitModeE::PLAIN, m_shown.data(), static_cast<int>( m_shown.size() ) );
+                if ( e.m_design == d && e.m_found < 0.75f && Vector3Distance( e.m_at, eye ) < 120.0f &&
+                     r.inView( e.m_at, 1.2f ) )
+                    m_shown.push_back( eggAt( e ) );
+            if ( !m_shown.empty() )
+                r.drawInstanced( m_egg[d], LitModeE::PLAIN, m_shown.data(), static_cast<int>( m_shown.size() ) );
         }
         const float dusk = clampf( weatherNow().m_dusk, 0.0f, 1.0f );
         const bool  lit = dusk > 0.1f;
@@ -419,20 +440,29 @@ public:
         {
             m_shown.clear();
             for ( const LanternS &l : m_lanterns )
-                if ( l.m_kind == k && Vector3Distance( l.m_hook, eye ) < 160.0f && r.inView( l.m_hook, 0.8f ) ) m_shown.push_back( swayAt( l.m_hook, l.m_yaw, l.m_phase, 0.09f ) );
-            if ( !m_shown.empty() ) r.drawInstanced( lit ? m_lanternLit[k] : m_lantern[k], lit && !shadow ? LitModeE::UNLIT : LitModeE::PLAIN, m_shown.data(), static_cast<int>( m_shown.size() ) );
+                if ( l.m_kind == k && Vector3Distance( l.m_hook, eye ) < 160.0f && r.inView( l.m_hook, 0.8f ) )
+                    m_shown.push_back( swayAt( l.m_hook, l.m_yaw, l.m_phase, 0.09f ) );
+            if ( !m_shown.empty() )
+                r.drawInstanced( lit ? m_lanternLit[k] : m_lantern[k],
+                                 lit && !shadow ? LitModeE::UNLIT : LitModeE::PLAIN, m_shown.data(),
+                                 static_cast<int>( m_shown.size() ) );
         }
         for ( int c = 0; c < BalloonColours; ++c )
         {
             m_shown.clear();
             for ( const LanternS &b : m_balloons )
-                if ( b.m_kind == c && r.inView( b.m_hook, 2.5f ) ) m_shown.push_back( MatrixMultiply( b.m_lean, swayAt( b.m_hook, 0.0f, b.m_phase, 0.07f ) ) );
-            if ( !m_shown.empty() ) r.drawInstanced( m_balloon[c], LitModeE::PLAIN, m_shown.data(), static_cast<int>( m_shown.size() ) );
+                if ( b.m_kind == c && r.inView( b.m_hook, 2.5f ) )
+                    m_shown.push_back( MatrixMultiply( b.m_lean, swayAt( b.m_hook, 0.0f, b.m_phase, 0.07f ) ) );
+            if ( !m_shown.empty() )
+                r.drawInstanced( m_balloon[c], LitModeE::PLAIN, m_shown.data(), static_cast<int>( m_shown.size() ) );
         }
         if ( shadow || r.inReflection() ) return;
         m_pts.clear(), m_cols.clear(), m_rads.clear();
         auto dot = [&]( Vector3 p, float rad, Color c, float a )
-        { m_pts.push_back( p ), m_rads.push_back( rad ), m_cols.push_back( { c.r, c.g, c.b, static_cast<unsigned char>( 255.0f * clampf( a, 0.0f, 1.0f ) ) } ); };
+        {
+            m_pts.push_back( p ), m_rads.push_back( rad ),
+                m_cols.push_back( { c.r, c.g, c.b, static_cast<unsigned char>( 255.0f * clampf( a, 0.0f, 1.0f ) ) } );
+        };
         if ( lit )
             for ( const LanternS &l : m_lanterns )
             {
@@ -440,23 +470,29 @@ public:
                 const float   d = Vector3Distance( p, eye );
                 if ( d > 170.0f || d < 1.0f || !r.inView( p, 1.5f ) ) continue;
                 const float breath = 0.9f + 0.1f * std::sin( m_time * 1.3f + l.m_phase );   // a candle's calm
-                dot( p, ( 0.42f + 0.3f * dusk ) * ( 1.0f + d * 0.008f ), feastLanternGlow( l.m_kind ), 0.34f * dusk * breath );
-                dot( l.m_hook - Vector3{ 0.0f, 0.9f, 0.0f }, 0.8f + 0.5f * dusk, feastLanternGlow( l.m_kind ), 0.07f * dusk );
+                dot( p, ( 0.42f + 0.3f * dusk ) * ( 1.0f + d * 0.008f ), feastLanternGlow( l.m_kind ),
+                     0.34f * dusk * breath );
+                dot( l.m_hook - Vector3{ 0.0f, 0.9f, 0.0f }, 0.8f + 0.5f * dusk, feastLanternGlow( l.m_kind ),
+                     0.07f * dusk );
             }
         // A hidden egg glints now and then, so a look round finds it.
         for ( const EggS &e : m_eggs )
         {
             const float d = Vector3Distance( e.m_at, eye );
             if ( e.m_found >= 0.0f || d > 90.0f || d < 1.5f ) continue;
-            const float u = std::fmod( m_time * 0.4f + e.m_phase, 1.0f ), k = std::sin( Pi * clampf( u / 0.34f, 0.0f, 1.0f ) );
-            if ( k > 0.01f ) star( dot, e.m_at + Vector3{ 0.05f, EggSize * 0.86f, 0.05f }, ( 0.07f + 0.0032f * d ) * k, { 255, 250, 224, 255 }, 0.85f * k, r );
+            const float u = std::fmod( m_time * 0.4f + e.m_phase, 1.0f ),
+                        k = std::sin( Pi * clampf( u / 0.34f, 0.0f, 1.0f ) );
+            if ( k > 0.01f )
+                star( dot, e.m_at + Vector3{ 0.05f, EggSize * 0.86f, 0.05f }, ( 0.07f + 0.0032f * d ) * k,
+                      { 255, 250, 224, 255 }, 0.85f * k, r );
         }
         for ( const SparkS &s : m_sparks )
         {
             const float k = 1.0f - s.m_age / 0.9f;
             dot( s.m_at, 0.035f + 0.03f * k, s.m_color, 0.95f * k );
         }
-        if ( !m_pts.empty() ) r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ) );
+        if ( !m_pts.empty() )
+            r.drawSoftDots( m_pts.data(), m_cols.data(), m_rads.data(), static_cast<int>( m_pts.size() ) );
     }
 
     bool cameraShot( Vector3 &pos, Vector3 &target ) const override
@@ -471,21 +507,30 @@ public:
             const char *m_name;
             FeastThingE m_what;
             float       m_up, m_far;
-        } looks[] = { { "pig", FeastThingE::PIG, 0.42f, 2.1f },    { "hare", FeastThingE::HARE, 0.32f, 1.7f }, { "basket", FeastThingE::BASKET, 0.2f, 1.2f },
-                      { "crook", FeastThingE::CROOK, 1.3f, 2.4f }, { "line", FeastThingE::POST, 1.75f, 6.0f }, { "balloons", FeastThingE::BALLOONS, 0.95f, 3.4f } };
-        float   d = 1.3f, yaw = 0.0f;
-        bool    found = false;
+        } looks[] = {
+            { "pig", FeastThingE::PIG, 0.42f, 2.1f },      { "hare", FeastThingE::HARE, 0.32f, 1.7f },
+            { "basket", FeastThingE::BASKET, 0.2f, 1.2f }, { "crook", FeastThingE::CROOK, 1.3f, 2.4f },
+            { "line", FeastThingE::POST, 1.75f, 6.0f },    { "balloons", FeastThingE::BALLOONS, 0.95f, 3.4f }
+        };
+        float d = 1.3f, yaw = 0.0f;
+        bool  found = false;
         for ( const auto &l : looks )
             for ( const FeastPlaceS &s : m_plan.m_things )
                 if ( !found && what == l.m_name && s.m_what == l.m_what )
-                    target = s.m_at + Vector3{ 0.0f, l.m_up * ( l.m_what == FeastThingE::PIG || l.m_what == FeastThingE::HARE ? s.m_size : 1.0f ), 0.0f }, d = l.m_far, yaw = s.m_yaw, found = true;
+                    target = s.m_at + Vector3{ 0.0f,
+                                               l.m_up * ( l.m_what == FeastThingE::PIG || l.m_what == FeastThingE::HARE
+                                                              ? s.m_size
+                                                              : 1.0f ),
+                                               0.0f },
+                    d = l.m_far, yaw = s.m_yaw, found = true;
         if ( what == "line" && found )   // from the tee's side, at its middle
         {
             const Vector3 f = { std::sin( yaw ), 0.0f, std::cos( yaw ) };
             target = target + f * 3.0f;
             yaw = std::atan2( m_terrain->tee().x - target.x, m_terrain->tee().z - target.z );
         }
-        if ( what == "egg" && !m_eggs.empty() ) target = m_eggs.front().m_at + Vector3{ 0.0f, 0.12f, 0.0f }, found = true, d = 1.0f;
+        if ( what == "egg" && !m_eggs.empty() )
+            target = m_eggs.front().m_at + Vector3{ 0.0f, 0.12f, 0.0f }, found = true, d = 1.0f;
         if ( !found ) return false;
         const float a = yaw + ( ang - 180.0f ) * DegToRad;
         pos = target + Vector3{ std::sin( a ) * d, d * 0.2f, std::cos( a ) * d };
@@ -500,8 +545,8 @@ private:
         Vector3 m_at{};
         float   m_yaw = 0.0f, m_phase = 0.0f;
         int     m_design = 0;
-        float   m_found = -1.0f;    ///< seconds since it hopped (negative: hidden)
-        float   m_wait = -1.0f;     ///< found, its turn comes in so many seconds
+        float   m_found = -1.0f;   ///< seconds since it hopped (negative: hidden)
+        float   m_wait = -1.0f;    ///< found, its turn comes in so many seconds
     };
 
     /** @brief Something hanging and swaying: a lantern from its hook, a balloon on its string. */
@@ -524,7 +569,8 @@ private:
     /** @return every mesh of the layer */
     std::vector<Mesh *> meshes()
     {
-        std::vector<Mesh *> v = { &m_soft, &m_thin, &m_pigSoft, &m_pigThin, &m_hareSoft, &m_hareThin, &m_ear[0], &m_ear[1] };
+        std::vector<Mesh *> v = { &m_soft,     &m_thin,     &m_pigSoft, &m_pigThin,
+                                  &m_hareSoft, &m_hareThin, &m_ear[0],  &m_ear[1] };
         for ( Mesh &m : m_egg ) v.push_back( &m );
         for ( Mesh &m : m_lantern ) v.push_back( &m );
         for ( Mesh &m : m_lanternLit ) v.push_back( &m );
@@ -544,7 +590,9 @@ private:
                                     make( *t, on, stand );
                                     MeshBuilder::deferUploads( false );
                                 } );
-        if ( !IsWindowState( FLAG_WINDOW_HIDDEN ) && m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) return false;
+        if ( !IsWindowState( FLAG_WINDOW_HIDDEN ) &&
+             m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready )
+            return false;
         m_job.get();
         for ( Mesh *m : meshes() ) uploadPending( *m );
         feastBasket().m_hidden = static_cast<int>( m_eggs.size() );
@@ -557,7 +605,8 @@ private:
     {
         m_plan = feastPlan( t, on );
         // The daily round: nothing stands on the ground (every device plays the same hole); the eggs, which stop no ball, stay.
-        if ( !stand && !t.hole().m_garden ) std::erase_if( m_plan.m_things, []( const FeastPlaceS &s ) { return s.m_what != FeastThingE::HARE; } );
+        if ( !stand && !t.hole().m_garden )
+            std::erase_if( m_plan.m_things, []( const FeastPlaceS &s ) { return s.m_what != FeastThingE::HARE; } );
         MeshBuilder        soft, thin;
         const FeastPlaceS *post = nullptr;
         const unsigned     seed = t.hole().m_seed;
@@ -588,14 +637,18 @@ private:
             case FeastThingE::BASKET: feastBasketProp( soft, thin, s.m_at, s.m_yaw, s.m_size ); break;
             case FeastThingE::CROOK:
                 feastCrook( thin, s.m_at, s.m_yaw, s.m_size );
-                m_lanterns.push_back( { feastCrookHook( s.m_at, s.m_yaw, s.m_size ), s.m_yaw, 1.7f * static_cast<float>( i ), s.m_kind % PaperLanterns, MatrixIdentity() } );
+                m_lanterns.push_back( { feastCrookHook( s.m_at, s.m_yaw, s.m_size ), s.m_yaw,
+                                        1.7f * static_cast<float>( i ), s.m_kind % PaperLanterns, MatrixIdentity() } );
                 break;
             case FeastThingE::POST:
             {
                 const Vector3 top = s.m_at + Vector3{ 0.0f, s.m_size, 0.0f };
-                thin.tube( s.m_at - Vector3{ 0.0f, 0.2f, 0.0f }, top + Vector3{ 0.0f, 0.06f, 0.0f }, 0.045f, 7, { 142, 98, 62, 255 } );
-                blob( thin, top + Vector3{ 0.0f, 0.1f, 0.0f }, { 0.085f, 0.085f, 0.085f }, { 250, 250, 246, 255 }, { 214, 220, 232, 255 }, 10, 7 );
-                if ( s.m_kind == 0 ) post = &s;
+                thin.tube( s.m_at - Vector3{ 0.0f, 0.2f, 0.0f }, top + Vector3{ 0.0f, 0.06f, 0.0f }, 0.045f, 7,
+                           { 142, 98, 62, 255 } );
+                blob( thin, top + Vector3{ 0.0f, 0.1f, 0.0f }, { 0.085f, 0.085f, 0.085f }, { 250, 250, 246, 255 },
+                      { 214, 220, 232, 255 }, 10, 7 );
+                if ( s.m_kind == 0 )
+                    post = &s;
                 else if ( post )
                 {
                     const Vector3 a = post->m_at + Vector3{ 0.0f, post->m_size, 0.0f };
@@ -606,9 +659,16 @@ private:
                         thin.tube( last, q, 0.008f, 4, { 70, 62, 56, 255 } );
                         last = q;
                     }
-                    const float across = s.m_yaw + ( Vector3DotProduct( { std::cos( s.m_yaw ), 0.0f, -std::sin( s.m_yaw ) }, m_terrain->tee() - s.m_at ) > 0.0f ? 0.5f : -0.5f ) * Pi;
+                    const float across =
+                        s.m_yaw + ( Vector3DotProduct( { std::cos( s.m_yaw ), 0.0f, -std::sin( s.m_yaw ) },
+                                                       m_terrain->tee() - s.m_at ) > 0.0f
+                                        ? 0.5f
+                                        : -0.5f ) *
+                                      Pi;
                     for ( int k = 0; k < LineLanterns; ++k )
-                        m_lanterns.push_back( { onLine( a, top, ( k + 0.7f ) / ( LineLanterns + 0.4f ) ), across, 0.9f * k, ( k + static_cast<int>( seed ) ) % PaperLanterns, MatrixIdentity() } );
+                        m_lanterns.push_back( { onLine( a, top, ( k + 0.7f ) / ( LineLanterns + 0.4f ) ), across,
+                                                0.9f * k, ( k + static_cast<int>( seed ) ) % PaperLanterns,
+                                                MatrixIdentity() } );
                 }
                 break;
             }
@@ -620,7 +680,8 @@ private:
                     LanternS    b;
                     b.m_hook = s.m_at + Vector3{ 0.0f, 0.38f, 0.0f };
                     b.m_kind = k % BalloonColours, b.m_phase = 1.3f * k;
-                    b.m_lean = MatrixMultiply( MatrixScale( 1.0f, k == 5 ? 1.0f : 0.8f + 0.06f * ( k % 3 ), 1.0f ), MatrixRotate( { std::cos( a ), 0.0f, -std::sin( a ) }, lean ) );
+                    b.m_lean = MatrixMultiply( MatrixScale( 1.0f, k == 5 ? 1.0f : 0.8f + 0.06f * ( k % 3 ), 1.0f ),
+                                               MatrixRotate( { std::cos( a ), 0.0f, -std::sin( a ) }, lean ) );
                     m_balloons.push_back( b );
                 }
                 break;
@@ -646,20 +707,25 @@ private:
             if ( std::any_of( m_eggs.begin(), m_eggs.end(), [d]( const EggS &e ) { return e.m_design == d; } ) )
                 one( m_egg[d], [d]( MeshBuilder &mb ) { feastEgg( mb, {}, 0.0f, EggSize, d ); } );
         for ( int k = 0; k < PaperLanterns; ++k )
-            if ( std::any_of( m_lanterns.begin(), m_lanterns.end(), [k]( const LanternS &l ) { return l.m_kind == k; } ) )
+            if ( std::any_of( m_lanterns.begin(), m_lanterns.end(),
+                              [k]( const LanternS &l ) { return l.m_kind == k; } ) )
             {
                 one( m_lantern[k], [k]( MeshBuilder &mb ) { feastLantern( mb, k, false ); } );
                 one( m_lanternLit[k], [k]( MeshBuilder &mb ) { feastLantern( mb, k, true ); } );
             }
         if ( !m_balloons.empty() )
-            for ( int c = 0; c < BalloonColours; ++c ) one( m_balloon[c], [c]( MeshBuilder &mb ) { feastBalloon( mb, c, 1.25f ); } );
+            for ( int c = 0; c < BalloonColours; ++c )
+                one( m_balloon[c], [c]( MeshBuilder &mb ) { feastBalloon( mb, c, 1.25f ); } );
     }
 
     /** @return the matrix of something hanging from (or floating over) a point, swaying in the wind */
     Matrix swayAt( Vector3 at, float yaw, float phase, float amount ) const
     {
-        const float a = amount * ( 0.7f * std::sin( m_time * 1.35f + phase ) + 0.3f * std::sin( m_time * 2.7f + phase * 2.3f ) ), b = 0.6f * amount * std::sin( m_time * 1.05f + phase * 1.7f );
-        return MatrixMultiply( MatrixMultiply( MatrixRotateY( yaw + 0.12f * std::sin( m_time * 0.6f + phase ) ), MatrixMultiply( MatrixRotateX( a ), MatrixRotateZ( b ) ) ),
+        const float a = amount *
+                        ( 0.7f * std::sin( m_time * 1.35f + phase ) + 0.3f * std::sin( m_time * 2.7f + phase * 2.3f ) ),
+                    b = 0.6f * amount * std::sin( m_time * 1.05f + phase * 1.7f );
+        return MatrixMultiply( MatrixMultiply( MatrixRotateY( yaw + 0.12f * std::sin( m_time * 0.6f + phase ) ),
+                                               MatrixMultiply( MatrixRotateX( a ), MatrixRotateZ( b ) ) ),
                                MatrixTranslate( at.x, at.y, at.z ) );
     }
 
@@ -668,20 +734,24 @@ private:
     {
         const float t = std::max( e.m_found, 0.0f ), hop = t > 0.0f ? 2.9f * t - 3.6f * t * t : 0.0f;
         const float size = t > 0.5f ? 1.0f - smooth01( ( t - 0.5f ) / 0.25f ) : 1.0f;
-        return MatrixMultiply( MatrixMultiply( MatrixScale( size, size, size ), MatrixRotateY( e.m_yaw + 9.0f * t ) ), MatrixTranslate( e.m_at.x, e.m_at.y + 0.02f + hop, e.m_at.z ) );
+        return MatrixMultiply( MatrixMultiply( MatrixScale( size, size, size ), MatrixRotateY( e.m_yaw + 9.0f * t ) ),
+                               MatrixTranslate( e.m_at.x, e.m_at.y + 0.02f + hop, e.m_at.z ) );
     }
 
     void spark( Vector3 at, int i, Color c )
     {
         const float a = 2.39996f * i, v = 0.5f + 0.5f * std::fmod( i * 0.618f, 1.0f );
-        m_sparks.push_back( { at, { std::sin( a ) * v, 0.9f + 0.8f * std::fmod( i * 0.382f, 1.0f ), std::cos( a ) * v }, 0.0f, c } );
+        m_sparks.push_back(
+            { at, { std::sin( a ) * v, 0.9f + 0.8f * std::fmod( i * 0.382f, 1.0f ), std::cos( a ) * v }, 0.0f, c } );
     }
 
     /** @brief A little four-pointed star of soft dots. */
     template <class Dot>
     static void star( const Dot &dot, Vector3 p, float size, Color c, float a, const Renderer &r )
     {
-        const Vector3 to = Vector3Normalize( p - r.cameraPosition() ), right = Vector3Normalize( Vector3CrossProduct( to, { 0, 1, 0 } ) ), up = Vector3CrossProduct( right, to );
+        const Vector3 to = Vector3Normalize( p - r.cameraPosition() ),
+                      right = Vector3Normalize( Vector3CrossProduct( to, { 0, 1, 0 } ) ),
+                      up = Vector3CrossProduct( right, to );
         dot( p, size * 0.8f, c, a );
         for ( int k = 0; k < 4; ++k )
         {
@@ -701,8 +771,9 @@ private:
         if ( m_eggs.empty() ) return;
         const Vector3 feet = ctx.m_golfer, ball = ctx.m_ball ? ctx.m_ball->m_pos : Vector3{};
         const Vector3 feet0 = m_haveFeet ? m_feet : feet, ball0 = m_haveBall ? m_ball : ball;
-        const bool    low = ctx.m_ball && ctx.m_ball->m_phase != BallPhaseE::HOLED && m_terrain->surfaceAt( ball.x, ball.z ) != SurfaceE::OB &&
-                         ball.y - m_terrain->heightAt( ball.x, ball.z ) < 1.3f;
+        const bool    low = ctx.m_ball && ctx.m_ball->m_phase != BallPhaseE::HOLED &&
+                            m_terrain->surfaceAt( ball.x, ball.z ) != SurfaceE::OB &&
+                            ball.y - m_terrain->heightAt( ball.x, ball.z ) < 1.3f;
         m_haveFeet = m_haveFeet || playing, m_haveBall = ctx.m_ball != nullptr && playing;
         m_feet = feet, m_ball = ball;
         const bool jumped = Vector3Distance( ball, ball0 ) > 4.0f;   // put back or dropped: that is no way it rolled
@@ -721,7 +792,9 @@ private:
                 if ( e.m_wait >= 0.0f ) continue;
                 e.m_found = 0.0f;
                 feastEggFound( basket.m_real ? ctx.m_settings : nullptr );
-                for ( int i = 0; i < 14; ++i ) spark( e.m_at + Vector3{ 0.0f, 0.3f, 0.0f }, i, i % 3 ? Color{ 255, 236, 150, 255 } : Color{ 255, 255, 255, 255 } );
+                for ( int i = 0; i < 14; ++i )
+                    spark( e.m_at + Vector3{ 0.0f, 0.3f, 0.0f }, i,
+                           i % 3 ? Color{ 255, 236, 150, 255 } : Color{ 255, 255, 255, 255 } );
                 if ( ctx.m_audio ) ctx.m_audio->play( SoundE::EGG_FOUND );
                 m_cheer = 0.0f;
                 continue;
@@ -746,7 +819,8 @@ private:
             const float   speed = std::hypot( v.x, v.z );
             // where the ball will be in the next third of a second
             const Vector3 soon = b + v * 0.35f;
-            if ( m_leap > 1.2f && speed > 0.3f && offWay( at, b, soon ) < 0.75f && std::min( b.y, soon.y ) < at.y + 1.0f )
+            if ( m_leap > 1.2f && speed > 0.3f && offWay( at, b, soon ) < 0.75f &&
+                 std::min( b.y, soon.y ) < at.y + 1.0f )
             {
                 // out of its way, to the side it is not coming from
                 const Vector2 side = { v.z / speed, -v.x / speed };
@@ -757,12 +831,14 @@ private:
             }
         }
         m_leap += dt;
-        if ( m_leap > 3.5f && Vector3Length( m_to ) > 0.05f ) m_from = m_dodge, m_to = {}, m_leap = 0.0f;   // back to its place
+        if ( m_leap > 3.5f && Vector3Length( m_to ) > 0.05f )
+            m_from = m_dodge, m_to = {}, m_leap = 0.0f;   // back to its place
         m_dodge = Vector3Lerp( m_from, m_to, smooth01( m_leap / 0.42f ) );
         // it follows the golfer with its nose
         const float want = std::atan2( ctx.m_golfer.x - at.x, ctx.m_golfer.z - at.z );
         const float turn = std::remainder( want - m_hareYaw, 2.0f * Pi );
-        if ( std::hypot( ctx.m_golfer.x - at.x, ctx.m_golfer.z - at.z ) < 30.0f && std::fabs( turn ) > 0.35f ) m_hareTurn = want;
+        if ( std::hypot( ctx.m_golfer.x - at.x, ctx.m_golfer.z - at.z ) < 30.0f && std::fabs( turn ) > 0.35f )
+            m_hareTurn = want;
         m_hareYaw += std::remainder( m_hareTurn - m_hareYaw, 2.0f * Pi ) * ( 1.0f - std::exp( -2.5f * dt ) );
     }
 
@@ -772,7 +848,8 @@ private:
         Vector3            p = s.m_at + m_dodge;
         p.y = m_terrain->heightAt( p.x, p.z ) - 0.01f;
         float hop = 0.0f, squash = 1.0f + 0.012f * std::sin( m_time * 3.1f );   // it breathes
-        if ( m_leap < 0.42f ) hop = 0.34f * std::sin( Pi * m_leap / 0.42f );
+        if ( m_leap < 0.42f )
+            hop = 0.34f * std::sin( Pi * m_leap / 0.42f );
         else if ( m_cheer < 0.96f )
         {
             const float u = std::fmod( m_cheer, 0.48f ) / 0.48f;
@@ -780,17 +857,25 @@ private:
             squash = 1.0f - 0.1f * std::exp( -18.0f * u ) + 0.05f * std::sin( Pi * u );
         }
         const float wide = 1.0f / std::sqrt( squash );
-        return MatrixMultiply( MatrixMultiply( MatrixScale( wide, squash, wide ), MatrixRotateY( m_hareYaw ) ), MatrixTranslate( p.x, p.y + hop, p.z ) );
+        return MatrixMultiply( MatrixMultiply( MatrixScale( wide, squash, wide ), MatrixRotateY( m_hareYaw ) ),
+                               MatrixTranslate( p.x, p.y + hop, p.z ) );
     }
 
     Matrix earAt( int s, const Matrix &body ) const
     {
         const float sd = s ? 1.0f : -1.0f, k = m_plan.m_things[static_cast<size_t>( m_hare )].m_size;
         // each ear twitches on its own now and then; in a hop they fly back
-        const float t = std::fmod( m_time * 0.31f + 0.43f * s, 1.0f ), twitch = t < 0.09f ? std::sin( t / 0.09f * 2.0f * Pi ) * 0.22f : 0.0f;
-        const float back = m_cheer < 1.0f ? -0.35f * std::fabs( std::sin( m_cheer * 6.5f ) ) : m_leap < 0.42f ? -0.5f * std::sin( Pi * m_leap / 0.42f ) : 0.0f;
+        const float   t = std::fmod( m_time * 0.31f + 0.43f * s, 1.0f ),
+                      twitch = t < 0.09f ? std::sin( t / 0.09f * 2.0f * Pi ) * 0.22f : 0.0f;
+        const float   back = m_cheer < 1.0f   ? -0.35f * std::fabs( std::sin( m_cheer * 6.5f ) )
+                             : m_leap < 0.42f ? -0.5f * std::sin( Pi * m_leap / 0.42f )
+                                              : 0.0f;
         const Vector3 root = feastHareEarRoot( k, sd );
-        return MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixRotateX( back - 0.06f + 0.03f * std::sin( m_time * 1.3f + s ) ), MatrixRotateZ( -sd * ( 0.06f + twitch ) ) ), MatrixTranslate( root.x, root.y, root.z ) ), body );
+        return MatrixMultiply(
+            MatrixMultiply( MatrixMultiply( MatrixRotateX( back - 0.06f + 0.03f * std::sin( m_time * 1.3f + s ) ),
+                                            MatrixRotateZ( -sd * ( 0.06f + twitch ) ) ),
+                            MatrixTranslate( root.x, root.y, root.z ) ),
+            body );
     }
 
     /** @brief New Year's fireworks: the finale's show after the last putt, then single quiet ones behind the scorecard. */
@@ -818,22 +903,22 @@ private:
         m_fireworks.update( dt, ctx.m_audio );
     }
 
-    const Terrain               *m_terrain = nullptr;
-    FeastPlanS                   m_plan;
-    Mesh                         m_soft{}, m_thin{};
-    Mesh                         m_pigSoft{}, m_pigThin{}, m_hareSoft{}, m_hareThin{}, m_ear[2]{};
-    Mesh                         m_egg[EggDesigns]{}, m_lantern[PaperLanterns]{}, m_lanternLit[PaperLanterns]{}, m_balloon[BalloonColours]{};
+    const Terrain *m_terrain = nullptr;
+    FeastPlanS     m_plan;
+    Mesh           m_soft{}, m_thin{};
+    Mesh           m_pigSoft{}, m_pigThin{}, m_hareSoft{}, m_hareThin{}, m_ear[2]{};
+    Mesh m_egg[EggDesigns]{}, m_lantern[PaperLanterns]{}, m_lanternLit[PaperLanterns]{}, m_balloon[BalloonColours]{};
     std::vector<EggS>            m_eggs;
     std::vector<LanternS>        m_lanterns, m_balloons;
     std::vector<SparkS>          m_sparks;
-    WobbleS                      m_wobble;            ///< the pig's
+    WobbleS                      m_wobble;   ///< the pig's
     int                          m_pig = -1, m_hare = -1;
     Vector3                      m_dodge{}, m_from{}, m_to{};   ///< the hare beside its place
     float                        m_leap = 9.0f, m_cheer = 9.0f, m_hareYaw = 0.0f, m_hareTurn = 0.0f;
     Vector3                      m_feet{}, m_ball{};
     bool                         m_haveFeet = false, m_haveBall = false;
     Fireworks                    m_fireworks;
-    bool                         m_after = false;     ///< the finale's show was given
+    bool                         m_after = false;   ///< the finale's show was given
     std::future<void>            m_job;
     bool                         m_built = false;
     float                        m_time = 0.0f, m_dt = 0.0f;

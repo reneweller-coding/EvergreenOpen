@@ -18,8 +18,8 @@ namespace evergreen
 namespace
 {
 
-constexpr float Gap = 0.002f;       ///< a ball pushed out stays this far off the skin
-constexpr float SweepStep = 0.06f;  ///< a fast ball's step is looked at in pieces of this (a post is 9 cm thick)
+constexpr float Gap = 0.002f;        ///< a ball pushed out stays this far off the skin
+constexpr float SweepStep = 0.06f;   ///< a fast ball's step is looked at in pieces of this (a post is 9 cm thick)
 
 /** @brief How a kind sends the ball back: the share of the speed towards it, and what is left of all of it. */
 Vector2 bounceOf( ObstacleKindE k )
@@ -64,8 +64,10 @@ bool touches( const ObstacleS &o, Vector3 p, bool rolling, Vector3 &n, float &de
     {
         // inside the core: out through the nearest side
         const float ox = o.m_halfX - std::fabs( l.x ), oz = o.m_halfZ - std::fabs( l.z );
-        if ( ox < oz ) d = { l.x < 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
-        else d = { 0.0f, 0.0f, l.z < 0.0f ? -1.0f : 1.0f };
+        if ( ox < oz )
+            d = { l.x < 0.0f ? -1.0f : 1.0f, 0.0f, 0.0f };
+        else
+            d = { 0.0f, 0.0f, l.z < 0.0f ? -1.0f : 1.0f };
         depth = reach + std::min( ox, oz );
     }
     n = { d.x * c + d.z * s, d.y, -d.x * s + d.z * c };
@@ -79,7 +81,8 @@ float ObstacleS::reach() const
     return std::hypot( m_halfX, m_halfZ ) + m_round;
 }
 
-ObstacleHitS obstacleContact( const std::vector<ObstacleS> &list, Vector3 from, Vector3 &pos, Vector3 &vel, bool rolling )
+ObstacleHitS obstacleContact( const std::vector<ObstacleS> &list, Vector3 from, Vector3 &pos, Vector3 &vel,
+                              bool rolling )
 {
     ObstacleHitS hit;
     const float  dx = pos.x - from.x, dz = pos.z - from.z, len = Vector3Distance( from, pos );
@@ -110,15 +113,20 @@ ObstacleHitS obstacleContact( const std::vector<ObstacleS> &list, Vector3 from, 
                     // On top: tilted off, away from the middle of the group (straight above it: the way it came).
                     Vector2     away = { p.x - list[i].m_group.x, p.z - list[i].m_group.y };
                     const float a = std::hypot( away.x, away.y ), v = std::hypot( vel.x, vel.z );
-                    away = a > 0.03f ? Vector2{ away.x / a, away.y / a } : v > 0.05f ? Vector2{ vel.x / v, vel.z / v } : Vector2{ 1.0f, 0.0f };
+                    away = a > 0.03f   ? Vector2{ away.x / a, away.y / a }
+                           : v > 0.05f ? Vector2{ vel.x / v, vel.z / v }
+                                       : Vector2{ 1.0f, 0.0f };
                     off = Vector3Normalize( n + Vector3{ away.x, 0.0f, away.y } * 0.45f );
                 }
                 const float vn = Vector3DotProduct( vel, off );
                 if ( vn >= 0.0f ) continue;
-                if ( -vn > hit.m_speed || hit.m_body < 0 ) hit.m_body = static_cast<int>( i ), hit.m_speed = -vn, hit.m_normal = off;
+                if ( -vn > hit.m_speed || hit.m_body < 0 )
+                    hit.m_body = static_cast<int>( i ), hit.m_speed = -vn, hit.m_normal = off;
                 const Vector2 b = bounceOf( list[i].m_kind );
-                if ( -vn > 0.35f ) vel = ( vel - off * ( ( 1.0f + b.x ) * vn ) ) * b.y;   // a knock
-                else vel = vel - off * vn;                                                  // it leans on it, slides along
+                if ( -vn > 0.35f )
+                    vel = ( vel - off * ( ( 1.0f + b.x ) * vn ) ) * b.y;   // a knock
+                else
+                    vel = vel - off * vn;   // it leans on it, slides along
             }
             if ( !any ) break;
         }
@@ -137,7 +145,8 @@ float obstacleDistance( const std::vector<ObstacleS> &list, float x, float z, in
         const ObstacleS &o = list[i];
         const float      c = std::cos( o.m_yaw ), s = std::sin( o.m_yaw ), wx = x - o.m_at.x, wz = z - o.m_at.z;
         const float      lx = std::fabs( wx * c - wz * s ) - o.m_halfX, lz = std::fabs( wx * s + wz * c ) - o.m_halfZ;
-        const float      d = std::hypot( std::max( lx, 0.0f ), std::max( lz, 0.0f ) ) + std::min( std::max( lx, lz ), 0.0f ) - o.m_round;
+        const float      d =
+            std::hypot( std::max( lx, 0.0f ), std::max( lz, 0.0f ) ) + std::min( std::max( lx, lz ), 0.0f ) - o.m_round;
         if ( d >= best ) continue;
         best = d;
         if ( body ) *body = static_cast<int>( i );
@@ -155,7 +164,8 @@ bool obstacleRelief( const Terrain &t, Vector3 from, Vector3 &out )
     auto             good = [&]( float x, float z, bool strict )
     {
         const SurfaceE s = t.surfaceAt( x, z );
-        if ( s == SurfaceE::WATER || s == SurfaceE::OB || s == SurfaceE::BUNKER || s == SurfaceE::PUTTING_GREEN ) return false;
+        if ( s == SurfaceE::WATER || s == SurfaceE::OB || s == SurfaceE::BUNKER || s == SurfaceE::PUTTING_GREEN )
+            return false;
         if ( t.waterLevelAt( x, z ) != Terrain::NoWater ) return false;
         if ( obstacleDistance( list, x, z ) < ReliefTo ) return false;
         if ( std::hypot( x - pin.x, z - pin.z ) < had - 0.02f ) return false;
@@ -171,7 +181,8 @@ bool obstacleRelief( const Terrain &t, Vector3 from, Vector3 &out )
             Vector2 at{};
             for ( int k = 0; k < 24; ++k )
             {
-                const float a = 2.0f * Pi * static_cast<float>( k ) / 24.0f, x = from.x + std::sin( a ) * r, z = from.z + std::cos( a ) * r;
+                const float a = 2.0f * Pi * static_cast<float>( k ) / 24.0f, x = from.x + std::sin( a ) * r,
+                            z = from.z + std::cos( a ) * r;
                 if ( !good( x, z, strict ) ) continue;
                 const float d = std::hypot( x - pin.x, z - pin.z );
                 if ( d < best ) best = d, at = { x, z };

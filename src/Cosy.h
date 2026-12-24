@@ -243,6 +243,7 @@ private:
     void walkDraw( Game &g );
     void walkHud( Game &g );
     bool walkFree( const Game &g, Vector3 p ) const;
+    void walkBasket( const Game &g ) const;   ///< Easter: eggs are found on foot (Feasts.h)
 };
 
 }   // namespace evergreen
