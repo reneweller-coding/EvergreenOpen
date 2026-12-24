@@ -192,4 +192,47 @@ inline void addDecor( HoleSpecS &h, float x, float z, const char *kind, float an
     h.m_decor.push_back( { { x, z }, kind, angle } );
 }
 
+/** @brief Adds level ground with steep faces (x, z, half extents, level; see PlateauS). */
+inline void addPlateau( HoleSpecS &h, float x, float z, float hx, float hz, float level, float angle = 0.0f, float face = 4.0f, float corner = 8.0f )
+{
+    h.m_plateaus.push_back( { { x, z }, { hx, hz }, angle, level, {}, face, corner } );
+}
+
+/** @brief Keeps a round place free of trees (a view; master holes only). */
+inline void addClearing( HoleSpecS &h, float x, float z, float r )
+{
+    h.m_master.m_clear.push_back( { { x, z }, r } );
+}
+
+/**
+ * @brief Makes a hole the course's master hole (Master.h).
+ * @param[in,out] h      the hole
+ * @param[in]     safe   the safe way's landing spots
+ * @param[in]     bold   the bold way's
+ * @param[in]     gateA  the bold stroke flies over the line from here ...
+ * @param[in]     gateB  ... to here
+ * @param[in]     de     the choice in a sentence (German)
+ * @param[in]     en     ... (English)
+ */
+inline void makeMaster( HoleSpecS &h, const std::vector<Vector2> &safe, const std::vector<Vector2> &bold, Vector2 gateA, Vector2 gateB, const char *de,
+                        const char *en )
+{
+    h.m_master.m_on = true;
+    h.m_master.m_safe = safe;
+    h.m_master.m_bold = bold;
+    h.m_master.m_gateA = gateA;
+    h.m_master.m_gateB = gateB;
+    h.m_master.m_hintDe = de;
+    h.m_master.m_hintEn = en;
+}
+
+/** @brief The master hole's landmark (MasterMarks.cpp), its ground kept free of trees. */
+inline void setMark( HoleSpecS &h, const char *kind, float x, float z, float angle, float clear = 12.0f )
+{
+    h.m_master.m_mark = kind;
+    h.m_master.m_markPos = { x, z };
+    h.m_master.m_markAngle = angle;
+    addClearing( h, x, z, clear );
+}
+
 }   // namespace evergreen

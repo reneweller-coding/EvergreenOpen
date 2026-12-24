@@ -143,6 +143,24 @@ float bump( Vector2 p, const BumpS &b )
     return b.m_height * std::exp( -Vector2DistanceSqr( p, b.m_pos ) / ( 2.0f * sigma * sigma ) );
 }
 
+/**
+ * @brief The ground on and beside a plateau.
+ * @param[in] p  the point
+ * @param[in] a  the plateau
+ * @param[in] h  the ground's height without it
+ * @return the height with it
+ */
+float plateau( Vector2 p, const PlateauS &a, float h )
+{
+    const float   turn = -a.m_angle * DegToRad, c = std::cos( turn ), s = std::sin( turn );
+    const Vector2 d = p - a.m_centre;
+    const float   r = std::min( a.m_corner, std::min( a.m_half.x, a.m_half.y ) );
+    const Vector2 q = { std::fabs( d.x * c - d.y * s ) - a.m_half.x + r, std::fabs( d.x * s + d.y * c ) - a.m_half.y + r };
+    const float   out = std::hypot( std::max( q.x, 0.0f ), std::max( q.y, 0.0f ) ) + std::min( std::max( q.x, q.y ), 0.0f ) - r;
+    if ( out >= a.m_face ) return h;
+    return lerpf( h, a.m_level + a.m_tilt.x * d.x + a.m_tilt.y * d.y, 1.0f - smooth01( out / a.m_face ) );
+}
+
 }   // namespace
 
 float outlineMeasure( Vector2 p, Vector2 centre, Vector2 radii, float angle, float lobe, float phase )
@@ -502,6 +520,7 @@ float Terrain::baseHeight( float x, float z, const CoarseS &c ) const
     const float lumps = ( valueNoise( x * 0.11f + s, z * 0.11f ) - 0.5f ) * 0.45f;
     h += lumps * m_hole.m_roughness * smooth01( ( edge - 2.0f ) / 10.0f );
     for ( const BumpS &b : m_hole.m_hills ) h += bump( { x, z }, b );
+    for ( const PlateauS &a : m_hole.m_plateaus ) h = plateau( { x, z }, a, h );
     return h;
 }
 
@@ -642,6 +661,8 @@ void Terrain::plantTrees()
             if ( outlineMeasure( p, pd.m_centre, pd.m_radii, pd.m_angle, pd.m_lobe ) < 1.2f ) return false;
         for ( const TeeS &t : m_hole.m_tees )
             if ( Vector2Distance( p, t.m_pos ) < std::max( t.m_size.x, t.m_size.y ) * 0.5f + 6.0f ) return false;
+        for ( const ClearingS &k : m_hole.m_master.m_clear )
+            if ( Vector2Distance( p, k.m_centre ) < k.m_radius ) return false;
         for ( const TreeS &t : m_trees )
             if ( std::fabs( t.m_pos.x - p.x ) < spacing && std::fabs( t.m_pos.z - p.y ) < spacing &&
                  Vector2Distance( { t.m_pos.x, t.m_pos.z }, p ) < spacing )
