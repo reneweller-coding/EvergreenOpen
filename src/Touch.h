@@ -13,6 +13,11 @@
  *           hit rectangles, so these are the fallback).
  * Every control is a circle of at least 9 mm (the screen's density from Platform.h), kept inside the safe area.
  *
+ * With the slim display (HudStyle.h) the play controls stand otherwise (TouchSlim.cpp): one column under the thumb that
+ * picks (club +, club -, the ball for the spin), the swing button under the other one with power and the kind of shot in
+ * an arc round it, pause and "to the pin" beside the hole's map, and the map itself is "look ahead". Where the thumbs lie
+ * nothing else is drawn (thumbs()); club and power bar stand between them.
+ *
  * @author Rene Weller
  */
 #pragma once
@@ -22,6 +27,7 @@
 
 #include <raylib.h>
 
+#include <string>
 #include <vector>
 
 namespace evergreen
@@ -55,6 +61,14 @@ struct TouchViewS
     bool       m_stroke = false;           ///< the drawn swing (SwingStick.h): a finger on the swing button draws the club
     bool       m_fav = false;              ///< the favourite shot can be chosen: its button is shown
     bool       m_favOn = false;            ///< ... and it is
+    int        m_favHave = 0;              ///< clean strikes towards it (0 .. 3; slim display)
+    int        m_powerCount = 0;           ///< power shots left (slim display)
+    int        m_type = 0;                 ///< the kind of shot now (ShotTypeE; slim display)
+    std::string m_typeName;                ///< ... and its name
+    bool       m_slim = false;             ///< the slim display is on: its own arrangement
+    bool       m_look = false;             ///< looking ahead: the map is large
+    bool       m_golferRight = false;      ///< the golfer stands in the right half of the picture (a left-hander)
+    Rectangle  m_mapBox{};                 ///< the hole's map as it is drawn (screen pixels; width 0: none)
 };
 
 /** @brief One finger. */
@@ -96,6 +110,19 @@ struct TouchControlS
     ControlE m_id = ControlE::SWING;
     Vector2  m_centre = { 0, 0 };   ///< pixels
     float    m_radius = 0.0f;       ///< pixels
+    Vector2  m_half = { 0, 0 };     ///< half its sides when it is a rectangle and no circle (the map; pixels)
+
+    /**
+     * @param[in] p      a finger (pixels)
+     * @param[in] slack  how far a circle counts, in radii
+     * @return it is on the control
+     */
+    bool holds( Vector2 p, float slack = 1.0f ) const
+    {
+        const float dx = p.x - m_centre.x, dy = p.y - m_centre.y;
+        if ( m_half.x > 0.0f ) return dx > -m_half.x && dx < m_half.x && dy > -m_half.y && dy < m_half.y;
+        return dx * dx + dy * dy <= m_radius * m_radius * slack * slack;
+    }
 };
 
 /** @brief The touch layer. */
@@ -173,6 +200,35 @@ public:
     static void mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, float map = 0.0f );
 
     /**
+     * @brief The play controls of the slim display (AIM, SWING, WATCH), mirrored or not (view.m_mirror).
+     * @param[in] view    the game's state
+     * @param[in] width   screen width in pixels
+     * @param[in] height  screen height in pixels
+     * @param[in] dpi     pixels per inch
+     * @param[in] safe    the safe area's margins in pixels (left, top, right, bottom)
+     * @return the controls
+     */
+    static std::vector<TouchControlS> slimLayout( const TouchViewS &view, float width, float height, float dpi, Vector4 safe );
+
+    /**
+     * @brief How far the thumbs' zones of slimLayout() reach in from the safe area's sides: no panel stands in them.
+     * @param[in] dpi     pixels per inch
+     * @param[in] mirror  the swing button is at the left
+     * @return pixels from the left and from the right
+     */
+    static Vector2 thumbs( float dpi, bool mirror );
+
+    /**
+     * @brief Where the golfer's middle has to stand to be clear of the buttons (CamInputS::m_corner).
+     * @param[in] dpi      pixels per inch
+     * @param[in] width    the screen's width in pixels
+     * @param[in] swings   the swing button is on the golfer's side
+     * @param[in] putting  only the swing button is there
+     * @return 0 the picture's middle .. 1 its edge
+     */
+    static float golferCorner( float dpi, float width, bool swings, bool putting );
+
+    /**
      * @brief How far from the safe area's left edge the Back circle of the menu pages reaches (with a gap): the menus
      *        keep their content right of it.
      * @param[in] dpi  pixels per inch
@@ -181,6 +237,18 @@ public:
     static float menuGutter( float dpi );
 
 private:
+    /** @brief Draws the slim display's play controls (TouchSlim.cpp). @param[in] ui text */
+    void drawSlim( const Ui &ui ) const;
+
+    /**
+     * @brief The slim display's spin: held, the small ball opens a large one beside the finger and the finger's way moves
+     *        the point; a short tap puts it back in the middle.
+     * @param[in,out] in       the input
+     * @param[in]     dt       seconds
+     * @param[in]     fingers  the fingers down now
+     */
+    void slimSpin( InputS &in, float dt, const std::vector<PointerS> &fingers );
+
     /** @brief A finger the layer follows. */
     struct TrackS
     {
@@ -207,6 +275,13 @@ private:
     Vector2                    m_strokeFrom = { 0, 0 };                             ///< ... from here
     Vector2                    m_strokeAt = { 0, 0 };                               ///< ... it is there (StrokeInputS::m_pos)
     float                      m_strokeRange = 1.0f;                                ///< ... pixels for a full swing
+    int                        m_spinId = -1;                                      ///< slim: the finger on the small ball (-1: none)
+    Vector2                    m_spinFrom = { 0, 0 };                               ///< ... went down here
+    Vector2                    m_spinStart = { 0, 0 };                              ///< ... with the point there
+    float                      m_spinAge = 0.0f;                                   ///< ... so long ago (s)
+    bool                       m_spinMoved = false;                                ///< ... and has moved: it sets, it does not tap
+    float                      m_dpi = 160.0f;                                     ///< the screen of the last update
+    Vector4                    m_safe = { 0, 0, 0, 0 };                             ///< ... and its safe area
     bool                       m_visible = false;                                  ///< drawn
 };
 

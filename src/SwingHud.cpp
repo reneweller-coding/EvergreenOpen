@@ -238,16 +238,17 @@ void slimStroke( const HudContextS &h, bool words, float a )
     const StripS       s = strip( h );
     if ( !words )
     {
-        if ( h.m_touch || !st.active() ) return;   // the finger's own is drawn beside its button (Touch.cpp)
+        if ( !st.active() ) return;
         const float     w = px( 58 ), ht = px( 168 );
-        const Rectangle r = { h.m_leftHanded ? px( Edge ) : Ui::viewW() - px( Edge ) - w, s.m_bar.y - px( 2.0f * BubbleRow ) - ht, w, ht };
+        const bool      right = h.m_touch ? !h.m_mirror : !h.m_leftHanded;   // away from the golfer; with touch beside the finger
+        const Rectangle r = { right ? s.m_bar.x + s.m_bar.width - w : s.m_club.x, s.m_bar.y - px( 2.0f * BubbleRow ) - ht, w, ht };
         glass( r );
         lane( h, { r.x + px( 8 ), r.y + px( 8 ), w - px( 16 ), ht - px( 16 ) }, true );
         return;
     }
     const float     half = px( 190 );
-    Rectangle       r = { s.m_club.x, s.m_club.y, 2.0f * half, px( BarHeight ) };
-    if ( h.m_touch ) r.y -= px( BubbleRow + BarHeight );   // its place is shorter there
+    // With touch buttons the lower edge is short and the golfer stands over it: in the column at the top.
+    const Rectangle r = h.m_touch ? underHole( h, 2.0f * half, px( BarHeight ) ) : Rectangle{ s.m_club.x, s.m_club.y, 2.0f * half, px( BarHeight ) };
     glass( r, a );
     const float parts[2] = { st.tempoError(), -st.lineError() };
     const char *names[2] = { L( "Tempo", "Tempo" ), L( "Linie", "Line" ) },

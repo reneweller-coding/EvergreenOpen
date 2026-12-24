@@ -126,6 +126,9 @@ inline void flag( Vector2 foot, float size, float a = 1.0f, float dirn = 1.0f )
 /** @brief The club's silhouette (GameHud.cpp). @param[in] c its middle @param[in] s its size @param[in] kind which @param[in] col its colour */
 void clubPicture( Vector2 c, float s, ClubKindE kind, Color col );
 
+/** @brief A small lightning (the power shot; HudSlim.cpp). @param[in] c its middle @param[in] s its height @param[in] col its colour */
+void bolt( Vector2 c, float s, Color col );
+
 /** @brief The slim display's pieces along the lower edge (pixels). */
 struct StripS
 {
@@ -198,5 +201,8 @@ Rectangle keysPlace();
 
 /** @return the hole's map (HudSlim.cpp): its picture's place without the frame @param[in] h the snapshot */
 Rectangle mapPlace( const HudContextS &h );
+
+/** @return the map's place as last drawn (width 0: none shows), for the finger that taps it */
+Rectangle mapDrawn();
 
 }   // namespace evergreen::hud

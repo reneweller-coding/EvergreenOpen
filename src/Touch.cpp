@@ -214,6 +214,8 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
     m_view = view;
     m_width = width;
     m_height = height;
+    m_dpi = dpi;
+    m_safe = safe;
     // A gamepad takes over on a device that has one; the layer comes back at the first touch.
     const bool padInUse = in.m_gamepad && !m_forced && fingers.empty();
     m_visible = view.m_mode != TouchModeE::OFF && !padInUse;
@@ -229,11 +231,14 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
     }
     m_modeTime += dt;
     const size_t had = m_controls.size();
-    m_controls = m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe, view.m_clubs, view.m_hud, view.m_concede, view.m_map, view.m_stroke, view.m_fav ) : std::vector<TouchControlS>();
+    const bool   playing = view.m_mode == TouchModeE::AIM || view.m_mode == TouchModeE::SWING || view.m_mode == TouchModeE::WATCH;
+    const bool   slim = view.m_slim && playing;
+    m_controls = m_visible && slim ? slimLayout( view, width, height, dpi, safe )
+                 : m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe, view.m_clubs, view.m_hud, view.m_concede, view.m_map, view.m_stroke, view.m_fav ) : std::vector<TouchControlS>();
     if ( ( view.m_mode == TouchModeE::WATCH || view.m_mode == TouchModeE::AIM ) && m_controls.size() != had )   // the button came or went: no finger may hold another by its number
         for ( TrackS &t : m_tracks )
             if ( t.m_owner >= 0 ) t.m_owner = -2;
-    if ( view.m_mirror && ( view.m_mode == TouchModeE::AIM || view.m_mode == TouchModeE::SWING || view.m_mode == TouchModeE::WATCH ) )
+    if ( view.m_mirror && playing && !slim )
         mirror( m_controls, width, safe, view.m_map );
     for ( bool &d : m_down ) d = false;
     m_spinHeld = false;
@@ -257,6 +262,8 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
         else m_strokeId = -1;
         in.m_stroke = { StrokeDeviceE::FINGER, held, m_strokeAt };
     }
+
+    slimSpin( in, dt, fingers );
 
     // Forget the fingers that left; follow the new ones.
     for ( size_t i = 0; i < m_tracks.size(); )
@@ -287,12 +294,10 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
             float best = 1e9f;
             for ( size_t k = 0; k < m_controls.size(); ++k )
             {
-                const float d = std::hypot( f.m_pos.x - m_controls[k].m_centre.x, f.m_pos.y - m_controls[k].m_centre.y );
-                if ( d <= m_controls[k].m_radius * Forgiving && d / m_controls[k].m_radius < best )
-                {
-                    best = d / m_controls[k].m_radius;
-                    tr->m_owner = static_cast<int>( k );
-                }
+                if ( !m_controls[k].holds( f.m_pos, Forgiving ) ) continue;
+                const float d = std::hypot( f.m_pos.x - m_controls[k].m_centre.x, f.m_pos.y - m_controls[k].m_centre.y ),
+                            away = m_controls[k].m_half.x > 0.0f ? 1.05f : d / m_controls[k].m_radius;   // a circle goes before the map
+                if ( away < best ) best = away, tr->m_owner = static_cast<int>( k );
             }
         }
         tr->m_age += dt;
@@ -305,6 +310,11 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
             const TouchControlS &c = m_controls[static_cast<size_t>( tr->m_owner )];
             const int            ci = static_cast<int>( c.m_id );
             m_down[ci] = true;
+            if ( c.m_id == ControlE::SPIN && slim )
+            {
+                if ( fresh ) m_spinId = f.m_id, m_spinFrom = f.m_pos, m_spinStart = view.m_impact, m_spinAge = 0.0f, m_spinMoved = false;   // slimSpin() goes on with it
+                continue;
+            }
             if ( c.m_id == ControlE::SPIN )
             {
                 Vector2 t = { ( f.m_pos.x - c.m_centre.x ) / c.m_radius, -( f.m_pos.y - c.m_centre.y ) / c.m_radius };
@@ -375,6 +385,11 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
 void Touch::draw( const Ui &ui ) const
 {
     if ( !m_enabled || !m_visible ) return;
+    if ( m_view.m_slim && ( m_lastMode == TouchModeE::AIM || m_lastMode == TouchModeE::SWING || m_lastMode == TouchModeE::WATCH ) )
+    {
+        drawSlim( ui );
+        return;
+    }
     const Color ink = { 252, 249, 240, 255 };
     for ( const TouchControlS &c : m_controls )
     {

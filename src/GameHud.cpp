@@ -700,7 +700,8 @@ void sparkle( Vector2 c, float sz, Color col )
 }
 
 /**
- * @brief The slim display's tag: in the lower left corner over the club's place, clear of the golfer and of the flight.
+ * @brief The slim display's tag: in the lower left corner over the club's place, clear of the golfer and of the flight;
+ *        with touch buttons in the column under the hole's line.
  * @param[in] h   the snapshot
  * @param[in] in  how far it has popped up (0 .. 1 and a little over)
  * @param[in] a   how much of it shows
@@ -715,7 +716,7 @@ void slimTag( const HudContextS &h, float in, float a )
     const float     w = std::max( ui.width( s.tagText(), full ), two ? ui.width( s.tagSub(), pt( 18 ) ) : 0.0f ) + px( 40 ),
                 hh = full * 1.2f + px( two ? 34 : 12 );
     const StripS    st = strip( h );
-    const Rectangle r = { st.m_club.x, st.m_club.y - px( Gap ) - hh, w, hh };
+    const Rectangle r = h.m_touch ? underHole( h, w, hh ) : Rectangle{ st.m_club.x, st.m_club.y - px( Gap ) - hh, w, hh };
     glass( r, a, px( 18 ), { 22, 34, 29, 200 } );
     const Color ink = s.tagPerfect() ? Color{ 255, 214, 110, 255 } : onGlass( s.tagColor() );
     textAt( ui, s.tagText(), r.x + w * 0.5f, r.y + px( 6 ) + full * 0.6f, size, faded( ink, a ), AlignE::CENTER );
@@ -1300,7 +1301,7 @@ void edgeArrow( const HudContextS &h )
         // The touch buttons fill the edges: the nearest place along the edge, or further in, where the arrow and its
         // label keep clear of every button.
         const Vector2 along = std::fabs( d.x ) * ( right - left ) > std::fabs( d.y ) * ( bottom - top ) ? Vector2{ 0.0f, 1.0f } : Vector2{ 1.0f, 0.0f };
-        const Rectangle corner = h.m_slim ? Rectangle{ W - S( 160 ), 0.0f, S( 160 ), S( 240 ) } : Rectangle{ W - S( 260 ), 0.0f, S( 260 ), S( 444 ) };   // the minimap and the weather
+        const Rectangle corner = h.m_slim ? Rectangle{ hud::mapDrawn().x - S( 12 ), 0.0f, W, hud::mapDrawn().height + S( 72 ) } : Rectangle{ W - S( 260 ), 0.0f, S( 260 ), S( 444 ) };   // the minimap and the weather
         auto            clear = [&]( Rectangle r ) { return clearOfTouch( h, r, S( 6 ) ) && !CheckCollisionRecs( r, corner ); };
         float           best = 1e9f;
         Vector2         bestP = p;
@@ -1454,7 +1455,7 @@ bool clearOfTouch( const HudContextS &h, Rectangle r, float margin )
     if ( !h.m_touchControls ) return true;
     const InsetS in = Ui::inset();   // the buttons are in screen pixels, the HUD inside the safe area
     for ( const TouchControlS &c : *h.m_touchControls )
-        if ( CheckCollisionCircleRec( { c.m_centre.x - in.m_left, c.m_centre.y - in.m_top }, c.m_radius + margin, r ) ) return false;
+        if ( c.m_half.x <= 0.0f && CheckCollisionCircleRec( { c.m_centre.x - in.m_left, c.m_centre.y - in.m_top }, c.m_radius + margin, r ) ) return false;
     return true;
 }
 
@@ -1542,8 +1543,12 @@ float hudTextScale( const SettingsS &settings, bool touch, float cap )
     const float text = Ui::textSizeFactor( settings.m_textSize );
     if ( !touch ) return text;
     if ( !slimHud( settings ) ) return std::min( text, cap );
-    const float one = Ui::viewH() / 800.0f * Ui::userScale();   // a design pixel without any of it
-    const float need = 2.05f * screenDpi() / 25.4f / ( hud::LeastText * one ), room = Ui::viewW() / ( 900.0f * one );
+    return slimTouchScale( Ui::viewW(), Ui::viewH(), Ui::viewH() / 800.0f * Ui::userScale(), screenDpi(), text );
+}
+
+float slimTouchScale( float width, float height, float one, float dpi, float text )
+{
+    const float need = 2.05f * dpi / 25.4f / ( hud::LeastText * one ), room = std::min( width / ( 900.0f * one ), height / ( 480.0f * one ) );
     return std::max( 1.0f, std::min( std::max( need, 1.0f ) * text, std::max( room, 1.0f ) ) );
 }
 

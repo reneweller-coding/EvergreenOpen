@@ -3,12 +3,16 @@
  * @brief The touch suite: the controls' size and place on several screens, and what fingers do to the input (see Touch.h).
  * @author Rene Weller
  */
+#include "GameHud.h"
+#include "HudStyle.h"
 #include "Menu.h"
 #include "MenuUtil.h"
 #include "PhotoPad.h"
+#include "Shot.h"
 #include "Sim.h"
 #include "Touch.h"
 
+#include <algorithm>
 #include <cmath>
 
 namespace evergreen
@@ -101,6 +105,129 @@ void panels( SimLog &log )
         log.check( mapHit == 0, "%s: no button on the hole's map, however wide, mirrored or not (%d)", s.name, mapHit );
         log.check( own == 0 && small == 0 && outside == 0, "%s: the buttons lie apart, on the screen, 9 mm at least, mirrored or not (%d, %d, %d)", s.name, own, outside, small );
     }
+}
+
+/** @brief The slim display's buttons (TouchSlim.cpp): clear of its panels and of each other, on every kind of screen. */
+void slimPanels( SimLog &log )
+{
+    struct ScreenS { float w, h, dpi; Vector4 safe; const char *name; };
+    const ScreenS screens[] = { { 1280, 800, 299, { 0, 0, 0, 0 }, "1280x800" },
+                                { 1280, 720, 269, { 0, 0, 0, 0 }, "1280x720" },
+                                { 1920, 1200, 240, { 0, 0, 0, 0 }, "1920x1200 tablet" },
+                                { 1920, 1080, 420, { 60, 0, 0, 0 }, "1920x1080 with a notch" },
+                                { 1600, 720, 300, { 0, 0, 0, 0 }, "1600x720" },
+                                { 2400, 1080, 420, { 90, 0, 0, 20 }, "2400x1080 with a notch" } };
+    for ( const ScreenS &s : screens )
+    {
+        int         hit[5] = {}, own = 0, small = 0, outside = 0, pull = 0, letters = 0, narrow = 0;
+        const float W = s.w - s.safe.x - s.safe.z, H = s.h - s.safe.y - s.safe.w, mm = s.dpi / 25.4f;
+        const float shortMm = std::min( s.w, s.h ) / mm, user = std::clamp( 1.0f + ( 110.0f - shortMm ) / 42.0f * 0.15f, 1.0f, 1.15f );
+        for ( int size = 0; size < 3; ++size )
+        {
+            // The display's scale as hudTextScale() makes it.
+            const float one = H / 800.0f * user, text = size == 0 ? 1.0f : size == 1 ? 1.12f : 1.25f;
+            const float k = one * slimTouchScale( W, H, one, s.dpi, text );
+            letters += hud::LeastText * k < 2.0f * mm;
+            for ( int kind = 0; kind < 64; ++kind )
+                for ( float aspect = 0.26f; aspect <= 0.64f; aspect += 0.04f )   // the maps' widths of the 144 holes
+                {
+                    TouchViewS v;
+                    v.m_mode = TouchModeE::AIM, v.m_slim = true, v.m_hud = k;
+                    v.m_putt = ( kind & 1 ) != 0, v.m_stroke = ( kind & 2 ) != 0, v.m_mirror = ( kind & 4 ) != 0, v.m_golferRight = ( kind & 8 ) != 0, v.m_fav = ( kind & 16 ) != 0,
+                    v.m_look = ( kind & 32 ) != 0;
+                    // Looking ahead it grows as far as the swing button below it (hud::mapPlace()).
+                    const float swingTop = H - ( 29.0f + ( v.m_stroke ? 4.0f : 0.0f ) ) * mm - ( hud::Edge + 12.0f ) * k;
+                    const float high = !v.m_look ? hud::MapHeight * k : std::max( hud::MapHeight * k, std::min( 430.0f * k, v.m_mirror ? 430.0f * k : swingTop ) );
+                    v.m_mapBox = { s.w - s.safe.z - hud::Edge * k - high * aspect, s.safe.y + hud::Edge * k, high * aspect, high };
+                    const auto      list = Touch::slimLayout( v, s.w, s.h, s.dpi, s.safe );
+                    const Vector2   th = Touch::thumbs( s.dpi, v.m_mirror );
+                    const float     low = s.h - s.safe.w - ( hud::Edge + hud::BarHeight ) * k, x0 = s.safe.x + th.x, x1 = s.w - s.safe.z - th.y;
+                    const Rectangle taken[] = { { s.safe.x + hud::Edge * k, s.safe.y + hud::Edge * k, 330.0f * k, hud::TopHeight * k },   // the hole's line
+                                                { x0, low, x1 - x0, hud::BarHeight * k },                                                  // the club and the bar
+                                                { x0, low - hud::BubbleRow * k, x1 - x0, 30.0f * k },                                      // the bubbles over it
+                                                { v.m_mapBox.x - 4.0f * k, v.m_mapBox.y - 4.0f * k, v.m_mapBox.width + 8.0f * k, v.m_mapBox.height + 8.0f * k },
+                                                { s.safe.x + 0.5f * W - 60.0f * k, s.safe.y, 120.0f * k, 100.0f * k } };                   // the pin's flag over the middle
+                    narrow += x1 - x0 < ( 292.0f + hud::Gap + 180.0f ) * k;   // the bar keeps a length to read
+                    std::vector<TouchControlS> round;
+                    for ( const TouchControlS &c : list )
+                    {
+                        small += c.m_half.x > 0.0f ? std::min( c.m_half.x, c.m_half.y ) * 2.0f < 9.0f * mm - 0.01f : c.m_radius * 2.0f < 9.0f * mm - 0.01f;
+                        const float hx = c.m_half.x > 0.0f ? c.m_half.x : c.m_radius, hy = c.m_half.x > 0.0f ? c.m_half.y : c.m_radius;
+                        outside += c.m_centre.x - hx < s.safe.x - 0.01f || c.m_centre.x + hx > s.w - s.safe.z + 0.01f || c.m_centre.y - hy < s.safe.y - 0.01f || c.m_centre.y + hy > s.h - s.safe.w + 0.01f;
+                        if ( c.m_id == ControlE::SWING && v.m_stroke ) pull += s.h - s.safe.w - 1.5f * mm - c.m_centre.y < 18.0f * mm;
+                        if ( c.m_half.x <= 0.0f ) round.push_back( c );
+                    }
+                    for ( int i = 0; i < 5; ++i )
+                        if ( const int n = onPanel( round, taken[i] ); n > 0 && hit[i]++ == 0 )
+                            log.info( "%s: kind %d, map %.2f, text %d: a button on panel %d", s.name, kind, aspect, size, i );
+                    for ( size_t i = 0; i < round.size(); ++i )
+                        for ( size_t j = i + 1; j < round.size(); ++j )
+                            if ( std::hypot( round[i].m_centre.x - round[j].m_centre.x, round[i].m_centre.y - round[j].m_centre.y ) < round[i].m_radius + round[j].m_radius && own++ == 0 )
+                                log.info( "%s: kind %d, map %.2f, text %d: controls %d and %d overlap", s.name, kind, aspect, size, static_cast<int>( round[i].m_id ), static_cast<int>( round[j].m_id ) );
+                }
+        }
+        log.check( hit[0] + hit[1] + hit[2] + hit[3] + hit[4] == 0, "%s, slim: no button on the hole's line, the club, the bar, its bubbles, the map or the pin's flag (%d, %d, %d, %d, %d)", s.name, hit[0], hit[1],
+                   hit[2], hit[3], hit[4] );
+        log.check( own == 0 && small == 0 && outside == 0, "%s, slim: the buttons lie apart, on the screen, 9 mm at least, mirrored or not (%d, %d, %d)", s.name, own, outside, small );
+        log.check( pull == 0, "%s, slim: 18 mm to pull below the swing button (%d)", s.name, pull );
+        log.check( letters == 0 && narrow == 0, "%s, slim: the smallest letters are two millimetres high and the bar keeps its length (%d, %d)", s.name, letters, narrow );
+    }
+}
+
+/** @brief The slim display's fingers: the spin's ball, the map as a button. */
+void slimFingers( SimLog &log )
+{
+    const float W = 1280, H = 720, dpi = 269, dt = 1.0f / 60.0f, mm = dpi / 25.4f;
+    Touch       t;
+    t.init( true );
+    TouchViewS v;
+    v.m_mode = TouchModeE::AIM, v.m_slim = true, v.m_mapBox = { 1140, 24, 116, 207 };
+    auto frame = [&]( const std::vector<PointerS> &f )
+    {
+        InputS i;
+        t.process( i, dt, v, f, W, H, dpi, { 0, 0, 0, 0 } );
+        v.m_impact = { v.m_impact.x + i.m_impact.x * 1.6f * dt, v.m_impact.y + i.m_impact.y * 1.6f * dt };   // Game::updateAim()
+        return i;
+    };
+    auto find = [&]( ControlE id )
+    {
+        for ( const TouchControlS &c : t.controls() )
+            if ( c.m_id == id ) return c;
+        return TouchControlS{};
+    };
+    frame( {} );
+    const TouchControlS spin = find( ControlE::SPIN ), map = find( ControlE::LOOK ), pause = find( ControlE::PAUSE );
+    log.check( spin.m_radius > 0.0f && map.m_half.x > 0.0f && pause.m_radius > 0.0f, "slim: the ball for the spin, the map, pause" );
+    const Vector2 c = spin.m_centre;
+    frame( { { 1, c } } );
+    log.check( v.m_impact.x == 0.0f && v.m_impact.y == 0.0f, "a finger on the small ball moves nothing yet" );
+    for ( int i = 1; i <= 8; ++i ) frame( { { 1, { c.x + 0.5f * mm * static_cast<float>( i ), c.y + 0.25f * mm * static_cast<float>( i ) } } } );
+    log.check( std::fabs( v.m_impact.x - 0.5f ) < 0.01f && std::fabs( v.m_impact.y + 0.25f ) < 0.01f, "4 mm right and 2 mm down: the point goes half way right and a quarter down (%.2f, %.2f)", v.m_impact.x, v.m_impact.y );
+    frame( {} );
+    log.check( std::fabs( v.m_impact.x - 0.5f ) < 0.01f, "lifted, it stays" );
+    frame( { { 1, c } } );
+    for ( int i = 1; i <= 40; ++i ) frame( { { 1, { c.x + 1.0f * mm * static_cast<float>( i ), c.y } } } );
+    log.check( std::hypot( v.m_impact.x, v.m_impact.y ) <= 1.001f && v.m_impact.x > 0.9f, "far off the ball it stops at the rim" );
+    const InputS aim = frame( { { 1, { c.x + 300.0f, c.y } } } );
+    log.check( aim.m_aim == 0.0f, "the finger that sets the spin does not aim" );
+    frame( {} );
+    frame( { { 1, c } } ), frame( { { 1, c } } ), frame( {} );
+    log.check( std::fabs( v.m_impact.x ) < 0.01f && std::fabs( v.m_impact.y ) < 0.01f, "a short tap puts it back in the middle" );
+    const InputS look = frame( { on( map ) } );
+    log.check( look.pressed( ActionE::LOOK ) && !frame( { on( map ) } ).pressed( ActionE::LOOK ), "a tap on the map looks ahead, once" );
+    frame( {} );
+    log.check( frame( { on( pause ) } ).pressed( ActionE::PAUSE ), "pause beside it is no tap on the map" );
+    frame( {} );
+    // Mirrored: the swing button at the left, the column at the right, under the map; the map stays.
+    v.m_mirror = true;
+    frame( {} );
+    log.check( find( ControlE::SWING ).m_centre.x < W * 0.3f && find( ControlE::CLUB_LONGER ).m_centre.x > W * 0.7f && std::fabs( find( ControlE::LOOK ).m_centre.x - map.m_centre.x ) < 0.5f,
+               "mirrored the thumbs' sides change, the map stays" );
+    // The golfer keeps clear of the buttons on their side.
+    for ( const float w : { 1280.0f, 1600.0f } )
+        log.check( Touch::golferCorner( dpi, w, true, false ) < Touch::golferCorner( dpi, w, false, false ) && Touch::golferCorner( dpi, w, true, false ) >= 0.1f &&
+                       0.5f * w * ( 1.0f - Touch::golferCorner( dpi, w, true, false ) ) > 44.0f * mm - 0.5f,
+                   "%.0f px wide: the golfer stands %.2f beside the middle, beside the swing button %.2f", w, Touch::golferCorner( dpi, w, false, false ), Touch::golferCorner( dpi, w, true, false ) );
 }
 
 /** @brief The rival's turn in match play: conceding its putt. */
@@ -227,6 +354,8 @@ void touchSuite( SimLog &log, unsigned seed )
 {
     (void)seed;
     panels( log );
+    slimPanels( log );
+    slimFingers( log );
     conceding( log );
     photo( log );
     struct ScreenS { float w, h, dpi; const char *name; };

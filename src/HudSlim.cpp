@@ -37,6 +37,8 @@ namespace hud
 {
 
 static Rectangle g_keys{};             ///< see keysPlace()
+static Rectangle g_map{};              ///< see mapDrawn()
+static double    g_mapAt = -1.0;       ///< ... drawn when
 static float     g_holeRight = 0.0f;   ///< where the hole's line ends (pixels): the wind keeps clear of it
 
 Rectangle keysPlace()
@@ -44,12 +46,35 @@ Rectangle keysPlace()
     return g_keys;
 }
 
+void bolt( Vector2 c, float s, Color col )
+{
+    const Vector2 a = { c.x + s * 0.12f, c.y - s * 0.5f }, b = { c.x - s * 0.3f, c.y + s * 0.08f },
+                  m = { c.x + s * 0.06f, c.y + s * 0.08f };
+    const Vector2 d = { c.x - s * 0.12f, c.y + s * 0.5f }, e = { c.x + s * 0.3f, c.y - s * 0.08f },
+                  f = { c.x - s * 0.06f, c.y - s * 0.08f };
+    DrawTriangle( a, b, m, col ), DrawTriangle( a, m, b, col );
+    DrawTriangle( d, e, f, col ), DrawTriangle( d, f, e, col );
+}
+
+Rectangle mapDrawn()
+{
+    return GetTime() - g_mapAt < 0.25 ? g_map : Rectangle{};
+}
+
 Rectangle mapPlace( const HudContextS &h )
 {
-    // Looking ahead it grows; a moment's glide in between.
-    static float s_large = 0.0f;
-    s_large = approach( s_large, h.m_lookAhead && h.m_aiming ? 1.0f : 0.0f, 9.0f, std::min( GetFrameTime(), 0.05f ) );
-    const float high = px( lerpf( MapHeight, 430.0f, smooth01( s_large ) ) );
+    // Looking ahead it grows; a moment's glide in between (once a picture, however often it is asked for).
+    static float  s_large = 0.0f;
+    static double s_at = -1.0;
+    if ( const double now = GetTime(); now != s_at )
+        s_large = approach( s_large, h.m_lookAhead && h.m_aiming ? 1.0f : 0.0f, 9.0f, std::min( GetFrameTime(), 0.05f ) ), s_at = now;
+    // As far as the bar's bubbles; with touch as far as the swing button below it.
+    float most = std::min( px( 430 ), Ui::viewH() - px( 2.0f * Edge + BarHeight + BubbleRow + Gap ) );
+    if ( h.m_touchControls )
+        for ( const TouchControlS &c : *h.m_touchControls )
+            if ( c.m_id == ControlE::SWING && c.m_centre.x > Ui::viewW() * 0.5f )
+                most = std::min( most, c.m_centre.y - c.m_radius - Ui::inset().m_top - px( Edge + 4.0f + Gap ) );
+    const float high = lerpf( px( MapHeight ), std::max( most, px( MapHeight ) ), smooth01( s_large ) );
     const float wide =
         high * static_cast<float>( h.m_minimap->width ) / static_cast<float>( std::max( 1, h.m_minimap->height ) );
     return { Ui::viewW() - px( Edge ) - wide, px( Edge ), wide, high };
@@ -231,7 +256,7 @@ void slimWind( const HudContextS &h )
     const Ui   &ui = *h.m_ui;
     const float cy = px( Edge + TopHeight * 0.5f ), W = Ui::viewW();
     const float speed = std::sqrt( h.m_wind.x * h.m_wind.x + h.m_wind.z * h.m_wind.z ), windW = px( 117 );
-    const bool  aim = aimShown( h );
+    bool        aim = aimShown( h );
     std::string text, brief;   // the same without the word for what the little flag shows: where room is short
     float       side = 0.0f, dist = 1.0f;
     bool        on = false;
@@ -279,11 +304,12 @@ void slimWind( const HudContextS &h )
     float most = h.m_minimap && h.m_minimap->id != 0 ? mapPlace( h ).x - px( 4 + Gap ) : W - px( Edge );
     if ( h.m_touchControls )
         for ( const TouchControlS &c : *h.m_touchControls )
-            if ( c.m_centre.y - c.m_radius - Ui::inset().m_top < px( Edge + TopHeight ) && c.m_centre.x > W * 0.5f )
+            if ( c.m_half.x <= 0.0f && c.m_centre.y - c.m_radius - Ui::inset().m_top < px( Edge + TopHeight ) && c.m_centre.x > W * 0.5f )
                 most = std::min( most, c.m_centre.x - c.m_radius - Ui::inset().m_left - px( Gap ) );
     const float least = g_holeRight + px( Gap );
     auto        wide = [&]( const std::string &t ) { return windW + ( aim ? px( 74 ) + ui.width( t, px( 19 ) ) : 0.0f ); };
     if ( !brief.empty() && wide( text ) > most - least ) text = brief;
+    if ( aim && wide( text ) > most - least ) aim = false;   // only the wind: the map, large, takes the room
     const float want = aim ? W * 0.5f - px( 176 ) : W * 0.5f - windW * 0.5f;
     const float x = std::max( least, std::min( want, most - std::max( wide( text ), aim ? windW + px( 250 ) : 0.0f ) ) );
     glass( { x, px( Edge ), wide( text ), px( TopHeight ) } );
@@ -324,6 +350,7 @@ void slimMap( const HudContextS &h )
     if ( !h.m_minimap || h.m_minimap->id == 0 || !h.m_terrain || quiet( h ) ) return;
     const Rectangle r = mapPlace( h );
     const float     k = r.height / px( MapHeight ), radius = px( 12 );
+    g_map = r, g_mapAt = GetTime();
     glass( { r.x - px( 4 ), r.y - px( 4 ), r.width + px( 8 ), r.height + px( 8 ) }, 1.0f, radius + px( 4 ) );
     roundedPicture( *h.m_minimap, r, std::min( radius, r.width * 0.5f ), { 255, 255, 255, 238 } );
     const Vector2 lo = h.m_terrain->gridMin(), hi = h.m_terrain->gridMax();
@@ -394,17 +421,6 @@ void slimWeather( const HudContextS &h )
 }
 
 // ------------------------------------------------------------------------------------------------ the lower edge
-
-/** @brief A small lightning (the power shot). */
-void bolt( Vector2 c, float s, Color col )
-{
-    const Vector2 a = { c.x + s * 0.12f, c.y - s * 0.5f }, b = { c.x - s * 0.3f, c.y + s * 0.08f },
-                  m = { c.x + s * 0.06f, c.y + s * 0.08f };
-    const Vector2 d = { c.x - s * 0.12f, c.y + s * 0.5f }, e = { c.x + s * 0.3f, c.y - s * 0.08f },
-                  f = { c.x - s * 0.06f, c.y - s * 0.08f };
-    DrawTriangle( a, b, m, col ), DrawTriangle( a, m, b, col );
-    DrawTriangle( d, e, f, col ), DrawTriangle( d, f, e, col );
-}
 
 /** @brief The spin's name over the club's piece once it is off the middle; a left-hander's same curve has the other name. */
 void slimSpin( const HudContextS &h, Rectangle r )

@@ -194,6 +194,7 @@ struct ViewS
  * @param[in]     dir      the aim (horizontal unit)
  * @param[in]     hand     1 the golfer stands left of the line, -1 right of it
  * @param[in]     stance   how far the golfer's middle stands beside the line (m)
+ * @param[in]     corner   how far beside the picture's middle (0 .. 1 its edge)
  * @param[in]     foot     the shoes' line (0 the picture's middle .. 1 its lower edge)
  * @param[in]     back     how far behind the ball (m)
  * @param[in]     sky      how far over the picture's middle the horizon lies (0 .. 1): more looks down from higher up
@@ -202,7 +203,7 @@ struct ViewS
  * @param[in,out] stand    the place taken last (kept while it is free)
  * @return the camera
  */
-ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand, float stance, float foot, float back,
+ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand, float stance, float corner, float foot, float back,
                   float sky, float far, float fov, int &stand )
 {
     const Vector3 right = Vector3CrossProduct( dir, { 0, 1, 0 } );
@@ -224,9 +225,9 @@ ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand,
         const float b = back * tries[k].m_back, over = std::clamp( sky + tries[k].m_sky, 0.05f, 0.72f );
         const float angle = down + std::atan( over * T );   // from the horizon down to the shoes
         const float h = b * std::tan( angle );
-        // The step aside: the golfer's middle at two fifths of the half picture from its middle.
+        // The step aside: the golfer's middle at that part of the half picture from its middle (two fifths).
         const float depth = std::sqrt( b * b + h * h ) * std::cos( down );
-        const float aside = std::clamp( ( 0.41f * T * wide * depth - stance * 0.8f ) * ( far + b ) / far, 0.35f, 2.4f );
+        const float aside = std::clamp( ( corner * T * wide * depth - stance * 0.8f ) * ( far + b ) / far, 0.35f, 2.4f );
         v.m_pos = ball - dir * b + right * ( hand * aside );
         v.m_pos.y = feetY + h;
         v.m_pos.y = std::max( v.m_pos.y, std::max( terrain.heightAt( v.m_pos.x, v.m_pos.z ), terrain.waterLevelAt( v.m_pos.x, v.m_pos.z ) ) + 1.3f );
@@ -286,7 +287,7 @@ ViewS aimPlace( const Terrain &terrain, const CamInputS &in, Vector3 dir, float 
     const float scan = clampf( shot * 1.15f + 20.0f, ahead * 1.2f, 300.0f );
     const float hidden = hiddenWaterAhead( terrain, in.m_ball, dir, scan );
     const float over = clampf( 0.85f * wet + 0.5f * hidden, 0.0f, 1.0f );
-    return standPlace( terrain, in.m_ball, dir, in.m_hand, 0.8f, in.m_footLine, 5.5f + 2.0f * over, 0.22f + 0.3f * over, std::max( ahead, 45.0f ), 47.0f, stand );
+    return standPlace( terrain, in.m_ball, dir, in.m_hand, 0.8f, in.m_corner, in.m_footLine, 5.5f + 2.0f * over, 0.22f + 0.3f * over, std::max( ahead, 45.0f ), 47.0f, stand );
 }
 
 /**
@@ -303,7 +304,7 @@ ViewS aimPlace( const Terrain &terrain, const CamInputS &in, Vector3 dir, float 
 ViewS puttPlace( const Terrain &terrain, const CamInputS &in, Vector3 ball, Vector3 dir, float toPin, int &stand )
 {
     const float d = std::min( toPin, 30.0f );
-    return standPlace( terrain, ball, dir, in.m_hand, 0.5f, in.m_footLine, 4.6f + 0.07f * d, 0.28f + 0.006f * d, std::max( toPin, 14.0f ), 43.0f, stand );
+    return standPlace( terrain, ball, dir, in.m_hand, 0.5f, in.m_corner, in.m_footLine, 4.6f + 0.07f * d, 0.28f + 0.006f * d, std::max( toPin, 14.0f ), 43.0f, stand );
 }
 
 /** @return an angle wrapped into -pi .. pi */

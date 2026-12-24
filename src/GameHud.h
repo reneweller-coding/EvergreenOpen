@@ -174,6 +174,18 @@ bool slimHud( const SettingsS &settings );
 float hudTextScale( const SettingsS &settings, bool touch, float cap );
 
 /**
+ * @brief The slim display's share of that on a phone: its smallest text two millimetres high, as long as the picture
+ *        stays 900 x 480 design pixels large.
+ * @param[in] width   the safe area (pixels)
+ * @param[in] height  ... and its height
+ * @param[in] one     a design pixel without the factor (pixels)
+ * @param[in] dpi     pixels per inch
+ * @param[in] text    the player's text size (Ui::textSizeFactor())
+ * @return the factor, 1 at least
+ */
+float slimTouchScale( float width, float height, float one, float dpi, float text );
+
+/**
  * @brief The line over the HUD's lower panels: the aiming cameras put the golfer's shoes on it (CamInputS::m_footLine).
  * @param[in] settings  the display's choice
  * @return 0 the picture's middle .. 1 its lower edge

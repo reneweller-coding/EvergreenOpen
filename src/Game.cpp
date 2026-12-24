@@ -26,6 +26,7 @@
 #include "Feasts.h"
 #include "Friends.h"
 #include "GhostPlay.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "LightTest.h"
 #include "Master.h"
@@ -1248,6 +1249,24 @@ void Game::frame( float realDt, bool render )
         tv.m_stroke = m_swing.m_draws;
         tv.m_favOn = m_setup.m_favourite != FavouriteE::NONE;
         tv.m_fav = m_swing.m_can || tv.m_favOn;
+        tv.m_slim = slimHud( m_settings );
+        tv.m_favHave = golfer().m_favourite != FavouriteE::NONE ? m_swing.m_charge[std::clamp( m_player, 0, 3 )].m_now : 0;
+        tv.m_powerCount = m_powerShots;
+        tv.m_type = static_cast<int>( m_setup.m_type );
+        tv.m_typeName = shotTypeName( m_setup.m_type );
+        tv.m_look = m_look && m_screen == ScreenE::AIM;
+        tv.m_golferRight = leftHanded();
+        if ( tv.m_slim && m_touch.enabled() )
+        {
+            // The map as it was drawn last; before the first time, as it will be.
+            const Rectangle r = hud::mapDrawn();
+            const float     wide = tv.m_map - ( hud::Edge + 4.0f ) * tv.m_hud;
+            const SafeAreaS sa = safeArea();
+            if ( r.width > 0.0f )
+                tv.m_mapBox = { r.x + sa.m_left, r.y + sa.m_top, r.width, r.height };
+            else if ( wide > 0.0f )
+                tv.m_mapBox = { static_cast<float>( GetScreenWidth() ) - sa.m_right - hud::Edge * tv.m_hud - wide, sa.m_top + hud::Edge * tv.m_hud, wide, hud::MapHeight * tv.m_hud };
+        }
         m_touch.update( m_in, dt, tv );
     }
     if ( m_in.m_fullscreen ) ToggleBorderlessWindowed();
@@ -1765,6 +1784,8 @@ void Game::updateCamera( float dt )
     in.m_time = m_time;
     in.m_hand = leftHanded() ? -1.0f : 1.0f;
     in.m_footLine = hudFootLine( m_settings );   // the golfer stands over the HUD's panels
+    if ( m_touch.enabled() && slimHud( m_settings ) )   // ... and beside the touch buttons
+        in.m_corner = Touch::golferCorner( screenDpi(), static_cast<float>( GetScreenWidth() ), m_settings.m_touchMirror != leftHanded(), m_setup.m_type == ShotTypeE::PUTT );
     CamModeE mode = CamModeE::AIM;
     const bool putt = m_setup.m_type == ShotTypeE::PUTT;
     switch ( m_screen )
@@ -1914,6 +1935,7 @@ void Game::draw()
     h.m_touch = m_touch.enabled();
     h.m_leftHanded = leftHanded();
     h.m_mirror = m_touch.enabled() && m_settings.m_touchMirror;
+    if ( h.m_touch && h.m_slim ) h.m_thumbs = Touch::thumbs( screenDpi(), h.m_mirror );
     h.m_touchControls = m_touch.enabled() && !m_touch.controls().empty() ? &m_touch.controls() : nullptr;
     h.m_puttAimOn = m_puttAim.m_valid && m_setup.m_type == ShotTypeE::PUTT;
     h.m_puttAim = m_puttAim.m_aim;

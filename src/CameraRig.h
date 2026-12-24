@@ -57,6 +57,7 @@ struct CamInputS
     int     m_cut = 0;           ///< a new value: a cut (the fixed cameras choose their place again, no smoothing)
     int     m_side = 0;          ///< SIDE / GREENSIDE: which side to try first (0 or 1)
     float   m_hand = 1.0f;       ///< AIM, PUTT: the golfer's side of the line: 1 left of it (right-handed), -1 right of it
+    float   m_corner = 0.41f;    ///< AIM, PUTT: how far beside the picture's middle the golfer stands: 0 there .. 1 at the edge (nearer with touch buttons)
     float   m_footLine = 0.72f;  ///< AIM, PUTT: where the shoes stand in the picture: 0 the middle .. 1 the lower edge (over the HUD's panels: hudFootLine())
 };
 
