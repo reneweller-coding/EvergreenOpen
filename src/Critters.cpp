@@ -1703,8 +1703,8 @@ private:
         if ( std::getenv( "EVERGREEN_CADDIE_LOG" ) && ( logT += dt ) > 0.5f )
         {
             logT = 0.0f;
-            TraceLog( LOG_INFO, "CADDIE %d at %.2f %.2f job %d act %d phase %d spot %.2f %.2f ball %.2f %.2f pin %.2f %.2f golfer %.2f %.2f putt %d green %d",
-                      c.m_companion, c.m_pos.x, c.m_pos.z, c.m_caddie.m_job, c.m_caddie.m_act, static_cast<int>( f.m_phase ), c.m_caddie.m_spot.x,
+            TraceLog( LOG_INFO, "CADDIE %d%s at %.2f %.2f job %d act %d phase %d spot %.2f %.2f ball %.2f %.2f pin %.2f %.2f golfer %.2f %.2f putt %d green %d",
+                      c.m_companion, second ? " (partner)" : "", c.m_pos.x, c.m_pos.z, c.m_caddie.m_job, c.m_caddie.m_act, static_cast<int>( f.m_phase ), c.m_caddie.m_spot.x,
                       c.m_caddie.m_spot.z, f.m_ball.x, f.m_ball.z, f.m_pin.x, f.m_pin.z, f.m_golfer.x, f.m_golfer.z, f.m_putt, f.m_onGreen );
         }
         if ( !second ) companionSetPlace( c.m_visible, { c.m_pos.x, c.m_pos.y + 0.15f * c.m_scale, c.m_pos.z }, 0.25f * c.m_scale );

@@ -144,12 +144,16 @@ bool teamWatchPlace( const Terrain &t, Vector3 ball, Vector3 golfer, float aim, 
     const Vector3 full[] = { ball + R * 3.0f + F * 2.2f, ball + R * 3.4f + F * 1.2f, ball + R * 3.8f + F * 3.2f, ball + R * 3.0f - F * 0.6f, golfer - R * 2.0f + F * 2.2f,
                              golfer - R * 2.4f + F * 1.0f, golfer - R * 3.0f + F * 3.4f };
     const float   on = std::min( 1.7f, pin * 0.5f );
-    const Vector3 green[] = { ball + R * 1.9f + F * on, ball + R * 2.3f + F * ( on * 0.6f ), ball + R * 1.7f - F * 0.2f, golfer - R * 1.3f + F * ( on + 0.3f ), golfer - R * 1.6f };
+    const float   off = lerpf( 1.35f, 1.9f, clampf( ( pin - 2.0f ) / 5.0f, 0.0f, 1.0f ) );   // a short putt's camera is nearer
+    const Vector3 green[] = { ball + R * off + F * on, ball + R * 2.3f + F * ( on * 0.6f ), ball + R * 1.7f - F * 0.2f, golfer - R * 1.25f + F * ( on + 0.3f ), golfer - R * 1.6f };
     const Vector3 *cand = putt ? green : full;
     const int      n = putt ? 5 : 7;
+    // A left-hander's partner stands behind their back first: across from them is the left of the picture, where the
+    // hole's panel covers them.
+    const int first = side < 0.0f ? ( putt ? 3 : 4 ) : 0;
     for ( int i = 0; i < n; ++i )
     {
-        Vector3 p = cand[i];
+        Vector3 p = cand[( first + i ) % n];
         p.y = t.heightAt( p.x, p.z );
         if ( !standable( t, p, false ) || std::fabs( p.y - ball.y ) > ( putt ? 0.5f : 1.1f ) || flat( p, golfer ) < 1.1f ) continue;
         if ( putt && flat( p, t.pin() ) < 0.9f ) continue;
@@ -480,9 +484,9 @@ bool Game::teamPlanFive()
             // stands behind them. A right- and a left-hander clap on one side: from there.
             Vector3 c = ahead( toPin + Pi ) * side;
             c = Vector3Normalize( c - e * Vector3DotProduct( c, e ) );
-            const Vector3 look = mid + Vector3{ 0.0f, tall * 0.60f, 0.0f };
-            Vector3       eye = look + c * 3.5f;
-            eye.y = std::max( at.y + tall * 0.75f, m_terrain.heightAt( eye.x, eye.z ) + 0.45f );
+            const Vector3 look = mid + Vector3{ 0.0f, tall * 0.80f, 0.0f };   // their heads under the banner ("Birdie!")
+            Vector3       eye = look + c * 4.2f;
+            eye.y = std::max( at.y + tall * 0.85f, m_terrain.heightAt( eye.x, eye.z ) + 0.45f );
             const bool  clear = CameraRig::clearView( m_terrain, eye, look, 0.05f );
             const float cost = std::fabs( q.y - at.y ) * 6.0f + ( std::fabs( turn ) == 90.0f ? 0.0f : 0.4f ) + ( side < 0.0f ? 0.8f : 0.0f ) + ( clear ? 0.0f : 5.0f ) +
                                ( la != lb && Vector3DotProduct( c, left ) * plan.m_aside < 0.0f ? 1.2f : 0.0f );
@@ -601,6 +605,9 @@ void Game::teamDraw()
 {
     TeamStageS &s = m_team;
     if ( !teamRound().active() || !s.m_shown || s.m_partner < 0 || s.m_figure.m_bones.empty() || m_show.photoPose() >= 0.0f ) return;
+    // A camera that glides past them (to the green's edge) must not look through their head.
+    const Vector3 cam = m_camera.camera().position;
+    if ( !m_renderer.inShadowPass() && flat( cam, s.m_at ) < 1.2f && std::fabs( cam.y - s.m_at.y - 0.8f ) < 1.4f ) return;
     m_golfer.swapPose( s.m_figure );
     m_golfer.draw( m_renderer, figureAt( s.m_at, s.m_yaw, leftHandedOf( s.m_partner ) ), lookOf( s.m_partner ) );
     m_golfer.swapPose( s.m_figure );
@@ -649,7 +656,8 @@ void Game::teamCompanion( DecorContextS &ctx )
     f.m_companion = companionOf( m_settings, lookOf( m_team.m_partner ).m_id );
     f.m_putt = false, f.m_onGreen = false, f.m_pet = false, f.m_hint = false, f.m_computer = true;
     const Vector3 F = ahead( f.m_aim ), R = rightOf( F ) * f.m_side;
-    const float   out = Vector3DotProduct( m_team.m_at - f.m_ball, R ) > 0.0f ? 1.0f : -1.0f;   // which side of the ball the partner is on
+    // Which side of the ball the partner is on; at the high five the two companions keep to different sides.
+    const float out = m_team.m_five < 0.0f && Vector3DotProduct( m_team.m_at - f.m_ball, R ) > 0.0f ? 1.0f : -1.0f;
     f.m_golfer = m_team.m_at;
     f.m_side *= out;
     f.m_ball = m_team.m_at + R * ( out * ( 0.85f - 1.55f ) ) + F * 0.4f;
