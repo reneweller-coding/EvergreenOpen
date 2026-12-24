@@ -43,6 +43,7 @@ enum class BallLookE : int
     BAUBLE,        ///< a red Christmas bauble with a golden band and cap (the page "Weihnachten")
     EASTER_EGG = 12,   ///< painted bands, zigzags and dots (twelve Easter eggs in the basket, Feasts.h)
     LAMPION = 13,      ///< a round paper lantern with its ribs (a hole at the lantern festival)
+    KOI = 14,      ///< a white koi with orange patches, a few ink spots, two eyes (the page "Am Wasser")
     COUNT          ///< how many
 };
 
@@ -67,6 +68,9 @@ const char *ballLookName( int look );
 
 /** @return a trail's name */
 const char *ballTrailName( int trail );
+
+/** @return the look exists (a number kept for another branch does not) */
+bool ballLookThere( int look );
 
 /**
  * @brief Whether a look may be chosen.

@@ -44,6 +44,29 @@ enum class ReactionE : int
     HIGH_FIVE = 8   ///< two partners clap their free hands together (GameTeam.cpp; the hand goes to SwingPoseS::m_handAt)
 };
 
+/** @brief Fishing by the water (the cosy walk, GolferFishing.cpp): how far each part of it goes; all 0: the rod ready. */
+struct FishPoseS
+{
+    bool  m_on = false;      ///< sitting by the water, a rod in both hands instead of the club (which is not drawn)
+    bool  m_edge = false;    ///< on a jetty's edge, the legs hanging over the water (else on the bank, the knees up)
+    float m_down = 1.0f;     ///< sitting down: 0 standing .. 1 sitting
+    float m_take = 1.0f;     ///< the hands: 0 hanging free .. 1 on the rod
+    float m_back = 0.0f;     ///< the rod swung back beside the head (0 .. 1)
+    float m_out = 0.0f;      ///< ... and thrown out over the water
+    float m_pull = 0.0f;     ///< leaning back, the rod up
+    float m_reel = 0.0f;     ///< the trail hand at the reel's crank
+    float m_crank = 0.0f;    ///< ... its turn (rad)
+    float m_show = 0.0f;     ///< the catch in both hands, the rod laid aside
+    float m_give = 0.0f;     ///< ... leaning down to the water with it
+    float m_tall = 0.1f;     ///< the catch's height over the palms (m): the face stays above it
+    float m_span = 0.3f;     ///< ... its length (m)
+    float m_turn = 0.0f;     ///< the head turned (deg, + to the lead side), to whoever looks on
+    float m_tense = 0.0f;    ///< the face: set on it
+    float m_wow = 0.0f;      ///< ... astonished
+    float m_joy = 0.0f;      ///< ... beaming
+    float m_wry = 0.0f;      ///< ... a wry smile (an old shoe, one that got away)
+};
+
 /** @brief Where the golfer is in a swing. */
 struct SwingPoseS
 {
@@ -70,6 +93,9 @@ struct SwingPoseS
     float     m_headPitch = 0.0f;    ///< ... and up (deg)
     float     m_handW = 0.0f;        ///< 0..1: the free (trail) hand's palm goes to m_handAt, the fingers up, the palm forward
     Vector3   m_handAt{};            ///< ... that place (model space)
+    Vector3   m_gaze{};              ///< what the eyes follow, in model space (the ball in flight, a float on the water)
+    float     m_gazeW = 0.0f;        ///< ... how much (0 the face looks as it likes .. 1)
+    FishPoseS m_fish;                ///< with m_carry and m_sit: fishing
 };
 
 /** @brief A figure as posed, to be drawn later (Golfer::swapPose()): several figures at once from one Golfer. */
@@ -176,6 +202,18 @@ public:
 
     /** @return the club head's position in model space this frame */
     Vector3 clubHead() const { return m_head; }
+
+    /** @return the club's frame in model space this frame: its butt, y up the shaft (fishing: the rod's grip) */
+    const Matrix &clubFrame() const { return m_clubAt; }
+
+    /**
+     * @param[in] lead  the lead (left) hand, else the trail hand
+     * @return the middle of its palm in model space this frame (what it holds lies there)
+     */
+    Vector3 palm( bool lead ) const { return m_palm[lead ? 0 : 1]; }
+
+    /** @return the middle of the head in model space this frame (the faces' contact sheet, who looks at whom) */
+    Vector3 headPoint() const;
 
     /** @return loaded */
     bool ready() const { return m_ready; }
@@ -290,10 +328,10 @@ private:
     Matrix                 m_clubAt{};
     int                    m_kind = 1;
     Vector3                m_head{};
+    Vector3                m_palm[2]{};          ///< the palms' middles, lead and trail (model space)
+    bool                   m_noClub = false;     ///< this frame without a club (fishing)
     float                  m_clubLen = 0.9f;
     ExprS                  m_expr;               ///< the face this frame
-    float                  m_blinkAt = 2.0f;     ///< when the next blink starts (m_time)
-    unsigned               m_blinkSeed = 12345u; ///< for the blinks' intervals
     float                  m_squash = 0.0f;      ///< squash (+) and stretch (-) of the whole figure this frame
     float                  m_spin = 0.0f;        ///< the whole figure turned about its feet this frame (deg)
     float                  m_habitClock = 0.0f;  ///< the habits' clock at address

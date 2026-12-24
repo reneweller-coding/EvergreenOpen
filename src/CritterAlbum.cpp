@@ -136,7 +136,9 @@ const AlbumRewardS &albumReward( int r )
         { "Teamwimpel", "Team pennant", "Ein bestickter Wimpel für alle, die zusammen spielen. Er hängt neben dem Pokalregal.",
           "An embroidered pennant for everyone who plays together. It hangs beside the trophy shelf." },
         { "Festkörbchen", "Feast basket", "Ein Körbchen fürs Pokalregal, mit Osterei, Kleeblatt und Laterne – von jedem Fest des Jahres etwas.",
-          "A little basket for the trophy shelf, with an Easter egg, a clover and a lantern – something from every feast of the year." } };
+          "A little basket for the trophy shelf, with an Easter egg, a clover and a lantern – something from every feast of the year." },
+        { "Anglerhut", "Angler's hat", "Ein weicher Hut mit bunten Fliegen und einer Feder am Band – und dazu der Ball „Koi“. Für alle, die am Wasser alles gefunden haben.",
+          "A soft hat with bright flies and a feather in its band – and the \"Koi\" ball with it. For everyone who found everything by the water." } };
     return list[std::clamp( r, 0, static_cast<int>( REWARD_COUNT ) - 1 )];
 }
 

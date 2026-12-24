@@ -50,9 +50,11 @@ bool presentOpen( int page, const SettingsS &s )
     }
 }
 
+constexpr int NoLook = -3;        ///< a number of another branch: not there, never open
+
 /** @brief The album page that opens a look (-1: free). */
 const int LookPage[LookCount] = { -1, -1, -1, -1, -1, REWARD_EARHAT, REWARD_BLOSSOM, REWARD_SKIPPER, REWARD_EDELWEISS, -1, XmasPresent, REWARD_SNOW_GLOBE,
-                                  EggPresent, LampionPresent };
+                                  EggPresent, LampionPresent, REWARD_ANGLER_HAT };
 
 /** @brief ... and a trail. */
 const int TrailPage[TrailCount] = { -1, -1, REWARD_STRAWHAT, REWARD_ACORNS, REWARD_WOOLHAT, REWARD_SOUWESTER, REWARD_GOLDEN_TRAIL,
@@ -194,6 +196,31 @@ Color patternAt( int look, Vector3 n )
         const Color paper = mixColor( { 255, 176, 62, 255 }, { 240, 104, 40, 255 }, smooth01( a * 1.25f ) );
         return k > 0.44f ? mixColor( paper, { 176, 62, 28, 255 }, 0.6f ) : paper;
     }
+    case BallLookE::KOI:
+    {
+        // seen from above: the head in front with two eyes and a small mouth, patches down the back, scales hinted
+        const Color white = { 254, 249, 242, 255 }, orange = { 240, 100, 42, 255 }, black = { 58, 52, 62, 255 };
+        if ( n.z > 0.35f )
+        {
+            for ( float sd : { 1.0f, -1.0f } )
+            {
+                const float d = Vector3Distance( n, Vector3Normalize( { sd * 0.62f, 0.30f, 0.72f } ) );
+                if ( d < 0.06f ) return { 255, 255, 255, 255 };
+                if ( d < 0.15f ) return black;
+            }
+            if ( std::fabs( n.x ) < 0.20f && std::fabs( n.y + 0.12f - 0.9f * n.x * n.x ) < 0.030f && n.z > 0.8f ) return { 150, 70, 52, 255 };
+        }
+        auto patch = [&]( Vector3 at, float r ) { return Vector3Distance( n, Vector3Normalize( at ) ) + 0.05f * std::sin( n.x * 13.0f + n.z * 9.0f ) < r; };
+        if ( patch( { 0.12f, 0.75f, 0.62f }, 0.36f ) || patch( { -0.30f, 0.85f, -0.30f }, 0.50f ) || patch( { 0.62f, 0.25f, -0.70f }, 0.42f ) || patch( { -0.85f, -0.10f, -0.45f }, 0.30f ) )
+        {
+            // the scales' rims, a shade deeper
+            const float a = std::atan2( n.x, n.y ) * 4.4f, b = std::asin( clampf( n.z, -1.0f, 1.0f ) ) * 5.6f + ( std::fmod( std::floor( a ) + 64.0f, 2.0f ) < 1.0f ? 0.5f : 0.0f );
+            const float fa = a - std::floor( a ) - 0.5f, fb = b - std::floor( b );
+            return n.z < 0.45f && fb < 0.12f + fa * fa * 1.2f ? Color{ 214, 78, 30, 255 } : orange;
+        }
+        if ( patch( { 0.55f, 0.80f, -0.05f }, 0.17f ) || patch( { -0.70f, 0.55f, 0.25f }, 0.13f ) || patch( { 0.10f, 0.55f, -0.85f }, 0.14f ) ) return black;
+        return n.y < -0.7f ? Color{ 244, 230, 220, 255 } : white;
+    }
     default: return { 252, 252, 250, 255 };
     }
 }
@@ -245,6 +272,7 @@ const char *ballLookName( int look )
     case BallLookE::BAUBLE: return L( "Christbaumkugel", "Christmas bauble" );
     case BallLookE::EASTER_EGG: return L( "Osterei", "Easter egg" );
     case BallLookE::LAMPION: return L( "Lampion", "Paper lantern" );
+    case BallLookE::KOI: return L( "Koi", "Koi" );
     default: return L( "Klassisch weiß", "Classic white" );
     }
 }
@@ -276,9 +304,14 @@ bool ballPageDone( int page )
     return albumRewardEarned( page );
 }
 
+bool ballLookThere( int look )
+{
+    return look >= 0 && look < LookCount && LookPage[look] != NoLook;
+}
+
 bool ballLookOpen( int look, const SettingsS &s )
 {
-    if ( look < 0 || look >= LookCount ) return false;
+    if ( !ballLookThere( look ) ) return false;
     if ( LookPage[look] == -1 || unlockAll( s ) ) return true;
     if ( LookPage[look] < -1 ) return presentOpen( LookPage[look], s );
     if ( look == static_cast<int>( BallLookE::SNOWBALL ) && s.m_season == static_cast<int>( SeasonE::WINTER ) ) return true;
@@ -307,6 +340,7 @@ const char *ballLockHint( bool trail, int which )
     case REWARD_STRAWHAT: return L( "Stickerheft: die Seite Rebenhang füllen.", "Sticker book: fill the Rebenhang page." );
     case REWARD_GOLDEN_TRAIL: return L( "Album: alle Tiere aller Plätze finden.", "Album: find every animal of every course." );
     case REWARD_SNOW_GLOBE: return L( "Stickerheft: die Seite Weihnachten füllen.", "Sticker book: fill the Christmas page." );
+    case REWARD_ANGLER_HAT: return L( "Stickerheft: die Seite Am Wasser füllen (Spaziergang: angeln).", "Sticker book: fill the page By the water (a walk: go fishing)." );
     case XmasPresent: return L( "Ein Geschenk: zur Weihnachtszeit ein Loch spielen.", "A present: play a hole at Christmas time." );
     case SparksPresent: return L( "Ein Geschenk: an Silvester ein Loch spielen.", "A present: play a hole at New Year's Eve." );
     case EggPresent: return L( "Zu Ostern zwölf bemalte Eier finden.", "Find twelve painted eggs at Easter." );
@@ -379,6 +413,7 @@ std::vector<Color> ballLookColours( int look )
     case BallLookE::BAUBLE: return { { 190, 24, 40, 255 }, { 244, 198, 84, 255 } };
     case BallLookE::EASTER_EGG: return { { 238, 92, 140, 255 }, { 255, 206, 74, 255 }, { 70, 190, 196, 255 } };
     case BallLookE::LAMPION: return { { 255, 160, 56, 255 }, { 240, 104, 40, 255 } };
+    case BallLookE::KOI: return { { 254, 249, 242, 255 }, { 240, 100, 42, 255 } };
     default: return { patternAt( look, { 0.0f, 1.0f, 0.0f } ) };
     }
 }

@@ -73,6 +73,7 @@ enum AlbumRewardE : int
     REWARD_SNOW_GLOBE,     ///< the page "Weihnachten" full: a snow globe on the shelf (and the bauble ball, the snowflake trail)
     REWARD_TEAM_PENNANT = 14,   ///< the page "Gemeinsam" full: the team's pennant beside the trophy shelf
     REWARD_FEAST_BASKET = 15,   ///< the page "Feste" full: a basket with an egg, a clover and a lantern on the shelf
+    REWARD_ANGLER_HAT = 16,   ///< the page "Am Wasser" full: the angler's hat (an outfit, the editor, the shelf; and the koi ball)
     REWARD_COUNT           ///< how many (the numbers may have gaps: a gap has no page and is never earned)
 };
 

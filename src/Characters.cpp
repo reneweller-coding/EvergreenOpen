@@ -53,6 +53,9 @@ const std::vector<CharacterS> &builtins()
                 wearReward( o, r );
                 ch.m_outfits.push_back( o );
             }
+            OutfitS o = first;   // the sticker book's hat
+            wearReward( o, REWARD_ANGLER_HAT );
+            ch.m_outfits.push_back( o );
         }
     }
     return c;
@@ -155,8 +158,8 @@ CharacterS ole()
     f.m_eyes = 0.95f;
     // Kind, sleepy eyes under bushy ginger brows that droop at the ends, a big round nose, a wide smile in the beard.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_lids = 0.12f, fc.m_browThick = 1.7f, fc.m_browTilt = -0.12f, fc.m_browArch = 0.3f, fc.m_browLen = 1.15f, fc.m_browY = 0.03f;
-    fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.1f, fc.m_smile = 0.55f, fc.m_nose = 1.3f, fc.m_noseLong = 1.1f, fc.m_ears = 1.12f, fc.m_blush = 1.25f;
+    fc.m_eye = EyeE::OVAL, fc.m_lids = 0.16f, fc.m_browThick = 1.9f, fc.m_browTilt = -0.3f, fc.m_browArch = 0.35f, fc.m_browLen = 1.2f, fc.m_browY = 0.03f;
+    fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.0f, fc.m_smile = 0.65f, fc.m_nose = 1.55f, fc.m_noseLong = 1.15f, fc.m_ears = 1.12f, fc.m_blush = 1.35f;
     fc.m_wrinkles = 0.2f;
     f.m_bag = { 62, 112, 82, 255 }, f.m_bag2 = { 246, 232, 200, 255 }, f.m_towel = { 246, 160, 90, 255 };
     c.m_style = { 0.82f, 1.05f, 1.0f, HabitE::TUG_HAT, CelebrateE::WOBBLE, OhWellE::SIGH };
@@ -201,8 +204,8 @@ CharacterS tilda()
     f.m_eyes = 1.05f;
     // Bright eyes with lashes, fine arched brows, a small rosebud mouth, a dainty nose.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_eyeGap = -0.01f, fc.m_browThick = 0.75f, fc.m_browArch = 0.6f, fc.m_browTilt = 0.1f, fc.m_browY = 0.02f;
-    fc.m_mouth = MouthE::BUD, fc.m_smile = 0.5f, fc.m_nose = 0.78f, fc.m_noseLong = 0.9f, fc.m_ears = 0.9f, fc.m_blush = 1.2f;
+    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_eyeGap = -0.01f, fc.m_browThick = 0.8f, fc.m_browArch = 0.85f, fc.m_browTilt = 0.15f, fc.m_browY = 0.025f;
+    fc.m_mouth = MouthE::BUD, fc.m_smile = 0.6f, fc.m_nose = 0.78f, fc.m_noseLong = 0.9f, fc.m_ears = 0.9f, fc.m_blush = 1.2f;
     f.m_bag = { 238, 128, 142, 255 }, f.m_bag2 = { 252, 252, 248, 255 }, f.m_towel = { 252, 252, 248, 255 };
     c.m_style = { 1.0f, 0.95f, 1.06f, HabitE::TUCK_HAIR, CelebrateE::TWIRL, OhWellE::CHEEK };
     OutfitS club = variant( c, "Clubhaus", "Clubhouse" );
@@ -246,8 +249,8 @@ CharacterS hinnerk()
     // Small bright beads behind the glasses, big white brows tilted up like a professor's, a long nose, big ears,
     // laugh lines and crow's feet.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::BEADY, fc.m_browThick = 1.9f, fc.m_browTilt = -0.15f, fc.m_browArch = 0.4f, fc.m_browLen = 1.1f, fc.m_browY = 0.02f, fc.m_brow = { 206, 204, 200, 255 };
-    fc.m_mouth = MouthE::SOFT, fc.m_mouthW = 0.85f, fc.m_smile = 0.35f, fc.m_nose = 1.2f, fc.m_noseLong = 1.45f, fc.m_ears = 1.35f, fc.m_blush = 0.9f;
+    fc.m_eye = EyeE::BEADY, fc.m_browThick = 2.1f, fc.m_browTilt = 0.45f, fc.m_browArch = 0.35f, fc.m_browLen = 1.25f, fc.m_browY = 0.05f, fc.m_brow = { 226, 224, 218, 255 };
+    fc.m_mouth = MouthE::SOFT, fc.m_mouthW = 0.85f, fc.m_smile = 0.45f, fc.m_nose = 1.25f, fc.m_noseLong = 1.75f, fc.m_ears = 1.45f, fc.m_blush = 0.9f;
     fc.m_wrinkles = 1.0f;
     f.m_bag = { 136, 88, 56, 255 }, f.m_bag2 = { 236, 220, 186, 255 }, f.m_towel = { 196, 60, 52, 255 };
     c.m_style = { 0.9f, 0.88f, 0.84f, HabitE::BEARD, CelebrateE::BOW, OhWellE::GLASSES };
@@ -292,8 +295,8 @@ CharacterS mats()
     // Big round button eyes, short brows, a gap-toothed grin, ears that stick out a little.
     FaceS &fc = f.m_face;
     fc.m_eye = EyeE::ROUND, fc.m_eyeGap = 0.015f, fc.m_browThick = 1.15f, fc.m_browLen = 0.75f, fc.m_browArch = 0.3f, fc.m_browY = 0.02f;
-    fc.m_brow = { 196, 150, 70, 255 };
-    fc.m_mouth = MouthE::GAP, fc.m_smile = 0.75f, fc.m_grin = 0.32f, fc.m_nose = 0.85f, fc.m_noseLong = 0.85f, fc.m_ears = 1.3f, fc.m_blush = 1.3f;
+    fc.m_brow = { 172, 122, 50, 255 };
+    fc.m_mouth = MouthE::GAP, fc.m_mouthW = 1.1f, fc.m_smile = 0.9f, fc.m_grin = 0.5f, fc.m_nose = 0.85f, fc.m_noseLong = 0.85f, fc.m_ears = 1.45f, fc.m_blush = 1.3f;
     f.m_bag = { 222, 70, 64, 255 }, f.m_bag2 = { 250, 250, 248, 255 }, f.m_towel = { 96, 178, 112, 255 };
     c.m_style = { 1.35f, 1.05f, 1.1f, HabitE::BOUNCE, CelebrateE::HEEL_CLICK, OhWellE::KICK };
     OutfitS rain = variant( c, "Pfützenspringer", "Puddle jumper" );
@@ -336,8 +339,8 @@ CharacterS frieda()
     f.m_eyes = 0.9f;
     // Gentle eyes with lashes and a touch of lid, thin arched grey brows, a rosebud smile, rosy cheeks, laugh lines.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_lids = 0.2f, fc.m_browThick = 0.7f, fc.m_browArch = 0.7f, fc.m_browY = 0.03f;
-    fc.m_brow = { 168, 166, 172, 255 };
+    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_lids = 0.2f, fc.m_browThick = 0.8f, fc.m_browArch = 0.9f, fc.m_browY = 0.045f;
+    fc.m_brow = { 146, 142, 152, 255 };
     fc.m_mouth = MouthE::BUD, fc.m_smile = 0.6f, fc.m_nose = 0.95f, fc.m_ears = 1.0f, fc.m_blush = 1.5f, fc.m_wrinkles = 0.85f;
     f.m_bag = { 164, 132, 204, 255 }, f.m_bag2 = { 246, 238, 222, 255 }, f.m_towel = { 124, 156, 122, 255 };
     c.m_style = { 0.78f, 0.85f, 0.9f, HabitE::GLASSES, CelebrateE::STEP_DANCE, OhWellE::HEAD_SHAKE };
@@ -381,7 +384,7 @@ CharacterS juna()
     f.m_eyes = 1.06f;
     // Determined straight dark brows, lashes, a wide smile with dimples, a small nose.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_browThick = 1.3f, fc.m_browArch = 0.3f, fc.m_browLen = 1.05f, fc.m_browY = 0.02f;
+    fc.m_eye = EyeE::OVAL, fc.m_lashes = true, fc.m_browThick = 1.45f, fc.m_browArch = 0.15f, fc.m_browTilt = 0.35f, fc.m_browLen = 1.15f, fc.m_browY = 0.02f;
     fc.m_mouth = MouthE::WIDE, fc.m_smile = 0.5f, fc.m_dimples = true, fc.m_nose = 0.8f, fc.m_noseLong = 0.9f, fc.m_ears = 0.95f, fc.m_blush = 0.85f;
     f.m_bag = { 40, 52, 80, 255 }, f.m_bag2 = { 64, 170, 176, 255 }, f.m_towel = { 250, 210, 80, 255 };
     c.m_style = { 1.2f, 1.08f, 1.1f, HabitE::NECK_ROLL, CelebrateE::LEAP, OhWellE::PUFF };
@@ -425,8 +428,8 @@ CharacterS bruno()
     f.m_eyes = 0.94f;
     // Warm eyes, thick arched brows, a big wide smile with dimples and laugh lines, a round nose.
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_browThick = 1.35f, fc.m_browArch = 0.6f, fc.m_browTilt = -0.15f, fc.m_browLen = 1.1f, fc.m_browY = 0.05f;
-    fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.2f, fc.m_smile = 0.7f, fc.m_dimples = true, fc.m_nose = 1.35f, fc.m_noseLong = 0.95f, fc.m_ears = 1.05f;
+    fc.m_eye = EyeE::OVAL, fc.m_browThick = 1.6f, fc.m_browArch = 0.8f, fc.m_browTilt = -0.1f, fc.m_browLen = 1.15f, fc.m_browY = 0.06f;
+    fc.m_mouth = MouthE::WIDE, fc.m_mouthW = 1.2f, fc.m_smile = 0.85f, fc.m_grin = 0.55f, fc.m_dimples = true, fc.m_nose = 1.55f, fc.m_noseLong = 0.95f, fc.m_ears = 1.05f;
     fc.m_blush = 0.75f, fc.m_wrinkles = 0.3f;
     f.m_bag = { 240, 232, 214, 255 }, f.m_bag2 = { 52, 70, 112, 255 }, f.m_towel = { 176, 64, 52, 255 };   // flour white, a navy trim
     c.m_style = { 0.95f, 0.92f, 0.86f, HabitE::PAT_TUMMY, CelebrateE::LAUGH, OhWellE::NECK_RUB };
@@ -466,13 +469,13 @@ CharacterS selma()
     f.m_hair = HairE::LONG, f.m_hairColor = { 160, 70, 42, 255 };
     f.m_headwear = HeadwearE::BUCKET, f.m_headwear2 = { 92, 120, 74, 255 };   // a ranger's tan hat with a green band
     f.m_top = TopE::SWEATER, f.m_pattern = 1, f.m_top2 = { 236, 240, 226, 255 };
-    f.m_iris = { 70, 120, 90, 255 };
+    f.m_iris = { 70, 136, 92, 255 };
     f.m_eyes = 1.0f;
     // Calm eyes a little apart, auburn brows, freckles, a sly ":3" smile.
     f.m_freckles = true;
     FaceS &fc = f.m_face;
-    fc.m_eye = EyeE::OVAL, fc.m_eyeGap = 0.012f, fc.m_lids = 0.1f, fc.m_browThick = 1.0f, fc.m_browArch = 0.45f, fc.m_browTilt = -0.1f, fc.m_browY = 0.04f;
-    fc.m_mouth = MouthE::CAT, fc.m_smile = 0.45f, fc.m_nose = 0.95f, fc.m_ears = 0.95f, fc.m_blush = 1.05f;
+    fc.m_eye = EyeE::OVAL, fc.m_eyeGap = 0.012f, fc.m_lids = 0.14f, fc.m_browThick = 1.1f, fc.m_browArch = 0.5f, fc.m_browTilt = -0.15f, fc.m_browY = 0.04f;
+    fc.m_mouth = MouthE::CAT, fc.m_smile = 0.6f, fc.m_nose = 0.95f, fc.m_ears = 0.95f, fc.m_blush = 1.05f;
     f.m_bag = { 184, 98, 58, 255 }, f.m_bag2 = { 236, 224, 196, 255 }, f.m_towel = { 236, 240, 226, 255 };   // rust (Ole's is green)
     c.m_style = { 1.0f, 1.0f, 1.0f, HabitE::WIND_FINGER, CelebrateE::CHAMPION, OhWellE::HANDS_HIPS };
     OutfitS ranger = variant( c, "Försterin", "Ranger" );
@@ -600,6 +603,9 @@ void wearReward( OutfitS &o, int reward )
         break;
     case REWARD_STRAWHAT:
         o.m_headwear = HeadwearE::STRAWHAT, o.m_cap = { 232, 204, 136, 255 }, o.m_headwear2 = { 96, 140, 60, 255 };
+        break;
+    case REWARD_ANGLER_HAT:
+        o.m_headwear = HeadwearE::ANGLER, o.m_cap = { 150, 146, 96, 255 }, o.m_headwear2 = { 96, 66, 44, 255 };
         break;
     default: break;
     }

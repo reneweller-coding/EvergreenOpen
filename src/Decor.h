@@ -168,4 +168,23 @@ struct BridgeS
  */
 BridgeS bridgeAt( const Terrain &terrain, const DecorSpotS &s );
 
+/** @brief A jetty as it is built (decor spots "jetty" and "pond_bank"): planks from the bank straight out over the water. */
+struct JettyS
+{
+    bool    m_ok = false;       ///< there is water in front of the spot
+    Vector2 m_bank{};           ///< its start on the bank
+    Vector2 m_dir{};            ///< along it, out over the water
+    float   m_deck = 0.0f;      ///< the planks' height
+    float   m_level = 0.0f;     ///< the water's level
+    float   m_len = 5.0f;       ///< its length (m)
+    float   m_half = 0.6f;      ///< half its width (m)
+};
+
+/**
+ * @param[in] terrain  the hole
+ * @param[in] s        a decor spot "jetty" or "pond_bank"
+ * @return the jetty there (fishing sits at its end)
+ */
+JettyS jettyAt( const Terrain &terrain, const DecorSpotS &s );
+
 }   // namespace evergreen

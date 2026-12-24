@@ -88,6 +88,7 @@ enum class StickerIconE : int
     FEAST_LANTERN,    ///< a paper lantern by night
     FEAST_WALK,       ///< a companion's face beside its little lantern
     FEAST_CAKE,       ///< the birthday cake
+    FISH,             ///< a catch from the water (m_kind: FishE)
     COUNT             ///< how many
 };
 
@@ -100,7 +101,7 @@ struct StickerS
     std::string  m_howDe;           ///< how it is found / what it shows (German)
     std::string  m_howEn;           ///< ... (English)
     StickerIconE m_icon = StickerIconE::CRITTER;   ///< how it is drawn
-    int          m_kind = -1;       ///< CRITTER: the critter kind (CritterKindE)
+    int          m_kind = -1;       ///< CRITTER: the critter kind (CritterKindE); FISH: which (FishE)
 };
 
 /** @brief One page of the book. */

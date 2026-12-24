@@ -30,7 +30,7 @@ void stickersSuite( SimLog &log, unsigned seed )
     achievementsBind( &s );
     setUnlockAll( s, false );
 
-    // The pages: one per course with its landscape's animals, three of moments; every sticker has a name and art.
+    // The pages: one per course with its landscape's animals, those of moments, the catches from the water; every sticker has a name and art.
     const int pages = stickerPageCount();
     int       coursePages = 0, momentPages = 0, extraPages = 0;   // extra: they do not count for the whole book (Christmas, the team)
     bool      named = true, rewardsMatch = true, idsOk = true;
@@ -57,7 +57,7 @@ void stickersSuite( SimLog &log, unsigned seed )
         {
             named = named && !st.m_nameDe.empty() && !st.m_nameEn.empty() && !st.m_howDe.empty() && !st.m_howEn.empty();
             idsOk = idsOk && ( st.m_icon == StickerIconE::CRITTER && pg.m_kind == StickerPageKindE::COURSE ? st.m_kind >= 0 && st.m_id.rfind( "critter:", 0 ) == 0
-                                                                  : st.m_id.rfind( "moment:", 0 ) == 0 && moments.insert( st.m_id ).second );
+                                                                  : st.m_id.rfind( pg.m_id == "page:fish" ? "fish:" : "moment:", 0 ) == 0 && moments.insert( st.m_id ).second );
         }
         log.check( stickerPageIndex( pg.m_id ) == p, "page %s found by its id", pg.m_id.c_str() );
     }

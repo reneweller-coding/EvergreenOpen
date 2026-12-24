@@ -412,22 +412,22 @@ ExprS ohWellFace( OhWellE o, float t )
 {
     // Sad, but sweet about it: the base, then each one's own.
     ExprS e;
-    e.m_open = 0.95f, e.m_browUp = 0.45f, e.m_worry = 0.8f, e.m_smile = 0.3f, e.m_blush = 0.4f;
+    e.m_open = 0.95f, e.m_browUp = 0.45f, e.m_worry = 0.95f, e.m_smile = 0.0f, e.m_blush = 0.4f;
     switch ( o )
     {
     case OhWellE::SIGH:
     {
         const float out = smooth01( ( t - 0.9f ) / 0.5f );
         e.m_open = lerpf( 1.05f, 0.1f, out ), e.m_lookY = 0.5f * ( 1.0f - out ), e.m_round = 0.8f * ( 1.0f - out ), e.m_mouthOpen = 0.2f * ( 1.0f - out );
-        e.m_smile = 0.3f;
+        e.m_smile = -0.35f;
         break;
     }
-    case OhWellE::CHEEK: e.m_lookX = -0.35f, e.m_lookY = 0.3f, e.m_blush = 0.7f, e.m_smile = 0.35f; break;
-    case OhWellE::GLASSES: e.m_browAsym = 0.6f, e.m_worry = 0.3f, e.m_smile = 0.3f, e.m_mouthSide = 0.35f, e.m_lookY = 0.2f; break;
+    case OhWellE::CHEEK: e.m_lookX = -0.35f, e.m_lookY = 0.3f, e.m_blush = 0.7f, e.m_smile = -0.3f; break;
+    case OhWellE::GLASSES: e.m_browAsym = 0.8f, e.m_worry = 0.3f, e.m_smile = 0.25f, e.m_mouthSide = 0.7f, e.m_lookY = 0.2f; break;
     case OhWellE::KICK:
     {
         const float over = smooth01( ( t - 1.5f ) / 0.4f );
-        e.m_smile = lerpf( -0.4f, 0.45f, over ), e.m_mouthSide = 0.35f * ( 1.0f - over ), e.m_lookY = -0.7f * ( 1.0f - over ), e.m_worry = 0.6f;
+        e.m_smile = lerpf( -0.65f, 0.5f, over ), e.m_mouthSide = 0.35f * ( 1.0f - over ), e.m_lookY = -0.7f * ( 1.0f - over ), e.m_worry = 0.6f;
         break;
     }
     case OhWellE::HEAD_SHAKE: e.m_shape = 0.6f, e.m_smile = 0.6f, e.m_worry = 0.45f, e.m_blush = 0.6f; break;
@@ -438,8 +438,8 @@ ExprS ohWellFace( OhWellE o, float t )
         e.m_smile = 0.3f;
         break;
     }
-    case OhWellE::NECK_RUB: e.m_smile = 0.6f, e.m_worry = 0.65f, e.m_mouthSide = 0.35f, e.m_lookX = -0.4f, e.m_lookY = -0.2f, e.m_blush = 0.6f; break;
-    case OhWellE::HANDS_HIPS: e.m_smile = 0.35f, e.m_mouthSide = 0.5f, e.m_browAsym = 0.45f, e.m_worry = 0.3f, e.m_lookY = 0.15f; break;
+    case OhWellE::NECK_RUB: e.m_smile = 0.5f, e.m_worry = 0.75f, e.m_mouthSide = 0.6f, e.m_lookX = -0.4f, e.m_lookY = -0.2f, e.m_blush = 0.6f; break;
+    case OhWellE::HANDS_HIPS: e.m_smile = 0.4f, e.m_mouthSide = 0.85f, e.m_browAsym = 0.7f, e.m_worry = 0.25f, e.m_lookY = 0.15f; break;
     default: break;
     }
     return e;

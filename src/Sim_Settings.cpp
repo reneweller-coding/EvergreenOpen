@@ -201,7 +201,7 @@ void rewardChecks( SimLog &log )
     int rewardOutfit = -1;
     for ( int o = 0; o < outfitCount( 0 ); ++o )
         if ( outfitReward( 0, o ) == REWARD_EARHAT ) rewardOutfit = o;
-    log.check( rewardOutfit >= baseOutfitCount( 0 ) && !outfitAvailable( 0, rewardOutfit ) && outfitCount( 0 ) == baseOutfitCount( 0 ) + REWARD_GOLDEN_TRAIL,
+    log.check( rewardOutfit >= baseOutfitCount( 0 ) && !outfitAvailable( 0, rewardOutfit ) && outfitCount( 0 ) == baseOutfitCount( 0 ) + REWARD_GOLDEN_TRAIL + 1,
                "the built-in golfers have the rewards as outfits after their own (%d + %d), locked for now", baseOutfitCount( 0 ), outfitCount( 0 ) - baseOutfitCount( 0 ) );
     for ( int k : themeCritters( ThemeE::PARKLAND ) ) s.m_discovered.insert( "critter:" + critterAlbumEntry( k ).m_id );
     log.check( albumRewardEarned( REWARD_EARHAT ) && themeCrittersFound( ThemeE::PARKLAND ) == static_cast<int>( themeCritters( ThemeE::PARKLAND ).size() ) &&

@@ -13,6 +13,7 @@
 #include "Clubhouse.h"
 #include "Course.h"
 #include "CritterAlbum.h"
+#include "Fishing.h"
 #include "Lang.h"
 #include "MenuUtil.h"
 #include "StickerArt.h"
@@ -401,6 +402,8 @@ void Menu::drawBook( const MenuEnvS &env )
         ui.text( l, side.x + S( 24 ), y, S( 21 ), Soft, AlignE::LEFT, false );
         y += S( 28 );
     }
+    if ( const SettingsS *book = achievementsSettings(); arrived && book )
+        if ( const std::string caught = fishBookLine( st.m_id, *book ); !caught.empty() ) ui.text( caught, side.x + S( 24 ), y + S( 8 ), S( 21 ), Leaf, AlignE::LEFT, false );
     // The page's reward at the bottom of the side.
     if ( pg.m_reward >= 0 )
     {

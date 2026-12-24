@@ -192,6 +192,8 @@ private:
     void applyFrameRate();
     /** @brief Sets up the next shot. */
     void beginShot();
+    /** @brief The golfer's eyes follow the struck ball (SwingPoseS::m_gaze). */
+    void gazeAtBall();
     /** @brief Recomputes the trajectory preview. */
     void updatePreview();
     /** @brief Keeps the aim camera's focus where the preview lands, except while the marker rises. */

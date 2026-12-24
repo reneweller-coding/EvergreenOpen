@@ -18,6 +18,7 @@
 #include "Clubs.h"
 #include "CritterAlbum.h"
 #include "Events.h"
+#include "FaceSheet.h"
 #include "FeastDecor.h"
 #include "FeastHud.h"
 #include "Feasts.h"
@@ -659,6 +660,16 @@ void Game::placeGolfer()
     const Vector3 l = feet + f * 0.2f, r = feet - f * 0.2f;
     m_pose.m_groundL = clampf( m_terrain.heightAt( l.x, l.z ) - feet.y, -0.15f, 0.15f );
     m_pose.m_groundR = clampf( m_terrain.heightAt( r.x, r.z ) - feet.y, -0.15f, 0.15f );
+}
+
+void Game::gazeAtBall()
+{
+    // The eyes follow the ball once it is struck (in the model's own space: a left-hander is drawn mirrored).
+    const bool follow = m_screen == ScreenE::FLIGHT && m_play.ball().m_phase != BallPhaseE::HOLED;
+    m_pose.m_gazeW = follow ? 1.0f : 0.0f;
+    if ( !follow ) return;
+    const Vector3 d = m_play.ballPos() - m_golferAt, z = { std::sin( m_golferYaw ), 0.0f, std::cos( m_golferYaw ) }, x = { z.z, 0.0f, -z.x };
+    m_pose.m_gaze = { Vector3DotProduct( d, x ) * ( leftHanded() ? -1.0f : 1.0f ), d.y, Vector3DotProduct( d, z ) };
 }
 
 void Game::updatePreview()
@@ -1340,6 +1351,8 @@ void Game::frame( float realDt, bool render )
         // In play the golfers wear the season's dress over their outfits; on the menus (the characters page, the
         // editor) the outfit as chosen.
         m_golfer.setSeasonDress( m_screen == ScreenE::TITLE && m_lineup.empty() ? -1 : static_cast<int>( activeSeason() ) );
+        gazeAtBall();
+        if ( faceSheetOn() ) faceSheetPose( m_time, m_round.m_character[0], m_pose );   // to look at the faces (FaceSheet.h)
         const SwingPoseS &pose = teamFigures( dt );   // a team's partner stands by; the high five
         m_golfer.update( pose, golfer(), dt );
         DecorContextS ctx;
@@ -1725,6 +1738,7 @@ void Game::updateCamera( float dt )
         in.m_freeRate = 0.0f;
         mode = CamModeE::FREE;
     }
+    if ( faceSheetOn() ) faceSheetCamera( m_time, m_golferAt, m_golferYaw, m_golfer.headPoint(), in ), mode = CamModeE::FREE;
     m_camera.update( mode, in, m_terrain, dt );
 }
 

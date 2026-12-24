@@ -104,7 +104,7 @@ schaut neben einem knapp verpassten Putt heraus, ein Schmetterling setzt sich au
 (erstes Birdie, Chip-in …), besondere Runden (Regenbogen, Schneerunde, Abendrunde bis zu den Sternen) und schöne Tage.
 Neue Sticker lösen sich beim Aufschlagen der Seite vom Bogen und werden eingeklebt. Volle Seiten bringen Outfit-Teile,
 Ballfarben und Spuren, die vollen Moment-Seiten einen goldenen Fotorahmen, Wimpelketten und eine Wetterfahne fürs
-Clubhaus, das ganze Heft einen Sticker-Rahmen. Links/rechts blättert, hoch/runter wählt einen Sticker, Tab/X wechselt
+Clubhaus, die Seite *Am Wasser* (Angeln) den Anglerhut und den Ball *Koi*, das ganze Heft einen Sticker-Rahmen. Links/rechts blättert, hoch/runter wählt einen Sticker, Tab/X wechselt
 den Reiter.
 
 **Gemütlich spielen:**
@@ -116,6 +116,11 @@ den Reiter.
 - *Spaziergang:* ein Platz ohne Zählen – WASD/Pfeile (linker Stick, Touch: ziehen) gehen, Q/E (rechter Stick) schauen,
   Umschalt (LB) laufen, Leertaste (A, Tippen) auf einer Bank oder Picknickdecke rasten, den Ball spielen oder einen
   hinlegen und schlagen, Tab (X) nächstes Loch, H (LT) streicheln, F12 (Select) Foto, P (Start) Pause.
+- *Angeln beim Spaziergang:* am Teich, Bach, Fluss oder Meer mit der Leertaste (A, Tippen) ans Wasser setzen; nahe
+  Angelplätze (Eimer und Rute am Ufer oder auf dem Steg) zeigt ein kleiner Pfeil. Auswerfen, warten: erst zupft der
+  Schwimmer, dann taucht er ganz ab – jetzt drücken. Eingeholt wird mit Halten und Loslassen in einem breiten Feld, ohne
+  Hämmern; wer zu früh oder zu spät ist, verliert nichts. Neun Fische und drei Fundstücke je nach Gewässer, Jahreszeit
+  und Tageszeit, mit Länge und Rekord; jeder Fisch darf wieder schwimmen. S (B, „Aufstehen“) beendet es.
 - *Zielspiele:* je Platz ein Ding im Fairway eines Par 4 (Heuballen, Strandkorb, Weinfass, Picknickdecke, Steg,
   Kürbisse, Bienenkörbe, Schäferwagen) mit Ringen für 10, 6, 3 und 1 Punkte, fünf Bälle; dazu Nearest to the Pin auf
   den Par 3 des Platzes.
@@ -271,7 +276,7 @@ Windows (Visual Studio 2026):
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
-                                             #   cup share highlights team feasts
+                                             #   cup share highlights team feasts fishing
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.

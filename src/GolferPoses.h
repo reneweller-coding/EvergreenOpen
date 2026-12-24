@@ -173,6 +173,24 @@ StandS highFivePose( float t, const StandS &base );
  */
 Golfer::ExprS highFiveFace( float t );
 
+/// Where the trail hand holds the fishing rod: metres along it from the lead hand (behind it, at the butt).
+constexpr float RodTrail = -0.15f;
+
+/**
+ * @brief Sitting by the water with the rod (GolferFishing.cpp).
+ * @param[in] f     how far each part goes
+ * @param[in] time  the clock (breathing)
+ * @return its pose (the hands round the catch are set in Golfer::solve())
+ */
+StandS fishPose( const FishPoseS &f, float time );
+
+/**
+ * @param[in] f     how far each part goes
+ * @param[in] base  the figure's own face on the walk
+ * @return the face
+ */
+Golfer::ExprS fishFace( const FishPoseS &f, const Golfer::ExprS &base );
+
 /**
  * @param[in] c  the celebration
  * @param[in] t  seconds into it
