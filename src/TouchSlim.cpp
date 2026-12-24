@@ -143,7 +143,7 @@ float Touch::golferCorner( float dpi, float width, bool swings, bool putting )
 {
     // Clear of the kind of shot's button (or the swing button, or the column) by a millimetre, and half a golfer more.
     const float arc = SideMargin + SwingSize + ( SwingSize + ArcAir + PickSize ) * std::cos( ( 82.0f - ArcApart ) * DegToRad ) + PickSize;
-    const float reach = ( !swings ? SideMargin + 2.0f * PickSize : putting ? SideMargin + 2.0f * SwingSize : arc ) + 7.0f;
+    const float reach = ( !swings ? SideMargin + 2.0f * PickSize : putting ? SideMargin + 2.0f * SwingSize : arc + 3.0f ) + 7.0f;
     return clampf( 1.0f - 2.0f * reach * dpi / 25.4f / std::max( width, 1.0f ), 0.1f, 0.41f );
 }
 
@@ -334,7 +334,10 @@ void Touch::drawSlim( const Ui &ui ) const
     const float       a = std::clamp( 5.0f - m_modeTime, 0.0f, 1.0f ) * 0.95f, size = std::max( 2.6f * mm, 21.0f * m_height / 800.0f );
     const std::string say = L( "Wischen zum Zielen", "Swipe to aim" );
     const float       w = ui.width( say, size ) + 4.2f * size, hh = size * 1.75f;
-    const Vector2     o = { m_width * 0.5f + ( m_view.m_golferRight ? -0.09f : 0.09f ) * m_width, m_height * 0.47f };   // away from the golfer
+    Vector2           o = { m_width * 0.5f + ( m_view.m_golferRight ? -0.09f : 0.09f ) * m_width, m_height * 0.47f };   // away from the golfer
+    for ( const TouchControlS &c : m_controls )   // ... and beside the buttons round the swing
+        if ( std::fabs( c.m_centre.y - o.y ) < c.m_radius + hh * 0.5f && std::fabs( c.m_centre.x - o.x ) < c.m_radius + w * 0.5f + mm )
+            o.x = c.m_centre.x + ( c.m_centre.x > o.x ? -1.0f : 1.0f ) * ( c.m_radius + w * 0.5f + mm );
     glass( { o.x - w * 0.5f, o.y - hh * 0.5f, w, hh }, a, hh * 0.5f );
     textAt( ui, say, o.x, o.y, size, faded( Cream, a ), AlignE::CENTER );
     for ( const float side : { -1.0f, 1.0f } )
