@@ -492,7 +492,8 @@ HoleSpecS kelterbalkon()
     addTrees( h, 0, 210, 5, 4, 0.0f, 8 );
     addTrees( h, 2, 226, 5, 4, 0.0f, 8 );
     slope( h, 1, 7.0f, 60, 290, 70.0f );
-    vines( h, 1, 93, 60, 250, 3 );
+    vineBlock( h, 56, 190, 60, 250, 2, 8.0f );
+    vineBlock( h, 52, 66, 58, 130, 3, 7.0f );
     vines( h, -1, 40, 60, 250, 3 );
     addDecor( h, -34, 312, "bench", 120 );
     walnut( h, -46, 40 );

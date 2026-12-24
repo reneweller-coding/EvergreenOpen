@@ -332,10 +332,12 @@ HoleSpecS teichhuepfer()
     h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 39, 118 }, 0, 0 }, { { 72, 220 }, 0, 0 } } };   // the straight way: in bounds, no trees on it
     shapeGreen( h, 13, 11, -18, 0.14f, 60, { 1, 1 }, { -0.008f, -0.010f }, { { { 4, -3 }, 7, 0.14f }, { { -5, 4 }, 6, -0.10f } } );
     h.m_tees[0].m_raise = 1.6f;
+    h.m_banks = 0.012f;   // level ground: the ponds lie no higher than the green between them
     addPond( h, 51, 142, 29, 66, -18.3f, 1.8f );
     addPond( h, 57, 206.5f, 39, 14.5f, -9, 1.8f );
     addPond( h, 112, 214, 20, 35, -4, 1.8f );
     addPond( h, 32, 221, 16, 11, 10, 1.8f );
+    addHill( h, 114, 214, 32, -2.0f );   // the pond beside the green lies in a hollow
     addBunker( h, 58, 234, 5.0f, 3.4f, 25 );
     addBunker( h, 84, 258, 6.5f, 3.4f, -10 );
     edgeAlong( h, 1, 44, 5, 7, 24, 0.2f, 18.0f );
