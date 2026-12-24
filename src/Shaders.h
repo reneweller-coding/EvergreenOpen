@@ -348,6 +348,10 @@ void main()
 
     if ( mode == 8 )
     {
+#ifdef EVERGREEN_GRASS_GROUND
+        // The hole's ground with the grass of Grass.h (GrassShaders.h: groundSource()).
+        grassGround( n, v, base, spec, specPow, ao, baked, wetSheen );
+#else
         // The hole's ground. The masks (fairway/tee, green/fringe, sand, path) come from a texture at the terrain's
         // 0.5 m grid, read with a little warp so the edges are soft and organic; the vertex colour is the rough
         // family (semirough, rough, forest floor), alpha the trees' baked sun shadow, uv2.x their ambient occlusion.
@@ -536,6 +540,7 @@ void main()
         }
         ao = fragUv2.x;
         baked = fragColor.a;
+#endif
         wrap = 0.15;
         shadowDim = 0.7;
     }

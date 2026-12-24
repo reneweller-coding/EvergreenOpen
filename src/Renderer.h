@@ -10,6 +10,7 @@
 #include "MathUtil.h"
 
 #include <functional>
+#include <unordered_map>
 #include <vector>
 
 namespace evergreen
@@ -97,11 +98,32 @@ struct RenderProfileS
     float       m_lod = 1.0f;         ///< factor on the distance where the trees and vine rows turn into their far versions
     float       m_tuftReach = 1.0f;   ///< factor on how far from the camera grass tufts, flowers and heather are drawn
     float       m_tuftDensity = 1.0f; ///< share of the rough's grass tufts placed when a hole is built (0..1)
+    float       m_grass = 1.0f;       ///< the blades' density on high (0: none; medium has half of it, low none; Grass.h)
+    float       m_grassReach = 1.0f;  ///< factor on how far from the camera the blades stand
     bool        m_hwShadow = true;    ///< the shadow map's taps filtered by the hardware (one fetch instead of four)
     int         m_textureMax = 4096;  ///< the painted detail textures are halved until they fit (phones with little memory)
     int         m_fps = 0;            ///< a frame rate cap (0: none; phones may run at 30)
     float       m_renderScale = 1.0f; ///< the 3D scene's size against the screen (phones: smaller, scaled up; high/medium)
     bool        m_meshes = true;      ///< tests only (EVERGREEN_RP=mesh=0): false leaves the scene empty, so the logic runs fast without a GPU
+};
+
+/** @brief What the grass's programs read this frame (Grass::bind(); the textures and values: GrassShaders.h). */
+struct GrassFrameS
+{
+    bool      m_on = false;                            ///< the hole has the new grass (GROUND is drawn with its program)
+    Texture2D m_grid = {}, m_tone = {}, m_field = {};  ///< height, stripes, shade; the wild ground's colour; the edges
+    Vector4   m_fair{}, m_tip{}, m_straw{}, m_bloom{}; ///< colours, each with a share or a strength in w
+    Vector4   m_tall{};                                ///< the fairway's and the collar's height, the wind's hold, the tufts' reach
+    float     m_full = 8.0f, m_reach = 70.0f;          ///< full density up to here, the last blades (m)
+    float     m_density = 1.0f;                        ///< share of the blades 0..1
+    Vector4   m_pressA[6]{}, m_pressB[6]{};            ///< the places pressed down (grassPress())
+};
+
+/** @brief The grass's instanced programs. */
+enum class GrassProgramE : int
+{
+    BLADES = 0,   ///< the tile of blades, one transform a tile
+    PLANTS        ///< tufts, flowers, heather: one transform a plant
 };
 
 /** @return the profile in use (Renderer::init() picks it) */
@@ -226,6 +248,21 @@ public:
      * @param[in] look  the colours
      */
     void setGroundLook( const GroundLookS &look );
+
+    /**
+     * @brief The grass for the following GROUND and grass draws (Grass::bind() calls it).
+     * @param[in] grass  what its programs read
+     */
+    void setGrass( const GrassFrameS &grass );
+
+    /**
+     * @brief Draws blades or plants of the grass (both sides; not into the shadow map or the mirror).
+     * @param[in] mesh        the mesh
+     * @param[in] program     which of them
+     * @param[in] transforms  one per instance
+     * @param[in] count       how many
+     */
+    void drawGrass( const Mesh &mesh, GrassProgramE program, const Matrix *transforms, int count );
 
     /**
      * @brief How strongly the water near the line of play is marked this frame (a brighter, glinting shore band and a
@@ -360,6 +397,12 @@ private:
     Material m_litMat = {}, m_instMat = {}, m_skyMat = {}, m_depthMat = {}, m_depthInstMat = {};
     Mesh     m_dome = {};
     std::vector<Shader> m_extra;   ///< the programs of addLitShader()
+    Shader   m_ground = {}, m_blade = {}, m_plant = {};       ///< the grass's programs (GrassShaders.h)
+    Material m_groundMat = {}, m_bladeMat = {}, m_plantMat = {};
+    bool     m_grassOn = false;    ///< setGrass(): GROUND is drawn with m_ground
+    Vector2  m_gustAt = {};        ///< how far the gusts have drifted downwind (m)
+    float    m_gustTime = -1.0f;   ///< ... when it was last moved on
+    std::unordered_map<const char *, std::vector<int>> m_locs;   ///< uniform(): each name's place in every program
     int      m_litMode = -1, m_instMode = -1;
     Vector3  m_camPos = {};
     bool     m_ready = false;

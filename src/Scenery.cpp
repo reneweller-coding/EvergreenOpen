@@ -20,6 +20,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <utility>
 
 namespace evergreen
 {
@@ -741,6 +742,13 @@ PaletteS paletteFor( const CourseLookS &courseLook, MoodE mood, SeasonE season )
             p.m_vineLo = { 80, 130, 50, 255 }, p.m_vineHi = { 164, 210, 96, 255 }, p.m_vineRed = p.m_vineHi, p.m_vineLeaf = 0.6f, p.m_grape.a = 0;
         if ( season == SeasonE::WINTER ) p.m_vineLeaves = false, p.m_grape.a = 0;
     }
+    // The new grass's own colours (Grass.h): the mown grass light, the semirough and the rough each a clear step darker.
+    if ( const GrassLookS g = grassLook( look.m_theme, season ); g.m_on )
+    {
+        p.m_semi = g.m_semi, p.m_rough = g.m_rough, p.m_forest = g.m_forest;
+        p.m_ground.m_fairway = lin( g.m_fairway.r / 255.0f, g.m_fairway.g / 255.0f, g.m_fairway.b / 255.0f, WHITE );
+        p.m_ground.m_green = lin( g.m_green.r / 255.0f, g.m_green.g / 255.0f, g.m_green.b / 255.0f, WHITE );
+    }
     // The course's tints.
     const Color fol = look.m_foliageTint, gr = look.m_grassTint;
     for ( int v = 0; v < 3; ++v ) p.m_broadLo[v] = tint( p.m_broadLo[v], fol ), p.m_broadHi[v] = tint( p.m_broadHi[v], fol );
@@ -1068,6 +1076,15 @@ void Scenery::buildGround( int quality )
         return lerpf( lerpf( at( i, j ), at( i + 1, j ), u ), lerpf( at( i, j + 1 ), at( i + 1, j + 1 ), u ), v );
     };
 
+    {
+        // The grass: its colours with the course's tint, the trees' shade as the ground has it.
+        GrassLookS look = grassLook( m_look.m_theme, m_season );
+        const Color gt = m_look.m_grassTint;
+        for ( Color *c : { &look.m_fairway, &look.m_green, &look.m_semi, &look.m_rough, &look.m_forest } ) *c = tint( *c, gt );
+        look.m_on = look.m_on && !t.hole().m_garden;
+        m_grass.build( t, look, quality, [&]( float x, float z ) { return Vector2{ std::max( baked( aoMap, x, z ), 0.45f ), baked( sunMap, x, z ) }; } );
+    }
+
     // The distance to open water (m, up to a few metres; chamfered over the terrain's grid): near the line of play a
     // pale band of gravel and dried mud runs along the banks, so the water's outline reads from the tee even where the
     // water itself lies low or behind a rise (the coast has its beach instead).
@@ -1160,7 +1177,7 @@ void Scenery::buildGround( int quality )
                     m.m_col.insert( m.m_col.end(), { ch( r, 1.0f + var * 0.7f ), ch( gg, 1.0f + var ), ch( b, 1.0f - var * 0.4f ),
                                                      static_cast<unsigned char>( 255.0f * clampf( sunVis, 0.0f, 1.0f ) ) } );
                     m.m_uv.insert( m.m_uv.end(), { t.alongAt( x, z ) / ( t.surfaceAt( x, z ) == SurfaceE::TEE ? 1.6f : 7.5f ), wild * k } );
-                    m.m_uv2.insert( m.m_uv2.end(), { std::max( ao, 0.45f ), 0.0f } );
+                    m.m_uv2.insert( m.m_uv2.end(), { std::max( ao, 0.45f ), m_grass.on() ? grassStripeAt( t, x, z ) : 0.0f } );
                     bmin = Vector3Min( bmin, { x, h, z } );
                     bmax = Vector3Max( bmax, { x, h, z } );
                 }
@@ -2949,6 +2966,7 @@ void Scenery::unload()
     for ( ChunkS &c : m_chunks ) UnloadMesh( c.m_mesh );
     m_chunks.clear();
     m_tufts.clear();
+    m_grass.unload();
     for ( Mesh *m : { &m_water, &m_backdrop, &m_pole, &m_flag, &m_cup, &m_marker, &m_village, &m_lilies, &m_props, &m_sea, &m_windows, &m_lanterns,
                       &m_barge, &m_bargeLit } )
         if ( m->vertexCount > 0 ) UnloadMesh( *m );
@@ -2986,6 +3004,9 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
         const GreenS &g = m_terrain->hole().m_green;
         const float   sa = g.m_stripeAngle * DegToRad;
         r.setGround( m_mask, m_terrain->gridMin(), m_terrain->cell(), g.m_centre, { std::sin( sa ), std::cos( sa ) }, m_terrain->heightRange().x );
+        // The blades and the plants among them first: they hide much of the ground close by.
+        m_grass.bind( r );
+        if ( !mirror ) m_grass.draw( r, camera ), drawPlants( r, camera );
         for ( const ChunkS &c : m_chunks )
         {
             // Only the chunks in view.
@@ -3033,10 +3054,15 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
         }
         r.drawSoftDots( m_glows.data(), cols.data(), rads.data(), static_cast<int>( m_glows.size() ) );
     }
-    if ( !r.inShadowPass() && !mirror )
-    {
+    r.draw( m_pole, LitModeE::PLAIN, m_flagAt );
+    r.draw( m_flag, LitModeE::CLOTH,
+            MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.012f, FlagHeight - 0.02f, 0 ), MatrixRotateY( m_flagYaw ) ), m_flagAt ) );
+}
+
+void Scenery::drawPlants( Renderer &r, const Camera3D &camera ) const
+{
         // Grass tufts, flowers and heather near the camera (less far on medium; none on low).
-        const float   reach = ( m_quality >= 2 ? 75.0f : 40.0f ) * renderProfile().m_tuftReach;
+        const float   reach = ( m_quality >= 2 ? ( m_grass.on() ? 95.0f : 75.0f ) : m_grass.on() ? 50.0f : 40.0f ) * renderProfile().m_tuftReach;
         const Vector2 eye = { camera.position.x, camera.position.z };
         // The cells in view gathered into one list per plant: three instanced draws instead of three a cell (each
         // draw uploads its own instance buffer).
@@ -3051,13 +3077,12 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
             flowers.insert( flowers.end(), c.m_flowers.begin(), c.m_flowers.end() );
             heather.insert( heather.end(), c.m_heather.begin(), c.m_heather.end() );
         }
-        r.drawInstanced( m_trees[TUFT], LitModeE::FOLIAGE, tufts.data(), static_cast<int>( tufts.size() ) );
-        r.drawInstanced( m_trees[FLOWERS], LitModeE::FOLIAGE, flowers.data(), static_cast<int>( flowers.size() ) );
-        r.drawInstanced( m_trees[HEATHER], LitModeE::FOLIAGE, heather.data(), static_cast<int>( heather.size() ) );
-    }
-    r.draw( m_pole, LitModeE::PLAIN, m_flagAt );
-    r.draw( m_flag, LitModeE::CLOTH,
-            MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.012f, FlagHeight - 0.02f, 0 ), MatrixRotateY( m_flagYaw ) ), m_flagAt ) );
+        const std::pair<int, const std::vector<Matrix> *> lists[3] = { { TUFT, &tufts }, { FLOWERS, &flowers }, { HEATHER, &heather } };
+        for ( const auto &[proto, at] : lists )
+        {
+            if ( m_grass.on() ) r.drawGrass( m_trees[proto], GrassProgramE::PLANTS, at->data(), static_cast<int>( at->size() ) );
+            else r.drawInstanced( m_trees[proto], LitModeE::FOLIAGE, at->data(), static_cast<int>( at->size() ) );
+        }
 }
 
 void Scenery::reflect( Renderer &r, const Camera3D &camera, const LightS &light, float time, Vector3 wind ) const
