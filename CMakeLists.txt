@@ -124,9 +124,11 @@ else()
 endif()
 
 if( EVERGREEN_BIN_DIR )
+    # A debug build goes beside it (bin/<preset>-debug): it must never lie where the packages are made from.
+    set( EVERGREEN_OUT "${EVERGREEN_BIN_DIR}$<$<CONFIG:Debug>:-debug>" )
     add_custom_command( TARGET Evergreen POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory "${EVERGREEN_BIN_DIR}"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Evergreen> "${EVERGREEN_BIN_DIR}" )
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${EVERGREEN_OUT}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:Evergreen> "${EVERGREEN_OUT}" )
 endif()
 
 if( EVERGREEN_STEAM )

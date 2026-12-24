@@ -126,8 +126,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - *Schönste Schläge:* der Knopf steht nur auf der Scorekarte freier Runden, der Tagesrunde und des Lochspiels; mehrtägige
   Turniere und Übungen haben ihn nicht. Der Schwung ist der übliche der Figur, nicht der genaue von damals; Wetter und
   Licht sind die des Lochs, Tiere und Mitspieler nicht. Nach Teamrunden, dem Silvester-Finale, Ostern und Laternenfest
-  angesehen (vier Runden). Beim Bauen eines Lochs steht eine Karte da (am PC unter einer
-  Sekunde; auf Deck und Telefon nicht gemessen).
+  angesehen (vier Runden). Beim Bauen eines Lochs steht eine Karte da (am PC meist unter
+  einer Sekunde, unter Last bis 1,7; auf Deck und Telefon nicht gemessen).
 - *Telefon:* Fingerkneifen, Gehen mit einem und Umschauen mit einem zweiten Finger nur per Sim (`touch`), nie auf Glas. Die
   Geschwindigkeiten sind geschätzt. Der Knopf „Putt schenken“ steht 2,6 s da, bevor der Rivale puttet.
 
@@ -184,35 +184,41 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - **Regen- und Tierklänge** sind synthetisch bzw. aus dem lokalen Generator.
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit (nicht gerechnet).
 
-## 4. Was automatisch geprüft ist (0.6.0, 2026-12-23)
+## 4. Was automatisch geprüft ist (0.7.0, 2026-12-24)
 
-- `ctest --preset msvc`: 19 von 19 Reihen grün (physics holes settings critters rules touch career balance voices roll
-  companions joys stickers minigolf photo save daily stats xmas). `--shader-check --glsl es` und `desktop`: je 13
-  Programme, 0 Fehler. Ein Lauf mit `EVERGREEN_GL_CHECK=1` ohne Meldung. `tools/check_glyphs.py`: 330 Zeichen, keines
-  fehlt in der Schrift.
-- **Spielstand-Sicherung im laufenden Programm** (`--script`, echte Tasten durch das Menü, Windows und Linux, eigener
-  Ordner): sichern, 14 Werte ändern, abbrechen (nichts verändert), wiederherstellen (alles wie vorher), zurücknehmen
-  (geänderter Stand wieder da), nochmals wiederherstellen, Runde beginnen, beenden, neu starten (496 von 496 Werten
-  gleich). Gekipptes Byte, halbe, fremde und leere Datei: Meldung, nichts verändert. Leerer Ordner plus Sicherung:
-  alles da bis auf die Gerätewerte.
-- **Spielstand aus 0.5.1** (mit dem dort gebauten Programm geschrieben): 483 von 483 Werten nach Laden und Speichern
-  gleich, auch Bälle, Spuren, Begleiter, Sticker, Karriere, Rekorde und eigene Figuren.
-- `--soak --demo --demo-speed 8` (versteckt, stumm), alle Exit 0 ohne WARNING/ERROR: je 18 Loch auf allen acht Plätzen
-  (Tag, Abend, Nacht, mit und ohne Weihnachten, Geist an), Hot Seat zu viert mit Linkshänder, Turnier und Lochspiel über
-  9 Loch, Minigolf mit 2 und 4 Spielern (auch nachts), alle sechs Übungen mit Zielspiel, Spaziergang bei Tag und Nacht,
-  Tagesrunde am 23.12., 31.12. und 1.1..
-- **MSVC-Debug-Build:** 9 Loch (Goldbuche, Nacht, Weihnachten, Geist, Linkshänder) mit Exit 0 ohne WARNING/ERROR; die
-  Reihen physics, rules, touch, career, voices und save laufen darin fehlerfrei.
-- **Leistung** (`--bench`, Deck-Profil auf dem PC mit RTX 5090, je drei Läufe im Wechsel, Median der Bildzeit):
-  Tag 4,0–4,6 ms (0.5.1: 4,1–4,3), Winter 3,7–4,1 (0.5.1: 3,9–4,6), Nacht 4,1–4,9, Nacht mit Weihnachten 4,2–4,8. Kein
-  Unterschied über der Streuung zwischen 0.5.1 und 0.6.0 am Tag; die Nacht kostet auf der GPU etwa 0,1 ms.
-- **Angesehen** (Bilder und Bildfolgen): Nacht im Sommer und Winter, Leuchtspur im Flug, Minigolf, Spaziergang und
-  Terrasse bei Nacht, Medaillen-Meldung, Geist mit Weihnachtsdeko bei Tag und Nacht, Fotokarte auf Englisch,
-  Farbenblind-Palette mit Flugspur und Wasserhinweis, Linkshänder-Schwung aus vier Richtungen, die neuen Menüseiten
-  DE/EN bei 1280x800, 1280x720, Touch und „Sehr groß“.
-- **Pakete:** Windows, Linux (WSL) und Android (Emulator, bis zum Titel) enthalten alle 471 Dateien aus `assets/` und
-  starten. Auf dem Emulator blieb einer von zehn Starts beim Startbild des Systems stehen (nicht wiederholbar, siehe
-  `docs/PLATFORMS.md`).
+- `ctest --preset msvc`: 27 von 27 Reihen grün (Liste im README). `--shader-check --glsl es` und `desktop`: je 13 Programme,
+  0 Fehler. `tools/check_glyphs.py`: 330 Zeichen, keines fehlt in der Schrift. Alle Quelldateien gehen durch gcc 11 (nur
+  Syntax; der Linux- und der Android-Bau sind eigene Schritte).
+- **Dauerläufe** (`--soak --demo --demo-speed 8`, versteckt, stumm, mit `EVERGREEN_GL_CHECK=1`): 24 Läufe auf allen acht
+  Plätzen, alle Exit 0 ohne WARNING/ERROR: beide Teamarten zu zweit, zu dritt, zu viert und als zwei Teams, jedes Fest,
+  Geburtstag an Silvester, Laternenfest zur Weihnachtszeit, Ostern im Winter, Turnier, Lochspiel, Minigolf, Zielspiel,
+  Spaziergang mit Angeln (auch nachts), Hot Seat, Touch mit „Sehr groß“, Englisch; danach die schönsten Schläge.
+- **MSVC-Debug-Build:** drei Dauerläufe (Team mit Silvester und Geburtstag, Angeln an Ostern, vier Spieler mit Laternenfest
+  und Weihnachten) ohne Meldung; die Reihen team, feasts, fishing, share, highlights,
+  friends, terrace, save und settings laufen darin fehlerfrei.
+- **Spielstände:** ein Stand aus 0.6.0 (volles Stickerheft, eigene Figuren, Medaillen, 163 Löcher) behält beim Laden in 0.7
+  jede Zeile, das Heft bleibt voll, das Startguthaben kommt genau einmal. Ein voller Stand aus 0.7 lädt in 0.6.0 und spielt
+  dort drei Loch ohne Meldung. Sicherung hin und zurück mit allen neuen Schlüsseln und Geistern von Freunden: Reihe `save`.
+- **Leistung** (`--bench`, hohe Grafik, 1280x800, RTX 5090, 0.7.0 und 0.6.0 im Wechsel, je vier Läufe, Median der Bildzeit;
+  einzelne Läufe streuen um bis zu 30 %, der Rechner war nicht allein):
+
+  | Fall | 0.7.0 | 0.6.0 |
+  |---|---|---|
+  | Tag, erster Abschlag | 5,0 ms | 5,4 ms |
+  | Nacht | 5,1 | 4,7 |
+  | Weihnachten im Winter | 4,1 | 3,9 |
+  | Laternenfest (0.6: Herbstabend ohne Fest) | 4,5 | 4,5 |
+  | Teamrunde, zwei Begleiter (0.6: zwei Spieler) | 3,8 | 3,6 |
+  | Terrasse wie früher | 3,1 | 3,0 |
+  | Terrasse voll eingerichtet | 3,0 | 2,7 |
+  | Silvester-Finale (dagegen 0.7.0 ohne Silvester, je zwei Läufe) | 3,9 | 3,6 |
+
+- **Angesehen** (Bilder und Bildfolgen): zwei Feste zugleich auf Terrasse und Begleiter-Seite, Finale zu zweit, schönste
+  Schläge nach Teamrunde, Silvester, Ostern und Laternenfest, Scorekarten zu viert mit Knopf und Meldungen, HUD mit
+  Geist-, Team- und Osterzeile (1280x800, 1280x720 und 2400x1080 mit Touch, gespiegelt, „Sehr groß“), Angeln in der
+  Dämmerung und im Schnee, Menüs bei 1280x720 mit „Sehr groß“.
+- **Pakete** für 0.7.0: noch nicht gebaut. Bei 0.6.0 enthielten Windows, Linux (WSL) und Android (Emulator, bis zum Titel)
+  alle Dateien aus `assets/` und starteten (`docs/PLATFORMS.md`).
 
 ## 5. Zu entscheiden
 

@@ -100,8 +100,9 @@ void drawFinaleHint( const HudContextS &h )
     const char *text = h.m_touch     ? L( "Tippen: zur Scorekarte", "Tap: to the scorecard" )
                        : h.m_gamepad ? L( "A: zur Scorekarte", "A: to the scorecard" )
                                      : L( "Leertaste: zur Scorekarte", "Space: to the scorecard" );
-    h.m_ui->text( text, Ui::viewW() * 0.5f, Ui::viewH() - S( 52 ), S( 22 ),
-                  faded( { 255, 250, 236, 220 }, smooth01( ( t - 5.0f ) / 1.2f ) ), AlignE::CENTER, true );
+    // in the corner: the golfers stand at the foot of the picture, on either side of the flag
+    h.m_ui->text( text, Ui::viewW() - S( 28 ), Ui::viewH() - S( 48 ), S( 22 ),
+                  faded( { 255, 250, 236, 220 }, smooth01( ( t - 5.0f ) / 1.2f ) ), AlignE::RIGHT, true );
 }
 
 const HudRegistrarS g_basketHud( "basket", 18, &drawBasketLine );   ///< registers the line
