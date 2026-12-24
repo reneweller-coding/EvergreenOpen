@@ -40,6 +40,7 @@ struct CamInputS
     Vector3 m_aimDir{ 0, 0, 1 }; ///< the aim (horizontal unit)
     Vector3 m_focus{};           ///< what to keep in view ahead (the landing point, the pin)
     Vector3 m_landing{};         ///< where the ball will come down (LANDING)
+    Vector3 m_rest{};            ///< where it will lie in the end, as foreseen (LANDING, GREENSIDE; all 0: not known)
     Vector3 m_origin{};          ///< where the shot began (SIDE, GREENSIDE)
     Vector3 m_pin{};             ///< the pin (GREENSIDE, PUTT)
     Vector3 m_golfer{};          ///< the golfer's feet
@@ -99,6 +100,15 @@ public:
      */
     static bool clearView( const Terrain &terrain, Vector3 a, Vector3 b, float margin = 0.4f );
 
+    /**
+     * @brief Whether a ball (or a spot on the turf) shows from a camera: the ground, the crowns, the trunks.
+     * @param[in] terrain  the hole
+     * @param[in] eye      the camera
+     * @param[in] p        the ball
+     * @return nothing stands before it
+     */
+    static bool sees( const Terrain &terrain, Vector3 eye, Vector3 p );
+
 private:
     Camera3D m_cam = {};
     Vector3  m_pos{}, m_target{};
@@ -108,6 +118,10 @@ private:
     int      m_cut = 0;                 ///< the last cut seen
     Vector3  m_fixed{};                 ///< LANDING, GREENSIDE: the chosen place
     bool     m_fixedValid = false;      ///< m_fixed is chosen
+    float    m_rise = 0.0f;             ///< LANDING, GREENSIDE, SIDE: how much higher it stands to see the ball over a tree or a rise (m)
+    float    m_riseTo = 0.0f;           ///< ... and shall stand
+    float    m_hidden = 0.0f;           ///< how long the ball has been hidden (s)
+    float    m_chosen = 0.0f;           ///< how long ago the fixed place was chosen (s)
     std::vector<Vector3> m_path;        ///< FLYOVER: the camera's path (green to tee)
     std::vector<float>   m_pathAlong;   ///< arc length at each point
     std::vector<Vector3> m_pathLook;    ///< FLYOVER: what the camera looks at from each point (the fairway ahead, in view)
@@ -126,6 +140,15 @@ private:
     Vector3 lookAt( float along ) const;
     /** @brief Chooses the fixed place of LANDING or GREENSIDE. */
     void chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &terrain );
+    /**
+     * @brief Keeps the ball in sight of LANDING, GREENSIDE and SIDE: up over what hides it, or a cut to another place.
+     * @param[in] mode     which camera
+     * @param[in] in       what it looks at
+     * @param[in] terrain  the hole
+     * @param[in] place    where the camera stands without rising
+     * @param[in] dt       seconds
+     */
+    void keepInSight( CamModeE mode, const CamInputS &in, const Terrain &terrain, Vector3 place, float dt );
 };
 
 }   // namespace evergreen

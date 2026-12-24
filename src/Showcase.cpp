@@ -662,6 +662,7 @@ CamModeE Showcase::shotCamera( CamInputS &in, bool putt ) const
 {
     in.m_origin = m_facts.m_origin;
     in.m_landing = m_predLanding;
+    in.m_rest = m_predRest;
     in.m_cut = m_cut;
     in.m_side = m_side;
     if ( putt )

@@ -176,6 +176,29 @@ bool freeNear( const Terrain &terrain, Vector3 eye, Vector3 p )
     return obstacleDistance( terrain.obstacles(), eye.x, eye.z ) > 0.8f;
 }
 
+/** @return a point is inside a crown as it is drawn (Scenery's blobs reach further than the physical crown) */
+bool inCrown( const Terrain &terrain, Vector3 p )
+{
+    static thread_local std::vector<int> near;
+    terrain.treesNear( p.x, p.z, 14.0f, near );
+    for ( int i : near )
+    {
+        const TreeS  &t = terrain.trees()[i];
+        const Vector3 c = crownMiddle( t );
+        const float   r = t.m_crown * 1.7f + 0.4f, ry = ( t.m_crownHi - t.m_crownLo ) * 0.6f + 0.6f;
+        const float   dx = ( p.x - c.x ) / r, dy = ( p.y - c.y ) / ry, dz = ( p.z - c.z ) / r;
+        if ( dx * dx + dy * dy + dz * dz < 1.0f ) return true;
+    }
+    return false;
+}
+
+/** @return a point lies on the hole's ground, not out at its edge */
+bool onGrid( const Terrain &terrain, Vector3 p )
+{
+    const Vector2 lo = terrain.gridMin(), hi = terrain.gridMax();
+    return p.x > lo.x + 4.0f && p.x < hi.x - 4.0f && p.z > lo.y + 4.0f && p.z < hi.y - 4.0f;
+}
+
 /** @brief A camera: where it stands, what it looks at, how wide it sees. */
 struct ViewS
 {
@@ -214,10 +237,15 @@ ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand,
     struct TryS
     {
         float m_back, m_sky;
+        float m_turn = 0.0f;   // round the ball (deg): only where straight behind a tree fills the picture
     };
     static const TryS tries[] = { { 1.0f, 0.0f },  { 0.82f, 0.0f }, { 1.0f, 0.18f },  { 1.2f, 0.1f },
                                   { 0.68f, 0.0f }, { 0.68f, 0.2f }, { 0.55f, 0.1f },  { 1.0f, -0.14f },
-                                  { 0.8f, 0.4f },  { 0.55f, 0.45f }, { 1.1f, 0.45f }, { 0.42f, 0.3f } };
+                                  { 0.8f, 0.4f },  { 0.55f, 0.45f }, { 1.1f, 0.45f }, { 0.42f, 0.3f },
+                                  // Under the crowns, low and close.
+                                  { 0.8f, -0.17f }, { 0.62f, -0.17f }, { 0.48f, -0.1f }, { 0.4f, 0.05f },
+                                  { 1.0f, 0.0f, 20.0f }, { 1.0f, 0.0f, -20.0f }, { 0.75f, 0.1f, 20.0f }, { 0.75f, 0.1f, -20.0f },
+                                  { 0.75f, 0.1f, 36.0f }, { 0.75f, 0.1f, -36.0f }, { 0.5f, 0.1f, 36.0f }, { 0.5f, 0.1f, -36.0f } };
     const int         count = static_cast<int>( sizeof( tries ) / sizeof( tries[0] ) );
     auto              place = [&]( int k )
     {
@@ -228,7 +256,7 @@ ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand,
         // The step aside: the golfer's middle at that part of the half picture from its middle (two fifths).
         const float depth = std::sqrt( b * b + h * h ) * std::cos( down );
         const float aside = std::clamp( ( corner * T * wide * depth - stance * 0.8f ) * ( far + b ) / far, 0.35f, 2.4f );
-        v.m_pos = ball - dir * b + right * ( hand * aside );
+        v.m_pos = ball - turnY( dir, tries[k].m_turn * DegToRad ) * b + turnY( right, tries[k].m_turn * DegToRad ) * ( hand * aside );
         v.m_pos.y = feetY + h;
         v.m_pos.y = std::max( v.m_pos.y, std::max( terrain.heightAt( v.m_pos.x, v.m_pos.z ), terrain.waterLevelAt( v.m_pos.x, v.m_pos.z ) ) + 1.3f );
         // The pitch that puts the shoes on their line from there (the ground behind may have pushed it up); the horizon
@@ -242,16 +270,33 @@ ViewS standPlace( const Terrain &terrain, Vector3 ball, Vector3 dir, float hand,
             pitch = below - std::atan( foot * std::tan( v.m_fov * 0.5f * DegToRad ) );
         }
         const Vector3 to = ball + dir * far - v.m_pos;
-        const Vector3 flatTo = Vector3Normalize( { to.x, 0.0f, to.z } );
+        Vector3       flatTo = Vector3Normalize( { to.x, 0.0f, to.z } );
+        if ( tries[k].m_turn != 0.0f )
+        {
+            // Turned round the ball, the far point would push the golfer out of the picture: it looks as far aside as they allow.
+            const Vector3 mid = Vector3Lerp( ball, feet, 0.5f ) - v.m_pos;
+            const float   yawM = std::atan2( mid.x, mid.z ), limit = std::atan( 0.5f * std::tan( v.m_fov * 0.5f * DegToRad ) * wide );
+            const float   off = std::remainder( std::atan2( flatTo.x, flatTo.z ) - yawM, 2.0f * Pi );
+            const float   yaw = yawM + std::clamp( off, -limit, limit );
+            flatTo = { std::sin( yaw ), 0.0f, std::cos( yaw ) };
+        }
         v.m_target = v.m_pos + ( flatTo * std::cos( pitch ) - Vector3{ 0.0f, std::sin( pitch ), 0.0f } ) * 30.0f;
         return v;
     };
     // How much of what counts it sees from there: the ball, the golfer from the shoes to the hat.
     static constexpr float up[] = { 0.12f, 0.4f, 0.8f, 1.45f };
     static constexpr int   All = 5;
+    auto                   framed = [&]( const ViewS &v, Vector3 p )
+    {
+        const Vector3 f = Vector3Normalize( v.m_target - v.m_pos ), r = Vector3Normalize( Vector3CrossProduct( f, { 0, 1, 0 } ) ), d = p - v.m_pos;
+        const float   z = Vector3DotProduct( d, f ), t = std::tan( v.m_fov * 0.5f * DegToRad );
+        return z > 0.2f && std::fabs( Vector3DotProduct( d, r ) ) < 0.95f * z * t * screenAspect() && std::fabs( Vector3DotProduct( d, Vector3CrossProduct( r, f ) ) ) < 0.95f * z * t;
+    };
     auto                   seen = [&]( const ViewS &v )
     {
-        int n = freeNear( terrain, v.m_pos, ball + Vector3{ 0.0f, 0.1f, 0.0f } ) ? 1 : 0;
+        int n = inCrown( terrain, v.m_pos ) ? -All : 0;
+        if ( !framed( v, Vector3{ feet.x, feetY + 1.7f, feet.z } ) || !framed( v, feet ) || !framed( v, ball ) ) n -= 2;
+        n += freeNear( terrain, v.m_pos, ball + Vector3{ 0.0f, 0.1f, 0.0f } ) ? 1 : 0;
         for ( const float y : up ) n += freeNear( terrain, v.m_pos, Vector3{ feet.x, feetY + y, feet.z } ) ? 1 : 0;
         return n;
     };
@@ -356,6 +401,29 @@ float CameraRig::flyoverTime( const Terrain &terrain )
 {
     const float len = terrain.centreLine().empty() ? 0.0f : terrain.centreLine().back().m_along;
     return masterFlyover( terrain, clampf( 4.4f + len / 300.0f, 4.5f, 6.0f ) );
+}
+
+bool CameraRig::sees( const Terrain &terrain, Vector3 eye, Vector3 p )
+{
+    static thread_local std::vector<int> near;
+    const float len = Vector3Distance( eye, p );
+    const int   n = std::max( 3, static_cast<int>( len / 1.2f ) );
+    for ( int k = 1; k < n; ++k )
+    {
+        const Vector3 q = Vector3Lerp( eye, p, static_cast<float>( k ) / n );
+        if ( q.y < terrain.heightAt( q.x, q.z ) ) return false;
+        terrain.treesNear( q.x, q.z, 9.0f, near );
+        for ( int i : near )
+        {
+            const TreeS  &t = terrain.trees()[i];
+            const Vector3 c = crownMiddle( t );
+            const float   r = t.m_crown * 1.2f, ry = ( t.m_crownHi - t.m_crownLo ) * 0.55f;
+            const float   dx = ( q.x - c.x ) / r, dy = ( q.y - c.y ) / ry, dz = ( q.z - c.z ) / r;
+            if ( dx * dx + dy * dy + dz * dz < 1.0f ) return false;
+            if ( Vector2Distance( { q.x, q.z }, { t.m_pos.x, t.m_pos.z } ) < t.m_trunk + 0.05f && q.y < t.m_pos.y + t.m_height ) return false;
+        }
+    }
+    return true;
 }
 
 bool CameraRig::clearView( const Terrain &terrain, Vector3 a, Vector3 b, float margin )
@@ -609,11 +677,22 @@ static bool thingBefore( const Terrain &terrain, Vector3 from, Vector3 to )
 void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &terrain )
 {
     const Vector3 up = { 0, 1, 0 };
-    const Vector2 lo = terrain.gridMin(), hi = terrain.gridMax();
-    auto inside = [&]( Vector3 p ) { return p.x > lo.x + 4.0f && p.x < hi.x - 4.0f && p.z > lo.y + 4.0f && p.z < hi.y - 4.0f; };
     auto ground = [&]( Vector3 p ) { return std::max( terrain.heightAt( p.x, p.z ), terrain.waterLevelAt( p.x, p.z ) ); };
     const float first = in.m_side ? -1.0f : 1.0f;
     m_fixedValid = true;
+    // Where it rolls to counts as well: the first place that sees the landing, the ball coming in and the whole roll is
+    // taken, else the one that sees most of it.
+    const Vector3 rest = ( Vector3Length( in.m_rest ) > 0.01f ? in.m_rest : in.m_landing ) + up * 0.15f;
+    Vector3       roll = Vector3Lerp( in.m_landing, rest, 0.5f );
+    roll.y = terrain.heightAt( roll.x, roll.z ) + 0.15f;
+    float best = 0.0f;
+    auto  take = [&]( Vector3 p, bool land, bool incoming )
+    {
+        const bool  r = CameraRig::sees( terrain, p, rest ), m = CameraRig::sees( terrain, p, roll );
+        const float score = ( land ? 4.0f : 0.0f ) + ( incoming ? 1.5f : 0.0f ) + ( r ? 2.0f : 0.0f ) + ( m ? 1.0f : 0.0f );
+        if ( score > best + 0.01f ) best = score, m_fixed = p;
+        return land && incoming && r && m;
+    };
     if ( mode == CamModeE::LANDING )
     {
         // Beyond the landing, turned off the line, looking back at the ball coming in.
@@ -626,13 +705,10 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
                 {
                     Vector3 p = in.m_landing + turnY( back * -1.0f, sg * ang * DegToRad ) * dist;
                     p.y = ground( p ) + 3.2f + dist * 0.05f;
-                    if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || thingBefore( terrain, p, land ) ) continue;
-                    if ( clearView( terrain, p, land ) && clearView( terrain, p, incoming ) )
-                    {
-                        m_fixed = p;
-                        return;
-                    }
+                    if ( !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || thingBefore( terrain, p, land ) ) continue;
+                    if ( take( p, clearView( terrain, p, land ), clearView( terrain, p, incoming ) ) ) return;
                 }
+        if ( best >= 4.0f ) return;
         m_fixed = in.m_landing - back * 26.0f + up * 20.0f;   // over it all
         m_fixed.y = std::max( m_fixed.y, inTrees( terrain, m_fixed ) + 2.0f );
         return;
@@ -644,27 +720,56 @@ void CameraRig::chooseFixed( CamModeE mode, const CamInputS &in, const Terrain &
     // Where the ball comes from: a point over its line some way out (the first try wants a free view of it too).
     const float   out = clampf( Vector3Distance( in.m_origin, in.m_pin ) * 0.35f, 12.0f, 45.0f );
     const Vector3 incoming = in.m_pin + back * out + up * ( 3.0f + out * 0.25f );
-    for ( int pass = 0; pass < 2; ++pass )
-        for ( float r : { 17.0f, 22.0f, 13.0f } )
-            for ( float ang : { 135.0f, 120.0f, 150.0f, 105.0f, 160.0f, 90.0f } )
-                for ( float sg : { first, -first } )
-                {
-                    Vector3 p = in.m_pin + turnY( back, sg * ang * DegToRad ) * r;
-                    // Higher over water nearby (flat water seen from 1.5 m is only a sliver).
-                    p.y = ground( p ) + 1.5f + 2.5f * waterAhead( terrain, p, flat( in.m_origin - p, back ), 70.0f );
-                    if ( !inside( p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ||
-                         terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f || thingBefore( terrain, p, pin ) )
-                        continue;
-                    if ( clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f ) &&
-                         ( pass == 1 || clearView( terrain, p, incoming, 0.3f ) ) )
-                    {
-                        m_fixed = p;
-                        return;
-                    }
-                }
+    for ( float r : { 17.0f, 22.0f, 13.0f } )
+        for ( float ang : { 135.0f, 120.0f, 150.0f, 105.0f, 160.0f, 90.0f } )
+            for ( float sg : { first, -first } )
+            {
+                Vector3 p = in.m_pin + turnY( back, sg * ang * DegToRad ) * r;
+                // Higher over water nearby (flat water seen from 1.5 m is only a sliver).
+                p.y = ground( p ) + 1.5f + 2.5f * waterAhead( terrain, p, flat( in.m_origin - p, back ), 70.0f );
+                if ( !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || terrain.waterLevelAt( p.x, p.z ) > terrain.heightAt( p.x, p.z ) ||
+                     terrain.surfaceAt( p.x, p.z ) == SurfaceE::BUNKER || terrain.heightAt( p.x, p.z ) < in.m_pin.y - 1.5f || thingBefore( terrain, p, pin ) )
+                    continue;
+                if ( take( p, clearView( terrain, p, pin, 0.15f ) && clearView( terrain, p, land, 0.15f ), clearView( terrain, p, incoming, 0.3f ) ) ) return;
+            }
+    if ( best >= 4.0f ) return;
     m_fixed = in.m_pin + turnY( back, first * 140.0f * DegToRad ) * 18.0f;
     m_fixed.y = ground( m_fixed ) + 7.0f;
     m_fixed.y = std::max( m_fixed.y, inTrees( terrain, m_fixed ) + 1.0f );
+}
+
+void CameraRig::keepInSight( CamModeE mode, const CamInputS &in, const Terrain &terrain, Vector3 place, float dt )
+{
+    const Vector3 up = { 0, 1, 0 };
+    const Vector3 ball = in.m_ball + up * 0.12f;
+    Vector3       soon = ball + in.m_ballVel * 0.45f;
+    soon.y = std::max( soon.y, terrain.heightAt( soon.x, soon.z ) + 0.12f );
+    auto free = [&]( Vector3 p ) { return CameraRig::sees( terrain, p, ball ) && CameraRig::sees( terrain, p, soon ); };
+    m_chosen += dt;
+    m_hidden = CameraRig::sees( terrain, m_pos, ball ) ? 0.0f : m_hidden + dt;
+    if ( !free( place + up * m_riseTo ) )
+    {
+        // Still up in the air behind a crown it soon comes out; once it is down the camera goes as high as it takes.
+        const float most = mode == CamModeE::SIDE ? 15.0f : in.m_ball.y - terrain.heightAt( in.m_ball.x, in.m_ball.z ) < 3.0f ? 12.0f : 4.0f;
+        bool        found = false;
+        for ( float r = m_riseTo + 1.5f; r <= most && !found; r += 1.5f )
+            if ( free( place + up * r ) ) m_riseTo = r, found = true;
+        if ( !found && mode != CamModeE::SIDE && m_hidden > 0.3f && m_chosen > 1.0f )
+        {
+            // Nothing helps there: a cut to another place round the ball, the nearest to where it looks from now.
+            const Vector3 from = flat( place - soon, { 0, 0, -1 } );
+            for ( float dist : { 15.0f, 22.0f, 10.0f } )
+                for ( float ang : { 40.0f, -40.0f, 75.0f, -75.0f, 110.0f, -110.0f, 150.0f, -150.0f, 180.0f } )
+                {
+                    Vector3 p = soon + turnY( from, ang * DegToRad ) * dist;
+                    p.y = std::max( terrain.heightAt( p.x, p.z ), terrain.waterLevelAt( p.x, p.z ) ) + 2.2f + 0.08f * dist;
+                    if ( found || !onGrid( terrain, p ) || inTrees( terrain, p ) > 0.0f || thingBefore( terrain, p, soon ) || !free( p ) ) continue;
+                    m_fixed = p, m_rise = m_riseTo = m_hidden = m_chosen = 0.0f;
+                    m_snap = found = true;
+                }
+        }
+    }
+    m_rise = approach( m_rise, m_riseTo, 3.0f, dt );
 }
 
 void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terrain, float dt )
@@ -677,6 +782,7 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     m_cut = in.m_cut;
     if ( ( mode == CamModeE::LANDING || mode == CamModeE::GREENSIDE ) && ( mode != m_mode || cut || !m_fixedValid ) )
         chooseFixed( mode, in, terrain );
+    if ( mode != m_mode || cut ) m_rise = m_riseTo = m_hidden = m_chosen = 0.0f;
     if ( mode != CamModeE::LANDING && mode != CamModeE::GREENSIDE ) m_fixedValid = false;
     m_mode = mode;
     const Vector3 up = { 0, 1, 0 };
@@ -763,7 +869,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     {
         // A fixed camera: turns and zooms so the ball and the ground it comes to (the pin, the landing) are both in
         // the picture, never only sky; the ball has the say when they lie too far apart.
-        pos = m_fixed;
+        keepInSight( mode, in, terrain, m_fixed, dt );
+        pos = m_fixed + up * m_rise;
         const bool    green = mode == CamModeE::GREENSIDE;
         const Vector3 ground = green ? in.m_pin + up * 0.3f : in.m_landing + up * 0.5f;
         // The ground point with some room round it: the pin with a few metres of green, the landing with its turf.
@@ -782,6 +889,9 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         const float   off = clampf( total * 0.13f, 18.0f, 32.0f );
         pos = in.m_origin + dir * ( along - off * 0.35f ) + side * off;
         pos.y = std::max( terrain.heightAt( pos.x, pos.z ) + 4.0f, in.m_origin.y + ( in.m_ball.y - in.m_origin.y ) * 0.6f + 3.0f );
+        pos.y = std::max( pos.y, inTrees( terrain, pos ) );
+        keepInSight( mode, in, terrain, pos, dt );
+        pos.y += m_rise;
         target = in.m_ball + dir * 3.0f;
         target.y = lerpf( target.y, terrain.heightAt( target.x, target.z ), 0.25f );
         fov = framing( clampf( total * 0.09f, 10.0f, 22.0f ), Vector3Distance( pos, in.m_ball ), 26.0f, 50.0f );
@@ -867,7 +977,8 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
     }
     }
     // Never inside a tree's crown (over it instead), never under the ground.
-    const bool lifts = mode == CamModeE::FLIGHT || mode == CamModeE::AIM || mode == CamModeE::SIDE;
+    // (The aiming camera stays under them: standPlace() finds it a place; from over a tree the golfer was out of the picture.)
+    const bool lifts = mode == CamModeE::FLIGHT || mode == CamModeE::SIDE;
     if ( lifts ) pos.y = std::max( pos.y, inTrees( terrain, pos ) );
     const float ground = terrain.heightAt( pos.x, pos.z );
     const float water = terrain.waterLevelAt( pos.x, pos.z );

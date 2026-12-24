@@ -65,7 +65,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Scenery` | meshes of a hole: ground chunks (fine around the green), water, instanced trees, flag, cup, tee markers, backdrop | yes |
 | `Golfer`, `Skin` | the golfer on the Quaternius skeleton with the procedural swing and putting stroke, reactions, faces | yes |
 | `FigureBody`, `FigureMesh`, `Outfit`, `FigureShaders.h` | the round toy bodies built as one skinned mesh per character (clothes, hair, headwear), the painted face, cel shading | yes |
-| `CameraRig` | aim, follow, landing, side, green-side, putt, flyover (green back to the tee), closeup, title, free cameras; `clearView()` | yes |
+| `CameraRig` | aim, follow, landing, side, green-side, putt, flyover (green back to the tee), closeup, title, free cameras; `clearView()`, `sees()` | yes |
 | `Showcase` | the presentation: per-shot camera choice, slow motion near the cup, instant replays (depth of field), banners, shot tags, distance read-out, longest-drive markers, confetti, divots, photo mode (F12) | yes |
 | `Decor` | the decoration/critter seam and the foundation's furniture layer | yes |
 | `Audio` | the engine: mixes event sounds (`SoundE`), the ambience and the music, three mixer volumes + master | audio device |
@@ -75,6 +75,8 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `AudioTest` | `--audio-test`: every sound, ambience and piece as a WAV file; the generated music and voices listed | no |
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
 | `Ui`, `GameHud` | text and panels; the HUD element registry, minimap, the weather pill under it | yes |
+| `HudStyle.h`, `HudSlim`, `HudBall`, `CosyHud` | the slim display: its handwriting, its pieces, the ring round the ball at address, the panels of minigolf, walk and fishing in it | yes |
+| `Touch`, `TouchSlim` | the touch controls; the slim display's layout of them | partly |
 | `Cosy`, `Minigolf*`, `Walk`, `TargetGames`, `MenuCosy` | "Gemütlich spielen": minigolf in the clubhouse garden, the walk, the target games, their menu page (see "Cosy play") | partly |
 | `Fishing`, `WalkFishing`, `GolferFishing`, `FishMesh`, `StickerArtFish` | fishing on the walk: what swims where, the places by the water and the calm game; its picture and panels; the figure's poses; the fish and the tackle; the stickers (see "Fishing") | `Fishing`: no; the others: yes |
 | `Game`, `GamePage.cpp`, `GameSoak.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat (a player with the same character as an earlier one wears another outfit: `playerOutfit()`); `--page` sample screens; `--soak` | yes |
@@ -267,15 +269,34 @@ What belongs to the hole panel (the ghost, the daily round, a match, a drill) ha
 the wind gauge (`holeLineRect()`).
 
 Two displays (`SettingsS::m_hudStyle`, key `hud_style`, option "Anzeige", device's own in a backup): the slim one (0, the
-default, `src/HudSlim.cpp`, ids `slim:...`) and the detailed panels (1). `slimHud()` decides (`HudContextS::m_slim`; touch
-still gets the panels its buttons are laid out for); `drawHud()` leaves out the other one's elements, whatever is in
+default, `src/HudSlim.cpp`, ids `slim:...`) and the detailed panels (1). `slimHud()` decides (`HudContextS::m_slim`; with
+touch too); `drawHud()` leaves out the other one's elements, whatever is in
 neither list shows in both. The slim handwriting is `src/HudStyle.h` (`hud::glass()`, the text colours, `hud::strip()` the
 places along the lower edge): draw new things with it. The key card shows on the first three holes (`stat:holes`) and
 after 14 s without input (`m_idle`), the weather for 4.5 s on the tee, on a change and before each shot it matters for.
 `HudContextS::m_figure` is where the golfer stands in the picture, `hud::keysPlace()` the key card: marks keep clear of both.
 The aiming and putting cameras compose the picture (`standPlace()` in `CameraRig.cpp`): the shoes on `hudFootLine()` over the
-lower panels, the golfer two fifths aside (a left-hander on the right), the horizon in the upper half; of twelve places
-the first that sees ball and golfer from shoes to hat.
+lower panels, the golfer two fifths aside (a left-hander on the right; nearer the middle beside touch buttons:
+`CamInputS::m_corner`), the horizon in the upper half; of the places in `tries[]` the first that sees ball and golfer from shoes to
+hat: closer, higher, low under the crowns, at last turned round the ball. Never inside a crown as drawn (`inCrown()`), never
+lifted over a tree. `HudBall.cpp` draws the ring round the ball while a club head stands before it.
+The fixed cameras (LANDING, GREENSIDE) take the first place that sees the landing, the ball coming in and the whole roll
+(`CamInputS::m_rest`) with no bird house, hut or vines before it (`thingBefore()`); while the ball moves `keepInSight()` lifts
+them and SIDE over what hides it, or cuts to another place. Suite: `camera` (1050 balls in the rough on all courses).
+
+**The column.** Everything that says something for a while stands under the hole's line, one under the other, in the order
+of the registry: `hud::slip()` for lines, `hud::underHole()` for a piece of one's own size (`drawHud()` starts it with
+`hud::beginColumn()`, the cosy modes do so themselves). It keeps clear of the touch buttons (`HudContextS::m_thumbs`) and says
+what it took (`underHoleTaken()`). A new note goes there, never over the middle. A message while aiming (`banner()`) goes there
+too; after the shot it stands beside the flag, never on it.
+
+**Shared pieces.** `hud::powerBar()`, `powerSet()`, `powerMarker()` are the bar of the shot, the putt and minigolf;
+`hud::keyCard()` the list of keys (rows with the names of keyboard or gamepad); `hud::panelLook()` gives a cosy mode glass or
+paper, as the player's display is.
+
+**The smallest letters.** `Ui::LeastText` = 18 design pixels (800 lines) is the floor in the whole game: 2 mm on the Deck; on a
+phone `slimTouchScale()` enlarges the display until they are 2.05 mm. In the HUD write sizes with `hud::pt()`, which keeps it.
+`EVERGREEN_TEXTS=1` prints every text drawn smaller, once; a run over all pages must print none.
 
 `tools/check_glyphs.py` finds characters in the texts that the font is not loaded with (they would show as "?").
 
@@ -469,6 +490,13 @@ the HUD's scale and how far the map reaches in (`TouchViewS::m_hud`, `m_map`): w
 makes a HUD panel at the left or right larger adds it to the suite `touch`** (`panels()`), which holds every button
 against every panel on six screens. In the photo mode the layer is off; `PhotoPad` has the fingers then, and one that was
 down when a mode ends grabs nothing in the next.
+
+The slim display has a layout of its own (`Touch::slimLayout()` in `TouchSlim.cpp`): the swing button at the right thumb with
+shot type and power round it, clubs and spin at the left, PAUSE and PIN beside the map, the map itself is LOOK (without
+a map a round button). The large ball for the spin opens beside the finger while it holds the small one (`Touch::thumbs()` tells the HUD what the thumbs take: the bar,
+the column and the camera's corner keep clear of it). With the drawn swing the swing button is where the finger starts, so
+it stands higher. In English the drawn swing is "drag" ("draw" is a ball's flight in golf); turning the aim is "swipe".
+The suite `touch` holds all of it apart on six screens, in three text sizes, mirrored and for left-handers.
 
 ### The save backup
 

@@ -62,6 +62,20 @@ Alle anderen 136 Löcher sind unverändert.
   Blüten noch Blätter.
 - *Grafik: niedrig* und Telefone zeigen den neuen Boden ohne Halme.
 
+### Freies Bild
+
+- **Schlanke Anzeige:** Die großen Tafeln sind weg. Unten steht ein einziger Streifen mit Schläger, Lage und Kraftbalken, oben eine
+  kleine Zeile zum Loch, der Wind mit der Zielabweichung und die Karte. Was etwas zu sagen hat (Spielstand, Übung, Entdeckung,
+  Gruß eines Rivalen), steht als kleiner Zettel links unter der Lochzeile und geht wieder. Die Fahne mit ihrer
+  Entfernung, die Meter am Balken und die Farben des Gefälles bleiben so deutlich wie bisher.
+- **Figur und Ball sind ganz im Bild,** auch zwischen Bäumen; ein heller Ring zeigt den Ball, wenn der Schläger davor steht.
+- **Kameras nach dem Schlag** suchen sich einen Platz, von dem man den Ball bis zum Liegenbleiben sieht, und steigen höher, wenn
+  doch etwas davor gerät.
+- **Touch neu geordnet:** Schwungknopf rechts, Schläger und Ball links, dazwischen freie Sicht. Der Finger auf dem kleinen Ball öffnet
+  das Spin-Feld, ein Tipp auf die Karte vergrößert sie. *Optionen → Barrierefreiheit → Schwungknopf* tauscht die Seiten.
+- **Lesbar auf 7 Zoll und auf dem Telefon:** keine Schrift im Spiel ist mehr kleiner als 18 Punkte bei 800 Zeilen.
+- Wer die Tafeln mag: *Optionen → Anzeige & Sprache → Anzeige: Ausführlich*.
+
 ### Schlaggefühl, Schwung mit Stick oder Finger, Lieblingsschläge
 
 - **Ein perfekter Treffer ist sofort zu spüren:** der Moment des Treffens steht für ein paar Bilder still, die Kamera gibt um ein
@@ -75,7 +89,7 @@ Alle anderen 136 Löcher sind unverändert.
   nach vorn durchschwingen. Wie weit zurück bestimmt die Kraft, nicht wie schnell; gleichmäßig und gerade ist genau, hastig
   zieht nach links, zaghaft nach rechts. Langsam zurückführen bricht ab. Danach steht da, wie Tempo und Linie waren. Beim Putten
   geht es genauso. *Ziehen mit links* tauscht die Sticks.
-- **Lieblingsschläge:** drei gute Treffer füllen den eigenen Schlag der Figur (die Sterne-Zeile über dem Schläger), dann gilt
+- **Lieblingsschläge:** drei gute Treffer füllen den eigenen Schlag der Figur (der Stern neben dem Schläger), dann gilt
   er für einen Schlag, mit ehrlicher Vorschau:
 
   | Figur | Schlag | |
@@ -379,11 +393,11 @@ zielt genau darauf.
 | Schläger | Pfeil hoch/runter, Mausrad | Steuerkreuz hoch/runter | **+** / **−** |
 | Schwung (Start, Kraft, Treffpunkt) | Leertaste, Enter, linke Maustaste | A | großer Knopf *Schlag*, dann tippen |
 | Schwung durch Ziehen (Option) | linke Maustaste halten, zurück, durch | rechter (oder linker) Stick zurück, durch | den Knopf *Ziehen* nach unten, dann hoch durch |
-| Schlagart | Tab | X | *Typ* |
-| Treffpunkt am Ball (Spin) | W A S D | rechter Stick (beim Schwung durch Ziehen: LB halten + rechter Stick) | den Punkt auf dem Ball ziehen |
+| Schlagart | Tab | X | Knopf mit der Flugkurve (*Normal*, *Hoch* …) |
+| Treffpunkt am Ball (Spin) | W A S D | rechter Stick (beim Schwung durch Ziehen: LB halten + rechter Stick) | Finger auf den kleinen Ball, im Feld ziehen |
 | Power-Schlag | Q | RB | *Power* |
 | Lieblingsschlag (gefüllt) | E | RB noch einmal | *Power* noch einmal; auf dem Grün der Stern |
-| Blick zum Landepunkt; nach dem Schlag: Wiederholung | C | Y | *Blick* |
+| Blick zum Landepunkt; nach dem Schlag: Wiederholung | C | Y | auf die Karte tippen |
 | Auf die Fahne zielen (oder die geplante Linie) | F | rechten Stick drücken | Fahnen-Knopf oben |
 | Schlag zurücknehmen | M | linken Stick drücken | Pause-Menü |
 | Überspringen / schneller | X (halten) | LB | Finger halten |
@@ -407,7 +421,7 @@ Windows (Visual Studio 2026):
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
                                              #   cup share highlights team feasts fishing terrace friends
-                                             #   swing master crowd terrain
+                                             #   swing master crowd camera terrain
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.

@@ -1238,7 +1238,10 @@ BeaconS beaconPlace( const HudContextS &h )
     out.m_text = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
     out.m_size = S( 19 );
     const float pw = h.m_slim ? h.m_ui->width( out.m_text, out.m_size ) + S( 22 ) : pinPillWidth( h, out.m_text, out.m_size ) + S( 20 ), ph = S( h.m_slim ? 29 : 34 );
-    out.m_left = p.x + pw + S( 20 ) > W;
+    // At the right of the column, unless the picture's edge, the hole's map or a touch button is there.
+    const Rectangle at = { p.x + S( 6 ), out.m_topY - ph * 0.5f, pw, ph }, map = hud::mapDrawn();
+    out.m_left = p.x + pw + S( 20 ) > W ||
+                 ( h.m_slim && ( ( map.width > 0.0f && CheckCollisionRecs( at, { map.x - S( 6 ), map.y, W, map.height + S( 60 ) } ) ) || ( h.m_touch && !clearOfTouch( h, at, S( 4 ) ) ) ) );
     out.m_label = { out.m_left ? p.x - pw - S( 6 ) : p.x + S( 6 ), out.m_topY - ph * 0.5f, pw, ph };
     const float x0 = std::min( out.m_label.x, p.x - S( 22 ) ), x1 = std::max( out.m_label.x + pw, p.x + S( 22 ) );
     out.m_area = { x0, out.m_topY - S( 34 ), x1 - x0, ph * 0.5f + S( 34 ) + S( 24 ) };
