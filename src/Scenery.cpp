@@ -787,6 +787,7 @@ Color groundColor( SurfaceE s, const PaletteS &p )
 
 /** @brief The look being shown. */
 CourseLookS g_activeLook;
+Color       g_crownLo[4] = {}, g_crownHi[4] = {};   // leafColorOf(): the broadleaves' three crowns, the birch's
 
 /** @brief The hole's windows and lamps being built (LitModeE::LAMP; Scenery::m_windows). */
 MeshBuilder g_glass;
@@ -877,6 +878,15 @@ CourseLookS resolveLook( const CourseLookS &look )
     return themeLook( static_cast<ThemeE>( std::clamp( std::atoi( env ), 0, 7 ) ) );
 }
 
+Color leafColorOf( const TreeS &t, float u )
+{
+    const int k = t.m_form == TreeFormE::BIRCH ? 3 : t.m_variant % 3;
+    // As the crowns' clusters are coloured (Foliage.cpp leafColor()), a little lighter: a falling leaf catches the sun.
+    Color c = mixColor( g_crownLo[k], g_crownHi[k], 0.45f + 0.55f * clampf( u, 0.0f, 1.0f ) );
+    c.a = 240;
+    return c;
+}
+
 const CourseLookS &activeLook()
 {
     return g_activeLook;
@@ -906,6 +916,8 @@ void Scenery::build( const Terrain &terrain, int quality )
     m_glows.clear();
     m_glowSize.clear();
     const PaletteS pal = paletteFor( m_look, m_mood, m_season );
+    for ( int v = 0; v < 3; ++v ) g_crownLo[v] = pal.m_broadLo[v], g_crownHi[v] = pal.m_broadHi[v];
+    g_crownLo[3] = pal.m_birchLo, g_crownHi[3] = pal.m_birchHi;
     buildTrees();
     buildGround( quality );
     buildWater();
@@ -2626,53 +2638,115 @@ void Scenery::buildTrees()
 bool Scenery::foliageOf( int proto, FoliageSpecS &spec ) const
 {
     if ( m_quality < 1 || renderProfile().m_leaves <= 0.0f ) return false;
-    if ( m_look.m_theme != ThemeE::PARKLAND && m_look.m_theme != ThemeE::LAKES ) return false;   // the other landscapes follow
     const PaletteS pal = paletteFor( m_look, m_mood, m_season );
-    if ( pal.m_bare ) return false;
     spec = {};
     spec.m_seed = static_cast<unsigned>( proto ) + 1u;
-    auto colors = [&]( Color lo, Color hi ) { spec.m_lo = lo, spec.m_hi = hi; };
+    spec.m_bare = pal.m_bare;
+    spec.m_twigLo = pal.m_twigLo, spec.m_twigHi = pal.m_twigHi, spec.m_snow = pal.m_snow;
+    auto       colors = [&]( Color lo, Color hi ) { spec.m_lo = lo, spec.m_hi = hi; };
+    const bool links = m_look.m_theme == ThemeE::LINKS;
+    // The orchard's trees blossom in their own season only.
+    const bool blossom = pal.m_cherries && !pal.m_bare && m_season == nativeSeason( m_look.m_theme );
     switch ( proto )
     {
     case BROAD_A:
     case BROAD_B:
     case BROAD_C:
     {
-        const int v = proto - BROAD_A;
-        spec.m_crown = { 0.0f, v == 1 ? 0.66f : 0.62f, 0.0f };
-        spec.m_radius = v == 2 ? 0.33f : 0.3f;
-        spec.m_squash = pal.m_broadSquash[v];
-        spec.m_heaps = 7 + v % 2;
+        // The same crowns as the plain ones (buildTrees()): the ball meets those.
+        const int   v = proto - BROAD_A;
+        const float squash = pal.m_broadSquash[v];
+        spec.m_low = pal.m_cherries || ( pal.m_vineyard && v == 2 );
+        spec.m_blossom = blossom;
+        if ( spec.m_low )
+        {
+            spec.m_crown = { 0.0f, pal.m_bare ? 0.58f : 0.6f, 0.0f };
+            spec.m_radius = 0.36f;
+            spec.m_heaps = 8 + v % 2;
+            spec.m_bark = { 92, 66, 54, 255 };
+        }
+        else
+        {
+            spec.m_crown = { links ? 0.08f : 0.0f, ( v == 1 ? 0.66f : 0.62f ) - ( squash < 0.8f ? 0.08f : 0.0f ), 0.0f };
+            spec.m_radius = v == 2 ? 0.33f : 0.3f;
+            spec.m_heaps = 7 + v % 2;
+        }
+        spec.m_squash = squash;
         colors( pal.m_broadLo[v], pal.m_broadHi[v] );
         return true;
     }
     case ACCENT:
-        spec.m_heaps = 8;
         colors( pal.m_accentLo, pal.m_accentHi );
+        if ( pal.m_vineyard )
+        {
+            spec.m_kind = FoliageE::WILLOW;
+            if ( pal.m_bare ) colors( { 150, 120, 52, 255 }, { 214, 186, 96, 255 } );   // its golden twigs
+            return true;
+        }
+        spec.m_heaps = 8;
+        spec.m_squash = links ? 0.7f : 1.0f;
+        spec.m_berries = pal.m_bare;   // winter: a holly, green
+        spec.m_blossom = !pal.m_bare && std::min( { pal.m_accentHi.r, pal.m_accentHi.g, pal.m_accentHi.b } ) > 185;   // spring: a cherry in blossom
+        spec.m_bare = false;
         return true;
     case BROAD_FAR:
         spec.m_squash = 1.05f;
         colors( pal.m_farLo, pal.m_farHi );
         return true;
+    case BLOSSOM_FAR:
+        spec.m_low = true;
+        spec.m_blossom = blossom;
+        spec.m_crown = { 0.0f, 0.58f, 0.0f };
+        spec.m_radius = 0.36f;
+        spec.m_squash = 0.8f;
+        spec.m_bark = { 92, 66, 54, 255 };
+        colors( pal.m_broadLo[0], pal.m_broadHi[0] );
+        return true;
     case BIRCH:
         spec.m_kind = FoliageE::BIRCH;
         spec.m_crown = { 0.0f, 0.68f, 0.0f };
         spec.m_radius = 0.28f;
-        colors( pal.m_birchLo, mixColor( pal.m_birchHi, { 124, 182, 84, 255 }, 0.6f ) );   // the sun adds the yellow
+        spec.m_twigLo = { 82, 64, 68, 255 }, spec.m_twigHi = { 150, 138, 144, 255 };
+        // The sun adds the yellow (an autumn birch is gold already).
+        colors( pal.m_birchLo, pal.m_birchHi.r > 215 ? pal.m_birchHi : mixColor( pal.m_birchHi, { 124, 182, 84, 255 }, 0.6f ) );
         return true;
     case CONIFER_A:
     case CONIFER_B:
     case CONIFER_FAR:
-        spec.m_kind = FoliageE::FIR;
-        spec.m_radius = 0.25f;
-        spec.m_heaps = proto == CONIFER_B ? 7 : 6;
         colors( pal.m_conLo, pal.m_conHi );
+        spec.m_kind = pal.m_scots ? FoliageE::SCOTS : pal.m_pines ? FoliageE::SEAPINE : FoliageE::FIR;
+        spec.m_radius = 0.25f;
+        if ( spec.m_kind != FoliageE::FIR )
+            spec.m_heaps = proto == CONIFER_B ? 1 : 0;
+        else if ( pal.m_vineyard && proto != CONIFER_B )
+        {
+            spec.m_kind = FoliageE::POPLAR;
+            spec.m_bark = { 120, 112, 100, 255 };
+            colors( pal.m_broadLo[1], pal.m_broadHi[1] );
+        }
+        else
+            spec.m_heaps = proto == CONIFER_B ? 7 : 6;
         return true;
     case BUSH:
-        spec.m_kind = FoliageE::BUSH;
+        spec.m_kind = pal.m_scots ? FoliageE::JUNIPER : FoliageE::BUSH;
         spec.m_crown = { 0.0f, 0.45f, 0.0f };
         spec.m_radius = 0.5f;
         colors( pal.m_bushLo, pal.m_bushHi );
+        return true;
+    case HEDGE:
+        spec.m_kind = FoliageE::HEDGE;
+        colors( pal.m_bushLo, pal.m_bushHi );
+        return true;
+    case VINE:
+    case VINE_FAR:
+        if ( proto == VINE_FAR && !pal.m_vineLeaves ) return false;   // winter: bare rows, a plain strip says it
+        spec.m_kind = FoliageE::VINE;
+        spec.m_long = proto == VINE_FAR ? 12.0f : 0.0f;
+        spec.m_bare = !pal.m_vineLeaves;
+        spec.m_third = pal.m_vineRed;
+        spec.m_grape = pal.m_grape;
+        spec.m_full = pal.m_vineLeaf;
+        colors( pal.m_vineLo, pal.m_vineHi );
         return true;
     default: return false;
     }
@@ -2684,12 +2758,13 @@ void Scenery::buildFoliageTrees()
     {
         FoliageSpecS spec;
         m_leafy[k] = foliageOf( k, spec );
+        m_solidShade[k] = m_leafy[k] && foliageSolidShade( spec.m_kind );
         if ( !m_leafy[k] ) continue;
         for ( Mesh *m : { &m_trees[k], &m_lod[k] } )
             if ( m->vertexCount > 0 ) UnloadMesh( *m ), *m = {};
         MeshBuilder nearMesh, farMesh, shade;
         buildFoliage( farMesh, spec, FoliageDetailE::FAR_VIEW );
-        if ( k == BROAD_FAR || k == CONIFER_FAR )   // the backdrop's: far versions only, without shadows
+        if ( k == BROAD_FAR || k == CONIFER_FAR || k == BLOSSOM_FAR || k == HEDGE || k == VINE_FAR )   // the backdrop's: far versions only, without shadows
         {
             m_trees[k] = farMesh.build();
             continue;
@@ -3078,6 +3153,7 @@ void Scenery::buildCells()
 
 void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) const
 {
+    constexpr float FadeFrom = 0.84f;   // the leafy trees change over from this share of the distance on
     // Far versions from a distance that follows the quality (the Steam Deck and phones: sooner).
     const float lodTrees = ( m_quality >= 2 ? 140.0f : m_quality == 1 ? 95.0f : 65.0f ) * renderProfile().m_lod;
     for ( int k = 0; k < PROTO_COUNT; ++k ) m_drawNear[k].clear(), m_drawFar[k].clear();
@@ -3089,9 +3165,19 @@ void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) co
         {
             if ( c.m_at[k].empty() ) continue;
             if ( shadow && ( k == REED || k == BROAD_FAR || k == CONIFER_FAR || k == BLOSSOM_FAR || k == HEDGE || k == VINE_FAR ) ) continue;
+            if ( shadow && m_leafy[k] )
+            {
+                // Tree by tree: a cell at the rim of the sun's box reaches far out of it.
+                for ( const Matrix &m : c.m_at[k] )
+                {
+                    const float h = Vector3Length( { m.m4, m.m5, m.m6 } ), w = Vector3Length( { m.m0, m.m1, m.m2 } );
+                    if ( k == VINE || r.inView( { m.m12, m.m13 + h * 0.5f, m.m14 }, h * 0.5f + w * 0.3f ) ) m_drawNear[k].push_back( m );
+                }
+                continue;
+            }
             const bool  hasLod = m_lod[k].vertexCount > 0;
             const float lod = k == VINE ? lodTrees * 0.4f : lodTrees;   // the vine rows turn into plain strips sooner (there are thousands)
-            if ( !hasLod || ( !allFar && d + c.m_radius < lod ) )
+            if ( !hasLod || ( !allFar && d + c.m_radius < ( m_leafy[k] ? lod * FadeFrom : lod ) ) )
             {
                 m_drawNear[k].insert( m_drawNear[k].end(), c.m_at[k].begin(), c.m_at[k].end() );
                 continue;
@@ -3102,15 +3188,38 @@ void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) co
                 continue;
             }
             for ( const Matrix &m : c.m_at[k] )
-                ( Vector3Distance( eye, { m.m12, m.m13, m.m14 } ) < lod ? m_drawNear[k] : m_drawFar[k] ).push_back( m );
+            {
+                const float at = Vector3Distance( eye, { m.m12, m.m13, m.m14 } );
+                if ( m_leafy[k] && at > lod * FadeFrom && at < lod )
+                {
+                    // On the way from one version to the other both are drawn, each with a share of its clusters (the
+                    // foliage's vertex stage reads it from the matrix' unused row).
+                    Matrix      a = m, b = m;
+                    const float f = ( lod - at ) / ( lod * ( 1.0f - FadeFrom ) );
+                    a.m3 = f + 1e-4f, b.m3 = 1.0f - f + 1e-4f;
+                    m_drawNear[k].push_back( a );
+                    m_drawFar[k].push_back( b );
+                    continue;
+                }
+                ( at < lod ? m_drawNear[k] : m_drawFar[k] ).push_back( m );
+            }
         }
     }
     for ( int k = 0; k < PROTO_COUNT; ++k )
     {
         if ( m_leafy[k] )
         {
-            r.drawFoliage( shadow ? m_shade[k] : m_trees[k], m_drawNear[k].data(), static_cast<int>( m_drawNear[k].size() ) );
-            r.drawFoliage( shadow ? m_shade[k] : m_lod[k], m_drawFar[k].data(), static_cast<int>( m_drawFar[k].size() ) );
+            if ( shadow )
+            {
+                // One version at every distance: a card for each crown, or plain cones without gaps.
+                if ( m_solidShade[k] )
+                    r.drawInstanced( m_shade[k], LitModeE::FOLIAGE, m_drawNear[k].data(), static_cast<int>( m_drawNear[k].size() ) );
+                else
+                    r.drawFoliage( m_shade[k], m_drawNear[k].data(), static_cast<int>( m_drawNear[k].size() ) );
+                continue;
+            }
+            r.drawFoliage( m_trees[k], m_drawNear[k].data(), static_cast<int>( m_drawNear[k].size() ) );
+            r.drawFoliage( m_lod[k], m_drawFar[k].data(), static_cast<int>( m_drawFar[k].size() ) );
             continue;
         }
         const LitModeE mode = k == WALL ? LitModeE::PLAIN : LitModeE::FOLIAGE;   // the walls are stone
@@ -3139,7 +3248,7 @@ void Scenery::unload()
         m_trees[k] = {};
         m_lod[k] = {};
         m_shade[k] = {};
-        m_leafy[k] = false;
+        m_leafy[k] = m_solidShade[k] = false;
         m_instances[k].clear();
     }
     m_cells.clear();

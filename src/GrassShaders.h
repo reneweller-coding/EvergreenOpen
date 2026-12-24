@@ -56,7 +56,9 @@ uniform vec3 grassCalm;       // the calm ground round the ball: its middle and 
 // Where the wild grass stands in clumps: 1 in one, 0 in a gap.
 float clumpAt( vec2 p ) { return smoothstep( 0.32, 0.54, noise( p * 0.9 + 21.0 ) * 0.62 + noise( p * 2.3 + 4.0 ) * 0.38 ); }
 // 1 beside the ball: nothing small and light lies there that looks like one.
-float calmAt( vec2 p ) { return grassCalm.z > 0.0 ? 1.0 - smoothstep( 0.55 * grassCalm.z, grassCalm.z, distance( p, grassCalm.xy ) ) : 0.0; }
+// No branch on the radius alone: it changes with the camera, and radeonsi builds the uniforms a branch hangs on into the
+// program: a new one, 50 ms on the Deck, for every new value.
+float calmAt( vec2 p ) { return 1.0 - smoothstep( 0.55 * grassCalm.z, max( grassCalm.z, 1e-3 ), distance( p, grassCalm.xy ) ); }
 // How thick the flowers stand and the leaves lie (over(): how open the sky is there; the leaves gather under the trees).
 float flowersAt( vec2 p, float wild ) { return smoothstep( 0.5 - 0.08 * groundTheme.y, 0.7 - 0.08 * groundTheme.y, noise( p * 0.07 + 2.0 ) ) * smoothstep( 0.45, 0.85, wild ) * groundTheme.y; }
 float leavesAt( vec2 p, float wild, float open ) { return groundTheme.z * ( 0.25 + 0.75 * ( 1.0 - smoothstep( 0.55, 0.95, open ) ) ) * ( 0.35 + 0.65 * wild ) * ( 0.5 + noise( p * 0.25 + 7.0 ) ); }
@@ -328,6 +330,7 @@ uniform vec4 grassTall;     // x the fairway's height (m), y one over the rough'
 uniform float grassDew;     // dew drops 0..1
 uniform vec4 pressA[10];    // places pressed down: from xy to zw (x, z)
 uniform vec4 pressB[10];    // x radius (0: none, nor any after it), y the height that stays 0..1, z how far the blades lean out
+uniform vec3 pressRound;    // a circle round them all: middle, radius squared (0: none)
 out vec3 vCol;
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float noise( vec2 p )
@@ -364,12 +367,14 @@ vec4 gridAt( vec2 uv, out vec2 slope )
 vec3 pressed( vec2 p )
 {
     vec3 r = vec3( 1.0, 0.0, 0.0 );
+    vec2 far = p - pressRound.xy;
+    if ( dot( far, far ) >= pressRound.z ) return r;
+    // Every one of them, no way out at the first empty one: see calmAt().
     for ( int k = 0; k < 10; ++k )
     {
-        if ( pressB[k].x <= 0.0 ) break;
         vec2 a = pressA[k].xy, ab = pressA[k].zw - a;
         vec2 q = p - a - ab * clamp( dot( p - a, ab ) / max( dot( ab, ab ), 1e-6 ), 0.0, 1.0 );
-        float l = length( q ), in1 = 1.0 - smoothstep( 0.45 * pressB[k].x, pressB[k].x, l );
+        float l = length( q ), in1 = 1.0 - smoothstep( 0.45 * pressB[k].x, max( pressB[k].x, 1e-3 ), l + ( 1.0 - step( 1e-4, pressB[k].x ) ) );
         r.x = min( r.x, mix( 1.0, pressB[k].y, in1 ) );
         r.yz += q / max( l, 1e-3 ) * in1 * pressB[k].z;
     }

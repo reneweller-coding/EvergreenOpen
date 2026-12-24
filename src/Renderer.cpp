@@ -123,6 +123,7 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "ao" ) p.m_contact = std::clamp( v, 0.0f, 2.0f );
         else if ( key == "shafts" ) p.m_shafts = std::clamp( v, 0.0f, 3.0f );
         else if ( key == "mood" ) p.m_moods = v > 0.5f;
+        else if ( key == "srep" ) p.m_shadowRepeat = std::clamp( static_cast<int>( v ), 1, 200 );
         else if ( key == "mesh" ) p.m_meshes = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
         else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
@@ -173,7 +174,10 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         // cheap mirror, near far versions, few tufts and 30 frames a second (the settings' 30/60 row overrides it).
         const int  mb = deviceMemoryMb();
         p.m_grass = 0.0f;    // no blades: the ground and the tufts alone, as dear as before
-        p.m_leafTex = 512;   // the leaves need few pixels on a phone; contact shadows and shafts only on the strong ones
+        // The plain crowns, no contact shadows, no shafts: a phone's frame costs what it did in 0.7 (the courses' moods cost
+        // nothing). To try the leafy crowns on a strong one: EVERGREEN_RP=leaf=1 (their texture at half the size).
+        p.m_leaves = 0.0f;
+        p.m_leafTex = 512;
         p.m_contact = 0.0f;
         p.m_shafts = 0.0f;
         const bool strongGpu = named( gpu, { "Adreno (TM) 7", "Adreno (TM) 8", "Immortalis", "Xclipse", "Mali-G710", "Mali-G715", "Mali-G720",
@@ -182,7 +186,6 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         if ( weakGpu || ( mb > 0 && mb < 3500 ) )
         {
             p.m_name = "phone-low";
-            p.m_leaves = 0.0f;
             p.m_shadowRes = 1024;
             p.m_reflectDiv = 4;
             p.m_reflectEvery = 2;
@@ -197,7 +200,6 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
         else if ( strongGpu && ( mb == 0 || mb >= 7000 ) )
         {
             p.m_name = "phone-high";
-            p.m_contact = 1.0f;
             p.m_shadowRes = 2048;
             p.m_reflectDiv = 4;
             p.m_reflectEvery = 2;
@@ -685,7 +687,7 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &holeLight,
         // Only when needed: a view that stays (aiming, the fixed cameras, a putt) keeps the map a few frames (the
         // trees' sway in it is slow); any move of the shadowed area or the sun draws it again.
         const int  keep = m_quality >= 2 ? 2 : 3;
-        const bool same = m_shadowAge < keep && Vector3Distance( focus, m_shadowFocus ) < 0.6f &&
+        const bool same = g_profile.m_shadowRepeat <= 1 && m_shadowAge < keep && Vector3Distance( focus, m_shadowFocus ) < 0.6f &&
                           std::fabs( radius - m_shadowRadius ) < 0.5f && Vector3DotProduct( sun, m_shadowSun ) > 0.99999f;
         ++m_shadowAge;
         if ( same && m_shadowKept )
@@ -1131,12 +1133,26 @@ void Renderer::draw( const Mesh &mesh, LitModeE mode, const Matrix &transform, C
     }
 }
 
+void Renderer::drawShadowed( const Mesh &mesh, const Material &material, const Matrix *transforms, int count )
+{
+    if ( g_profile.m_shadowRepeat <= 1 )
+    {
+        DrawMeshInstanced( mesh, material, transforms, count );
+        return;
+    }
+    // Only to measure the pass: the same instances many times over in one draw, so that the GPU's work shows.
+    static std::vector<Matrix> many;
+    many.clear();
+    for ( int i = 0; i < g_profile.m_shadowRepeat; ++i ) many.insert( many.end(), transforms, transforms + count );
+    DrawMeshInstanced( mesh, material, many.data(), static_cast<int>( many.size() ) );
+}
+
 void Renderer::drawInstanced( const Mesh &mesh, LitModeE mode, const Matrix *transforms, int count )
 {
     if ( mesh.vertexCount == 0 || count <= 0 || !g_profile.m_meshes ) return;
     if ( m_inShadowPass )
     {
-        DrawMeshInstanced( mesh, m_depthInstMat, transforms, count );
+        drawShadowed( mesh, m_depthInstMat, transforms, count );
         return;
     }
     const int m = static_cast<int>( mode );
@@ -1150,7 +1166,7 @@ void Renderer::drawFoliage( const Mesh &mesh, const Matrix *transforms, int coun
     // Cards and boughs show both their sides (in the shadow pass culling is off already).
     if ( m_inShadowPass )
     {
-        DrawMeshInstanced( mesh, m_depthFoliageMat, transforms, count );
+        drawShadowed( mesh, m_depthFoliageMat, transforms, count );
         return;
     }
     rlDisableBackfaceCulling();
@@ -1187,6 +1203,7 @@ void Renderer::setGrass( const GrassFrameS &g )
     {
         SetShaderValueV( *s, GetShaderLocation( *s, "pressA" ), g.m_pressA, SHADER_UNIFORM_VEC4, GrassPresses );
         SetShaderValueV( *s, GetShaderLocation( *s, "pressB" ), g.m_pressB, SHADER_UNIFORM_VEC4, GrassPresses );
+        SetShaderValue( *s, GetShaderLocation( *s, "pressRound" ), &g.m_pressRound, SHADER_UNIFORM_VEC3 );
     }
     const std::pair<int, unsigned> slots[3] = { { 7, g.m_grid.id }, { 8, g.m_tone.id }, { 9, g.m_field.id } };
     for ( const auto &[slot, id] : slots )

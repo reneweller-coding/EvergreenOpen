@@ -95,7 +95,7 @@ struct GroundLookS
  * @brief What the renderer spends on the high and medium levels on this machine: the desktop's full look, a cheaper
  *        mix for the Steam Deck, steps for phones by their memory and GPU (pickRenderProfile()). Debug override: the
  *        environment variable EVERGREEN_RP, e.g. "shadow=2048,rdiv=4,revery=2,lod=0.7,tuft=0.8,dens=0.7,hw=1,tex=256,fps=30,scale=0.8";
- *        leaf, ltex, ao, shafts, mood: the trees and the light (all but ltex at 0 is the look of 0.7).
+ *        srep: the shadow map drawn N times (measuring); leaf, ltex, ao, shafts, mood: the trees and the light (all but ltex at 0 is the look of 0.7).
  */
 struct RenderProfileS
 {
@@ -113,6 +113,7 @@ struct RenderProfileS
     int         m_fps = 0;            ///< a frame rate cap (0: none; phones may run at 30)
     float       m_renderScale = 1.0f; ///< the 3D scene's size against the screen (phones: smaller, scaled up; high/medium)
     float       m_leaves = 1.0f;      ///< the trees' crowns of leaf clusters on high and medium (Foliage.h); 0: the plain crowns
+    int         m_shadowRepeat = 1;   ///< the shadow map drawn so many times over, every frame (EVERGREEN_RP srep: to measure it)
     int         m_leafTex = 1024;     ///< the leaf texture's size (phones: 512)
     float       m_contact = 1.0f;     ///< strength of the soft contact shadows on high and medium (LightPost.h), 0: none, no cost
     float       m_shafts = 1.0f;      ///< strength of the sun shafts on high, 0: none, no cost
@@ -135,6 +136,7 @@ struct GrassFrameS
     float     m_dew = 0.0f;                     ///< dew drops 0..1
     Vector3   m_calm{};                         ///< the calm ground round the ball: x, z, its radius
     Vector4   m_pressA[10]{}, m_pressB[10]{};   ///< the places pressed down (grassPress())
+    Vector3   m_pressRound{};                   ///< a circle round them: its middle (x, z), its radius squared; 0: none
 };
 
 /** @brief One draw of drawGrass(): some of the instances of a buffer, with some of the mesh's triangles. */
@@ -426,6 +428,15 @@ public:
     static bool sphereInView( const Camera3D &camera, float aspect, Vector3 centre, float radius );
 
 private:
+    /**
+     * @brief Draws many casters into the shadow map (with srep: each many times over, to measure the pass).
+     * @param[in] mesh        the mesh
+     * @param[in] material    the depth program's
+     * @param[in] transforms  one per instance
+     * @param[in] count       how many
+     */
+    void drawShadowed( const Mesh &mesh, const Material &material, const Matrix *transforms, int count );
+
     Shader   m_lit = {}, m_inst = {}, m_skin = {}, m_sky = {};
     Shader   m_depth = {}, m_depthInst = {}, m_depthSkin = {};
     Shader   m_foliage = {}, m_depthFoliage = {};   ///< the trees of leaf clusters (FoliageShaders.h)

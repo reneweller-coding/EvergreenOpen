@@ -86,6 +86,20 @@ void liftSun( LightS &l, float least )
     l.m_sunDir = { h.x * std::cos( elev ), std::sin( elev ), h.y * std::cos( elev ) };
 }
 
+/** @return the time of day a landscape's course is made for (its own mood shows in full then) */
+MoodE homeMood( ThemeE theme )
+{
+    switch ( theme )
+    {
+    case ThemeE::LAKES:
+    case ThemeE::ORCHARD: return MoodE::MORNING;
+    case ThemeE::LINKS:
+    case ThemeE::ALPINE: return MoodE::MIDDAY;
+    case ThemeE::AUTUMN: return MoodE::EVENING;
+    default: return MoodE::AFTERNOON;
+    }
+}
+
 }   // namespace
 
 int uniformAt( const Shader &shader, const char *name )
@@ -106,7 +120,7 @@ void lightMood( LightS &l, const CourseLookS &look, MoodE mood )
 {
     if ( !renderProfile().m_moods ) return;
     // The course's own time of day; at another one (a chosen tee time) that one's colours lead.
-    const bool  native = mood == ( look.m_theme == ThemeE::LAKES ? MoodE::MORNING : MoodE::AFTERNOON );
+    const bool  native = mood == homeMood( look.m_theme );
     const float own = native ? 1.0f : 0.2f;
     switch ( look.m_theme )
     {
@@ -144,7 +158,107 @@ void lightMood( LightS &l, const CourseLookS &look, MoodE mood )
         l.m_saturation = 1.15f;
         l.m_cloudShadow = 0.30f;
         break;
-    default: break;   // stage 2
+    case ThemeE::LINKS:
+        // The coast at noon: white sun, a wide sky from deep blue to sea green, silver-blue shade, a view to the horizon.
+        l.m_rich = 1.0f;
+        l.m_sunColor = mixed( l.m_sunColor, { 1.30f, 1.20f, 1.00f }, 0.85f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.48f, 0.62f, 0.80f }, 0.8f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.44f, 0.42f, 0.28f }, own );
+        l.m_zenith = mixed( l.m_zenith, { 0.13f, 0.44f, 0.86f }, 0.85f * own );
+        l.m_horizon = mixed( l.m_horizon, { 0.80f, 0.94f, 0.96f }, 0.8f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.74f, 0.88f, 0.95f }, 0.8f * own );
+        l.m_shade = 0.12f;
+        l.m_lowTint = { 0.94f, 1.0f, 1.07f };
+        l.m_highTint = { 1.02f, 1.01f, 0.97f };
+        l.m_saturation = 1.16f;
+        l.m_cloudShadow = 0.34f;
+        break;
+    case ThemeE::AUTUMN:
+        // The beech woods in the evening: a golden sun under a clear blue sky. The leaves are the fire; the air stays
+        // clear, the far hills blue, so that they stand out against it (a castle too).
+        l.m_rich = 1.0f;
+        if ( native ) liftSun( l, 17.0f * DegToRad );
+        l.m_sunColor = mixed( l.m_sunColor, { 1.50f, 1.12f, 0.70f }, 0.9f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.72f, 0.80f, 1.00f }, 0.9f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.62f, 0.50f, 0.28f }, 0.8f * own );
+        l.m_zenith = mixed( l.m_zenith, { 0.16f, 0.46f, 1.0f }, 0.95f * own );
+        l.m_horizon = mixed( l.m_horizon, { 0.90f, 0.95f, 1.0f }, 0.95f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.70f, 0.82f, 1.0f }, 0.9f * own );
+        if ( native )
+            l.m_fogDensity *= 0.55f, l.m_mist *= 0.5f, l.m_bloom = 1.0f, l.m_clouds = std::min( l.m_clouds, 0.32f );
+        l.m_grade = mixed( l.m_grade, { 1.02f, 1.0f, 0.97f }, own );
+        l.m_shade = 0.10f;
+        l.m_lowTint = { 0.97f, 0.99f, 1.05f };
+        l.m_highTint = { 1.03f, 1.0f, 0.95f };
+        l.m_saturation = 1.02f;
+        l.m_cloudShadow = 0.28f;
+        break;
+    case ThemeE::ALPINE:
+        // High in the mountains at noon: thin air, a deep blue sky, a hard white sun, emerald meadows, blue shade.
+        l.m_rich = 1.0f;
+        l.m_sunColor = mixed( l.m_sunColor, { 1.20f, 1.11f, 0.96f }, 0.9f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.40f, 0.54f, 0.82f }, 0.8f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.30f, 0.38f, 0.24f }, own );
+        l.m_zenith = mixed( l.m_zenith, { 0.07f, 0.31f, 0.80f }, 0.85f * own );
+        l.m_horizon = mixed( l.m_horizon, { 0.68f, 0.85f, 0.99f }, 0.8f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.62f, 0.78f, 0.98f }, 0.8f * own );
+        l.m_shade = 0.12f;
+        l.m_lowTint = { 0.94f, 0.99f, 1.08f };
+        l.m_highTint = { 1.01f, 1.01f, 0.98f };
+        l.m_grade = mixed( l.m_grade, { 1.01f, 1.0f, 0.99f }, own );
+        l.m_saturation = 1.06f;
+        l.m_cloudShadow = 0.36f;
+        break;
+    case ThemeE::ORCHARD:
+        // The cherry orchard on a spring morning: a soft, light sun, a powder blue sky blushing at the horizon, lilac shade.
+        l.m_rich = 1.0f;
+        if ( native ) liftSun( l, 26.0f * DegToRad );
+        l.m_sunColor = mixed( l.m_sunColor, { 1.17f, 1.08f, 1.00f }, 0.9f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.64f, 0.66f, 0.86f }, 0.8f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.42f, 0.42f, 0.32f }, own );
+        l.m_zenith = mixed( l.m_zenith, { 0.34f, 0.58f, 0.94f }, 0.85f * own );
+        l.m_horizon = mixed( l.m_horizon, { 1.0f, 0.88f, 0.90f }, 0.8f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.95f, 0.87f, 0.92f }, 0.8f * own );
+        l.m_fogDensity *= 0.9f;
+        l.m_shade = 0.18f;
+        l.m_lowTint = { 0.99f, 0.98f, 1.06f };
+        l.m_highTint = { 1.02f, 1.0f, 0.99f };
+        l.m_saturation = 1.12f;
+        l.m_cloudShadow = 0.26f;
+        break;
+    case ThemeE::HEATH:
+        // The heath in the late afternoon: low honey light over purple heather, a lavender sky with an apricot rim, violet haze.
+        l.m_rich = 1.0f;
+        l.m_sunColor = mixed( l.m_sunColor, { 1.42f, 1.08f, 0.78f }, 0.9f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.56f, 0.56f, 0.82f }, 0.85f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.40f, 0.33f, 0.30f }, own );
+        l.m_zenith = mixed( l.m_zenith, { 0.28f, 0.45f, 0.88f }, 0.9f * own );
+        l.m_horizon = mixed( l.m_horizon, { 0.98f, 0.87f, 0.81f }, 0.85f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.78f, 0.74f, 0.92f }, 0.85f * own );
+        l.m_shade = 0.12f;
+        l.m_lowTint = { 0.99f, 0.97f, 1.07f };
+        l.m_highTint = { 1.04f, 1.0f, 0.94f };
+        l.m_saturation = 1.08f;
+        l.m_cloudShadow = 0.36f;
+        break;
+    case ThemeE::VINEYARD:
+        // The vintage above the river: honey light on gold leaves, a turquoise sky, cream over the hills, the valley blue.
+        l.m_rich = 1.0f;
+        l.m_sunColor = mixed( l.m_sunColor, { 1.42f, 1.14f, 0.76f }, 0.85f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.50f, 0.62f, 0.76f }, 0.85f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.44f, 0.38f, 0.22f }, own );
+        l.m_zenith = mixed( l.m_zenith, { 0.17f, 0.50f, 0.82f }, 0.9f * own );
+        l.m_horizon = mixed( l.m_horizon, { 0.98f, 0.95f, 0.87f }, 0.85f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.76f, 0.86f, 0.92f }, 0.8f * own );
+        l.m_fogDensity *= 0.8f;
+        l.m_shade = 0.12f;
+        l.m_lowTint = { 0.96f, 1.0f, 1.04f };
+        l.m_highTint = { 1.04f, 1.01f, 0.94f };
+        l.m_grade = mixed( l.m_grade, { 1.03f, 1.0f, 0.96f }, own );
+        l.m_saturation = 1.12f;
+        l.m_cloudShadow = 0.30f;
+        break;
+    default: break;   // minigolf and practice grounds keep the plain light
     }
 }
 

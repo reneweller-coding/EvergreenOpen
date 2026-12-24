@@ -178,11 +178,8 @@ public:
             const float   a = m_rng.range( 0.0f, 6.28f ), r = best->m_crown * m_rng.range( 0.3f, 0.9f );
             const Vector3 p = best->m_pos + Vector3{ std::cos( a ) * r, best->m_height * m_rng.range( 0.45f, 0.75f ), std::sin( a ) * r };
             const float   u = m_rng.uniform();
-            Color         c = u < 0.5f ? Color{ 150, 176, 70, 235 } : u < 0.8f ? Color{ 214, 178, 70, 235 } : Color{ 200, 120, 60, 235 };
-            if ( season == SeasonE::AUTUMN )
-                c = u < 0.35f ? Color{ 236, 170, 50, 240 } : u < 0.65f ? Color{ 214, 96, 40, 240 } : u < 0.85f ? Color{ 176, 54, 36, 240 } : Color{ 150, 100, 50, 240 };
-            if ( season == SeasonE::SPRING && !petals ) c = u < 0.6f ? Color{ 156, 200, 84, 235 } : Color{ 186, 214, 100, 235 };   // a young leaf
-            if ( petals ) c = u < 0.55f ? Color{ 255, 250, 250, 235 } : Color{ 250, 196, 214, 235 };
+            Color         c = leafColorOf( *best, u );   // the colour of the crown it comes from
+            if ( petals && look.m_theme != ThemeE::ORCHARD ) c = u < 0.55f ? Color{ 255, 250, 250, 235 } : Color{ 250, 196, 214, 235 };
             if ( snow ) c = { 246, 248, 252, 225 };
             BitS          b;
             b.m_pos = p;

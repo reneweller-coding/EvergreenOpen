@@ -707,6 +707,18 @@ void Grass::bind( Renderer &r ) const
         f.m_dew = m_look.m_dew;
         f.m_calm = g_calm;
         for ( int k = 0; k < GrassPresses; ++k ) f.m_pressA[k] = g_press[k].m_line, f.m_pressB[k] = g_press[k].m_how;
+        // A circle round them all, so that the shader looks at them only near them.
+        Vector2 lo = { 1e9f, 1e9f }, hi = { -1e9f, -1e9f };
+        for ( int k = 0; k < g_presses; ++k )
+        {
+            const Vector4 &l = g_press[k].m_line;
+            const float    w = g_press[k].m_how.x;
+            lo = { std::min( { lo.x, l.x - w, l.z - w } ), std::min( { lo.y, l.y - w, l.w - w } ) };
+            hi = { std::max( { hi.x, l.x + w, l.z + w } ), std::max( { hi.y, l.y + w, l.w + w } ) };
+        }
+        if ( g_presses > 0 )
+            f.m_pressRound = { ( lo.x + hi.x ) * 0.5f, ( lo.y + hi.y ) * 0.5f,
+                               0.25f * ( ( hi.x - lo.x ) * ( hi.x - lo.x ) + ( hi.y - lo.y ) * ( hi.y - lo.y ) ) };
     }
     r.setGrass( f );
 }
