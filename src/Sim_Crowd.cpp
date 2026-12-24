@@ -14,6 +14,11 @@
 #include "Config.h"
 #include "Course.h"
 #include "Crowd.h"
+#include "CrowdActing.h"
+#include "CrowdMesh.h"
+#include "CrowdShaders.h"
+#include "CrowdSound.h"
+#include "FigureShaders.h"
 #include "MathUtil.h"
 #include "Obstacles.h"
 #include "Round.h"
@@ -521,12 +526,99 @@ void viewSuite( SimLog &log )
                "a camera standing among them sees nobody's coat" );
 }
 
+/** @brief The figures: every piece is there, the golfers' shader still has what the crowd's is made of. */
+void figureSuite( SimLog &log )
+{
+    int empty = 0, corners = 0;
+    for ( int k = 0; k < static_cast<int>( CrowdPieceE::COUNT ); ++k )
+    {
+        Mesh m = crowdPiece( k, false );
+        empty += m.vertexCount > 0 ? 0 : 1;
+        corners += m.vertexCount;
+        crowdPieceFree( m );
+    }
+    int               missed = -1;
+    const std::string fs = crowdFragment( FigureFs, &missed );
+    log.check( empty == 0 && corners < 60000, "every piece of the figures has its mesh (%d corners in all)", corners );
+    log.check( missed == 0 && !fs.empty(), "the crowd's shading is the golfers' (%d of its parts not found)", missed );
+}
+
+/** @brief They follow the ball, keep still during a swing, clap when there is a reason to. */
+void actingSuite( SimLog &log )
+{
+    constexpr float Dt = 1.0f / 60.0f;
+    float           loudest = 0.0f, lively = 0.0f, worstGaze = 0.0f;
+    int             clapped = 0, quiet = 0, people = 0;
+    for ( unsigned seed = 1; seed <= 24; ++seed )
+    {
+        CrowdPersonS p;
+        p.m_at = { 0.0f, 0.0f, 0.0f }, p.m_yaw = 0.0f, p.m_seed = seed * 977u, p.m_child = seed % 5 == 0,
+        p.m_size = p.m_child ? 0.7f : 1.0f;
+        CrowdActor a;
+        a.start( p, static_cast<CrowdPropE>( seed % 4 ), 0.6f );
+        CrowdSceneS s;
+        s.m_ball = { 3.0f, 0.0f, 6.0f }, s.m_golfer = { 3.4f, 0.0f, 6.0f }, s.m_pin = { 0.0f, 0.0f, 9.0f };
+        ++people;
+        for ( int i = 0; i < 180; ++i ) a.update( Dt, s ), s.m_time += Dt, lively = std::max( lively, a.stir() );
+        // A swing: a moment to fall still, then nothing moves.
+        s.m_hush = true;
+        for ( int i = 0; i < 60; ++i ) a.update( Dt, s ), s.m_time += Dt;
+        for ( int i = 0; i < 180; ++i ) a.update( Dt, s ), s.m_time += Dt, loudest = std::max( loudest, a.stir() );
+        // The ball flies past from the left to the right: the heads turn with it.
+        s.m_hush = false, s.m_flying = true;
+        for ( int i = 0; i < 120; ++i )
+        {
+            s.m_ball = { 7.0f - 14.0f * static_cast<float>( i ) / 119.0f, 2.0f, 8.0f };
+            a.update( Dt, s ), s.m_time += Dt;
+            if ( i > 40 && !a.clapping() )
+                worstGaze = std::max( worstGaze, std::fabs( std::atan2( s.m_ball.x, s.m_ball.z ) -
+                                                            ( a.pose().m_turn + a.pose().m_headYaw ) ) );
+        }
+        s.m_flying = false;
+        a.cue( CrowdCueE::CLAP, 0.8f );
+        bool claps = false;
+        for ( int i = 0; i < 150; ++i ) a.update( Dt, s ), s.m_time += Dt, claps = claps || a.clapping();
+        clapped += claps ? 1 : 0;
+        for ( int i = 0; i < 600; ++i ) a.update( Dt, s ), s.m_time += Dt;
+        quiet += a.clapping() ? 0 : 1;
+    }
+    log.check( loudest < 0.02f && lively > loudest,
+               "during a swing everybody holds still (%.4f at most, else up to %.2f)", loudest, lively );
+    log.check( worstGaze < 0.8f,
+               "a ball that flies past is followed (%.0f degrees behind at most, the eyes do the rest)",
+               worstGaze * 180.0f / Pi );
+    log.check( clapped == people && quiet == people, "%d of %d clap when asked to, and all stop again", clapped,
+               people );
+}
+
+/** @brief The applause comes from where they stand. */
+void soundSuite( SimLog &log )
+{
+    float l = 0.0f, r = 0.0f, l2 = 0.0f, r2 = 0.0f;
+    galleryGains( 0.7f, 0.0f, l, r );
+    log.check( l == 1.0f && r == 1.0f, "with nobody there every sound is as it was" );
+    galleryGains( -0.8f, 1.0f, l, r );
+    galleryGains( 0.8f, 1.0f, l2, r2 );
+    log.check( l > r * 1.5f && std::fabs( l - r2 ) < 1e-4f && std::fabs( r - l2 ) < 1e-4f,
+               "from the left it is louder on the left (%.2f, %.2f), and the other way round", l, r );
+    bool smooth = true;
+    for ( int k = 0; k <= 20; ++k )
+    {
+        galleryGains( 0.3f, static_cast<float>( k ) / 20.0f, l, r );
+        smooth = smooth && l >= 0.0f && r >= 0.0f && l <= 2.0f && r <= 2.0f;
+    }
+    log.check( smooth, "no distance makes it burst" );
+}
+
 /** @brief The suite. */
 void crowdSuite( SimLog &log, unsigned seed )
 {
     (void)seed;
     whenSuite( log );
     viewSuite( log );
+    figureSuite( log );
+    actingSuite( log );
+    soundSuite( log );
     storySuite( log );
     placesSuite( log );
 }
