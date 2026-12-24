@@ -9,6 +9,7 @@
 #include "Friends.h"
 #include "Game.h"
 #include "Lang.h"
+#include "TeamPlay.h"
 #include "Terrace.h"
 
 #include <algorithm>
@@ -44,6 +45,17 @@ void Game::friendsHole()
         done |= 1u << who;
         heartToast( who, friendHole( m_settings, who ) );
     }
+    // A team's hole counts once for the team (the statistics know only one's own).
+    const TeamRoundS &t = teamRound();
+    for ( int k = 0; t.active() && k < t.m_teams; ++k )
+        if ( const std::vector<HoleScoreS> &card = m_round.m_card[t.m_members[k].front()]; teamOfPlayers( k ) && !card.empty() )
+            terraceTeamHole( m_settings, m_terrain.hole().m_par, card.back().m_strokes, card.back().m_pickedUp );
+}
+
+bool Game::teamOfPlayers( int team ) const
+{
+    const std::vector<int> &m = teamRound().m_members[team & 1];
+    return std::any_of( m.begin(), m.end(), [&]( int p ) { return !m_round.m_computer[p]; } );
 }
 
 void Game::friendsPet( int companion )
@@ -54,14 +66,19 @@ void Game::friendsPet( int companion )
 
 void Game::acornsRound()
 {
-    int n = 0;
+    int               n = 0;
+    const TeamRoundS &t = teamRound();
     for ( int p = 0; p < m_round.m_players; ++p )
-        for ( size_t i = 0; !m_round.m_computer[p] && i < m_round.m_card[p].size() && i < m_round.m_holes.size(); ++i )
+    {
+        // each player's card, in a team round one a team
+        const bool counts = t.active() ? p == t.mates( p ).front() && teamOfPlayers( t.m_teamOf[p] ) : !m_round.m_computer[p];
+        for ( size_t i = 0; counts && i < m_round.m_card[p].size() && i < m_round.m_holes.size(); ++i )
         {
             const HoleScoreS &h = m_round.m_card[p][i];
             n += terraceHoleAcorns( course( m_round.m_course ).m_holes[static_cast<size_t>( m_round.m_holes[i] )].m_par,
                                     h.m_strokes, h.m_pickedUp );
         }
+    }
     acornToast( n );
 }
 

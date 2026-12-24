@@ -28,8 +28,7 @@ struct TerraceViewS
 {
     TerraceLayoutS m_layout;               ///< what stands where
     int            m_season = 1;           ///< SeasonE shown
-    bool           m_snowman = false;      ///< Christmas time's snowman stands in the garden
-    bool           m_tableTaken = false;   ///< something else needs the table (a birthday cake): its piece steps aside
+    unsigned       m_guests = 0;           ///< who else is there (TerraceGuestE)
     unsigned       m_there = 0;            ///< the companions that may lie in their beds (bits by CompanionE)
 
     bool operator==( const TerraceViewS &o ) const = default;
@@ -90,7 +89,6 @@ private:
     using CacheT = std::map<int, std::shared_ptr<const TerraceShapeS>>;
 
     static std::unique_ptr<BuiltS> build( const TerraceViewS &v, CacheT &cache );
-    static int itemAt( const TerraceViewS &v, int place );   ///< the piece there (0: none, or the table is taken)
     static void makeShapes( const TerraceViewS &v, CacheT &cache );   ///< the shapes not made yet, on several threads
     static void release( BuiltS &b );
     void take( bool wait );

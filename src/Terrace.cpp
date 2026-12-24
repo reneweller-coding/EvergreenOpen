@@ -6,7 +6,9 @@
 #include "Terrace.h"
 
 #include "Companion.h"
+#include "Feasts.h"
 #include "Stickers.h"
+#include "Xmas.h"
 
 #include <algorithm>
 #include <cmath>
@@ -35,17 +37,17 @@ const TerracePlaceS *places()
     // clang-format off
     static const TerracePlaceS list[TerracePlaces] = {
         { "basket", "Vorn auf den Dielen", "On the boards in front", { 1.45f, 0.0f, 3.55f }, toCamera( 1.45f, 3.55f ), 0.6f, {}, 0.0f, 1.05f, 8, TerraceItemE::NONE, { 0.35f, 1.55f, 1.05f }, 0.3f },
-        { "board", "Neben der Pinnwand", "Beside the notice board", { 0.9f, 0.0f, 7.05f }, toCamera( 0.9f, 7.05f ), 0.36f, {}, 0.0f, 1.35f, 8, TerraceItemE::BUSH, { -0.15f, 1.6f, 4.75f }, 0.5f },
+        { "board", "Neben der Pinnwand", "Beside the notice board", { 0.9f, 0.0f, 7.0f }, toCamera( 0.9f, 7.0f ), 0.36f, {}, 0.0f, 1.35f, 8, TerraceItemE::BUSH, { -0.15f, 1.6f, 4.75f }, 0.5f },
         { "lawn", "Auf dem Rasen", "On the lawn", { -0.1f, 0.3f, 10.4f }, toCamera( -0.1f, 10.4f ), 0.62f, {}, -0.06f, 1.35f, 8, TerraceItemE::NONE, { -0.75f, 2.2f, 6.55f }, 0.45f },
         { "railtop", "Auf dem Geländer", "On the railing", { -2.2f, 1.03f, 7.55f }, HalfTurn, 0.0f, { 0.56f, 0.0f, 0.13f }, 0.0f, 0.55f, 2, TerraceItemE::FLOWERBOX, { -2.75f, 1.75f, 4.9f }, 0.12f },
         { "table", "Auf dem Tisch", "On the table", { -3.9f, 0.74f, 5.9f }, toCamera( -3.9f, 5.9f ), 0.5f, {}, 0.0f, 0.62f, 8, TerraceItemE::TEA, { -3.35f, 1.7f, 3.7f }, 0.12f },
-        { "bench", "Am Geländer", "At the railing", { -3.6f, 0.0f, 7.1f }, HalfTurn, 0.0f, { 0.95f, 0.0f, 0.33f }, 0.0f, 1.97f, 2, TerraceItemE::BENCH, { -3.3f, 2.75f, 3.3f }, 0.6f },
+        { "bench", "Am Geländer", "At the railing", { -3.6f, 0.0f, 7.07f }, HalfTurn, 0.0f, { 0.95f, 0.0f, 0.33f }, 0.0f, 1.97f, 2, TerraceItemE::BENCH, { -3.3f, 2.75f, 3.3f }, 0.6f },
         { "sun", "Sonnenplatz", "The sunny spot", { -6.6f, 0.0f, 6.1f }, toCamera( -6.6f, 6.1f ), 1.15f, {}, 0.0f, 2.2f, 8, TerraceItemE::NONE, { -5.0f, 1.95f, 1.9f }, 0.75f },
         { "corner", "Ecke am Geländer", "The railing's corner", { -8.46f, 0.0f, 6.9f }, toCamera( -8.46f, 6.9f ), 0.5f, {}, 0.0f, 1.6f, 8, TerraceItemE::BUSH, { -6.7f, 1.7f, 4.2f }, 0.55f },
         { "eave", "Unter der Dachkante", "Under the eave", { 2.3f, 2.28f, 2.65f }, toCamera( 2.3f, 2.65f ), 0.3f, {}, -0.78f, 0.0f, 8, TerraceItemE::NONE, { 0.35f, 1.75f, 0.5f }, -0.5f },
         { "veranda", "Unter dem Vordach", "Under the veranda's roof", { 3.05f, 0.0f, 3.3f }, toCamera( 3.05f, 3.3f ), 0.47f, {}, 0.0f, 1.35f, 8, TerraceItemE::NONE, { 0.85f, 1.65f, 1.7f }, 0.45f },
         { "house", "An der Hauswand", "By the house's wall", { 3.6f, 0.0f, 2.6f }, toCamera( 3.6f, 2.6f ), 0.42f, {}, 0.0f, 1.6f, 8, TerraceItemE::BUSH, { 1.55f, 1.65f, 0.85f }, 0.55f },
-        { "wall", "Über der Katzenbank", "Over the cat's bench", { 4.1f, 1.62f, 5.4f }, -HalfTurn * 0.5f, 0.0f, { 0.46f, 0.0f, 0.3f }, -0.45f, 0.5f, 1, TerraceItemE::NONE, { 1.35f, 1.7f, 5.75f }, 0.0f },
+        { "wall", "Über der Katzenbank", "Over the cat's bench", { 4.1f, 1.87f, 5.68f }, -HalfTurn * 0.5f, 0.0f, { 0.29f, 0.0f, 0.3f }, -0.45f, 0.5f, 1, TerraceItemE::NONE, { 1.35f, 1.85f, 5.85f }, 0.0f },
         { "niche", "Unter dem Pokalregal", "Under the trophy shelf", { 3.55f, 0.0f, 6.75f }, toCamera( 3.55f, 6.75f ), 0.42f, {}, 0.0f, 1.0f, 8, TerraceItemE::NONE, { 2.85f, 1.55f, 4.25f }, 0.4f },
         { "door", "Neben der Tür", "Beside the door", { 3.5f, 0.0f, -3.1f }, -HalfTurn * 0.5f, 0.5f, {}, 0.0f, 1.6f, 8, TerraceItemE::NONE, { 0.75f, 1.65f, -1.9f }, 0.5f },
     };
@@ -181,11 +183,19 @@ bool terraceFits( int item, int place )
     return ( Items[item].m_places >> place & 1u ) != 0u;
 }
 
-Vector3 terraceFoot( int place, bool snowman )
+unsigned terraceGuests( bool winter )
 {
-    Vector3 p = terracePlace( place ).m_at;
-    if ( snowman && place == static_cast<int>( TerracePlaceE::LAWN ) ) p.x = -2.1f;
-    return p;
+    unsigned g = winter && xmasActive() ? GUEST_SNOWMAN : 0u;
+    for ( int f = 0; f < static_cast<int>( FeastE::COUNT ); ++f )
+        if ( feastActive( static_cast<FeastE>( f ) ) ) g |= GUEST_FEAST;
+    return g;
+}
+
+Vector3 terraceFoot( int place, unsigned guests )
+{
+    if ( ( guests & GUEST_SNOWMAN ) && place == static_cast<int>( TerracePlaceE::LAWN ) ) return { -2.1f, 0.3f, 10.4f };
+    if ( ( guests & GUEST_FEAST ) && place == static_cast<int>( TerracePlaceE::BASKET ) ) return { 1.85f, 0.0f, 2.95f };
+    return terracePlace( place ).m_at;
 }
 
 float terraceYaw( int place, int turn )
@@ -299,7 +309,7 @@ int terraceEarned( const SettingsS &s )
     // "birdies" counts every hole under par but the aces, which have a counter of their own (Records.cpp).
     return countOf( s, "holes" ) * AcornsHole + countOf( s, "pars" ) * AcornsPar +
            ( countOf( s, "birdies" ) + countOf( s, "aces" ) ) * AcornsBirdie +
-           countOf( s, "mini:rounds" ) * AcornsMini + stickersFound( s ) * AcornsSticker;
+           countOf( s, "mini:rounds" ) * AcornsMini + stickersFound( s ) * AcornsSticker + countOf( s, "terrace_team" );
 }
 
 int terraceSpent( const SettingsS &s )
@@ -354,6 +364,11 @@ int terraceHoleAcorns( int par, int strokes, bool pickedUp )
 {
     if ( pickedUp ) return AcornsHole;
     return AcornsHole + ( strokes < par ? AcornsBirdie : strokes == par ? AcornsPar : 0 );
+}
+
+void terraceTeamHole( SettingsS &s, int par, int strokes, bool pickedUp )
+{
+    s.count( "terrace_team", static_cast<float>( terraceHoleAcorns( par, strokes, pickedUp ) ) );
 }
 
 }   // namespace evergreen

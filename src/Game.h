@@ -297,7 +297,8 @@ private:
     void companionFrame( DecorContextS &ctx );
 
     // The friendship with the companions and the terrace's acorns (GameFriends.cpp).
-    void friendsHole();                 ///< a hole was finished together
+    void friendsHole();                 ///< a hole was finished together: hearts, a team's acorns
+    bool teamOfPlayers( int team ) const;   ///< somebody at the controls is in this team
     void friendsPet( int companion );   ///< a pat
     void acornsRound();                 ///< the round's acorns, told at its end
     void acornToast( int n );           ///< ... that note

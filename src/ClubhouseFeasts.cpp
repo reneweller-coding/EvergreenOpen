@@ -31,7 +31,7 @@ const Vector3   Middle = { 1.32f, 0.0f,
 const Vector3   StringA = { 2.3f, 2.32f, 4.65f };    ///< flags and lanterns: from the veranda's post ...
 const Vector3   StringB = { -6.0f, 2.42f, 7.55f };   ///< ... to the lamp post
 const Vector3   OnBench = { 3.66f, 0.48f, 4.5f };    ///< beside the cat
-const Vector3   Bush = { 0.9f, 0.68f, 7.05f };       ///< the round bush in its pot by the railing
+const Vector3   Bush = { 0.9f, 0.68f, 7.0f };        ///< the round bush in its pot by the railing
 constexpr float RailY = 1.03f, RailZ = 7.55f;        ///< the railing's top
 constexpr float TableY = 0.74f;                      ///< the cake table's top
 constexpr float CakeScale = 1.45f;                   ///< the cake is seen from seven metres away
@@ -95,7 +95,7 @@ void ClubhouseFeasts::build( int feast, SetS &s )
         return static_cast<int>( s.m_meshes.size() ) - 1;
     };
     auto put = [&]( PartE kind, int m, const Matrix &at, float phase = 0.0f )
-    { s.m_parts.push_back( { kind, m, at, phase } ); };
+    { s.m_parts.push_back( { kind, m, at, phase, -1 } ); };
     MeshBuilder soft, thin;
     switch ( static_cast<FeastE>( feast ) )
     {
@@ -130,6 +130,7 @@ void ClubhouseFeasts::build( int feast, SetS &s )
             feastNest( thin, floor[i], 0.2f, 5u + i );
             feastEgg( soft, floor[i] + Vector3{ 0.0f, 0.035f, 0.0f }, 0.8f * i, 0.2f, i );
         }
+        MeshBuilder hung[2];   // only while the bush, the box on the railing are there (hosts())
         for ( int i = 0; i < 7; ++i )
         {
             // on the bush's near side, as if hung into it
@@ -138,13 +139,14 @@ void ClubhouseFeasts::build( int feast, SetS &s )
             const float   c = std::cos( up );
             const Vector3 p =
                 Bush + Vector3{ std::sin( a ) * c * 0.35f, std::sin( up ) * 0.32f - 0.05f, std::cos( a ) * c * 0.35f };
-            feastEgg( soft, p, a, 0.12f, i );
+            feastEgg( hung[0], p, a, 0.12f, i );
         }
         for ( int i = 0; i < 7; ++i )
         {
             const float x[7] = { 3.05f, 2.35f, -1.85f, -2.55f, -4.2f, -4.95f, 1.75f };
-            feastEgg( soft, { x[i], i == 6 ? RailY : RailY + 0.19f, RailZ - 0.04f }, 0.9f * i, 0.15f, i + 2 );
+            feastEgg( i == 2 || i == 3 ? hung[1] : soft, { x[i], i == 6 ? RailY : RailY + 0.19f, RailZ - 0.04f }, 0.9f * i, 0.15f, i + 2 );
         }
+        for ( int i = 0; i < 2; ++i ) put( PartE::TOON, mesh( hung[i] ), MatrixIdentity() ), s.m_parts.back().m_host = i;
         break;
     }
     case FeastE::LANTERN:
@@ -240,6 +242,30 @@ void ClubhouseFeasts::build( int feast, SetS &s )
     put( PartE::PLAIN, mesh( thin ), MatrixIdentity() );
 }
 
+std::vector<Vector3> ClubhouseFeasts::corners( FeastE feast )
+{
+    std::vector<Vector3> out;
+    SetS                 s;
+    MeshBuilder::deferUploads( true );
+    build( static_cast<int>( feast ), s );
+    MeshBuilder::deferUploads( false );
+    for ( const PartS &p : s.m_parts )
+    {
+        if ( p.m_kind == PartE::CAT_HAT || p.m_host >= 0 ) continue;
+        const Mesh &m = s.m_meshes[static_cast<size_t>( p.m_mesh )];
+        const bool  sways = p.m_kind == PartE::BALLOON || p.m_kind == PartE::LANTERN;
+        for ( int k = 0; k < ( sways ? 4 : 1 ); ++k )
+        {
+            const float  a = sways ? 0.055f : 0.0f;
+            const Matrix at = MatrixMultiply( MatrixMultiply( MatrixRotateZ( k & 1 ? a : -a ), MatrixRotateX( k & 2 ? a : -a ) ), p.m_at );
+            for ( int i = 0; i < m.vertexCount; ++i )
+                out.push_back( Vector3Transform( { m.vertices[3 * i], m.vertices[3 * i + 1], m.vertices[3 * i + 2] }, at ) );
+        }
+    }
+    for ( Mesh &m : s.m_meshes ) UnloadMesh( m );
+    return out;
+}
+
 const Mesh *ClubhouseFeasts::catHat() const
 {
     const SetS &s = m_set[static_cast<int>( FeastE::BIRTHDAY )];
@@ -304,6 +330,7 @@ void ClubhouseFeasts::draw( Renderer &r, const Matrix &world, bool evening, floa
         {
             const Mesh &m = s.m_meshes[static_cast<size_t>( p.m_mesh )];
             if ( m.vertexCount == 0 || p.m_kind == PartE::CAT_HAT ) continue;
+            if ( p.m_host >= 0 && !( m_hosts >> p.m_host & 1u ) ) continue;
             Matrix at = p.m_at;
             if ( p.m_kind == PartE::BALLOON || p.m_kind == PartE::LANTERN )
             {

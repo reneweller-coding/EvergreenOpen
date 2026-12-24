@@ -421,7 +421,7 @@ int buildCompanionCap( ModelS &m, int companion )
     return duck ? static_cast<int>( D_HEAD ) : static_cast<int>( Q_HEAD );
 }
 
-Vector3 buildCompanionRod( Mesh &rod, int companion )
+Vector3 buildCompanionRod( Mesh &rod, Mesh &ribbon, Vector3 &foot, int companion )
 {
     const int  k = std::clamp( companion, 0, companionCount() - 1 );
     // The back behind the shoulders, the body's half axes there, and the head's middle and height.
@@ -436,7 +436,7 @@ Vector3 buildCompanionRod( Mesh &rod, int companion )
     }
     const float   z = B.z * 0.18f;
     const Vector3 a = { 0.0f, B.y * 0.86f, z }, tip = { B.x * 0.6f, top + 0.104f, head.z + 0.05f }, knee = { 0.0f, top + 0.165f, z - 0.004f };
-    MeshBuilder   mb;
+    MeshBuilder   mb, band;
     Vector3       last = a;
     for ( int i = 1; i <= 14; ++i )
     {
@@ -453,11 +453,13 @@ Vector3 buildCompanionRod( Mesh &rod, int companion )
     {
         const float   t = 2.0f * Pi * i / 20.0f;
         const Vector3 p = { std::sin( t ) * B.x * 1.05f, std::cos( t ) * B.y * 1.04f, z };
-        if ( i > 0 ) mb.tube( r0, p, 0.0042f, 6, red );
+        if ( i > 0 ) band.tube( r0, p, 0.0042f, 6, red );
         r0 = p;
     }
-    for ( float s : { -1.0f, 1.0f } ) blob( mb, a + Vector3{ s * 0.012f, 0.009f, 0.0f }, { 0.011f, 0.007f, 0.006f }, red, scaleColor( red, 0.8f ), 9, 6 );
+    for ( float s : { -1.0f, 1.0f } ) blob( band, a + Vector3{ s * 0.012f, 0.009f, 0.0f }, { 0.011f, 0.007f, 0.006f }, red, scaleColor( red, 0.8f ), 9, 6 );
     rod = mb.build();
+    ribbon = band.build();
+    foot = a;
     return tip;
 }
 
@@ -1389,10 +1391,12 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
     // ---- what it shows: petting, rain, a sniff, the hint
     const bool between = f.m_phase == CompanionPhaseE::AIM || f.m_phase == CompanionPhaseE::RESULT || f.m_phase == CompanionPhaseE::HOLE_DONE ||
                          f.m_phase == CompanionPhaseE::INTRO || f.m_phase == CompanionPhaseE::NONE;
+    const bool calm = !f.m_sitBy && !s.m_deck;   // no tricks beside an angler nor on a jetty's narrow planks
+    if ( !calm && isTrick( s.m_act ) ) s.m_act = CA_NONE;
     if ( f.m_pet && between && !f.m_computer )
     {
         startAct( s, CA_PET, true );
-        const int trick = friendPick( f.m_hearts, s.m_lastTrick, c.m_rng.uniform(), false );   // petted: it thanks with a trick
+        const int trick = calm ? friendPick( f.m_hearts, s.m_lastTrick, c.m_rng.uniform(), false ) : -1;   // petted: it thanks with a trick
         if ( trick >= 0 ) s.m_next = CA_TRICK + trick, s.m_lastTrick = trick;
         if ( xmasActive() ) stickerMoment( "xmas_cap" );   // the sticker page "Weihnachten"
         if ( feastActive( FeastE::LANTERN ) ) stickerMoment( "feast_walk" );   // the page "Feste"
@@ -1427,7 +1431,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         }
     }
 
-    if ( f.m_phase == CompanionPhaseE::AIM && still && s.m_act == CA_NONE && s.m_job == CJ_HEEL && f.m_hearts > 0 && !f.m_putt && !f.m_computer && s.m_demo < 0 )
+    if ( f.m_phase == CompanionPhaseE::AIM && still && s.m_act == CA_NONE && s.m_job == CJ_HEEL && f.m_hearts > 0 && !f.m_putt && !f.m_computer && s.m_demo < 0 && calm )
     {
         // A long quiet look at the shot: one trick by itself, at its place beside the ball (what it brings, it brings when petted).
         s.m_trickT -= dt;
@@ -1691,6 +1695,18 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         followThrough( c, dt, 11.0f );
         poseDuck( c, f, trick >= 0 ? static_cast<int>( CA_NONE ) : s.m_act, s.m_actT, duck ? s.m_roll : 0.0f, dt );
         if ( trick >= 0 ) companionTrickPose( c, trick, s.m_actT, dt );
+    }
+    if ( feastActive( FeastE::LANTERN ) )
+    {
+        // For a trick it sticks its lantern into the ground on its right (it rolls and prances to its left, or ahead).
+        const bool down = trick >= 0 && !brings;
+        if ( down && s.m_rodDown <= 0.0f )
+        {
+            const Vector3 F = fwdOf( c.m_yaw );
+            s.m_rodAt = { c.m_pos.x - F.z * 0.52f, 0.0f, c.m_pos.z + F.x * 0.52f };
+            s.m_rodAt.y = w.ground( s.m_rodAt.x, s.m_rodAt.z ), s.m_rodYaw = c.m_yaw;
+        }
+        s.m_rodDown = clampf( s.m_rodDown + ( down ? dt : -dt ) / 0.35f, 0.0f, 1.0f );
     }
     // a trick broken off (the swing begins) or over: out of its pose in a moment, not at once
     if ( wasTrick && s.m_act != before ) s.m_blendT = TrickEase;

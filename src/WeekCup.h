@@ -144,8 +144,7 @@ void drawCupIcon( Vector2 c, float h, MedalE medal );
  *        (WeekCupShelf.cpp).
  * @param[in,out] r      the renderer
  * @param[in]     world  the terrace's frame
- * @param[in]     at     the first place on the shelf's upper board (the terrace's frame; the board runs along +z, its front
- *                       edge is at -x)
+ * @param[in]     at     the middle of the bracket's top (the terrace's frame; it runs along +z, its front edge is at -x)
  * @param[in]     cups   cupsWon()
  */
 void cupShelfDraw( Renderer &r, const Matrix &world, Vector3 at, int cups );

@@ -55,18 +55,12 @@ void TerraceDecor::want( const TerraceViewS &v )
                         } );
 }
 
-int TerraceDecor::itemAt( const TerraceViewS &v, int place )
-{
-    const bool taken = v.m_tableTaken && place == static_cast<int>( TerracePlaceE::TABLE );
-    return taken ? 0 : v.m_layout.m_item[place];
-}
-
 void TerraceDecor::makeShapes( const TerraceViewS &v, CacheT &cache )
 {
     std::vector<std::pair<int, std::shared_ptr<TerraceShapeS>>> todo;
     for ( int place = 0; place < TerracePlaces; ++place )
     {
-        const int                             item = itemAt( v, place );
+        const int                             item = v.m_layout.m_item[place];
         std::shared_ptr<const TerraceShapeS> *slot = item > 0 ? &cache[item * 4 + v.m_season] : nullptr;
         if ( !slot || *slot ) continue;
         auto made = std::make_shared<TerraceShapeS>();
@@ -96,10 +90,10 @@ std::unique_ptr<TerraceDecor::BuiltS> TerraceDecor::build( const TerraceViewS &v
     makeShapes( v, cache );
     for ( int place = 0; place < TerracePlaces; ++place )
     {
-        const int item = itemAt( v, place );
+        const int item = v.m_layout.m_item[place];
         if ( item <= 0 ) continue;
         const std::shared_ptr<const TerraceShapeS> &shape = cache[item * 4 + v.m_season];
-        const Vector3                               at = terraceFoot( place, v.m_snowman );
+        const Vector3                               at = terraceFoot( place, v.m_guests );
         const float  yaw = terraceYaw( place, v.m_layout.m_turn[place] ) + shape->m_front;
         const Matrix m = MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( at.x, at.y, at.z ) );
         plain.append( shape->m_plain, m );

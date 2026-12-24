@@ -49,6 +49,20 @@ public:
     /** @return something of a feast hangs where the album reward's bunting would */
     static bool hangsOver();
 
+    /**
+     * @brief What the painted eggs lie in: the player may have put something else there (Terrace.h).
+     * @param[in] bush  the round bush stands beside the notice board
+     * @param[in] box   the flower box stands on the railing's middle
+     */
+    void hosts( bool bush, bool box ) { m_hosts = ( bush ? 1u : 0u ) | ( box ? 2u : 0u ); }
+
+    /**
+     * @param[in] feast  which
+     * @return every corner of a feast's things in the terrace's frame, what sways at both ends of its sway, without the eggs
+     *         in their hosts (the checks: nothing may stick in the furniture)
+     */
+    static std::vector<Vector3> corners( FeastE feast );
+
     /** @brief Starts making the meshes of the feasts that are on (at the game's start; else the first draw()). */
     void startBuild();
 
@@ -74,6 +88,7 @@ private:
         int    m_mesh = 0;             ///< index into SetS::m_meshes
         Matrix m_at{};                 ///< its place in the terrace's frame
         float  m_phase = 0.0f;         ///< its own rhythm
+        int    m_host = -1;            ///< it is there only with its host (hosts(): 0 the bush, 1 the flower box)
     };
 
     /** @brief A soft light. */
@@ -100,6 +115,7 @@ private:
     static void build( int feast, SetS &s );
 
     SetS      m_set[static_cast<int>( FeastE::COUNT )];   ///< by FeastE
+    unsigned  m_hosts = 3u;                               ///< hosts()
     Fireworks m_fireworks;                                ///< New Year's Eve over the hills
     float     m_party = -1.0f;                            ///< the flourish's clock (s; below 0: not yet)
 };

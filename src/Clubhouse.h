@@ -150,17 +150,6 @@ public:
     }
 
     /**
-     * @brief Something else stands on the round table (a birthday cake): the player's piece steps aside meanwhile. Its top is
-     *        0.74 m over the floor at TerracePlaceE::TABLE.
-     * @param[in] taken  it is needed
-     */
-    void reserveTable( bool taken )
-    {
-        if ( taken != m_tableTaken ) m_furnishNow = true;
-        m_tableTaken = taken;
-    }
-
-    /**
      * @brief The terrace's camera.
      * @param[out] pos     eye
      * @param[out] target  look-at
@@ -256,7 +245,6 @@ private:
 
     // The player's furniture (Terrace.h).
     TerraceShowS            m_show;                ///< the menu's wish
-    bool                    m_tableTaken = false;  ///< reserveTable()
     bool                    m_furnishNow = true;   ///< the settings are asked again now (else once a second, with the notes)
     float                   m_lookK = -1.0f;       ///< < 0: the camera has no place yet
     Vector3                 m_lookEye{}, m_lookTarget{};   ///< the camera on its way (frame)

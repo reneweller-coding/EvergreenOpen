@@ -1221,7 +1221,7 @@ public:
         for ( ModelS &m : m_mates ) m.release();
         m_winterHog.release();
         for ( ModelS &m : m_caps ) m.release();
-        for ( Mesh *set : { m_rod, m_paper, m_paperLit } )
+        for ( Mesh *set : { m_rod, m_ribbon, m_paper, m_paperLit } )
             for ( int i = 0; i < static_cast<int>( CompanionE::COUNT ); ++i )
             {
                 if ( set[i].vertexCount > 0 ) UnloadMesh( set[i] );
@@ -1384,14 +1384,26 @@ public:
                 const int     k = c.m_companion;
                 const float   dusk = clampf( weatherNow().m_dusk, 0.0f, 1.0f ), small = CompanionLantern * size;
                 const bool    lit = dusk > 0.1f && !shadow;
-                const Vector3 hook = Vector3Transform( m_rodTip[k], world[0] );
+                Matrix        rod = world[0];
+                Vector3       under = c.m_pos;
+                if ( const float down = smooth01( c.m_caddie.m_rodDown ); down > 0.0f )
+                {
+                    // a trick: over to the ground beside it in a little arc, and back
+                    const Vector3 a = c.m_caddie.m_rodAt - m_rodFoot[k] * size + Vector3{ 0.0f, -0.015f + 0.35f * down * ( 1.0f - down ), 0.0f };
+                    const Matrix  stuck = MatrixMultiply( MatrixMultiply( MatrixScale( size, size, size ), MatrixRotateY( c.m_caddie.m_rodYaw ) ), MatrixTranslate( a.x, a.y, a.z ) );
+                    const float *from = &world[0].m0, *to = &stuck.m0;   // (sixteen floats in a row)
+                    for ( int i = 0; i < 16; ++i ) ( &rod.m0 )[i] = lerpf( from[i], to[i], down );
+                    under = Vector3Lerp( c.m_pos, c.m_caddie.m_rodAt, down );
+                }
+                const Vector3 hook = Vector3Transform( m_rodTip[k], rod );
                 const Matrix  hang = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixScale( small, small, small ), MatrixRotateX( m_swing.x ) ), MatrixMultiply( MatrixRotateZ( m_swing.y ), MatrixRotateY( c.m_yaw ) ) ),
                                                      MatrixTranslate( hook.x, hook.y, hook.z ) );
-                r.draw( m_rod[k], LitModeE::PLAIN, world[0] );
+                r.draw( m_ribbon[k], LitModeE::PLAIN, world[0] );
+                r.draw( m_rod[k], LitModeE::PLAIN, rod );
                 r.draw( lit ? m_paperLit[k] : m_paper[k], lit ? LitModeE::UNLIT : LitModeE::PLAIN, hang );
                 if ( lit && !r.inReflection() )
                 {
-                    const Vector3 at[2] = { Vector3Transform( { 0.0f, -LanternDrop, 0.0f }, hang ), c.m_pos + Vector3{ 0.0f, 0.12f, 0.0f } };
+                    const Vector3 at[2] = { Vector3Transform( { 0.0f, -LanternDrop, 0.0f }, hang ), under + Vector3{ 0.0f, 0.12f, 0.0f } };
                     Color         tint[2] = { feastLanternGlow( k % PaperLanterns ), feastLanternGlow( k % PaperLanterns ) };
                     tint[0].a = static_cast<unsigned char>( 95.0f * dusk ), tint[1].a = static_cast<unsigned char>( 26.0f * dusk );
                     const float rad[2] = { 1.05f * small, 0.55f };
@@ -1461,9 +1473,11 @@ private:
     };
     static constexpr float CompanionLantern = 0.245f;                  ///< the lantern's size in the companion's own units
     Mesh           m_rod[static_cast<int>( CompanionE::COUNT )]{};     ///< the lantern festival's rods (built when first needed)
+    Mesh           m_ribbon[static_cast<int>( CompanionE::COUNT )]{};  ///< ... the ribbons they are tied with
     Mesh           m_paper[static_cast<int>( CompanionE::COUNT )]{};   ///< ... their lanterns by day
     Mesh           m_paperLit[static_cast<int>( CompanionE::COUNT )]{};   ///< ... and aglow
     Vector3        m_rodTip[static_cast<int>( CompanionE::COUNT )]{};  ///< where they hang
+    Vector3        m_rodFoot[static_cast<int>( CompanionE::COUNT )]{}; ///< the rods' lower ends
     Vector2        m_swing{}, m_swingV{};   ///< the lantern's swing (rad, rad/s)
     Vector3        m_swingAt{};             ///< the companion's place a frame ago
     float          m_swingSpeed = 0.0f;     ///< its speed then
@@ -1668,7 +1682,7 @@ private:
         if ( xmasActive() && m_caps[k].m_nodes.empty() ) m_capNode[k] = buildCompanionCap( m_caps[k], k );
         if ( feastActive( FeastE::LANTERN ) && m_rod[k].vertexCount == 0 )
         {
-            m_rodTip[k] = buildCompanionRod( m_rod[k], k );
+            m_rodTip[k] = buildCompanionRod( m_rod[k], m_ribbon[k], m_rodFoot[k], k );
             MeshBuilder day, lit;
             feastLantern( day, k % PaperLanterns, false );
             feastLantern( lit, k % PaperLanterns, true );

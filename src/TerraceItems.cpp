@@ -622,15 +622,15 @@ void roseBench( TerraceShapeS &o, int season )
 {
     MeshBuilder &mb = o.m_plain;
     bench( mb, 1.5f, { 232, 226, 212, 255 }, { 206, 198, 182, 255 } );
-    // the arch behind it: two lattice posts and a bow
+    // the arch behind it: two lattice posts and a bow, low enough for the feasts' strings above it
     const Color white = { 246, 242, 232, 255 };
-    const float z0 = -0.19f;
+    const float z0 = -0.19f, post = 0.98f, bow = 0.64f;
     auto        arch = [&]( float t, float r )
-    { return Vector3{ -std::cos( Pi * t ) * r, 1.1f + std::sin( Pi * t ) * 0.78f * r / 0.84f, z0 }; };
+    { return Vector3{ -std::cos( Pi * t ) * r, post + std::sin( Pi * t ) * bow * r / 0.84f, z0 }; };
     for ( float zz : { -0.05f, 0.05f } )
         for ( float r : { 0.84f } )
         {
-            for ( float s : { -1.0f, 1.0f } ) mb.cube( { s * r, 0.55f, z0 + zz }, { 0.03f, 1.1f, 0.03f }, white );
+            for ( float s : { -1.0f, 1.0f } ) mb.cube( { s * r, post * 0.5f, z0 + zz }, { 0.03f, post, 0.03f }, white );
             for ( int i = 0; i < 12; ++i )
                 mb.tube( arch( i / 12.0f, r ) + Vector3{ 0, 0, zz }, arch( ( i + 1 ) / 12.0f, r ) + Vector3{ 0, 0, zz },
                          0.015f, 6, white );
@@ -639,7 +639,7 @@ void roseBench( TerraceShapeS &o, int season )
         mb.tube( arch( i / 12.0f, 0.84f ) - Vector3{ 0, 0, 0.05f }, arch( i / 12.0f, 0.84f ) + Vector3{ 0, 0, 0.05f },
                  0.01f, 5, white );
     for ( float s : { -1.0f, 1.0f } )
-        for ( int i = 0; i < 5; ++i ) mb.cube( { s * 0.84f, 0.18f + 0.2f * i, z0 }, { 0.02f, 0.02f, 0.1f }, white );
+        for ( int i = 0; i < 5; ++i ) mb.cube( { s * 0.84f, 0.14f + 0.19f * i, z0 }, { 0.02f, 0.02f, 0.1f }, white );
     // the roses climb up both sides and over
     const Color bloom = season == SPRING   ? Color{ 250, 190, 206, 255 }
                         : season == AUTUMN ? Color{ 236, 128, 90, 255 }
@@ -648,8 +648,8 @@ void roseBench( TerraceShapeS &o, int season )
     for ( int i = 0; i < 34; ++i )
     {
         const float   t = i / 33.0f;
-        const Vector3 p = t < 0.3f   ? Vector3{ -0.84f, 1.1f * t / 0.3f, z0 }
-                          : t > 0.7f ? Vector3{ 0.84f, 1.1f * ( 1.0f - t ) / 0.3f, z0 }
+        const Vector3 p = t < 0.3f   ? Vector3{ -0.84f, post * t / 0.3f, z0 }
+                          : t > 0.7f ? Vector3{ 0.84f, post * ( 1.0f - t ) / 0.3f, z0 }
                                      : arch( ( t - 0.3f ) / 0.4f, 0.84f );
         const Vector3 q = p + Vector3{ ( hash( i ) - 0.5f ) * 0.07f, 0.02f + ( hash( i + 40 ) - 0.5f ) * 0.05f,
                                        ( hash( i + 80 ) - 0.5f ) * 0.05f + 0.02f };
@@ -1834,14 +1834,14 @@ void cuckoo( TerraceShapeS &o )
 
 void picture( TerraceShapeS &o )
 {
-    MeshBuilder &mb = o.m_plain;
-    const float  w = 0.36f, h = 0.25f;
+    MeshBuilder  mb, knobs;   // painted large, hung small: the team's pennant shares the wall
+    const float  w = 0.33f, h = 0.27f;
     for ( float s : { -1.0f, 1.0f } )
     {
         mb.cube( { 0, s * h, 0.025f }, { 2 * w + 0.07f, 0.06f, 0.05f }, Brass );
         mb.cube( { s * w, 0, 0.025f }, { 0.06f, 2 * h + 0.06f, 0.05f }, Brass );
         for ( float t : { -1.0f, 1.0f } )
-            blob( o.m_soft, { s * w, t * h, 0.045f }, { 0.045f, 0.045f, 0.02f }, scaleColor( Brass, 1.08f ), 9, 6 );
+            blob( knobs, { s * w, t * h, 0.045f }, { 0.045f, 0.045f, 0.02f }, scaleColor( Brass, 1.08f ), 9, 6 );
     }
     // the painting: sky, sun, hills, a fairway to the green, a pond, trees, the flag
     auto area = [&]( std::initializer_list<Vector2> pts, float z, Color c )
@@ -1881,6 +1881,8 @@ void picture( TerraceShapeS &o )
     tri2( mb, { 0.19f * w, 0.03f * h + 0.1f, 0.026f }, { 0.19f * w, 0.03f * h + 0.065f, 0.026f },
           { 0.19f * w + 0.052f, 0.03f * h + 0.083f, 0.026f }, Red );
     mb.cube( { 0, -h - 0.0f, 0.052f }, { 0.12f, 0.026f, 0.006f }, scaleColor( Brass, 0.8f ) );
+    o.m_plain.append( mb, MatrixScale( 0.7f, 0.7f, 1.0f ) );
+    o.m_soft.append( knobs, MatrixScale( 0.7f, 0.7f, 1.0f ) );
 }
 
 void flamingo( TerraceShapeS &o, int season )

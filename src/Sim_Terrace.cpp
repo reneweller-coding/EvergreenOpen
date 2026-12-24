@@ -8,6 +8,8 @@
  * @author Rene Weller
  */
 #include "Clubhouse.h"
+#include "ClubhouseFeasts.h"
+#include "ClubhouseXmas.h"
 #include "Companion.h"
 #include "MathUtil.h"
 #include "Rng.h"
@@ -62,6 +64,8 @@ std::vector<ObstacleS> obstacles()
           0,
           { 0.42f, 0.735f, 0.42f },
           0 },   // the round top's inner square; its rim is a check of its own
+        { "the team's pennant", { WallPennant.x, 0, WallPennant.z }, 0, { 0.1f, WallPennant.y + 0.03f, 0.24f }, WallPennant.y - 0.75f },
+        { "the weekly cups", { WallCups.x, 0, WallCups.z }, 0, { 0.14f, WallCups.y + 0.28f, 0.26f }, WallCups.y - 0.16f },
     };
     for ( float z : { -4.6f, 0.9f, 3.9f } )
         o.push_back( { "a window's flower box", { 3.97f, 0, z }, 0, { 0.15f, 1.25f, 0.5f }, 0.77f } );
@@ -97,10 +101,10 @@ struct RoomS
     float   m_low, m_high;
 };
 
-RoomS roomOf( int place, bool snowman )
+RoomS roomOf( int place, unsigned guests )
 {
     const TerracePlaceS &p = terracePlace( place );
-    const Vector3        at = terraceFoot( place, snowman );
+    const Vector3        at = terraceFoot( place, guests );
     return { at, p.m_yaw, p.m_round, p.m_half, at.y + p.m_low, at.y + p.m_high };
 }
 
@@ -148,9 +152,9 @@ void rooms( SimLog &log )
     const std::vector<ObstacleS> things = obstacles();
     int                          bad = 0, near = 0;
     for ( int p = 0; p < TerracePlaces; ++p )
-        for ( bool snowman : { false, true } )
+        for ( unsigned guests : { 0u, 1u, 2u, 3u } )
         {
-            const RoomS r = roomOf( p, snowman );
+            const RoomS r = roomOf( p, guests );
             for ( const ObstacleS &o : things )
             {
                 if ( p == static_cast<int>( TerracePlaceE::TABLE ) && std::string( o.m_name ) == "the table" ) continue;
@@ -161,7 +165,7 @@ void rooms( SimLog &log )
             }
             for ( int q = p + 1; q < TerracePlaces; ++q )
             {
-                const RoomS s = roomOf( q, snowman );
+                const RoomS s = roomOf( q, guests );
                 ObstacleS   o{ terracePlace( q ).m_id,
                                { s.m_at.x, 0, s.m_at.z },
                                s.m_yaw,
@@ -344,6 +348,66 @@ void pieces( SimLog &log )
     log.check( most < 90000, "no piece is too rich for the Steam Deck (%d triangles)", most );
 }
 
+/** @brief The feasts' things and Christmas time's among the player's pieces: nothing may stick in a piece, nothing hang in the air. */
+void feasts( SimLog &log )
+{
+    struct GuestS
+    {
+        const char          *m_name;
+        unsigned             m_guests;
+        int                  m_season;   ///< -1: any
+        std::vector<Vector3> m_at;
+    };
+    std::vector<GuestS> all;
+    const char *const   names[] = { "New Year's Eve", "Easter", "the lantern festival", "the birthday" };
+    for ( int f = 0; f < static_cast<int>( FeastE::COUNT ); ++f )
+        all.push_back( { names[f], GUEST_FEAST, -1, ClubhouseFeasts::corners( static_cast<FeastE>( f ) ) } );
+    all.push_back( { "Christmas in the snow", GUEST_SNOWMAN, 3, ClubhouseXmas::corners( true ) } );
+    all.push_back( { "Christmas without snow", 0u, 1, ClubhouseXmas::corners( false ) } );
+    int bad = 0, corners = 0;
+    for ( const GuestS &g : all )
+    {
+        corners += static_cast<int>( g.m_at.size() );
+        for ( int place = 0; place < TerracePlaces; ++place )
+        {
+            // First the room: most things are far away.
+            const TerracePlaceS &p = terracePlace( place );
+            const Vector3        at = terraceFoot( place, g.m_guests );
+            std::vector<Vector3> close;
+            const float          reach = 0.02f + ( p.m_round > 0.0f ? p.m_round : std::hypot( p.m_half.x, p.m_half.z ) );
+            for ( const Vector3 &v : g.m_at )
+                if ( std::hypot( v.x - at.x, v.z - at.z ) < reach && v.y > at.y + p.m_low - 0.02f && v.y < at.y + p.m_high + 0.02f )
+                    close.push_back( v );
+            if ( close.empty() ) continue;
+            // Then the pieces themselves: a corner of the feast's closer than 2.5 cm to one of the piece's.
+            for ( int item = 1; item < TerraceItems; ++item )
+            {
+                if ( !terraceFits( item, place ) ) continue;
+                float   near = 1e9f;
+                Vector3 where{};
+                for ( int season = 0; season < 4; ++season )
+                {
+                    if ( g.m_season >= 0 && season != g.m_season ) continue;
+                    TerraceShapeS s;
+                    terraceShape( s, item, season );
+                    for ( int turn = 0; turn < p.m_turns; ++turn )
+                    {
+                        const Matrix         m = MatrixMultiply( MatrixRotateY( terraceYaw( place, turn ) ), MatrixTranslate( at.x, at.y, at.z ) );
+                        std::vector<Vector3> tri = triangles( s, 0.0f );
+                        for ( Vector3 &v : tri ) v = Vector3Transform( v, m );
+                        for ( const Vector3 &c : close )
+                            for ( const Vector3 &v : tri )
+                                if ( const float d = Vector3DistanceSqr( c, v ); d < near ) near = d, where = c;
+                    }
+                }
+                near = std::sqrt( near );
+                if ( near < 0.025f ) ++bad, log.info( "  %s: %s in \"%s\" is %.3f m from it at %.2f %.2f %.2f", g.m_name, terraceItem( item ).m_id, p.m_id, near, where.x, where.y, where.z );
+            }
+        }
+    }
+    log.check( bad == 0 && corners > 20000, "the feasts' things and the Christmas decoration keep clear of every piece (%d corners, %d touch)", corners, bad );
+}
+
 void choices( SimLog &log )
 {
     int                   freeOnes = 0, beds[6] = {}, bedPieces = 0;
@@ -435,6 +499,19 @@ void acorns( SimLog &log )
                "what was played already counts: 163 holes make %d acorns", had );
     s.m_discovered.insert( "critter:fox" );
     log.check( terraceEarned( s ) == had + AcornsSticker, "a sticker brings %d", AcornsSticker );
+    // A team's hole is in nobody's statistics: it has a counter of its own. A new catch is a sticker of the book.
+    {
+        SettingsS t = s;
+        terraceTeamHole( t, 4, 4, false ), terraceTeamHole( t, 5, 4, false ), terraceTeamHole( t, 3, 9, true );
+        log.check( terraceEarned( t ) == terraceEarned( s ) + 4 + 5 + 3, "a team's holes count like one's own, once for the team" );
+        std::stringstream io;
+        writeSettings( io, t );
+        SettingsS r;
+        readSettings( io, r );
+        const int catches = terraceEarned( t );
+        t.m_discovered.insert( "fish:trout" ), t.m_discovered.insert( "fish:trout" );
+        log.check( terraceEarned( r ) == catches && terraceEarned( t ) == catches + AcornsSticker, "... also after a restore; a new catch brings %d, the same fish again none", AcornsSticker );
+    }
     // One by one, never into debt, never twice.
     bool honest = true;
     int  traded = 0;
@@ -528,6 +605,7 @@ void terraceSuite( SimLog &log, unsigned seed )
     (void)seed;
     rooms( log );
     pieces( log );
+    feasts( log );
     choices( log );
     acorns( log );
 }

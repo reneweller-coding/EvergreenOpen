@@ -12,6 +12,7 @@
 #include "Companion.h"
 #include "Course.h"
 #include "GolferPoses.h"
+#include "Friends.h"
 #include "Game.h"
 #include "Lang.h"
 #include "Palette.h"
@@ -694,6 +695,7 @@ void Game::teamCompanion( DecorContextS &ctx )
     f = ctx.m_companion;
     f.m_companion = companionOf( m_settings, lookOf( m_team.m_partner ).m_id );
     f.m_putt = false, f.m_onGreen = false, f.m_pet = false, f.m_hint = false, f.m_computer = true;
+    f.m_hearts = friendHearts( m_settings, f.m_companion );   // its own (Friends.h), not the player's companion's
     const Vector3 F = ahead( f.m_aim ), R = rightOf( F ) * f.m_side;
     // Which side of the ball the partner is on; at the high five the two companions keep to different sides.
     const float out = m_team.m_five < 0.0f && Vector3DotProduct( m_team.m_at - f.m_ball, R ) > 0.0f ? 1.0f : -1.0f;

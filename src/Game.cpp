@@ -879,7 +879,7 @@ void Game::finishHole()
         ghostHoleDone( p, score.m_strokes );
         if ( recording() && !m_round.m_computer[p] ) flags |= recordHole( m_settings, c, holeIdx, score );
     }
-    if ( recording() ) friendsHole();   // the companions that came along
+    if ( keeping() ) friendsHole();   // the companions that came along
     m_round.updateHonour();
     if ( teamRound().active() ) teamHoleFinished();
     ++m_round.m_current;
@@ -926,7 +926,7 @@ void Game::advanceAfterHole()
         ghostRoundDone();   // the best round's ball is kept
         if ( teamRound().active() ) teamRoundOver();
         eventRoundOver( m_round, m_settings, !m_demo && m_launch.m_screenshot.empty() );
-        if ( recording() ) acornsRound();   // what the round brought for the terrace
+        if ( keeping() ) acornsRound();   // what the round brought for the terrace
         if ( eventSkipScorecard() )
         {
             returnToMenu();

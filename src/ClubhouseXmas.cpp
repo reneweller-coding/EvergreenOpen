@@ -50,7 +50,7 @@ void ClubhouseXmas::build()
         xmasLights( thin, bulbs, &m_glow, p + Vector3{ 0.0f, 0.0f, -0.05f }, q + Vector3{ 0.0f, 0.0f, -0.05f }, 0.2f, 0.27f, 0.021f );
     }
     // Presents: by the notice board and by the lamp post.
-    xmasGift( soft, { 1.46f, 0.0f, 6.72f }, 0.25f, 0.44f, 0 );   // clear of the pot by the board (TerracePlaceE::BOARD)
+    xmasGift( soft, { 1.5f, 0.0f, 6.66f }, 0.25f, 0.4f, 0 );   // clear of the pot by the board (TerracePlaceE::BOARD)
     xmasGift( soft, { 1.86f, 0.0f, 6.38f }, -0.5f, 0.28f, 4 );
     xmasGift( soft, { -5.35f, 0.0f, 6.95f }, 0.5f, 0.46f, 1 );
     xmasGift( soft, { -4.9f, 0.0f, 6.7f }, -0.3f, 0.3f, 2 );
@@ -60,6 +60,24 @@ void ClubhouseXmas::build()
     m_bulbs = bulbs.build();
     m_snowman = man.build();
     m_twigs = twigs.build();
+}
+
+std::vector<Vector3> ClubhouseXmas::corners( bool winter )
+{
+    ClubhouseXmas x;
+    MeshBuilder::deferUploads( true );
+    x.build();
+    MeshBuilder::deferUploads( false );
+    std::vector<Vector3> out;
+    for ( Mesh *m : { &x.m_soft, &x.m_thin, &x.m_bulbs, &x.m_snowman, &x.m_twigs } )
+    {
+        const bool man = m == &x.m_snowman || m == &x.m_twigs;
+        for ( int i = 0; i < m->vertexCount && ( winter || !man ); ++i )
+            out.push_back( { m->vertices[3 * i], m->vertices[3 * i + 1], m->vertices[3 * i + 2] } );
+        UnloadMesh( *m );
+        *m = Mesh{};
+    }
+    return out;
 }
 
 void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time )

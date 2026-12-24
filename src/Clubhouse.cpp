@@ -905,8 +905,9 @@ void Clubhouse::furnish( float dt, const SettingsS &s )
         v.m_layout = terraceLayout( s );
         if ( m_show.m_item >= 0 && m_show.m_place >= 0 ) v.m_layout.m_item[m_show.m_place] = m_show.m_item, v.m_layout.m_turn[m_show.m_place] = m_show.m_turn;   // looked at before it is the player's
         v.m_season = m_season;
-        v.m_snowman = m_season == 3 && xmasActive();
-        v.m_tableTaken = m_tableTaken;
+        v.m_guests = terraceGuests( m_season == 3 );
+        m_parts->m_feasts.hosts( v.m_layout.m_item[static_cast<int>( TerracePlaceE::BOARD )] == static_cast<int>( TerraceItemE::BUSH ),
+                                 v.m_layout.m_item[static_cast<int>( TerracePlaceE::RAILTOP )] == static_cast<int>( TerraceItemE::FLOWERBOX ) );
         for ( int i = 0; i < companionCount(); ++i )
             if ( companionUnlocked( s, i ) ) v.m_there |= 1u << i;
         m_parts->m_terrace.want( v );
@@ -932,7 +933,7 @@ void Clubhouse::lookAt( Vector3 *eye, Vector3 *target ) const
     {
         const TerracePlaceS &p = terracePlace( m_show.m_place );
         *eye = p.m_eye;
-        at = terraceFoot( m_show.m_place, m_season == 3 && xmasActive() ) + Vector3{ 0.0f, p.m_lookY, 0.0f };
+        at = terraceFoot( m_show.m_place, terraceGuests( m_season == 3 ) ) + Vector3{ 0.0f, p.m_lookY, 0.0f };
     }
     else return;
     // The place in the middle of the picture's free side: the menu's panel covers the right.
@@ -1099,7 +1100,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
     for ( int i = 0; i < std::min( 2, m_trophies.m_matches ); ++i ) place( p.m_trophy[T_SILVER], 1, slot++, 0.2f );
     if ( m_trophies.m_tourEvent && slot < 8 ) place( p.m_trophy[T_PLAQUE], 1, slot++, -Pi * 0.5f );
     if ( m_trophies.m_daily && slot < 8 ) place( p.m_trophy[T_ROSETTE], 1, slot++, -Pi * 0.5f );
-    cupShelfDraw( r, m_world, p.m_shelf[1], m_trophies.m_weekCups );   // on a bracket of its own beside the shelf (WeekCup.h)
+    cupShelfDraw( r, m_world, WallCups, m_trophies.m_weekCups );   // on a bracket of its own beside the shelf (WeekCup.h)
     // The courses' medals hang in a row from the upper board's front edge.
     for ( size_t i = 0; i < m_trophies.m_medals.size(); ++i )
     {
@@ -1110,6 +1111,12 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
     }
     slot = 0;
     bool bunting = false, vane = false;
+    // The lower board holds eight things. With more: what hangs elsewhere anyway goes first, then the oldest.
+    int over = -8;
+    for ( int rw : m_trophies.m_rewards ) over += rw != REWARD_TEAM_PENNANT ? 1 : 0;
+    const bool full = over > 0;
+    for ( int rw : { REWARD_BUNTING, REWARD_WEATHERVANE } )
+        if ( std::count( m_trophies.m_rewards.begin(), m_trophies.m_rewards.end(), rw ) > 0 ) --over;
     for ( int rw : m_trophies.m_rewards )
     {
         if ( rw == REWARD_BUNTING ) bunting = true;
@@ -1117,11 +1124,11 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         if ( rw == REWARD_TEAM_PENNANT )
         {
             // On the wall beside the shelf, where it has room to hang.
-            const Vector3 nail = p.m_shelf[1] + Vector3{ 0.06f, 0.42f, -0.66f };
-            const Matrix  hang = MatrixMultiply( MatrixRotateX( 0.025f * std::sin( m_time * 0.8f ) ), MatrixTranslate( nail.x, nail.y, nail.z ) );
+            const Matrix hang = MatrixMultiply( MatrixRotateX( 0.025f * std::sin( m_time * 0.8f ) ), MatrixTranslate( WallPennant.x, WallPennant.y, WallPennant.z ) );
             r.draw( p.m_reward[rw], LitModeE::PLAIN, MatrixMultiply( hang, m_world ) );
             continue;
         }
+        if ( full && ( rw == REWARD_BUNTING || rw == REWARD_WEATHERVANE || over-- > 0 ) ) continue;
         if ( slot < 8 ) place( p.m_reward[rw], 0, slot++, -Pi * 0.5f + 0.4f );
     }
     if ( bunting && !xmasActive() && !ClubhouseFeasts::hangsOver() ) r.draw( p.m_bunting, LitModeE::PLAIN, m_world );

@@ -162,13 +162,26 @@ const TerraceItemS &terraceItem( int i );
 /** @return the piece may stand there (NONE anywhere) */
 bool terraceFits( int item, int place );
 
+/** @brief Guests of the season the pieces make room for (bits). */
+enum TerraceGuestE : unsigned
+{
+    GUEST_SNOWMAN = 1u,   ///< Christmas time's snowman in the garden: the lawn's hump gives way
+    GUEST_FEAST = 2u      ///< a feast's lucky pig, hare, lantern or cake on the boards (ClubhouseFeasts.cpp): what lies in front moves aside
+};
+
+constexpr Vector3 WallPennant = { 4.06f, 2.26f, 5.15f };   ///< the team's pennant hangs from here, 0.75 m long (Clubhouse.cpp)
+constexpr Vector3 WallCups = { 4.07f, 1.12f, 5.45f };      ///< the weekly cups' bracket over the cat's bench (WeekCupShelf.cpp)
+
+/** @return the guests there are just now (Feasts.h, Xmas.h) */
+unsigned terraceGuests( bool winter );
+
 /**
- * @brief Where a place is. The lawn's hump gives way while Christmas time's snowman stands in the garden.
- * @param[in] place    the place
- * @param[in] snowman  he does
+ * @brief Where a place is.
+ * @param[in] place   the place
+ * @param[in] guests  who else is there (TerraceGuestE): a place or two moves aside
  * @return its foot
  */
-Vector3 terraceFoot( int place, bool snowman );
+Vector3 terraceFoot( int place, unsigned guests );
 
 /** @return the way a piece's front looks after some steps of turning (rad) */
 float terraceYaw( int place, int turn );
@@ -260,5 +273,14 @@ std::vector<int> terraceChoices( const SettingsS &s, int place );
  * @return acorns
  */
 int terraceHoleAcorns( int par, int strokes, bool pickedUp );
+
+/**
+ * @brief A team's hole: it is nobody's own in the statistics, so its acorns have a counter of their own ("terrace_team").
+ * @param[in,out] s         the settings
+ * @param[in]     par       the hole's par
+ * @param[in]     strokes   the team's strokes
+ * @param[in]     pickedUp  the ball was picked up
+ */
+void terraceTeamHole( SettingsS &s, int par, int strokes, bool pickedUp );
 
 }   // namespace evergreen

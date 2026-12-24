@@ -34,6 +34,12 @@ public:
     /** @brief Starts making the meshes on a worker (Clubhouse::startBuild() at the game's start; else the first draw()). */
     void startBuild();
 
+    /**
+     * @param[in] winter  with the snowman
+     * @return every corner of its things in the terrace's frame (the checks: nothing may stick in the furniture)
+     */
+    static std::vector<Vector3> corners( bool winter );
+
     /** @brief Frees the meshes (before the window closes). */
     void unload();
 

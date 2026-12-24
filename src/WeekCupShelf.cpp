@@ -68,8 +68,7 @@ void cupShelfDraw( Renderer &r, const Matrix &world, Vector3 at, int cups )
     if ( ( cups & 7 ) == 0 ) return;
     const Color metals[3] = { { 206, 134, 80, 255 }, { 206, 212, 222, 255 }, { 248, 200, 70, 255 } };
     if ( board.vertexCount == 0 ) board = bracket();
-    const Vector3 on = Vector3Add( at, { 0.07f, -0.24f, -0.66f } );   // beside the boards, between them in height
-    r.draw( board, LitModeE::PLAIN, MatrixMultiply( MatrixTranslate( on.x, on.y, on.z ), world ) );
+    r.draw( board, LitModeE::PLAIN, MatrixMultiply( MatrixTranslate( at.x, at.y, at.z ), world ) );
     // The best stands in the middle, the others left and right.
     const Vector3 places[3] = { { -0.02f, 0, 0 }, { 0.0f, 0, 0.17f }, { 0.0f, 0, -0.17f } };
     int           n = 0;
@@ -77,7 +76,7 @@ void cupShelfDraw( Renderer &r, const Matrix &world, Vector3 at, int cups )
     {
         if ( !( cups & ( 1 << m ) ) ) continue;
         if ( mesh[m].vertexCount == 0 ) mesh[m] = lidded( metals[m] );
-        const Vector3 p = Vector3Add( on, places[n] );
+        const Vector3 p = Vector3Add( at, places[n] );
         const float   k = n == 0 ? 1.15f : 0.85f;
         ++n;
         r.draw( mesh[m], LitModeE::PLAIN,
