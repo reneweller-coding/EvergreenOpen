@@ -112,7 +112,7 @@ void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout f
             vec3 mauve = mix( vec3( 0.34, 0.30, 0.21 ), vec3( 0.49, 0.31, 0.45 ), landLook.x );
             mauve = mix( mauve, vec3( 0.50, 0.30, 0.20 ), landLook.y );
             vec3 heath = mix( vec3( 0.27, 0.27, 0.18 ), mauve, smoothstep( 0.28, 0.66, cush ) ) * ( 0.84 + 0.30 * noise( p * 9.0 ) );
-            heath *= ( 1.0 + 0.2 * gust.z * ( gustAt( p ) - 0.3 ) ) * ( 1.0 - 0.34 * among );
+            heath *= ( 1.0 + 0.2 * gust.z * ( gustAt( p ) - 0.3 ) ) * ( 1.0 - 0.24 * among ) * ( 1.0 + ( strokes - 0.5 ) * 0.7 * near );
             rough = mix( rough, heath, hp * 0.94 );
             float hb = dots( p, 0.1, 0.04, ( 0.7 * landLook.x + 0.25 * landLook.y ) * hp * smoothstep( 0.4, 0.7, cush ), fw, pk ) * ( 1.0 - 0.85 * among );
             rough = mix( rough, mix( vec3( 0.68, 0.43, 0.65 ), vec3( 0.62, 0.34, 0.24 ), landLook.y ), hb * 0.7 );
@@ -161,7 +161,6 @@ void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout f
 
     // The edges stand a little higher: the taller grass falls off to the shorter one in a short round bank (a lit or a
     // shaded lip, as the sun stands), with a soft shade at its foot. From afar a thin darker line keeps the outline.
-    float e = 0.5 / length( vec2( textureSize( grassField, 0 ) ) );
     float bank = ( 1.0 - smoothstep( 0.05, 0.55, abs( dm + 0.22 ) ) ) * ( 1.0 - smoothstep( 0.12, 0.45, fw ) );
     float step2 = ( 1.0 - smoothstep( 0.03, 0.30, abs( dg + 0.08 ) ) ) * ( 1.0 - smoothstep( 0.06, 0.3, fw ) );
     vec2 sunFlat = normalize( sunDir.xz + vec2( 1e-4 ) );
@@ -514,8 +513,10 @@ inline std::string groundSource( const char *litFs )
 {
     std::string       s = std::string( "#define EVERGREEN_GRASS_GROUND\n" ) + litFs;
     const std::string mode = "uniform int mode;", entry = "void main()";
-    if ( const size_t at = s.find( mode ); at != std::string::npos ) s.replace( at, mode.size(), "const int mode = 8;" );
-    if ( const size_t at = s.find( entry ); at != std::string::npos ) s.insert( at, std::string( GrassCommonGlsl ) + GrassGroundGlsl );
+    if ( const size_t at = s.find( mode ); at != std::string::npos )
+        s.replace( at, mode.size(), "const int mode = 8;" );
+    if ( const size_t at = s.find( entry ); at != std::string::npos )
+        s.insert( at, std::string( GrassCommonGlsl ) + GrassGroundGlsl );
     return s;
 }
 

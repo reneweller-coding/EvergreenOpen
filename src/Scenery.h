@@ -169,7 +169,9 @@ private:
         std::vector<Matrix> m_at;        ///< grass tufts
         std::vector<Matrix> m_flowers;   ///< flower clumps
         std::vector<Matrix> m_heather;   ///< heather cushions
-        GrassRunS           m_runs[Grass::PlantKinds];   ///< with the new grass: where each kind lies in Grass's buffers (the lists are empty)
+        GrassRunS           m_runs
+            [Grass::
+                 PlantKinds];   ///< with the new grass: where each kind lies in Grass's buffers (the lists are empty)
     };
     std::vector<TuftCellS> m_tufts;
     Grass                  m_grass;   ///< the ground's fields and the blades (Grass.h)

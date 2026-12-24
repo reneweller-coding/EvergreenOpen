@@ -70,16 +70,28 @@ int runShaderCheck( const LaunchS &launch )
     const std::string version = rlGetVersion() == RL_OPENGL_ES_30 ? "OpenGL ES 3.0 context" : "desktop GL context";
     std::printf( "shader check: GLSL %s on a %s (%s)\n", dialect == GlslE::ES_300 ? "ES 3.00" : "330", version.c_str(), "" );
 
-    const std::string           ground = groundSource( LitFs ), blades = grassVertexSource( GrassBladeVs ), plants = grassVertexSource( GrassPlantVs );
+    const std::string           ground = groundSource( LitFs ), blades = grassVertexSource( GrassBladeVs ),
+                                plants = grassVertexSource( GrassPlantVs );
     const std::vector<ProgramS> programs = {
-        { "lit", LitVs, LitFs },           { "lit instanced", InstVs, LitFs },      { "lit skinned", SkinVs, LitFs },
-        { "sky", SkyVs, SkyFs },           { "depth", LitVs, DepthFs },             { "depth instanced", InstVs, DepthFs },
-        { "depth skinned", SkinVs, DepthFs }, { "figure skinned", FigureSkinVs, FigureFs }, { "figure rigid", FigureRigidVs, FigureFs },
-        { "bright pass", DefaultVs, BrightFs }, { "blur", DefaultVs, BlurFs },
+        { "lit", LitVs, LitFs },
+        { "lit instanced", InstVs, LitFs },
+        { "lit skinned", SkinVs, LitFs },
+        { "sky", SkyVs, SkyFs },
+        { "depth", LitVs, DepthFs },
+        { "depth instanced", InstVs, DepthFs },
+        { "depth skinned", SkinVs, DepthFs },
+        { "figure skinned", FigureSkinVs, FigureFs },
+        { "figure rigid", FigureRigidVs, FigureFs },
+        { "bright pass", DefaultVs, BrightFs },
+        { "blur", DefaultVs, BlurFs },
         // The composite holds the depth of field; the lit programs the water's mirror (clip plane, mirrored winding)
         // and the weather (wet sheen, rain rings, drifting mist); the sky the rainbow.
-        { "composite+dof", DefaultVs, CompositeFs }, { "critter toon", CritterVs, CritterFs },
-        { "ground", LitVs, ground.c_str() }, { "grass blades", blades.c_str(), GrassFs }, { "grass plants", plants.c_str(), GrassFs } };
+        { "composite+dof", DefaultVs, CompositeFs },
+        { "critter toon", CritterVs, CritterFs },
+        { "ground", LitVs, ground.c_str() },
+        { "grass blades", blades.c_str(), GrassFs },
+        { "grass plants", plants.c_str(), GrassFs }
+    };
     int failed = 0;
     for ( const ProgramS &p : programs )
     {

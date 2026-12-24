@@ -28,18 +28,27 @@ namespace evergreen
 /** @brief How a landscape's grass looks (grassLook()). */
 struct GrassLookS
 {
-    bool    m_on = false;                            ///< the landscape has the new grass (else the older ground alone)
-    Color   m_fairway{}, m_green{};                  ///< the mown grass
-    Color   m_semi{}, m_rough{}, m_forest{};         ///< the wild grass, from short to tall, and the woods' floor
-    float   m_stripes = 1.0f;                        ///< the mowing stripes' contrast
+    bool    m_on = false;                      ///< the landscape has the new grass (else the older ground alone)
+    Color   m_fairway{}, m_green{};            ///< the mown grass
+    Color   m_semi{}, m_rough{}, m_forest{};   ///< the wild grass, from short to tall, and the woods' floor
+    Color   m_bank{}, m_shore{};               ///< the ground under water and the pale strip beside it (the Scenery's)
+    float   m_stripes = 1.0f;                  ///< the mowing stripes' contrast
     float   m_semiTall = 0.07f, m_roughTall = 0.17f, m_forestTall = 0.10f;   ///< the blades' height (m)
-    Vector3 m_tip = { 1.3f, 1.25f, 1.05f };          ///< the wild blades' tips over the ground's colour
-    float   m_tousled = 0.8f;                        ///< how much the wild ground shows its tufts from afar 0..1
-    Vector3 m_straw = { 0.72f, 0.66f, 0.36f };       ///< a blade gone to straw
-    float   m_strawShare = 0.05f;                    ///< how many are 0..1
-    Vector3 m_bloom = { 0.7f, 0.45f, 0.66f };        ///< the heather's spikes
-    float   m_bloomShare = 0.0f;                     ///< how many of its sprigs are in flower 0..1
-    float   m_heather = 0.0f;                        ///< how much heather stands in the rough 0..1
+    Vector3 m_tip = { 1.3f, 1.25f, 1.05f };      ///< the wild blades' tips over the ground's colour
+    float   m_tousled = 0.8f;                    ///< how much the wild ground shows its tufts from afar 0..1
+    Vector3 m_straw = { 0.72f, 0.66f, 0.36f };   ///< a blade gone to straw
+    float   m_strawShare = 0.05f;                ///< how many are 0..1
+    Vector3 m_bloom = { 0.7f, 0.45f, 0.66f };    ///< the heather's spikes
+    float   m_bloomShare = 0.0f;                 ///< how many of its sprigs are in flower 0..1
+    float   m_heather = 0.0f;                    ///< how much heather stands in the rough 0..1
+};
+
+/** @brief What the Scenery knows of a place on the ground (Grass::build() asks for it). */
+struct GrassSpotS
+{
+    float m_foot = 1.0f;    ///< the shade at the trees' feet 0..1
+    float m_sun = 1.0f;     ///< the trees' baked sun shadow 0..1
+    float m_shore = 0.0f;   ///< how much of the pale strip along the water lies there: no grass on it 0..1
 };
 
 /**
@@ -93,9 +102,10 @@ public:
      * @param[in] terrain  the hole
      * @param[in] look     the landscape's grass
      * @param[in] quality  0 low (no blades) .. 2 high
-     * @param[in] shade    the trees' shade at a place: x the foot's shade, y the sun's (the ground's own bake)
+     * @param[in] spot     what the Scenery knows of a place (x, z)
      */
-    void build( const Terrain &terrain, const GrassLookS &look, int quality, const std::function<Vector2( float, float )> &shade );
+    void build( const Terrain &terrain, const GrassLookS &look, int quality,
+                const std::function<GrassSpotS( float, float )> &spot );
 
     /** @brief Frees it. */
     void unload();
@@ -130,18 +140,18 @@ public:
     void draw( Renderer &r, const Camera3D &camera ) const;
 
 private:
-    const Terrain    *m_terrain = nullptr;                       ///< the hole
-    bool              m_on = false;                              ///< it has the new grass
-    GrassLookS        m_look;                                    ///< how it looks
-    int               m_quality = 2;                             ///< 0 low .. 2 high
-    Texture2D         m_grid = {}, m_tone = {}, m_field = {};    ///< see GrassShaders.h
-    Mesh              m_near = {}, m_far = {};                   ///< the tile: bent blades, and plain ones for the distance
-    std::vector<char> m_bare;                                    ///< per tile of the hole: what grows on it
-    int               m_tilesX = 0, m_tilesZ = 0;                ///< how many tiles the hole has
-    unsigned          m_plants[PlantKinds] = {};                 ///< the plants' instances
-    unsigned          m_tileBuf[3] = {};                         ///< the tiles' instances: one buffer a frame, in turn
-    mutable int       m_frame = 0;                               ///< ... which one
-    mutable std::vector<Vector4> m_draw[12], m_tiles;            ///< this frame's tiles by how much of the tile is drawn
+    const Terrain               *m_terrain = nullptr;                      ///< the hole
+    bool                         m_on = false;                             ///< it has the new grass
+    GrassLookS                   m_look;                                   ///< how it looks
+    int                          m_quality = 2;                            ///< 0 low .. 2 high
+    Texture2D                    m_grid = {}, m_tone = {}, m_field = {};   ///< see GrassShaders.h
+    Mesh                         m_near = {}, m_far = {};   ///< the tile: bent blades, and plain ones for the distance
+    std::vector<char>            m_bare;                    ///< per tile of the hole: what grows on it
+    int                          m_tilesX = 0, m_tilesZ = 0;   ///< how many tiles the hole has
+    unsigned                     m_plants[PlantKinds] = {};    ///< the plants' instances
+    unsigned                     m_tileBuf[3] = {};            ///< the tiles' instances: one buffer a frame, in turn
+    mutable int                  m_frame = 0;                  ///< ... which one
+    mutable std::vector<Vector4> m_draw[12], m_tiles;          ///< this frame's tiles by how much of the tile is drawn
 };
 
 /**

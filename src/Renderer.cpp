@@ -111,8 +111,10 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "lod" ) p.m_lod = std::clamp( v, 0.2f, 2.0f );
         else if ( key == "tuft" ) p.m_tuftReach = std::clamp( v, 0.0f, 2.0f );
         else if ( key == "dens" ) p.m_tuftDensity = std::clamp( v, 0.0f, 1.0f );
-        else if ( key == "grass" ) p.m_grass = std::clamp( v, 0.0f, 1.0f );
-        else if ( key == "greach" ) p.m_grassReach = std::clamp( v, 0.1f, 2.0f );
+        else if ( key == "grass" )
+            p.m_grass = std::clamp( v, 0.0f, 1.0f );
+        else if ( key == "greach" )
+            p.m_grassReach = std::clamp( v, 0.1f, 2.0f );
         else if ( key == "hw" ) p.m_hwShadow = v > 0.5f;
         else if ( key == "mesh" ) p.m_meshes = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
@@ -425,7 +427,8 @@ void Renderer::init()
     m_blade = load( grassVertexSource( GrassBladeVs ).c_str(), GrassFs );
     m_plant = load( grassVertexSource( GrassPlantVs ).c_str(), GrassFs );
     m_grassMvp[0] = GetShaderLocation( m_blade, "mvp" ), m_grassMvp[1] = GetShaderLocation( m_plant, "mvp" );
-    m_grassAt[0] = GetShaderLocationAttrib( m_blade, "grassTile" ), m_grassAt[1] = GetShaderLocationAttrib( m_plant, "instanceTransform" );
+    m_grassAt[0] = GetShaderLocationAttrib( m_blade, "grassTile" ),
+    m_grassAt[1] = GetShaderLocationAttrib( m_plant, "instanceTransform" );
     m_groundMat = LoadMaterialDefault();
     m_groundMat.shader = m_ground;
     for ( Shader *s : { &m_skin } )
@@ -749,7 +752,8 @@ void Renderer::shutdown()
         rlUnloadTexture( m_shadowMap.depth.id );
         rlUnloadFramebuffer( m_shadowMap.id );
     }
-    for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_sky, &m_ground, &m_blade, &m_plant, &m_depth, &m_depthInst, &m_depthSkin, &m_bright, &m_blur, &m_composite } )
+    for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_sky, &m_ground, &m_blade, &m_plant, &m_depth, &m_depthInst,
+                        &m_depthSkin, &m_bright, &m_blur, &m_composite } )
         UnloadShader( *s );
     UnloadTexture( m_softLine );
     UnloadTexture( m_softDot );
@@ -821,7 +825,8 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     uniform( "shadowHw", &hw, SHADER_UNIFORM_FLOAT );
     if ( m_shadowValid )
     {
-        for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_ground, &m_blade, &m_plant } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
+        for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_ground, &m_blade, &m_plant } )
+            SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
         for ( Shader &s : m_extra ) SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
     }
     const Vector2 mist = { light.m_mist, m_mistBase + light.m_mistHeight };
@@ -1068,7 +1073,10 @@ void Renderer::setGrass( const GrassFrameS &g )
 {
     m_grassOn = g.m_on;
     if ( !g.m_on ) return;
-    const Vector4 view = { g.m_full, g.m_reach, 2.0f * std::tan( m_view.fovy * 0.5f * DegToRad ) / static_cast<float>( std::max( 1, m_toTarget ? m_rtH : GetRenderHeight() ) ), g.m_density };
+    const Vector4 view = { g.m_full, g.m_reach,
+                           2.0f * std::tan( m_view.fovy * 0.5f * DegToRad ) /
+                               static_cast<float>( std::max( 1, m_toTarget ? m_rtH : GetRenderHeight() ) ),
+                           g.m_density };
     uniform( "grassFair", &g.m_fair, SHADER_UNIFORM_VEC4 );
     uniform( "grassTip", &g.m_tip, SHADER_UNIFORM_VEC4 );
     uniform( "grassStraw", &g.m_straw, SHADER_UNIFORM_VEC4 );
@@ -1091,28 +1099,35 @@ void Renderer::setGrass( const GrassFrameS &g )
     rlActiveTextureSlot( 0 );
 }
 
-void Renderer::drawGrass( const Mesh &mesh, GrassProgramE program, unsigned instances, const GrassRunS *runs, int count )
+void Renderer::drawGrass( const Mesh &mesh, GrassProgramE program, unsigned instances, const GrassRunS *runs,
+                          int count )
 {
     const int p = static_cast<int>( program ), at = m_grassAt[p];
-    if ( mesh.vaoId == 0 || instances == 0 || count <= 0 || at < 0 || !g_profile.m_meshes || m_inShadowPass || m_inReflection ) return;
+    if ( mesh.vaoId == 0 || instances == 0 || count <= 0 || at < 0 || !g_profile.m_meshes || m_inShadowPass ||
+         m_inReflection )
+        return;
     // Not DrawMeshInstanced(): that makes a new buffer for every draw; here the instances lie in one for all of them.
     rlDrawRenderBatchActive();
     rlDisableBackfaceCulling();
     rlEnableShader( program == GrassProgramE::BLADES ? m_blade.id : m_plant.id );
-    rlSetUniformMatrix( m_grassMvp[p], MatrixMultiply( MatrixMultiply( rlGetMatrixTransform(), rlGetMatrixModelview() ), rlGetMatrixProjection() ) );
+    rlSetUniformMatrix( m_grassMvp[p], MatrixMultiply( MatrixMultiply( rlGetMatrixTransform(), rlGetMatrixModelview() ),
+                                                       rlGetMatrixProjection() ) );
     rlEnableVertexArray( mesh.vaoId );
     rlEnableVertexBuffer( instances );
-    const int columns = program == GrassProgramE::BLADES ? 1 : 4, stride = columns * static_cast<int>( sizeof( Vector4 ) );
+    const int columns = program == GrassProgramE::BLADES ? 1 : 4,
+              stride = columns * static_cast<int>( sizeof( Vector4 ) );
     for ( int k = 0; k < count; ++k )
     {
         for ( int c = 0; c < columns; ++c )
         {
             const unsigned loc = static_cast<unsigned>( at + c );
             rlEnableVertexAttribute( loc );
-            rlSetVertexAttribute( loc, 4, RL_FLOAT, false, stride, runs[k].m_first * stride + c * static_cast<int>( sizeof( Vector4 ) ) );
+            rlSetVertexAttribute( loc, 4, RL_FLOAT, false, stride,
+                                  runs[k].m_first * stride + c * static_cast<int>( sizeof( Vector4 ) ) );
             rlSetVertexAttributeDivisor( loc, 1 );
         }
-        rlDrawVertexArrayElementsInstanced( 0, ( runs[k].m_triangles > 0 ? runs[k].m_triangles : mesh.triangleCount ) * 3, nullptr, runs[k].m_count );
+        rlDrawVertexArrayElementsInstanced(
+            0, ( runs[k].m_triangles > 0 ? runs[k].m_triangles : mesh.triangleCount ) * 3, nullptr, runs[k].m_count );
     }
     rlDisableVertexBuffer();
     rlDisableVertexArray();

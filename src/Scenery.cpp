@@ -1076,15 +1076,6 @@ void Scenery::buildGround( int quality )
         return lerpf( lerpf( at( i, j ), at( i + 1, j ), u ), lerpf( at( i, j + 1 ), at( i + 1, j + 1 ), u ), v );
     };
 
-    {
-        // The grass: its colours with the course's tint, the trees' shade as the ground has it.
-        GrassLookS look = grassLook( m_look.m_theme, m_season );
-        const Color gt = m_look.m_grassTint;
-        for ( Color *c : { &look.m_fairway, &look.m_green, &look.m_semi, &look.m_rough, &look.m_forest } ) *c = tint( *c, gt );
-        look.m_on = look.m_on && !t.hole().m_garden;
-        m_grass.build( t, look, quality, [&]( float x, float z ) { return Vector2{ std::max( baked( aoMap, x, z ), 0.45f ), baked( sunMap, x, z ) }; } );
-    }
-
     // The distance to open water (m, up to a few metres; chamfered over the terrain's grid): near the line of play a
     // pale band of gravel and dried mud runs along the banks, so the water's outline reads from the tee even where the
     // water itself lies low or behind a rise (the coast has its beach instead).
@@ -1119,6 +1110,22 @@ void Scenery::buildGround( int quality )
         const float ragged = 0.75f + 0.5f * fbm( x * 0.35f + 4.0f, z * 0.35f );
         return ( 1.0f - smooth01( ( d - 0.6f * ragged ) / ( 2.4f * ragged ) ) ) * nearPlay;
     };
+
+    {
+        // The grass: its colours with the course's tint, the trees' shade and the shore band as the ground has them.
+        GrassLookS  look = grassLook( m_look.m_theme, m_season );
+        const Color gt = m_look.m_grassTint;
+        for ( Color *c : { &look.m_fairway, &look.m_green, &look.m_semi, &look.m_rough, &look.m_forest } )
+            *c = tint( *c, gt );
+        look.m_bank = pal.m_bank, look.m_shore = shoreCol;
+        look.m_on = look.m_on && !t.hole().m_garden;
+        m_grass.build( t, look, quality,
+                       [&]( float x, float z )
+                       {
+                           return GrassSpotS{ std::max( baked( aoMap, x, z ), 0.45f ), baked( sunMap, x, z ),
+                                              shoreBand( x, z ) };
+                       } );
+    }
 
     const std::vector<float> xs = axisSteps( lo.x, hi.x, g.m_centre.x - gr, g.m_centre.x + gr, coarse, 0.5f );
     const std::vector<float> zs = axisSteps( lo.y, hi.y, g.m_centre.y - gr, g.m_centre.y + gr, coarse, 0.5f );
@@ -1177,7 +1184,8 @@ void Scenery::buildGround( int quality )
                     m.m_col.insert( m.m_col.end(), { ch( r, 1.0f + var * 0.7f ), ch( gg, 1.0f + var ), ch( b, 1.0f - var * 0.4f ),
                                                      static_cast<unsigned char>( 255.0f * clampf( sunVis, 0.0f, 1.0f ) ) } );
                     m.m_uv.insert( m.m_uv.end(), { t.alongAt( x, z ) / ( t.surfaceAt( x, z ) == SurfaceE::TEE ? 1.6f : 7.5f ), wild * k } );
-                    m.m_uv2.insert( m.m_uv2.end(), { std::max( ao, 0.45f ), m_grass.on() ? grassStripeAt( t, x, z ) : 0.0f } );
+                    m.m_uv2.insert( m.m_uv2.end(),
+                                    { std::max( ao, 0.45f ), m_grass.on() ? grassStripeAt( t, x, z ) : 0.0f } );
                     bmin = Vector3Min( bmin, { x, h, z } );
                     bmax = Vector3Max( bmax, { x, h, z } );
                 }
@@ -2494,9 +2502,11 @@ void Scenery::buildTrees()
     {
         MeshBuilder mb;
         const bool  marram = m_look.m_theme == ThemeE::LINKS;
-        if ( m_grass.on() ) grassTuft( mb, pal.m_tuftLo, pal.m_tuftHi, rng );
-        else blades( mb, marram ? 22 : 18, marram ? 0.03f : 0.045f, marram ? 0.55f : 0.4f, pal.m_tuftLo, pal.m_tuftHi, rng,
-                pal.m_bare ? Vector3{ 0.5f, 0.45f, 0.5f } : Vector3{ 0, 1, 0 } );
+        if ( m_grass.on() )
+            grassTuft( mb, pal.m_tuftLo, pal.m_tuftHi, rng );
+        else
+            blades( mb, marram ? 22 : 18, marram ? 0.03f : 0.045f, marram ? 0.55f : 0.4f, pal.m_tuftLo, pal.m_tuftHi,
+                    rng, pal.m_bare ? Vector3{ 0.5f, 0.45f, 0.5f } : Vector3{ 0, 1, 0 } );
         keepProto( TUFT, mb );
     }
     {
@@ -2666,7 +2676,8 @@ void Scenery::buildPlants()
                 m_tufts[static_cast<size_t>( j ) * cx + i].m_centre = t.gridMin() + Vector2{ ( i + 0.5f ) * cell, ( j + 0.5f ) * cell };
         for ( int proto : { TUFT, FLOWERS, HEATHER } )
         {
-            const float keep = proto == TUFT ? renderProfile().m_tuftDensity * ( m_grass.on() ? 0.5f : 1.0f ) : 1.0f;   // the plain grass thinned on cheaper profiles
+            const float keep = proto == TUFT ? renderProfile().m_tuftDensity * ( m_grass.on() ? 0.5f : 1.0f )
+                                             : 1.0f;   // the plain grass thinned on cheaper profiles
             for ( const Matrix &m : m_instances[proto] )
             {
                 if ( keep < 1.0f && hash2( m.m12 * 3.1f, m.m14 * 2.7f ) >= keep ) continue;
@@ -3021,7 +3032,7 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
         r.setGround( m_mask, m_terrain->gridMin(), m_terrain->cell(), g.m_centre, { std::sin( sa ), std::cos( sa ) }, m_terrain->heightRange().x );
         // The blades and the plants among them first: they hide much of the ground close by.
         m_grass.bind( r );
-        if ( !mirror ) m_grass.draw( r, camera ), drawPlants( r, camera );
+        if ( !mirror && m_grass.on() ) m_grass.draw( r, camera ), drawPlants( r, camera );
         for ( const ChunkS &c : m_chunks )
         {
             // Only the chunks in view.
@@ -3069,48 +3080,60 @@ void Scenery::draw( Renderer &r, const Camera3D &camera ) const
         }
         r.drawSoftDots( m_glows.data(), cols.data(), rads.data(), static_cast<int>( m_glows.size() ) );
     }
+    if ( !r.inShadowPass() && !mirror && !m_grass.on() ) drawPlants( r, camera );
     r.draw( m_pole, LitModeE::PLAIN, m_flagAt );
-    r.draw( m_flag, LitModeE::CLOTH,
-            MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.012f, FlagHeight - 0.02f, 0 ), MatrixRotateY( m_flagYaw ) ), m_flagAt ) );
+    r.draw(
+        m_flag, LitModeE::CLOTH,
+        MatrixMultiply( MatrixMultiply( MatrixTranslate( 0.012f, FlagHeight - 0.02f, 0 ), MatrixRotateY( m_flagYaw ) ),
+                        m_flagAt ) );
 }
 
 void Scenery::drawPlants( Renderer &r, const Camera3D &camera ) const
 {
-        // Grass tufts, flowers and heather near the camera (less far on medium; none on low).
-        const float   reach = ( m_quality >= 2 ? ( m_grass.on() ? 85.0f : 75.0f ) : m_grass.on() ? 50.0f : 40.0f ) * renderProfile().m_tuftReach;
-        const Vector2 eye = { camera.position.x, camera.position.z };
-        // The cells in view gathered into one list per plant: three instanced draws instead of three a cell (each
-        // draw uploads its own instance buffer).
-        std::vector<Matrix> &tufts = m_drawNear[TUFT], &flowers = m_drawNear[FLOWERS], &heather = m_drawNear[HEATHER];
-        tufts.clear(), flowers.clear(), heather.clear();
-        std::vector<GrassRunS> runs[Grass::PlantKinds];
-        for ( const TuftCellS &c : m_tufts )
+    // Grass tufts, flowers and heather near the camera (less far on medium; none on low).
+    const float   reach = ( m_quality >= 2 ? ( m_grass.on() ? 85.0f : 75.0f )
+                            : m_grass.on() ? 50.0f
+                                           : 40.0f ) *
+                          renderProfile().m_tuftReach;
+    const Vector2 eye = { camera.position.x, camera.position.z };
+    // The cells in view gathered into one list per plant: three instanced draws instead of three a cell (each
+    // draw uploads its own instance buffer).
+    std::vector<Matrix> &tufts = m_drawNear[TUFT], &flowers = m_drawNear[FLOWERS], &heather = m_drawNear[HEATHER];
+    tufts.clear(), flowers.clear(), heather.clear();
+    std::vector<GrassRunS> runs[Grass::PlantKinds];
+    for ( const TuftCellS &c : m_tufts )
+    {
+        if ( Vector2Distance( c.m_centre, eye ) > reach + 12.0f ) continue;
+        const float y = m_terrain->heightAt( c.m_centre.x, c.m_centre.y );
+        if ( !r.inView( { c.m_centre.x, y, c.m_centre.y }, 16.0f ) ) continue;
+        if ( m_grass.on() )
         {
-            if ( Vector2Distance( c.m_centre, eye ) > reach + 12.0f ) continue;
-            const float y = m_terrain->heightAt( c.m_centre.x, c.m_centre.y );
-            if ( !r.inView( { c.m_centre.x, y, c.m_centre.y }, 16.0f ) ) continue;
-            if ( m_grass.on() )
+            for ( int k = 0; k < Grass::PlantKinds; ++k )
             {
-                for ( int k = 0; k < Grass::PlantKinds; ++k )
-                {
-                    const GrassRunS &run = c.m_runs[k];
-                    if ( run.m_count == 0 ) continue;
-                    if ( !runs[k].empty() && runs[k].back().m_first + runs[k].back().m_count == run.m_first ) runs[k].back().m_count += run.m_count;
-                    else runs[k].push_back( run );
-                }
-                continue;
+                const GrassRunS &run = c.m_runs[k];
+                if ( run.m_count == 0 ) continue;
+                if ( !runs[k].empty() && runs[k].back().m_first + runs[k].back().m_count == run.m_first )
+                    runs[k].back().m_count += run.m_count;
+                else
+                    runs[k].push_back( run );
             }
-            tufts.insert( tufts.end(), c.m_at.begin(), c.m_at.end() );
-            flowers.insert( flowers.end(), c.m_flowers.begin(), c.m_flowers.end() );
-            heather.insert( heather.end(), c.m_heather.begin(), c.m_heather.end() );
+            continue;
         }
-        const std::pair<int, const std::vector<Matrix> *> lists[3] = { { TUFT, &tufts }, { FLOWERS, &flowers }, { HEATHER, &heather } };
-        int kind = 0;
-        for ( const auto &[proto, at] : lists )
-        {
-            if ( m_grass.on() ) m_grass.drawPlants( r, kind, m_trees[proto], runs[kind] ), ++kind;
-            else r.drawInstanced( m_trees[proto], LitModeE::FOLIAGE, at->data(), static_cast<int>( at->size() ) );
-        }
+        tufts.insert( tufts.end(), c.m_at.begin(), c.m_at.end() );
+        flowers.insert( flowers.end(), c.m_flowers.begin(), c.m_flowers.end() );
+        heather.insert( heather.end(), c.m_heather.begin(), c.m_heather.end() );
+    }
+    const std::pair<int, const std::vector<Matrix> *> lists[3] = { { TUFT, &tufts },
+                                                                   { FLOWERS, &flowers },
+                                                                   { HEATHER, &heather } };
+    int                                               kind = 0;
+    for ( const auto &[proto, at] : lists )
+    {
+        if ( m_grass.on() )
+            m_grass.drawPlants( r, kind, m_trees[proto], runs[kind] ), ++kind;
+        else
+            r.drawInstanced( m_trees[proto], LitModeE::FOLIAGE, at->data(), static_cast<int>( at->size() ) );
+    }
 }
 
 void Scenery::reflect( Renderer &r, const Camera3D &camera, const LightS &light, float time, Vector3 wind ) const

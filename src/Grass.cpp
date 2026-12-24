@@ -22,22 +22,27 @@ namespace evergreen
 namespace
 {
 
-constexpr float TileSize = 4.0f;      ///< a tile of blades (m)
-constexpr int   TileBlades = 2800;    ///< blades of a full tile
-constexpr int   MostTiles = 2048;     ///< tiles drawn in a frame at most
-constexpr int   Buckets = 6;          ///< steps of how much of a tile is drawn
+constexpr float TileSize = 4.0f;     ///< a tile of blades (m)
+constexpr int   TileBlades = 2800;   ///< blades of a full tile
+constexpr int   MostTiles = 2048;    ///< tiles drawn in a frame at most
+constexpr int   Buckets = 6;         ///< steps of how much of a tile is drawn
 constexpr float Fractions[Buckets] = { 1.0f, 0.6f, 0.35f, 0.2f, 0.115f, 0.065f };   ///< ... the share of its blades
-constexpr float FullTo = 7.0f;        ///< the full density up to here (m)
-constexpr float BentTo = 13.0f;       ///< blades of two joints up to here, plain ones beyond (m)
-constexpr float MownTo = 15.0f;       ///< the last blades on mown grass (m; GrassBladeVs has it too)
-enum BareE : char { WILD = 0, BARE, MOWN };   ///< a tile of the hole: wild grass on it, nothing at all, mown grass only
+constexpr float FullTo = 7.0f;                                                      ///< the full density up to here (m)
+constexpr float BentTo = 13.0f;   ///< blades of two joints up to here, plain ones beyond (m)
+constexpr float MownTo = 15.0f;   ///< the last blades on mown grass (m; GrassBladeVs has it too)
+enum BareE : char
+{
+    WILD = 0,
+    BARE,
+    MOWN
+};   ///< a tile of the hole: wild grass on it, nothing at all, mown grass only
 constexpr float FairwayStripe = 5.0f, TeeStripe = 1.4f;   ///< the stripes' widths (m)
 
 /** @brief A place pressed down. */
 struct PressS
 {
-    Vector4 m_line{};     ///< from (x, z) to (x, z)
-    Vector4 m_how{};      ///< radius, the height that stays, how far the blades lean out, unused
+    Vector4 m_line{};   ///< from (x, z) to (x, z)
+    Vector4 m_how{};    ///< radius, the height that stays, how far the blades lean out, unused
 };
 
 PressS g_press[GrassPresses];   ///< this frame's places
@@ -106,7 +111,8 @@ std::vector<float> signedDistance( const std::vector<unsigned char> &in, int nx,
         for ( int j = 0; j < nz; ++j ) distanceLine( &d[static_cast<size_t>( j ) * nx], nx, 1, work );
         for ( int i = 0; i < nx; ++i ) distanceLine( &d[static_cast<size_t>( i )], nz, nx, work );
         for ( size_t i = 0; i < count; ++i )
-            if ( ( in[i] != 0 ) == ( side == 0 ) ) out[i] = ( side == 0 ? 1.0f : -1.0f ) * ( std::sqrt( d[i] ) - 0.5f ) * cell;
+            if ( ( in[i] != 0 ) == ( side == 0 ) )
+                out[i] = ( side == 0 ? 1.0f : -1.0f ) * ( std::sqrt( d[i] ) - 0.5f ) * cell;
     }
     // Passes of 1 4 6 4 1 each way.
     std::vector<float> tmp( count );
@@ -117,13 +123,15 @@ std::vector<float> signedDistance( const std::vector<unsigned char> &in, int nx,
             {
                 const float *row = &out[static_cast<size_t>( j ) * nx];
                 auto         at = [&]( int k ) { return row[std::clamp( k, 0, nx - 1 )]; };
-                tmp[static_cast<size_t>( j ) * nx + i] = ( at( i - 2 ) + at( i + 2 ) + 4.0f * ( at( i - 1 ) + at( i + 1 ) ) + 6.0f * at( i ) ) / 16.0f;
+                tmp[static_cast<size_t>( j ) * nx + i] =
+                    ( at( i - 2 ) + at( i + 2 ) + 4.0f * ( at( i - 1 ) + at( i + 1 ) ) + 6.0f * at( i ) ) / 16.0f;
             }
         for ( int j = 0; j < nz; ++j )
             for ( int i = 0; i < nx; ++i )
             {
                 auto at = [&]( int k ) { return tmp[static_cast<size_t>( std::clamp( k, 0, nz - 1 ) ) * nx + i]; };
-                out[static_cast<size_t>( j ) * nx + i] = ( at( j - 2 ) + at( j + 2 ) + 4.0f * ( at( j - 1 ) + at( j + 1 ) ) + 6.0f * at( j ) ) / 16.0f;
+                out[static_cast<size_t>( j ) * nx + i] =
+                    ( at( j - 2 ) + at( j + 2 ) + 4.0f * ( at( j - 1 ) + at( j + 1 ) ) + 6.0f * at( j ) ) / 16.0f;
             }
     }
     return out;
@@ -132,7 +140,8 @@ std::vector<float> signedDistance( const std::vector<unsigned char> &in, int nx,
 /** @return a signed distance as a byte of the field */
 unsigned char fieldByte( float metres )
 {
-    return static_cast<unsigned char>( clampf( ( metres / ( 2.0f * GrassFieldReach ) + 0.5f ) * 255.0f + 0.5f, 0.0f, 255.0f ) );
+    return static_cast<unsigned char>(
+        clampf( ( metres / ( 2.0f * GrassFieldReach ) + 0.5f ) * 255.0f + 0.5f, 0.0f, 255.0f ) );
 }
 
 /** @return a colour as 0..1 */
@@ -166,7 +175,9 @@ Mesh bladeTile( bool bent )
     const int           cells = 10;
     for ( int j = 0; j < cells; ++j )
         for ( int i = 0; i < cells; ++i )
-            clumps.push_back( { { ( i + rng.uniform() ) * TileSize / cells, ( j + rng.uniform() ) * TileSize / cells }, rng.uniform(), rng.range( 0.72f, 1.22f ) } );
+            clumps.push_back( { { ( i + rng.uniform() ) * TileSize / cells, ( j + rng.uniform() ) * TileSize / cells },
+                                rng.uniform(),
+                                rng.range( 0.72f, 1.22f ) } );
     Mesh      m = {};
     const int per = bent ? 5 : 3, tris = bent ? 3 : 1;
     m.vertexCount = TileBlades * per;
@@ -174,12 +185,14 @@ Mesh bladeTile( bool bent )
     m.vertices = static_cast<float *>( MemAlloc( static_cast<unsigned>( m.vertexCount * 3 * sizeof( float ) ) ) );
     m.texcoords = static_cast<float *>( MemAlloc( static_cast<unsigned>( m.vertexCount * 2 * sizeof( float ) ) ) );
     m.texcoords2 = static_cast<float *>( MemAlloc( static_cast<unsigned>( m.vertexCount * 2 * sizeof( float ) ) ) );
-    m.indices = static_cast<unsigned short *>( MemAlloc( static_cast<unsigned>( m.triangleCount * 3 * sizeof( unsigned short ) ) ) );
+    m.indices = static_cast<unsigned short *>(
+        MemAlloc( static_cast<unsigned>( m.triangleCount * 3 * sizeof( unsigned short ) ) ) );
     for ( int k = 0; k < TileBlades; ++k )
     {
         // Every rank's place by a low-discrepancy sequence, then drawn half of the way to its nearest clump.
-        const float u = static_cast<float>( std::fmod( 0.5 + k * 0.7548776662466927, 1.0 ) ), w = static_cast<float>( std::fmod( 0.5 + k * 0.5698402909980532, 1.0 ) );
-        Vector2     at = { u * TileSize, w * TileSize };
+        const float   u = static_cast<float>( std::fmod( 0.5 + k * 0.7548776662466927, 1.0 ) ),
+                      w = static_cast<float>( std::fmod( 0.5 + k * 0.5698402909980532, 1.0 ) );
+        Vector2       at = { u * TileSize, w * TileSize };
         const ClumpS *best = &clumps[0];
         float         bd = 1e9f;
         for ( const ClumpS &c : clumps )
@@ -191,7 +204,8 @@ Mesh bladeTile( bool bent )
         float turn = best->m_turn + rng.range( -0.16f, 0.16f );
         turn -= std::floor( turn );
         const float size = best->m_size * rng.range( 0.72f, 1.18f ), rank = ( k + 0.5f ) / TileBlades;
-        const float ts[5] = { 0.0f, 0.0f, bent ? 0.52f : 1.0f, 0.52f, 1.0f }, ss[5] = { -1.0f, 1.0f, bent ? -0.86f : 0.0f, 0.86f, 0.0f };
+        const float ts[5] = { 0.0f, 0.0f, bent ? 0.52f : 1.0f, 0.52f, 1.0f },
+                    ss[5] = { -1.0f, 1.0f, bent ? -0.86f : 0.0f, 0.86f, 0.0f };
         for ( int v = 0; v < per; ++v )
         {
             const int i = k * per + v;
@@ -201,7 +215,8 @@ Mesh bladeTile( bool bent )
         }
         const unsigned short a = static_cast<unsigned short>( k * per );
         const int            bentIdx[9] = { 0, 1, 2, 2, 1, 3, 2, 3, 4 };
-        for ( int i = 0; i < tris * 3; ++i ) m.indices[k * tris * 3 + i] = static_cast<unsigned short>( a + bentIdx[i] );
+        for ( int i = 0; i < tris * 3; ++i )
+            m.indices[k * tris * 3 + i] = static_cast<unsigned short>( a + bentIdx[i] );
     }
     UploadMesh( &m, false );
     return m;
@@ -214,11 +229,15 @@ void grassTuft( MeshBuilder &mb, Color lo, Color hi, Rng &rng )
     const int count = 9;
     for ( int k = 0; k < count; ++k )
     {
-        const float   a = 2.0f * Pi * k / count + rng.range( -0.3f, 0.3f ), h = rng.range( 0.62f, 1.0f ), out = rng.range( 0.28f, 0.62f ), w = rng.range( 0.055f, 0.08f );
-        const Vector3 d = { std::cos( a ), 0.0f, std::sin( a ) }, side = { -d.z * w, 0.0f, d.x * w }, base = d * rng.range( 0.02f, 0.14f ), up = { 0, 1, 0 };
-        const Vector3 mid = base + d * ( out * 0.3f ) + Vector3{ 0, h * 0.58f, 0 }, tip = base + d * out + Vector3{ 0, h, 0 };
+        const float   a = 2.0f * Pi * k / count + rng.range( -0.3f, 0.3f ), h = rng.range( 0.62f, 1.0f ),
+                      out = rng.range( 0.28f, 0.62f ), w = rng.range( 0.055f, 0.08f );
+        const Vector3 d = { std::cos( a ), 0.0f, std::sin( a ) }, side = { -d.z * w, 0.0f, d.x * w },
+                      base = d * rng.range( 0.02f, 0.14f ), up = { 0, 1, 0 };
+        const Vector3 mid = base + d * ( out * 0.3f ) + Vector3{ 0, h * 0.58f, 0 },
+                      tip = base + d * out + Vector3{ 0, h, 0 };
         const Color   c = ColorLerp( lo, hi, 0.55f );
-        mb.vertex( base - side * 0.8f, up, lo ), mb.vertex( base + side * 0.8f, up, lo ), mb.vertex( mid - side, up, c );
+        mb.vertex( base - side * 0.8f, up, lo ), mb.vertex( base + side * 0.8f, up, lo ),
+            mb.vertex( mid - side, up, c );
         mb.vertex( mid - side, up, c ), mb.vertex( base + side * 0.8f, up, lo ), mb.vertex( mid + side, up, c );
         mb.vertex( mid - side, up, c ), mb.vertex( mid + side, up, c ), mb.vertex( tip, up, hi );
     }
@@ -284,16 +303,19 @@ void grassRound( const Terrain &terrain, Vector3 eye, Vector3 ball, const Vector
 float grassStripeAt( const Terrain &terrain, float x, float z )
 {
     const float   along = terrain.alongAt( x, z );
-    const Vector2 a = terrain.centreAt( along - 1.5f ), b = terrain.centreAt( along + 1.5f ), c = terrain.centreAt( along );
+    const Vector2 a = terrain.centreAt( along - 1.5f ), b = terrain.centreAt( along + 1.5f ),
+                  c = terrain.centreAt( along );
     const Vector2 d = Vector2Normalize( b - a );
     const float   across = ( x - c.x ) * d.y - ( z - c.y ) * d.x;
     bool          tee = false;
     for ( float dz = -1.5f; dz <= 1.5f && !tee; dz += 1.5f )
-        for ( float dx = -1.5f; dx <= 1.5f && !tee; dx += 1.5f ) tee = terrain.surfaceAt( x + dx, z + dz ) == SurfaceE::TEE;
+        for ( float dx = -1.5f; dx <= 1.5f && !tee; dx += 1.5f )
+            tee = terrain.surfaceAt( x + dx, z + dz ) == SurfaceE::TEE;
     return across / ( tee ? TeeStripe : FairwayStripe );
 }
 
-void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality, const std::function<Vector2( float, float )> &shade )
+void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
+                   const std::function<GrassSpotS( float, float )> &spot )
 {
     unload();
     m_terrain = &terrain;
@@ -318,12 +340,14 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality, 
             mown[k] = green[k] || s == SurfaceE::FAIRWAY || s == SurfaceE::TEE || s == SurfaceE::FRINGE;
             sand[k] = s == SurfaceE::BUNKER;
             // Under short grass and sand the height of the grass beside them: it is cut off at the edge itself.
-            tall[k] = s == SurfaceE::ROUGH || s == SurfaceE::OB ? look.m_roughTall
-                      : s == SurfaceE::FOREST                   ? look.m_forestTall
+            tall[k] = s == SurfaceE::ROUGH || s == SurfaceE::OB     ? look.m_roughTall
+                      : s == SurfaceE::FOREST                       ? look.m_forestTall
                       : s == SurfaceE::WATER || s == SurfaceE::PATH ? 0.0f
                                                                     : look.m_semiTall;
         }
-    const std::vector<float> dm = signedDistance( mown, nx, nz, cell, 4 ), dg = signedDistance( green, nx, nz, cell, 2 ), ds = signedDistance( sand, nx, nz, cell, 2 );
+    const std::vector<float>   dm = signedDistance( mown, nx, nz, cell, 4 ),
+                               dg = signedDistance( green, nx, nz, cell, 2 ),
+                               ds = signedDistance( sand, nx, nz, cell, 2 );
     std::vector<unsigned char> px( count * 4 );
     for ( int j = 0; j < nz; ++j )
         for ( int i = 0; i < nx; ++i )
@@ -338,6 +362,7 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality, 
                     sum += tall[static_cast<size_t>( jj ) * nx + ii], ++n;
                 }
             px[k * 4] = fieldByte( dm[k] ), px[k * 4 + 1] = fieldByte( dg[k] );
+            if ( sum > 0.0f ) sum *= 1.0f - spot( lo.x + i * cell, lo.y + j * cell ).m_shore;
             px[k * 4 + 2] = static_cast<unsigned char>( clampf( sum / n / GrassFieldTall, 0.0f, 1.0f ) * 255.0f );
             px[k * 4 + 3] = fieldByte( ds[k] );
         }
@@ -354,10 +379,11 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality, 
     for ( int j = 0; j < gz; ++j )
         for ( int i = 0; i < gx; ++i )
         {
-            const float    x = lo.x - cell * 0.5f + ( i + 0.5f ) * sx, z = lo.y - cell * 0.5f + ( j + 0.5f ) * sz;
-            const size_t   k = ( static_cast<size_t>( j ) * gx + i ) * 4;
-            const Vector2  sh = shade( x, z );
-            grid[k] = terrain.heightAt( x, z ), grid[k + 1] = grassStripeAt( terrain, x, z ), grid[k + 2] = sh.x, grid[k + 3] = sh.y;
+            const float      x = lo.x - cell * 0.5f + ( i + 0.5f ) * sx, z = lo.y - cell * 0.5f + ( j + 0.5f ) * sz;
+            const size_t     k = ( static_cast<size_t>( j ) * gx + i ) * 4;
+            const GrassSpotS at = spot( x, z );
+            grid[k] = terrain.heightAt( x, z ), grid[k + 1] = grassStripeAt( terrain, x, z );
+            grid[k + 2] = at.m_foot, grid[k + 3] = at.m_sun;
             Vector3 sum{};
             float   wild = 0.0f;
             for ( float dz = -1.0f; dz <= 1.0f; dz += 1.0f )
@@ -365,13 +391,20 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality, 
                 {
                     const SurfaceE s = terrain.surfaceAt( x + dx, z + dz );
                     const bool     r = s == SurfaceE::ROUGH || s == SurfaceE::OB;
-                    sum = sum + rgb( r ? look.m_rough : s == SurfaceE::FOREST ? look.m_forest : look.m_semi );
+                    sum = sum + rgb( r                       ? look.m_rough
+                                     : s == SurfaceE::FOREST ? look.m_forest
+                                     : s == SurfaceE::WATER  ? look.m_bank
+                                                             : look.m_semi );
                     wild += r ? 1.0f : s == SurfaceE::FOREST ? 0.5f : 0.12f;
                 }
             // Big soft patches: lusher and darker here, drier and yellower there.
-            const float var = 1.0f + ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 0.36f, dry = smooth01( ( fbm( x * 0.045f + 40.0f, z * 0.045f ) - 0.46f ) / 0.2f );
+            const float var = 1.0f + ( fbm( x * 0.03f, z * 0.03f ) - 0.5f ) * 0.36f,
+                        dry = smooth01( ( fbm( x * 0.045f + 40.0f, z * 0.045f ) - 0.46f ) / 0.2f );
             sum = Vector3Multiply( sum, Vector3Lerp( { 1, 1, 1 }, { 1.20f, 1.08f, 0.86f }, dry ) );
-            const float heather = look.m_heather * wild / 9.0f * smooth01( ( fbm( x * 0.12f + 8.0f, z * 0.12f ) - 0.22f ) / 0.2f );
+            // The pale strip of gravel and dried mud along the water.
+            sum = Vector3Lerp( sum, rgb( look.m_shore ) * ( 9.0f / var ), 0.8f * at.m_shore );
+            const float heather = look.m_heather * ( 1.0f - at.m_shore ) * wild / 9.0f *
+                                  smooth01( ( fbm( x * 0.12f + 8.0f, z * 0.12f ) - 0.22f ) / 0.2f );
             tone[k] = static_cast<unsigned char>( clampf( sum.x / 9.0f * var, 0.0f, 1.0f ) * 255.0f );
             tone[k + 1] = static_cast<unsigned char>( clampf( sum.y / 9.0f * var, 0.0f, 1.0f ) * 255.0f );
             tone[k + 2] = static_cast<unsigned char>( clampf( sum.z / 9.0f * var, 0.0f, 1.0f ) * 255.0f );
@@ -386,17 +419,20 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality, 
     SetTextureWrap( m_grid, TEXTURE_WRAP_CLAMP );
     m_near = bladeTile( true );
     m_far = bladeTile( false );
-    for ( unsigned &b : m_tileBuf ) b = rlLoadVertexBuffer( nullptr, MostTiles * static_cast<int>( sizeof( Vector4 ) ), true );
+    for ( unsigned &b : m_tileBuf )
+        b = rlLoadVertexBuffer( nullptr, MostTiles * static_cast<int>( sizeof( Vector4 ) ), true );
 
     // The tiles where nothing grows (the green, the sand, open water).
-    m_tilesX = static_cast<int>( ( hi.x - lo.x ) / TileSize ) + 1, m_tilesZ = static_cast<int>( ( hi.y - lo.y ) / TileSize ) + 1;
+    m_tilesX = static_cast<int>( ( hi.x - lo.x ) / TileSize ) + 1,
+    m_tilesZ = static_cast<int>( ( hi.y - lo.y ) / TileSize ) + 1;
     m_bare.assign( static_cast<size_t>( m_tilesX ) * m_tilesZ, BARE );
     for ( int j = 0; j < nz; ++j )
         for ( int i = 0; i < nx; ++i )
         {
             const size_t k = static_cast<size_t>( j ) * nx + i;
             if ( green[k] || sand[k] || px[k * 4 + 2] == 0 ) continue;
-            const int ti = std::min( static_cast<int>( i * cell / TileSize ), m_tilesX - 1 ), tj = std::min( static_cast<int>( j * cell / TileSize ), m_tilesZ - 1 );
+            const int ti = std::min( static_cast<int>( i * cell / TileSize ), m_tilesX - 1 ),
+                      tj = std::min( static_cast<int>( j * cell / TileSize ), m_tilesZ - 1 );
             char     &tile = m_bare[static_cast<size_t>( tj ) * m_tilesX + ti];
             tile = !mown[k] || tile == WILD ? WILD : MOWN;
         }
@@ -449,12 +485,15 @@ void Grass::draw( Renderer &r, const Camera3D &camera ) const
 {
     const RenderProfileS &rp = renderProfile();
     if ( !m_on || m_near.vertexCount == 0 || rp.m_grass <= 0.0f ) return;
-    const float   reach = ( m_quality >= 2 ? 70.0f : 45.0f ) * rp.m_grassReach, density = m_quality >= 2 ? rp.m_grass : 0.5f * rp.m_grass;
+    const float   reach = ( m_quality >= 2 ? 70.0f : 45.0f ) * rp.m_grassReach,
+                  density = m_quality >= 2 ? rp.m_grass : 0.5f * rp.m_grass;
     const Vector2 lo = m_terrain->gridMin();
     const Vector3 eye = camera.position;
     for ( std::vector<Vector4> &d : m_draw ) d.clear();
-    const int i0 = std::max( 0, static_cast<int>( ( eye.x - reach - lo.x ) / TileSize ) ), i1 = std::min( m_tilesX - 1, static_cast<int>( ( eye.x + reach - lo.x ) / TileSize ) );
-    const int j0 = std::max( 0, static_cast<int>( ( eye.z - reach - lo.y ) / TileSize ) ), j1 = std::min( m_tilesZ - 1, static_cast<int>( ( eye.z + reach - lo.y ) / TileSize ) );
+    const int i0 = std::max( 0, static_cast<int>( ( eye.x - reach - lo.x ) / TileSize ) ),
+              i1 = std::min( m_tilesX - 1, static_cast<int>( ( eye.x + reach - lo.x ) / TileSize ) );
+    const int j0 = std::max( 0, static_cast<int>( ( eye.z - reach - lo.y ) / TileSize ) ),
+              j1 = std::min( m_tilesZ - 1, static_cast<int>( ( eye.z + reach - lo.y ) / TileSize ) );
     for ( int j = j0; j <= j1; ++j )
         for ( int i = i0; i <= i1; ++i )
         {
@@ -468,10 +507,14 @@ void Grass::draw( Renderer &r, const Camera3D &camera ) const
             int         step = 0;
             while ( step + 1 < Buckets && Fractions[step + 1] >= share ) ++step;
             // Turned by quarters, so the same tile never lies twice the same way side by side.
-            const int    q = static_cast<int>( ( static_cast<unsigned>( i ) * 73856093u ^ static_cast<unsigned>( j ) * 19349663u ) >> 3 ) & 3;
-            const float  cs[4] = { 1.0f, 0.0f, -1.0f, 0.0f }, sn[4] = { 0.0f, 1.0f, 0.0f, -1.0f };
-            const float  o = -TileSize * 0.5f;
-            m_draw[( d - half > BentTo ? Buckets : 0 ) + step].push_back( { x + ( cs[q] + sn[q] ) * o, z + ( cs[q] - sn[q] ) * o, cs[q], sn[q] } );
+            const int q =
+                static_cast<int>( ( static_cast<unsigned>( i ) * 73856093u ^ static_cast<unsigned>( j ) * 19349663u ) >>
+                                  3 ) &
+                3;
+            const float cs[4] = { 1.0f, 0.0f, -1.0f, 0.0f }, sn[4] = { 0.0f, 1.0f, 0.0f, -1.0f };
+            const float o = -TileSize * 0.5f;
+            m_draw[( d - half > BentTo ? Buckets : 0 ) + step].push_back(
+                { x + ( cs[q] + sn[q] ) * o, z + ( cs[q] - sn[q] ) * o, cs[q], sn[q] } );
         }
     // One buffer for all of them, a draw for each step.
     m_tiles.clear();
@@ -487,7 +530,8 @@ void Grass::draw( Renderer &r, const Camera3D &camera ) const
     }
     if ( m_tiles.empty() ) return;
     m_frame = ( m_frame + 1 ) % 3;
-    rlUpdateVertexBuffer( m_tileBuf[m_frame], m_tiles.data(), static_cast<int>( m_tiles.size() * sizeof( Vector4 ) ), 0 );
+    rlUpdateVertexBuffer( m_tileBuf[m_frame], m_tiles.data(), static_cast<int>( m_tiles.size() * sizeof( Vector4 ) ),
+                          0 );
     r.drawGrass( m_near, GrassProgramE::BLADES, m_tileBuf[m_frame], runs[0], count[0] );
     r.drawGrass( m_far, GrassProgramE::BLADES, m_tileBuf[m_frame], runs[1], count[1] );
 }
@@ -499,7 +543,8 @@ void Grass::setPlants( int kind, const std::vector<Matrix> &plants )
     if ( plants.empty() ) return;
     std::vector<float16> columns( plants.size() );
     for ( size_t k = 0; k < plants.size(); ++k ) columns[k] = MatrixToFloatV( plants[k] );
-    m_plants[kind] = rlLoadVertexBuffer( columns.data(), static_cast<int>( columns.size() * sizeof( float16 ) ), false );
+    m_plants[kind] =
+        rlLoadVertexBuffer( columns.data(), static_cast<int>( columns.size() * sizeof( float16 ) ), false );
 }
 
 void Grass::drawPlants( Renderer &r, int kind, const Mesh &mesh, const std::vector<GrassRunS> &runs ) const

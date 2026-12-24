@@ -444,8 +444,10 @@ void Game::loadHole()
     else if ( m_launch.m_start == "rough" || m_launch.m_start == "edge" )
     {
         // To look at the grass: beside the fairway 100 m before the green, well in the rough or just over the edge.
-        const float   along = std::max( 0.0f, m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along - 100.0f );
-        const Vector2 mid = m_terrain.centreAt( along ), d = Vector2Normalize( m_terrain.centreAt( along + 4.0f ) - mid ), side = { d.y, -d.x };
+        const float along =
+            std::max( 0.0f, m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along - 100.0f );
+        const Vector2 mid = m_terrain.centreAt( along ),
+                      d = Vector2Normalize( m_terrain.centreAt( along + 4.0f ) - mid ), side = { d.y, -d.x };
         const bool    deep = m_launch.m_start == "rough";
         for ( float w = 0.0f; w < 70.0f; w += 0.25f )
         {
@@ -2045,8 +2047,11 @@ void Game::drawScene()
         const Vector3 land = aiming ? m_preview[std::min( m_previewLand, m_preview.size() - 1 )] : Vector3{};
         waterHintUpdate( m_terrain, cam, aiming, m_play.ballPos(), land, aiming ? m_preview.back() : land );
     }
-    if ( showGolfer && !charPage ) grassRound( m_terrain, cam.position, m_play.ballPos(), &m_golferAt, m_setup.m_type == ShotTypeE::PUTT );   // the ball's nest (Grass.h)
-    else grassRelease();
+    if ( showGolfer && !charPage )
+        grassRound( m_terrain, cam.position, m_play.ballPos(), &m_golferAt,
+                    m_setup.m_type == ShotTypeE::PUTT );   // the ball's nest (Grass.h)
+    else
+        grassRelease();
     m_renderer.begin( cam, m_light, m_time, sway );
     m_scenery.draw( m_renderer, cam );
     // On the clubhouse's terrace the hole's own furniture and animals stay away (they would stand in its knoll).
