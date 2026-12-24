@@ -130,7 +130,11 @@ struct GrassFrameS
     Vector4   m_tall{};   ///< the fairway's and the collar's height, the wind's hold, the tufts' reach
     float     m_full = 8.0f, m_reach = 70.0f;   ///< full density up to here, the last blades (m)
     float     m_density = 1.0f;                 ///< share of the blades 0..1
-    Vector4   m_pressA[6]{}, m_pressB[6]{};     ///< the places pressed down (grassPress())
+    Vector4   m_flower[3]{}, m_leaf[3]{};       ///< the blossoms and the fallen leaves, their share in w
+    Vector4   m_clump{};                        ///< the ground between the clumps, how much of it shows in w
+    float     m_dew = 0.0f;                     ///< dew drops 0..1
+    Vector3   m_calm{};                         ///< the calm ground round the ball: x, z, its radius
+    Vector4   m_pressA[10]{}, m_pressB[10]{};   ///< the places pressed down (grassPress())
 };
 
 /** @brief One draw of drawGrass(): some of the instances of a buffer, with some of the mesh's triangles. */
