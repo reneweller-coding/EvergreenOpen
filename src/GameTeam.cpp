@@ -99,6 +99,7 @@ enum class WordsE : int
 {
     PRAISE,    ///< a good shot
     COMFORT,   ///< a poor one
+    CLOSE,     ///< a putt that just missed
     HOLED      ///< in the hole
 };
 
@@ -122,6 +123,13 @@ std::string wordsOf( WordsE w, int n )
         case 1: return L( "Passiert den Besten.", "Happens to the best." );
         case 2: return L( "Wir machen das schon.", "We'll be fine." );
         default: return L( "Kopf hoch!", "Chin up!" );
+        }
+    case WordsE::CLOSE:
+        switch ( n % 3 )
+        {
+        case 0: return L( "So knapp!", "So close!" );
+        case 1: return L( "Fast drin!", "Nearly in!" );
+        default: return L( "Schön hingelegt!", "Nice and close!" );
         }
     default:
         switch ( n % 3 )
@@ -430,7 +438,6 @@ void Game::teamShotEnded( OutcomeE o )
     const int      strokes = m_play.strokes(), par = m_terrain.hole().m_par;
     const bool     putt = m_setup.m_type == ShotTypeE::PUTT;
     WordsE         words = WordsE::PRAISE;
-    bool           speak = true;
     s.m_clock = 0.0f;
     s.m_reactTo = 1.0f;
     if ( o == OutcomeE::HOLED )
@@ -440,16 +447,18 @@ void Game::teamShotEnded( OutcomeE o )
         if ( teamPlanFive() ) s.m_fivePlanned = true, m_resultTimer += TeamFiveTime - 0.7f;
     }
     else if ( o == OutcomeE::WATER || o == OutcomeE::OB || o == OutcomeE::PICKUP ) s.m_reaction = ReactionE::SHRUG, words = WordsE::COMFORT;
-    else if ( putt ) s.m_reaction = m_play.distanceToPin() < 0.8f ? ReactionE::NOD : ReactionE::SHRUG, words = WordsE::COMFORT, speak = m_play.distanceToPin() < 1.5f;
+    else if ( putt )
+    {
+        const bool close = m_play.distanceToPin() < 0.8f;
+        s.m_reaction = close ? ReactionE::NOD : ReactionE::SHRUG;
+        words = close ? WordsE::CLOSE : WordsE::COMFORT;
+    }
     else if ( lie == SurfaceE::PUTTING_GREEN ) s.m_reaction = m_play.distanceToPin() < 3.0f ? ReactionE::HOP : ReactionE::FIST;
     else if ( lie == SurfaceE::FAIRWAY || lie == SurfaceE::FRINGE ) s.m_reaction = ReactionE::NOD;
     else s.m_reaction = ReactionE::SHRUG, words = WordsE::COMFORT;
-    if ( speak )
-    {
-        s.m_words = wordsOf( words, s.m_said++ );
-        s.m_wordsAge = 0.0f;
-        s.m_speaker = s.m_partner;
-    }
+    s.m_words = wordsOf( words, s.m_said++ );
+    s.m_wordsAge = 0.0f;
+    s.m_speaker = s.m_partner;
 }
 
 bool Game::teamPlanFive()
