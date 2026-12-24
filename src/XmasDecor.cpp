@@ -9,8 +9,10 @@
 #include "XmasDecor.h"
 
 #include "Critters.h"
-#include "Night.h"
+#include "Feasts.h"
+#include "GroundSpots.h"
 #include "Weather.h"
+#include "Wobble.h"
 #include "Xmas.h"
 #include "XmasProps.h"
 
@@ -25,33 +27,6 @@ namespace evergreen
 
 namespace
 {
-
-/** @return room for something of radius r here: open ground, outside the fairway, no trunk in the way */
-bool fits( const Terrain &t, float x, float z, float r )
-{
-    for ( int k = 0; k < 5; ++k )
-    {
-        const float    px = x + ( k == 1 ? r : k == 2 ? -r : 0.0f ), pz = z + ( k == 3 ? r : k == 4 ? -r : 0.0f );
-        const SurfaceE s = t.surfaceAt( px, pz );
-        if ( s != SurfaceE::ROUGH && s != SurfaceE::SEMIROUGH && s != SurfaceE::FOREST ) return false;
-        if ( t.waterLevelAt( px, pz ) != Terrain::NoWater ) return false;
-    }
-    if ( t.fairwayEdgeAt( x, z ) < 0.8f + r ) return false;
-    std::vector<int> near;
-    t.treesNear( x, z, r + 1.0f, near );
-    for ( int i : near )
-    {
-        const TreeS &tr = t.trees()[static_cast<size_t>( i )];
-        if ( std::hypot( tr.m_pos.x - x, tr.m_pos.z - z ) < tr.m_trunk + r + 0.15f ) return false;
-    }
-    return true;
-}
-
-/** @return the ground under a point */
-Vector3 ground( const Terrain &t, float x, float z )
-{
-    return { x, t.heightAt( x, z ), z };
-}
 
 /** @brief The best trees round a point: pick() gives a price in metres (negative: not this one), the lowest win. */
 template <class Pick>
@@ -88,15 +63,9 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
     level = std::clamp( level, 0, 2 );
     // Nothing within 3.3 m of the straight line to the flag (a dogleg's leaves the fairway early), nor where a lantern
     // stands on an evening or a night round (Night.h).
-    const std::vector<Vector3> lanterns = nightLanternSpots( t );
-    auto clear = [&]( float x, float z, float r )
-    {
-        const Vector2 d = { pin.x - tee.x, pin.z - tee.z }, v = { x - tee.x, z - tee.z };
-        const float   k = clampf( Vector2DotProduct( v, d ) / std::max( Vector2DotProduct( d, d ), 1.0f ), 0.0f, 1.0f );
-        for ( const Vector3 &l : lanterns )
-            if ( std::hypot( l.x - x, l.z - z ) < r + 0.7f ) return false;
-        return Vector2Distance( v, d * k ) > 3.3f && fits( t, x, z, r );
-    };
+    const GroundSpots spots( t );
+    auto              clear = [&]( float x, float z, float r ) { return spots.clear( x, z, r ); };
+    auto              ground = []( const Terrain &on, float x, float z ) { return Vector3{ x, on.heightAt( x, z ), z }; };
     if ( t.hole().m_garden )
     {
         // The minigolf's garden: the lanes lie in the middle, so only its edges (outside the benches).
@@ -104,11 +73,11 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
         {
             float m_x, m_z;
             int   m_kind;
-        } spots[2] = { { 16.8f, 20.5f, 0 }, { -16.8f, 33.0f, 1 } };
-        for ( const auto &s : spots )
+        } edges[2] = { { 16.8f, 20.5f, 0 }, { -16.8f, 33.0f, 1 } };
+        for ( const auto &s : edges )
         {
             p.m_things.push_back( { XmasThingE::SNOWMAN, ground( t, s.m_x, s.m_z ), s.m_x > 0.0f ? -Pi * 0.5f : Pi * 0.5f, 1.0f, s.m_kind } );
-            for ( int k = 0; k < ( level > 0 ? 2 : 1 ); ++k )
+            for ( int k = 0; k < 2; ++k )
                 p.m_things.push_back( { XmasThingE::GIFT, ground( t, s.m_x + ( k ? 0.35f : -0.1f ), s.m_z + ( k ? 1.15f : -0.95f ) ), 0.4f + k, 0.42f - 0.1f * k, s.m_kind * 2 + k } );
         }
     }
@@ -138,16 +107,16 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
             };
             const int paper = static_cast<int>( seed / 16 % 5 );
             // the putter stands at his left hand (+side): the presents on the other side
-            if ( scene == 1 && level > 0 ) beside( XmasThingE::SLED, -1.35f, 0.15f, 0.6f, 0.55f, 1.0f, paper );
+            if ( scene == 1 ) beside( XmasThingE::SLED, -1.35f, 0.15f, 0.6f, 0.55f, 1.0f, paper );
             else beside( XmasThingE::GIFT, -0.95f, 0.1f, 0.25f, 0.3f, 0.46f, paper );
             // the little one: on the putter's side, or beyond the presents where the signpost would hide it
-            if ( scene == 2 && level > 0 ) beside( XmasThingE::SNOWMAN, left ? -1.75f : 1.25f, -0.1f, 0.35f, left ? 0.2f : -0.2f, 0.62f, 2 );
-            if ( scene != 1 && level > 0 ) beside( XmasThingE::GIFT, -0.72f, 0.6f, 0.2f, -0.4f, 0.3f, paper + 1 );
-            if ( scene == 0 && level > 1 ) beside( XmasThingE::GIFT, -1.4f, 0.45f, 0.2f, 0.9f, 0.34f, paper + 3 );
+            if ( scene == 2 ) beside( XmasThingE::SNOWMAN, left ? -1.75f : 1.25f, -0.1f, 0.35f, left ? 0.2f : -0.2f, 0.62f, 2 );
+            if ( scene != 1 ) beside( XmasThingE::GIFT, -0.72f, 0.6f, 0.2f, -0.4f, 0.3f, paper + 1 );
+            if ( scene == 0 ) beside( XmasThingE::GIFT, -1.4f, 0.45f, 0.2f, 0.9f, 0.34f, paper + 3 );
         }
         // Pennants and lights between two posts on the other side, along the tee.
         Vector3 a{};
-        if ( level > 0 && decorNearTee( t, 2.5f, 2.7f, !left, a ) )
+        if ( decorNearTee( t, 2.5f, 2.7f, !left, a ) )
             for ( float len : { 7.0f, 5.5f } )
             {
                 const Vector2 b = { a.x + fwd.x * len, a.z + fwd.y * len };
@@ -189,6 +158,58 @@ XmasPlanS xmasPlan( const Terrain &t, int level )
     return p;
 }
 
+void xmasObstacles( const XmasPlanS &p, std::vector<ObstacleS> &out )
+{
+    for ( size_t i = 0; i < p.m_things.size(); ++i )
+    {
+        const XmasPlaceS &s = p.m_things[i];
+        ObstacleS         o;
+        o.m_at = s.m_at, o.m_yaw = s.m_yaw, o.m_thing = static_cast<int>( i );
+        // The middle of what stands together with it: a ball on top rolls off to the outside.
+        int n = 0;
+        for ( const XmasPlaceS &q : p.m_things )
+            if ( ( q.m_what == XmasThingE::POLE ) == ( s.m_what == XmasThingE::POLE ) && std::hypot( q.m_at.x - s.m_at.x, q.m_at.z - s.m_at.z ) < 2.6f )
+                o.m_group = o.m_group + Vector2{ q.m_at.x, q.m_at.z }, ++n;
+        o.m_group = o.m_group * ( 1.0f / static_cast<float>( std::max( n, 1 ) ) );
+        switch ( s.m_what )
+        {
+        case XmasThingE::SNOWMAN:
+        {
+            // the lower ball, the middle one, head and cap: three capsules, as xmasSnowman() sculpts them
+            const float k = s.m_size;
+            const float r[3] = { 0.44f, 0.31f, 0.235f }, top[3] = { 0.36f, 0.94f, 1.5f };
+            o.m_kind = ObstacleKindE::SNOW;
+            for ( int b = 0; b < 3; ++b )
+            {
+                o.m_round = r[b] * k, o.m_top = top[b] * k;
+                out.push_back( o );
+            }
+            break;
+        }
+        case XmasThingE::GIFT:
+        {
+            const float w = s.m_size * 0.5f, h = w * ( 0.72f + 0.16f * static_cast<float>( ( s.m_kind / 2 ) % 3 ) );   // xmasGift()
+            o.m_kind = ObstacleKindE::PARCEL;
+            o.m_round = 0.04f;
+            o.m_halfX = w * 1.05f - o.m_round, o.m_halfZ = w * 0.9f - o.m_round, o.m_top = 2.0f * h - 0.02f - o.m_round;
+            out.push_back( o );
+            break;
+        }
+        case XmasThingE::SLED:
+            o.m_kind = ObstacleKindE::WOOD;
+            o.m_round = 0.06f;
+            o.m_halfX = 0.19f, o.m_halfZ = 0.62f, o.m_top = 0.56f;
+            out.push_back( o );
+            break;
+        case XmasThingE::POLE:
+            o.m_kind = ObstacleKindE::WOOD;
+            o.m_round = 0.045f, o.m_top = s.m_size;
+            out.push_back( o );
+            break;
+        }
+    }
+}
+
 namespace
 {
 
@@ -210,6 +231,11 @@ public:
             if ( m->vertexCount > 0 ) UnloadMesh( *m );
             *m = Mesh{};
         }
+        for ( SnowmanS &s : m_snowmen )
+            for ( Mesh *m : { &s.m_soft, &s.m_thin } )
+                if ( m->vertexCount > 0 ) UnloadMesh( *m );
+        m_snowmen.clear();
+        m_flakes.clear();
         m_glow.clear();
         for ( auto &f : m_firs ) f.clear();
         m_built = false;
@@ -219,8 +245,16 @@ public:
 
     void update( float dt, const DecorContextS &ctx ) override
     {
-        (void)dt;
         m_time = ctx.m_time;
+        for ( SnowmanS &s : m_snowmen ) s.m_wobble.update( dt );
+        for ( FlakeS &f : m_flakes )
+        {
+            f.m_age += dt;
+            f.m_vel.y -= 3.2f * dt;
+            f.m_vel = f.m_vel * std::exp( -1.6f * dt );
+            f.m_at = f.m_at + f.m_vel * dt;
+        }
+        std::erase_if( m_flakes, []( const FlakeS &f ) { return f.m_age > 1.1f; } );
         if ( m_built || !m_terrain || !xmasCourse() ) return;
         if ( !m_job.valid() )
         {
@@ -228,10 +262,10 @@ public:
             m_theme = ctx.m_theme;
             const int level = std::strncmp( renderProfile().m_name, "phone", 5 ) == 0 ? std::min( ctx.m_graphics, 1 ) : ctx.m_graphics;
             m_job = std::async( std::launch::async,
-                                [this, t = m_terrain, level]()
+                                [this, t = m_terrain, level, stand = feastGround()]()
                                 {
                                     MeshBuilder::deferUploads( true );
-                                    build( *t, level );
+                                    build( *t, level, stand );
                                     MeshBuilder::deferUploads( false );
                                 } );
         }
@@ -239,7 +273,25 @@ public:
         if ( !IsWindowState( FLAG_WINDOW_HIDDEN ) && m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) return;
         m_job.get();
         for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_balls[0], &m_balls[1], &m_lights[0], &m_lights[1] } ) uploadPending( *m );
+        for ( SnowmanS &s : m_snowmen ) uploadPending( s.m_soft ), uploadPending( s.m_thin );
         m_built = true;
+    }
+
+    void onEvent( const DecorEventS &e ) override
+    {
+        if ( e.m_kind != DecorEventE::BUMP || !m_built ) return;
+        // The ball met a snowman: it rocks, a little snow comes off.
+        for ( SnowmanS &s : m_snowmen )
+        {
+            if ( std::hypot( e.m_pos.x - s.m_at.x, e.m_pos.z - s.m_at.z ) > 0.62f * s.m_size + 0.1f ) continue;
+            s.m_wobble.hit( s.m_at, e.m_pos, 2.0f * e.m_strength );
+            const int n = 7 + static_cast<int>( 14.0f * clampf( 2.0f * e.m_strength, 0.0f, 1.0f ) );
+            for ( int i = 0; i < n; ++i )
+            {
+                const float a = 6.2832f * hashOf( 3 * i + 1 ), v = 0.4f + 0.9f * hashOf( 3 * i + 2 );
+                m_flakes.push_back( { e.m_pos, { std::cos( a ) * v, 0.5f + 1.1f * hashOf( 3 * i + 3 ), std::sin( a ) * v }, 0.0f, 0.022f + 0.03f * hashOf( i + 71 ) } );
+            }
+        }
     }
 
     void draw( Renderer &r ) const override
@@ -249,10 +301,19 @@ public:
         {
             r.draw( m_soft, LitModeE::PLAIN );
             r.draw( m_thin, LitModeE::PLAIN );
+            for ( const SnowmanS &s : m_snowmen )
+            {
+                r.draw( s.m_soft, LitModeE::PLAIN, s.m_wobble.at( s.m_at ) );
+                r.draw( s.m_thin, LitModeE::PLAIN, s.m_wobble.at( s.m_at ) );
+            }
             return;
         }
         if ( m_soft.vertexCount > 0 ) m_toon.add( m_soft, MatrixIdentity(), 2, 0.01f );
+        for ( const SnowmanS &s : m_snowmen )
+            if ( r.inView( s.m_at + Vector3{ 0.0f, 1.0f, 0.0f }, 1.6f ) ) m_toon.add( s.m_soft, s.m_wobble.at( s.m_at ), 2, 0.01f );
         m_toon.flush( r );
+        for ( const SnowmanS &s : m_snowmen )
+            if ( r.inView( s.m_at + Vector3{ 0.0f, 1.0f, 0.0f }, 1.6f ) ) r.draw( s.m_thin, LitModeE::PLAIN, s.m_wobble.at( s.m_at ) );
         r.draw( m_thin, LitModeE::PLAIN );
         r.draw( m_bulbs, LitModeE::UNLIT );
         const Vector3 eye = r.cameraPosition();
@@ -269,6 +330,12 @@ public:
         // The glow: each light breathes at its own pace, faint on a bright day, warm and wide at dusk.
         const float dusk = clampf( weatherNow().m_dusk, 0.0f, 1.0f );
         m_pts.clear(), m_cols.clear(), m_rads.clear();
+        for ( const FlakeS &f : m_flakes )
+        {
+            m_pts.push_back( f.m_at );
+            m_cols.push_back( { 250, 252, 255, static_cast<unsigned char>( 230.0f * clampf( ( 1.1f - f.m_age ) / 0.6f, 0.0f, 1.0f ) ) } );
+            m_rads.push_back( f.m_size );
+        }
         for ( const GlowS &g : m_glow )
         {
             const float d = Vector3Distance( g.m_at, eye );
@@ -341,6 +408,22 @@ private:
         float   m_reach;   ///< ... and a ball round it
     };
 
+    /** @brief A snowman: its own meshes round its foot, so it can rock when the ball meets it. */
+    struct SnowmanS
+    {
+        Vector3 m_at{};
+        float   m_size = 1.0f;
+        Mesh    m_soft{}, m_thin{};
+        WobbleS m_wobble;
+    };
+
+    /** @brief A bit of snow knocked off. */
+    struct FlakeS
+    {
+        Vector3 m_at, m_vel;
+        float   m_age, m_size;
+    };
+
     void glowAt( Vector3 p, float size )
     {
         const float h = hashOf( static_cast<int>( m_glow.size() ) );
@@ -359,17 +442,32 @@ private:
 
     static float hashOf( int i ) { return static_cast<float>( ( static_cast<unsigned>( i ) * 2654435761u ) >> 12 & 1023u ) / 1023.0f; }
 
-    /** @brief Plans and makes everything (on a worker; nothing else touches the members until m_job is done). */
-    void build( const Terrain &t, int level )
+    /**
+     * @brief Plans and makes everything (on a worker; nothing else touches the members until m_job is done).
+     * @param[in] t      the hole
+     * @param[in] level  how much (xmasPlan())
+     * @param[in] stand  the things on the ground too (not in the daily round, feastGround())
+     */
+    void build( const Terrain &t, int level, bool stand )
     {
         m_plan = xmasPlan( t, level );
+        if ( !stand && !t.hole().m_garden ) m_plan.m_things.clear();
         MeshBuilder          soft, thin, bulbs;
         std::vector<Vector3> glow;
         const XmasPlaceS    *pole = nullptr;
         for ( const XmasPlaceS &s : m_plan.m_things )
             switch ( s.m_what )
             {
-            case XmasThingE::SNOWMAN: xmasSnowman( soft, thin, s.m_at - Vector3{ 0.0f, 0.03f, 0.0f }, s.m_yaw, s.m_size, s.m_kind ); break;
+            case XmasThingE::SNOWMAN:
+            {
+                MeshBuilder own, ownThin;
+                xmasSnowman( own, ownThin, {}, s.m_yaw, s.m_size, s.m_kind );
+                SnowmanS man;
+                man.m_at = s.m_at - Vector3{ 0.0f, 0.03f, 0.0f }, man.m_size = s.m_size;
+                man.m_soft = own.build(), man.m_thin = ownThin.build();
+                m_snowmen.push_back( man );
+                break;
+            }
             case XmasThingE::GIFT: xmasGift( soft, s.m_at - Vector3{ 0.0f, 0.02f, 0.0f }, s.m_yaw, s.m_size, s.m_kind ); break;
             case XmasThingE::SLED: xmasSled( soft, s.m_at, s.m_yaw ); break;
             case XmasThingE::POLE:
@@ -442,6 +540,8 @@ private:
     ThemeE                       m_theme = ThemeE::PARKLAND;   ///< the landscape (its trees' trunks)
     Mesh                         m_soft{}, m_thin{}, m_bulbs{};
     Mesh                         m_balls[2]{}, m_lights[2]{};   ///< the firs' ornaments, by prototype
+    std::vector<SnowmanS>        m_snowmen;
+    std::vector<FlakeS>          m_flakes;
     std::vector<FirS>            m_firs[2];
     std::vector<GlowS>           m_glow;
     std::future<void>            m_job;             ///< the worker

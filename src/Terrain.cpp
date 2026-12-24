@@ -210,6 +210,7 @@ void Terrain::build( const HoleSpecS &hole )
 {
     m_hole = hole;
     m_trees.clear();
+    m_obstacles.clear();
 
     // The dense centre line with its widths and heights.
     std::vector<Vector2> ctrl;
