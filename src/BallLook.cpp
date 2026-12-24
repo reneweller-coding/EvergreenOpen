@@ -67,6 +67,8 @@ const int TrailPage[TrailCount] = { -1, -1, REWARD_STRAWHAT, REWARD_ACORNS, REWA
                                     XmasPresent, REWARD_SNOW_GLOBE, SparksPresent, FavouritePresent };
 
 Mesh   g_meshes[LookCount] = {};
+constexpr int EdgeSteps = 8;
+Mesh   g_edges[EdgeSteps] = {};   ///< the light balls' edge, from fine to EdgeWidest
 bool   g_built = false;
 bool   g_picked = false;   ///< ballPickNote()
 
@@ -276,6 +278,20 @@ Mesh buildBall( int look )
             for ( const auto &t : tri )
                 for ( int k : t ) mb.vertex( p[k], n[k], patternAt( look, n[k] ) );
         }
+    return mb.build();
+}
+
+/** @return a flat ring round a ball of radius 1, facing +z @param[in] wide its width */
+Mesh buildEdge( float wide )
+{
+    MeshBuilder   mb;
+    constexpr int N = 40;
+    for ( int i = 0; i < N; ++i )
+    {
+        const float   a = 2.0f * Pi * static_cast<float>( i ) / N, b = 2.0f * Pi * static_cast<float>( i + 1 ) / N;
+        const Vector3 p = { std::cos( a ), std::sin( a ), 0.0f }, q = { std::cos( b ), std::sin( b ), 0.0f }, n = { 0.0f, 0.0f, 1.0f };
+        for ( const Vector3 &v : { p * 0.96f, p * ( 1.0f + wide ), q * ( 1.0f + wide ), p * 0.96f, q * ( 1.0f + wide ), q * 0.96f } ) mb.vertex( v, n, WHITE );
+    }
     return mb.build();
 }
 
@@ -518,10 +534,19 @@ bool ballHalo( int look, SurfaceE s, SeasonE season, ThemeE theme, Color &halo )
     return true;
 }
 
+bool ballEdge( int look, SurfaceE s, Color &edge )
+{
+    if ( s != SurfaceE::TEE && s != SurfaceE::FAIRWAY && s != SurfaceE::FRINGE && s != SurfaceE::PUTTING_GREEN ) return false;
+    if ( lab( ballLookColours( look ).front() ).x < 70.0f ) return false;   // red, blue ...: they are darker than any grass in the sun
+    edge = { 34, 38, 52, 255 };
+    return true;
+}
+
 void ballLooksInit()
 {
     if ( g_built ) return;
     for ( int l = 0; l < LookCount; ++l ) g_meshes[l] = buildBall( l );
+    for ( int k = 0; k < EdgeSteps; ++k ) g_edges[k] = buildEdge( EdgeWidest * static_cast<float>( k + 1 ) / EdgeSteps );
     g_built = true;
 }
 
@@ -529,6 +554,8 @@ void ballLooksRelease()
 {
     if ( !g_built ) return;
     for ( Mesh &m : g_meshes )
+        if ( m.vertexCount > 0 ) UnloadMesh( m ), m = {};
+    for ( Mesh &m : g_edges )
         if ( m.vertexCount > 0 ) UnloadMesh( m ), m = {};
     g_built = false;
 }
@@ -552,6 +579,22 @@ void ballDrawRim( Renderer &r, Vector3 at, float scale, Color rim )
     r.draw( g_meshes[0], LitModeE::UNLIT, m, { rim.r, rim.g, rim.b, 255 } );
     rlDrawRenderBatchActive();
     rlSetCullFace( RL_CULL_FACE_BACK );
+}
+
+void ballDrawEdge( Renderer &r, const Camera3D &cam, Vector3 at, float scale, Color edge, float wide )
+{
+    const int step = static_cast<int>( std::lround( std::clamp( wide, 0.0f, 1.0f ) * EdgeSteps ) );
+    if ( step <= 0 ) return;
+    if ( !g_built ) ballLooksInit();
+    const Vector3 z = Vector3Normalize( cam.position - at ), x = Vector3Normalize( Vector3CrossProduct( cam.up, z ) ), y = Vector3CrossProduct( z, x );
+    const float   k = BallRadius * scale;
+    const Vector3 c = at + z * ( 2.2f * k );
+    const Matrix  m = { x.x * k, y.x * k, z.x * k, c.x, x.y * k, y.y * k, z.y * k, c.y, x.z * k, y.z * k, z.z * k, c.z, 0.0f, 0.0f, 0.0f, 1.0f };
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
+    r.draw( g_edges[step - 1], LitModeE::UNLIT, m, { edge.r, edge.g, edge.b, 255 } );
+    rlDrawRenderBatchActive();
+    rlEnableBackfaceCulling();
 }
 
 Matrix ballRoll( Vector3 at )
