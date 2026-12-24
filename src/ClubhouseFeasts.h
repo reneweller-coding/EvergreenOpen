@@ -49,6 +49,9 @@ public:
     /** @return something of a feast hangs where the album reward's bunting would */
     static bool hangsOver();
 
+    /** @return the feast's things of the terrace's middle stand further in front just now: the birthday's cake has it */
+    static bool makesRoom( FeastE feast );
+
     /**
      * @brief What the painted eggs lie in: the player may have put something else there (Terrace.h).
      * @param[in] bush  the round bush stands beside the notice board
@@ -58,10 +61,11 @@ public:
 
     /**
      * @param[in] feast  which
+     * @param[in] aside  as on a birthday, when the cake has the middle (makesRoom())
      * @return every corner of a feast's things in the terrace's frame, what sways at both ends of its sway, without the eggs
      *         in their hosts (the checks: nothing may stick in the furniture)
      */
-    static std::vector<Vector3> corners( FeastE feast );
+    static std::vector<Vector3> corners( FeastE feast, bool aside = false );
 
     /** @brief Starts making the meshes of the feasts that are on (at the game's start; else the first draw()). */
     void startBuild();
@@ -81,6 +85,8 @@ private:
         CAT_HAT     ///< drawn by the clubhouse on the cat's head
     };
 
+    static constexpr int OnString = 2;   ///< PartS::m_host: hangs from the string over the terrace, while that is free
+
     /** @brief A mesh and its place. */
     struct PartS
     {
@@ -88,7 +94,8 @@ private:
         int    m_mesh = 0;             ///< index into SetS::m_meshes
         Matrix m_at{};                 ///< its place in the terrace's frame
         float  m_phase = 0.0f;         ///< its own rhythm
-        int    m_host = -1;            ///< it is there only with its host (hosts(): 0 the bush, 1 the flower box)
+        int    m_host = -1;            ///< it is there only with its host (hosts(): 0 the bush, 1 the flower box; OnString)
+        bool   m_middle = false;       ///< it stands in the terrace's middle (makesRoom())
     };
 
     /** @brief A soft light. */
@@ -98,6 +105,7 @@ private:
         Color   m_colour{};      ///< its colour (alpha: how strong by evening)
         float   m_radius = 0;    ///< how wide
         float   m_flicker = 0;   ///< 0 calm .. 1 a candle
+        bool    m_middle = false;   ///< moves with the middle's things
     };
 
     /** @brief A feast's things. */

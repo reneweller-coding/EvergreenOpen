@@ -33,15 +33,16 @@ void ClubhouseXmas::startBuild()
 
 void ClubhouseXmas::build()
 {
-    MeshBuilder soft, thin, bulbs, man, twigs;
+    MeshBuilder soft, thin, bulbs, over, overBulbs, man, twigs;
     // The wreaths: on the door (seen from the garden) and on the veranda's near post (seen from the title's camera; on the
     // far one it would hide the shelf's medals).
     xmasWreath( soft, { 3.93f, 1.55f, -1.9f }, -Pi * 0.5f, 0.3f );
     xmasWreath( soft, { 2.3f, 1.74f, 2.11f }, Pi, 0.21f );
     // Over the terrace, where the reward's bunting hangs otherwise: pennants and a string of lights.
     const Vector3 a = { 2.3f, 2.32f, 4.65f }, e = { -6.0f, 2.42f, 7.55f };
-    xmasPennants( thin, a, e, 0.42f, 0.24f );
-    xmasLights( thin, bulbs, &m_glow, a - Vector3{ 0.0f, 0.03f, 0.0f }, e - Vector3{ 0.0f, 0.03f, 0.0f }, 0.6f, 0.36f, 0.03f );
+    xmasPennants( over, a, e, 0.42f, 0.24f );
+    xmasLights( over, overBulbs, &m_glow, a - Vector3{ 0.0f, 0.03f, 0.0f }, e - Vector3{ 0.0f, 0.03f, 0.0f }, 0.6f, 0.36f, 0.03f );
+    m_glowOver = m_glow.size();
     // Fir garlands with lights from post to post along the railing.
     for ( float x = 3.9f; x - 1.6f > -9.1f; x -= 1.6f )
     {
@@ -58,6 +59,8 @@ void ClubhouseXmas::build()
     m_soft = soft.build();
     m_thin = thin.build();
     m_bulbs = bulbs.build();
+    m_over = over.build();
+    m_overBulbs = overBulbs.build();
     m_snowman = man.build();
     m_twigs = twigs.build();
 }
@@ -69,7 +72,7 @@ std::vector<Vector3> ClubhouseXmas::corners( bool winter )
     x.build();
     MeshBuilder::deferUploads( false );
     std::vector<Vector3> out;
-    for ( Mesh *m : { &x.m_soft, &x.m_thin, &x.m_bulbs, &x.m_snowman, &x.m_twigs } )
+    for ( Mesh *m : { &x.m_soft, &x.m_thin, &x.m_bulbs, &x.m_over, &x.m_overBulbs, &x.m_snowman, &x.m_twigs } )
     {
         const bool man = m == &x.m_snowman || m == &x.m_twigs;
         for ( int i = 0; i < m->vertexCount && ( winter || !man ); ++i )
@@ -80,7 +83,7 @@ std::vector<Vector3> ClubhouseXmas::corners( bool winter )
     return out;
 }
 
-void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time )
+void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time, bool over )
 {
     if ( !xmasActive() ) return;
     if ( !m_built )
@@ -89,13 +92,14 @@ void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool ev
         startBuild();
         if ( !m_early && !IsWindowState( FLAG_WINDOW_HIDDEN ) && m_job.wait_for( std::chrono::seconds( 0 ) ) != std::future_status::ready ) return;
         m_job.get();
-        for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_snowman, &m_twigs } ) uploadPending( *m );
+        for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_over, &m_overBulbs, &m_snowman, &m_twigs } ) uploadPending( *m );
         m_built = true;
     }
     if ( r.inShadowPass() )
     {
         r.draw( m_soft, LitModeE::PLAIN, world );
         r.draw( m_thin, LitModeE::PLAIN, world );
+        if ( over ) r.draw( m_over, LitModeE::PLAIN, world );
         if ( winter ) r.draw( m_snowman, LitModeE::PLAIN, world );
         return;
     }
@@ -106,12 +110,13 @@ void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool ev
     r.draw( m_thin, LitModeE::PLAIN, world );
     if ( winter ) r.draw( m_twigs, LitModeE::PLAIN, world );
     r.draw( m_bulbs, LitModeE::UNLIT, world );
+    if ( over ) r.draw( m_over, LitModeE::PLAIN, world ), r.draw( m_overBulbs, LitModeE::UNLIT, world );
     if ( r.inReflection() ) return;
     static std::vector<Vector3> pts;
     static std::vector<Color>   cols;
     static std::vector<float>   rads;
     pts.clear(), cols.clear(), rads.clear();
-    for ( size_t i = 0; i < m_glow.size(); ++i )
+    for ( size_t i = over ? 0 : m_glowOver; i < m_glow.size(); ++i )
     {
         const float h = static_cast<float>( ( static_cast<unsigned>( i ) * 2654435761u ) >> 12 & 1023u ) / 1023.0f;
         const float tw = 0.5f + 0.5f * std::sin( time * ( 0.7f + 1.1f * h ) + 40.0f * h );
@@ -125,7 +130,7 @@ void ClubhouseXmas::draw( Renderer &r, const Matrix &world, bool winter, bool ev
 void ClubhouseXmas::unload()
 {
     if ( m_job.valid() ) m_job.get();
-    for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_snowman, &m_twigs } )
+    for ( Mesh *m : { &m_soft, &m_thin, &m_bulbs, &m_over, &m_overBulbs, &m_snowman, &m_twigs } )
     {
         if ( m->vertexCount > 0 ) UnloadMesh( *m );
         *m = Mesh{};

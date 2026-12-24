@@ -28,8 +28,9 @@ public:
      * @param[in]     winter   snow lies: the snowman stands in the garden
      * @param[in]     evening  the evening's light: the bulbs glow wider
      * @param[in]     time     seconds (the twinkling)
+     * @param[in]     over     the pennants and lights over the terrace too (a feast's lanterns or flags may hang there)
      */
-    void draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time );
+    void draw( Renderer &r, const Matrix &world, bool winter, bool evening, float time, bool over );
 
     /** @brief Starts making the meshes on a worker (Clubhouse::startBuild() at the game's start; else the first draw()). */
     void startBuild();
@@ -47,11 +48,14 @@ private:
     void build();
 
     Mesh                 m_soft{};      ///< wreaths and presents
-    Mesh                 m_thin{};      ///< garlands, wires, pennants
-    Mesh                 m_bulbs{};     ///< the lights
+    Mesh                 m_thin{};      ///< garlands and their wires
+    Mesh                 m_bulbs{};     ///< their lights
+    Mesh                 m_over{};      ///< the pennants and the wire over the terrace
+    Mesh                 m_overBulbs{};   ///< the wire's lights
     Mesh                 m_snowman{};   ///< the garden's snowman
     Mesh                 m_twigs{};     ///< his arms and putter
-    std::vector<Vector3> m_glow;        ///< the lights' places
+    std::vector<Vector3> m_glow;        ///< the lights' places, first those over the terrace
+    size_t               m_glowOver = 0;   ///< how many those are
     std::future<void>    m_job;         ///< the worker
     bool                 m_early = false;   ///< started with the game: the first picture waits for it
     bool                 m_built = false;   ///< made and on the GPU

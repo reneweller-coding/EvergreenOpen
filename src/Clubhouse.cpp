@@ -1140,7 +1140,7 @@ void Clubhouse::draw( Renderer &r, Golfer &golfer ) const
         r.draw( p.m_vane, LitModeE::PLAIN, MatrixMultiply( MatrixMultiply( MatrixRotateY( turn ), MatrixTranslate( v.x, v.y, v.z ) ), m_world ) );
     }
     p.m_terrace.draw( r, m_world, m_evening );   // the player's furniture, plants and lamps, the companions in their beds (TerraceDecor.h)
-    p.m_xmas.draw( r, m_world, m_season == 3, m_evening, m_time );   // Christmas time (its pennants hang where the bunting does)
+    p.m_xmas.draw( r, m_world, m_season == 3, m_evening, m_time, !ClubhouseFeasts::hangsOver() );   // Christmas time (its pennants hang where the bunting does)
     p.m_feasts.draw( r, m_world, m_evening, m_time );                // New Year's Eve, Easter, the lantern festival, the birthday
     // The cat and the sparrows: the critters' toy shading.
     {

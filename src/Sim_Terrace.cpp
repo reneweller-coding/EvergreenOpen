@@ -371,6 +371,11 @@ void feasts( SimLog &log )
     const char *const   names[] = { "New Year's Eve", "Easter", "the lantern festival", "the birthday" };
     for ( int f = 0; f < static_cast<int>( FeastE::COUNT ); ++f )
         all.push_back( { names[f], GUEST_FEAST, -1, ClubhouseFeasts::corners( static_cast<FeastE>( f ) ) } );
+    const size_t single = all.size();
+    for ( int f = 0; f < static_cast<int>( FeastE::COUNT ); ++f )
+        if ( static_cast<FeastE>( f ) != FeastE::BIRTHDAY )
+            all.push_back(
+                { names[f], GUEST_FEAST, -1, ClubhouseFeasts::corners( static_cast<FeastE>( f ), true ) } );
     all.push_back( { "Christmas in the snow", GUEST_SNOWMAN, 3, ClubhouseXmas::corners( true ) } );
     all.push_back( { "Christmas without snow", 0u, 1, ClubhouseXmas::corners( false ) } );
     int bad = 0, corners = 0;
@@ -421,6 +426,34 @@ void feasts( SimLog &log )
     log.check( bad == 0 && corners > 20000,
                "the feasts' things and the Christmas decoration keep clear of every piece (%d corners, %d touch)",
                corners, bad );
+    // Two at once: a birthday on another feast's day, a feast in Christmas time. What stands on the boards keeps apart
+    // (what hangs from the one string is chosen: ClubhouseFeasts::hangsOver()).
+    int  crowd = 0, pairs = 0;
+    auto apart = [&]( const GuestS &a, const GuestS &b )
+    {
+        ++pairs;
+        float   near = 1e9f;
+        Vector3 where{};
+        for ( const Vector3 &v : a.m_at )
+            if ( v.y < 1.6f && v.z < 7.2f )
+                for ( const Vector3 &w : b.m_at )
+                    if ( w.y < 1.6f && w.z < 7.2f )
+                        if ( const float d = Vector3DistanceSqr( v, w ); d < near ) near = d, where = v;
+        near = std::sqrt( near );
+        if ( near >= 0.05f ) return;
+        ++crowd;
+        log.info( "  %s and %s are %.3f m apart at %.2f %.2f %.2f", a.m_name, b.m_name, near, where.x, where.y, where.z );
+    };
+    const GuestS &birthday = all[static_cast<size_t>( FeastE::BIRTHDAY )], &snow = all[all.size() - 2];
+    for ( size_t i = single; i + 2 < all.size(); ++i ) apart( birthday, all[i] );
+    for ( size_t i = 0; i + 2 < all.size(); ++i ) apart( snow, all[i] );
+    int golfers = 0;   // those moved before the golfers stand clear of them
+    for ( size_t i = single; i + 2 < all.size(); ++i )
+        for ( const Vector3 &v : all[i].m_at )
+            for ( const Vector3 &g : { Vector3{ 0.0f, 0, 4.2f }, Vector3{ -1.2f, 0, 5.4f }, Vector3{ -2.3f, 0, 4.0f } } )
+                golfers += v.y < 1.6f && std::hypot( v.x - g.x, v.z - g.z ) < 0.45f;
+    log.check( crowd == 0 && golfers == 0 && pairs == 10,
+               "two feasts at once keep apart, from each other and from the golfers (%d pairs, %d touch)", pairs, crowd );
 }
 
 void choices( SimLog &log )

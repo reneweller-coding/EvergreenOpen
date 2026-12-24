@@ -199,7 +199,15 @@ const char *feastName( FeastE f )
 
 const char *feastGreeting()
 {
-    if ( feastActive( FeastE::BIRTHDAY ) ) return L( "Alles Gute zum Geburtstag!", "Happy birthday!" );
+    if ( feastActive( FeastE::BIRTHDAY ) )
+    {
+        // Two on one day: both are greeted.
+        if ( feastActive( FeastE::NEW_YEAR ) )
+            return g_lastYear ? L( "Alles Gute und guten Rutsch!", "Happy birthday and Happy New Year!" )
+                              : L( "Alles Gute und prosit Neujahr!", "Happy birthday and Happy New Year!" );
+        if ( feastActive( FeastE::EASTER ) ) return L( "Alles Gute und frohe Ostern!", "Happy birthday and Happy Easter!" );
+        return L( "Alles Gute zum Geburtstag!", "Happy birthday!" );
+    }
     if ( feastActive( FeastE::NEW_YEAR ) )
         return g_lastYear ? L( "Guten Rutsch!", "Happy New Year's Eve!" ) : L( "Prosit Neujahr!", "Happy New Year!" );
     if ( feastActive( FeastE::EASTER ) ) return L( "Frohe Ostern!", "Happy Easter!" );

@@ -28,6 +28,8 @@ namespace
 // The places, all in one spot: whoever moves the terrace's furniture finds them here.
 const Vector3   Middle = { 1.32f, 0.0f,
                            4.75f };   ///< the open spot between the cat's bench and the golfers: cake, pig or hare
+const Vector3   Aside = { -0.85f, 0.0f,
+                          3.0f };   ///< on a birthday the cake has the middle: pig, hare or crook stand before the golfers
 const Vector3   StringA = { 2.3f, 2.32f, 4.65f };    ///< flags and lanterns: from the veranda's post ...
 const Vector3   StringB = { -6.0f, 2.42f, 7.55f };   ///< ... to the lamp post
 const Vector3   OnBench = { 3.66f, 0.48f, 4.5f };    ///< beside the cat
@@ -67,6 +69,11 @@ bool ClubhouseFeasts::hangsOver()
     return feastActive( FeastE::BIRTHDAY ) || feastActive( FeastE::LANTERN );
 }
 
+bool ClubhouseFeasts::makesRoom( FeastE feast )
+{
+    return feast != FeastE::BIRTHDAY && feastActive( FeastE::BIRTHDAY );
+}
+
 void ClubhouseFeasts::start( int feast )
 {
     SetS &s = m_set[feast];
@@ -95,30 +102,33 @@ void ClubhouseFeasts::build( int feast, SetS &s )
         return static_cast<int>( s.m_meshes.size() ) - 1;
     };
     auto put = [&]( PartE kind, int m, const Matrix &at, float phase = 0.0f )
-    { s.m_parts.push_back( { kind, m, at, phase, -1 } ); };
-    MeshBuilder soft, thin;
+    { s.m_parts.push_back( { kind, m, at, phase, -1, false } ); };
+    // What stands in the middle is a part of its own: on a birthday it makes room for the cake (makesRoom()).
+    auto middle = [&]( PartE kind, int m, const Matrix &at, float phase = 0.0f )
+    { put( kind, m, at, phase ), s.m_parts.back().m_middle = true; };
+    MeshBuilder soft, thin, midSoft, midThin;
     switch ( static_cast<FeastE>( feast ) )
     {
     case FeastE::NEW_YEAR:
         // The lucky pig, clover at its feet.
-        feastPig( soft, thin, Middle, Pi - 0.12f, 0.95f );
-        feastClover( thin, Middle + Vector3{ 0.52f, 0.0f, -0.12f }, 0.17f, 3u );
-        feastClover( thin, Middle + Vector3{ -0.5f, 0.0f, -0.05f }, 0.14f, 8u );
+        feastPig( midSoft, midThin, Middle, Pi - 0.12f, 0.95f );
+        feastClover( midThin, Middle + Vector3{ 0.52f, 0.0f, -0.12f }, 0.17f, 3u );
+        feastClover( midThin, Middle + Vector3{ -0.5f, 0.0f, -0.05f }, 0.14f, 8u );
         break;
     case FeastE::EASTER:
     {
         MeshBuilder hs, ht, ear[2];
         feastHare( hs, ht, 1.3f );
         const Matrix at = placed( Middle + Vector3{ 0.05f, 0.0f, 0.1f }, Pi - 0.1f );
-        put( PartE::TOON, mesh( hs ), at );
-        put( PartE::PLAIN, mesh( ht ), at );
+        middle( PartE::TOON, mesh( hs ), at );
+        middle( PartE::PLAIN, mesh( ht ), at );
         for ( int i = 0; i < 2; ++i )
         {
             const float   side = i ? 1.0f : -1.0f;
             const Vector3 root = feastHareEarRoot( 1.3f, side );
             feastHareEar( ear[i], 1.3f, side );
-            put( PartE::EAR, mesh( ear[i] ), MatrixMultiply( MatrixTranslate( root.x, root.y, root.z ), at ),
-                 2.1f * i );
+            middle( PartE::EAR, mesh( ear[i] ), MatrixMultiply( MatrixTranslate( root.x, root.y, root.z ), at ),
+                    2.1f * i );
         }
         feastBasketProp( soft, thin, OnBench, -1.9f, 1.0f );
         // Eggs in their nests by the hare, in the bush and between the railing's flowers.
@@ -127,8 +137,8 @@ void ClubhouseFeasts::build( int feast, SetS &s )
                                    { -3.05f, 0.0f, 5.05f } };
         for ( int i = 0; i < 3; ++i )
         {
-            feastNest( thin, floor[i], 0.2f, 5u + i );
-            feastEgg( soft, floor[i] + Vector3{ 0.0f, 0.035f, 0.0f }, 0.8f * i, 0.2f, i );
+            feastNest( i < 2 ? midThin : thin, floor[i], 0.2f, 5u + i );
+            feastEgg( i < 2 ? midSoft : soft, floor[i] + Vector3{ 0.0f, 0.035f, 0.0f }, 0.8f * i, 0.2f, i );
         }
         MeshBuilder hung[2];   // only while the bush, the box on the railing are there (hosts())
         for ( int i = 0; i < 7; ++i )
@@ -172,15 +182,16 @@ void ClubhouseFeasts::build( int feast, SetS &s )
             put( PartE::LANTERN, lit[kind], placed( hook, Pi, size ), phase );
             Color c = feastLanternGlow( kind );
             c.a = 120;
-            s.m_glow.push_back( { hook - Vector3{ 0.0f, LanternDrop * size, 0.0f }, c, 0.62f * size, 0.15f } );
+            s.m_glow.push_back( { hook - Vector3{ 0.0f, LanternDrop * size, 0.0f }, c, 0.62f * size, 0.15f, false } );
         };
         const int order[5] = { 2, 1, 3, 4, 0 };
         for ( int i = 0; i < 5; ++i )
             hang( stringAt( 0.255f + 0.165f * i, Sag ), order[i], Size,
                   1.7f * i );   // the first one clear of the notice board
         const Vector3 crook = Middle + Vector3{ 0.1f, 0.0f, 0.35f };
-        feastCrook( thin, crook, Pi + 0.3f, 1.35f );
+        feastCrook( midThin, crook, Pi + 0.3f, 1.35f );
         hang( feastCrookHook( crook, Pi + 0.3f, 1.35f ), 0, 1.0f, 0.6f );
+        s.m_parts.back().m_middle = s.m_glow.back().m_middle = true;
         break;
     }
     case FeastE::BIRTHDAY:
@@ -205,8 +216,8 @@ void ClubhouseFeasts::build( int feast, SetS &s )
         for ( size_t i = 0; i < flames.size(); ++i )
         {
             const Vector3 f = Vector3Transform( flames[i], at );
-            s.m_glow.push_back( { f, { 255, 236, 150, 255 }, 0.026f, 1.0f } );
-            s.m_glow.push_back( { f, { 255, 186, 84, 90 }, 0.11f, 0.7f } );
+            s.m_glow.push_back( { f, { 255, 236, 150, 255 }, 0.026f, 1.0f, false } );
+            s.m_glow.push_back( { f, { 255, 186, 84, 90 }, 0.11f, 0.7f, false } );
         }
         // Presents beside the table, balloons at the veranda's post, on the railing and by the table.
         xmasGift( soft, Middle + Vector3{ 0.66f, 0.0f, 0.12f }, 0.35f, 0.32f, 3 );
@@ -230,8 +241,9 @@ void ClubhouseFeasts::build( int feast, SetS &s )
                 put( PartE::BALLOON, balloon[( i + 2 * t ) % BalloonColours], MatrixMultiply( lean, placed( ties[t] ) ),
                      a );
             }
-        feastFlags( thin, StringA, StringB, 0.32f, 0.2f );
-        MeshBuilder hat;
+        MeshBuilder flags, hat;
+        feastFlags( flags, StringA, StringB, 0.32f, 0.2f );
+        put( PartE::PLAIN, mesh( flags ), MatrixIdentity() ), s.m_parts.back().m_host = OnString;
         feastPartyHat( hat, { 0.0f, 0.082f, -0.012f }, 0.052f, 0.13f, 1 );
         put( PartE::CAT_HAT, mesh( hat ), MatrixIdentity() );
         break;
@@ -240,9 +252,11 @@ void ClubhouseFeasts::build( int feast, SetS &s )
     }
     put( PartE::TOON, mesh( soft ), MatrixIdentity() );
     put( PartE::PLAIN, mesh( thin ), MatrixIdentity() );
+    middle( PartE::TOON, mesh( midSoft ), MatrixIdentity() );
+    middle( PartE::PLAIN, mesh( midThin ), MatrixIdentity() );
 }
 
-std::vector<Vector3> ClubhouseFeasts::corners( FeastE feast )
+std::vector<Vector3> ClubhouseFeasts::corners( FeastE feast, bool aside )
 {
     std::vector<Vector3> out;
     SetS                 s;
@@ -251,7 +265,8 @@ std::vector<Vector3> ClubhouseFeasts::corners( FeastE feast )
     MeshBuilder::deferUploads( false );
     for ( const PartS &p : s.m_parts )
     {
-        if ( p.m_kind == PartE::CAT_HAT || p.m_host >= 0 ) continue;
+        if ( p.m_kind == PartE::CAT_HAT || p.m_host == 0 || p.m_host == 1 ) continue;
+        const Vector3 off = aside && p.m_middle ? Aside - Middle : Vector3{};
         const Mesh &m = s.m_meshes[static_cast<size_t>( p.m_mesh )];
         const bool  sways = p.m_kind == PartE::BALLOON || p.m_kind == PartE::LANTERN;
         for ( int k = 0; k < ( sways ? 4 : 1 ); ++k )
@@ -259,7 +274,7 @@ std::vector<Vector3> ClubhouseFeasts::corners( FeastE feast )
             const float  a = sways ? 0.055f : 0.0f;
             const Matrix at = MatrixMultiply( MatrixMultiply( MatrixRotateZ( k & 1 ? a : -a ), MatrixRotateX( k & 2 ? a : -a ) ), p.m_at );
             for ( int i = 0; i < m.vertexCount; ++i )
-                out.push_back( Vector3Transform( { m.vertices[3 * i], m.vertices[3 * i + 1], m.vertices[3 * i + 2] }, at ) );
+                out.push_back( Vector3Transform( { m.vertices[3 * i], m.vertices[3 * i + 1], m.vertices[3 * i + 2] }, at ) + off );
         }
     }
     for ( Mesh &m : s.m_meshes ) UnloadMesh( m );
@@ -311,6 +326,8 @@ void ClubhouseFeasts::draw( Renderer &r, const Matrix &world, bool evening, floa
     static std::vector<float>   rads;
     pts.clear(), cols.clear(), rads.clear();
     const bool shadow = r.inShadowPass();
+    // One string over the terrace: the lanterns take it, then the birthday's flags.
+    const unsigned hosts = m_hosts | ( feastActive( FeastE::LANTERN ) ? 0u : 1u << OnString );
     for ( int f = 0; f < static_cast<int>( FeastE::COUNT ); ++f )
     {
         if ( !feastActive( static_cast<FeastE>( f ) ) ) continue;
@@ -326,11 +343,12 @@ void ClubhouseFeasts::draw( Renderer &r, const Matrix &world, bool evening, floa
             for ( Mesh &m : s.m_meshes ) uploadPending( m );
             s.m_built = true;
         }
+        const Vector3 off = makesRoom( static_cast<FeastE>( f ) ) ? Aside - Middle : Vector3{};
         for ( const PartS &p : s.m_parts )
         {
             const Mesh &m = s.m_meshes[static_cast<size_t>( p.m_mesh )];
             if ( m.vertexCount == 0 || p.m_kind == PartE::CAT_HAT ) continue;
-            if ( p.m_host >= 0 && !( m_hosts >> p.m_host & 1u ) ) continue;
+            if ( p.m_host >= 0 && !( hosts >> p.m_host & 1u ) ) continue;
             Matrix at = p.m_at;
             if ( p.m_kind == PartE::BALLOON || p.m_kind == PartE::LANTERN )
             {
@@ -345,6 +363,7 @@ void ClubhouseFeasts::draw( Renderer &r, const Matrix &world, bool evening, floa
                 const float w = std::pow( std::max( 0.0f, std::sin( time * 0.9f + p.m_phase ) ), 12.0f );
                 at = MatrixMultiply( MatrixRotateX( 0.05f * std::sin( time * 1.3f + p.m_phase ) + 0.4f * w ), at );
             }
+            if ( p.m_middle ) at.m12 += off.x, at.m14 += off.z;
             at = MatrixMultiply( at, world );
             if ( shadow || p.m_kind == PartE::PLAIN )
                 r.draw( m, LitModeE::PLAIN, at );
@@ -361,7 +380,7 @@ void ClubhouseFeasts::draw( Renderer &r, const Matrix &world, bool evening, floa
             Color       c = g.m_colour;
             c.a = static_cast<unsigned char>(
                 clampf( c.a * ( evening ? 1.0f : 0.55f ) * ( 1.0f + 0.14f * g.m_flicker * n ), 0.0f, 255.0f ) );
-            pts.push_back( Vector3Transform( g.m_at, world ) ), cols.push_back( c ),
+            pts.push_back( Vector3Transform( g.m_middle ? g.m_at + off : g.m_at, world ) ), cols.push_back( c ),
                 rads.push_back( g.m_radius * ( 1.0f + 0.1f * g.m_flicker * n ) );
         }
     }
