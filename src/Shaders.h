@@ -350,7 +350,7 @@ void main()
     {
 #ifdef EVERGREEN_GRASS_GROUND
         // The hole's ground with the grass of Grass.h (GrassShaders.h: groundSource()).
-        grassGround( n, v, base, spec, specPow, ao, baked, wetSheen );
+        grassGround( length( camPos - fragPos ), n, v, base, spec, specPow, ao, baked, wetSheen );
 #else
         // The hole's ground. The masks (fairway/tee, green/fringe, sand, path) come from a texture at the terrain's
         // 0.5 m grid, read with a little warp so the edges are soft and organic; the vertex colour is the rough

@@ -13,7 +13,9 @@
 #pragma once
 
 #include "Course.h"
+#include "MeshBuilder.h"
 #include "Renderer.h"
+#include "Rng.h"
 #include "Season.h"
 #include "Terrain.h"
 
@@ -47,6 +49,15 @@ struct GrassLookS
  */
 GrassLookS grassLook( ThemeE theme, SeasonE season );
 
+/**
+ * @brief A tuft of broad bent blades one unit tall, among the shorter ones (single-sided: drawn with both sides on).
+ * @param[in,out] mb   the builder
+ * @param[in]     lo   the foot's colour
+ * @param[in]     hi   the tips' colour
+ * @param[in]     rng  jitter
+ */
+void grassTuft( MeshBuilder &mb, Color lo, Color hi, Rng &rng );
+
 /** @brief Forgets the places pressed down (once a frame, before the first grassPress()). */
 void grassRelease();
 
@@ -75,6 +86,8 @@ void grassRound( const Terrain &terrain, Vector3 eye, Vector3 ball, const Vector
 class Grass
 {
 public:
+    static constexpr int PlantKinds = 3;   ///< tufts, flowers, heather
+
     /**
      * @brief Works out what the shaders read of a hole and puts it on the GPU.
      * @param[in] terrain  the hole
@@ -94,6 +107,22 @@ public:
     void bind( Renderer &r ) const;
 
     /**
+     * @brief Puts the plants of a kind on the GPU (after build(); they stay where they are).
+     * @param[in] kind    which one (0 .. PlantKinds - 1)
+     * @param[in] plants  one matrix a plant
+     */
+    void setPlants( int kind, const std::vector<Matrix> &plants );
+
+    /**
+     * @brief Draws some of the plants of a kind.
+     * @param[in,out] r     the renderer
+     * @param[in]     kind  which one
+     * @param[in]     mesh  what one looks like
+     * @param[in]     runs  which of them (setPlants()'s order)
+     */
+    void drawPlants( Renderer &r, int kind, const Mesh &mesh, const std::vector<GrassRunS> &runs ) const;
+
+    /**
      * @brief Draws the blades round the camera (before the ground: what they hide is not shaded twice).
      * @param[in,out] r       the renderer
      * @param[in]     camera  the view
@@ -107,9 +136,12 @@ private:
     int               m_quality = 2;                             ///< 0 low .. 2 high
     Texture2D         m_grid = {}, m_tone = {}, m_field = {};    ///< see GrassShaders.h
     Mesh              m_near = {}, m_far = {};                   ///< the tile: bent blades, and plain ones for the distance
-    std::vector<char> m_bare;                                    ///< per tile of the hole: nothing grows on it
+    std::vector<char> m_bare;                                    ///< per tile of the hole: what grows on it
     int               m_tilesX = 0, m_tilesZ = 0;                ///< how many tiles the hole has
-    mutable std::vector<Matrix> m_draw[12];                      ///< this frame's tiles by how much of the tile is drawn
+    unsigned          m_plants[PlantKinds] = {};                 ///< the plants' instances
+    unsigned          m_tileBuf[3] = {};                         ///< the tiles' instances: one buffer a frame, in turn
+    mutable int       m_frame = 0;                               ///< ... which one
+    mutable std::vector<Vector4> m_draw[12], m_tiles;            ///< this frame's tiles by how much of the tile is drawn
 };
 
 /**

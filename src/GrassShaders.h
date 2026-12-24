@@ -33,6 +33,7 @@ inline const char *GrassCommonGlsl = R"(
 uniform vec4 gust;          // xy how far the gusts have drifted (m), z the wind's strength 0..1
 uniform vec4 grassFair;     // rgb the fairway, a the stripes' contrast
 uniform sampler2D grassField;
+uniform sampler2D grassTone;
 // A gust running over the grass: 0 calm .. 1 the middle of it. The pattern drifts downwind.
 float gustAt( vec2 p )
 {
@@ -57,7 +58,8 @@ float fieldMetres( float v ) { return ( v - 0.5 ) * 8.0; }
  */
 inline const char *GrassGroundGlsl = R"(
 uniform vec4 grassTip;      // rgb the wild blades' tips over the ground's colour, a how tousled the wild ground looks
-void grassGround( inout vec3 n, vec3 v, inout vec3 base, inout float spec, inout float specPow, inout float ao, inout float baked, inout float wetSheen )
+uniform vec2 grassUnder;    // x the blades' density (0: none stand), y full density up to here (m)
+void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout float spec, inout float specPow, inout float ao, inout float baked, inout float wetSheen )
 {
     vec2 p = fragPos.xz;
     vec2 dpx = dFdx( p ), dpy = dFdy( p );
@@ -79,7 +81,12 @@ void grassGround( inout vec3 n, vec3 v, inout vec3 base, inout float spec, inout
     // The wild grass: big soft patches, tufts with shade between them (evened out where they get finer than a pixel), a
     // lighter sheen where a gust lays the blades over.
     float g = noise( p * 0.55 ) * 0.6 + noise( p * 2.1 ) * 0.4;
-    vec3 rough = fragColor.rgb * ( 0.90 + 0.16 * noise( p * 0.045 + 11.0 ) + 0.10 * ( g - 0.5 ) );
+    vec4 tone = texture( grassTone, uv );
+    vec3 rough = tone.rgb * ( 0.98 + 0.12 * ( g - 0.5 ) );
+    // Close by the short leaves' strokes, two ways; between the blades that stand there the ground lies in their shade.
+    float strokes = near > 0.0 ? noise( vec2( p.x * 58.0 + p.y * 9.0, p.y * 15.0 ) ) * 0.55 + noise( vec2( p.x * 17.0, p.y * 52.0 - p.x * 8.0 ) ) * 0.45 : 0.5;
+    float share = min( 1.0, grassUnder.y / max( fragDist, 0.1 ) ), among = grassUnder.x * share * sqrt( share );
+    rough *= ( 1.0 - 0.30 * among * ( 0.35 + 0.65 * wild ) ) * ( 1.0 + ( strokes - 0.5 ) * 0.5 * near );
     float paint = texDetail * ( 1.0 - smoothstep( 0.08, 0.5, fw ) );
     if ( paint > 0.0 ) rough *= 1.0 + ( texture( detailTex, p * 0.29 ).g - 0.5 ) * 0.5 * paint * ( 0.3 + 0.7 * wild );
     if ( detail > 0.5 && mown < 0.999 )
@@ -90,24 +97,23 @@ void grassGround( inout vec3 n, vec3 v, inout vec3 base, inout float spec, inout
             float t1 = noise( p * 1.15 + 3.0 ), t2 = noise( p * 3.3 );
             float tuft = smoothstep( 0.28, 0.78, t1 * 0.62 + t2 * 0.38 );
             float k = grassTip.a * wild * show;
-            rough *= mix( vec3( 1.0 ), mix( vec3( 0.76, 0.80, 0.86 ), mix( vec3( 1.0 ), grassTip.rgb, 0.45 ), tuft ), k );
+            rough *= mix( vec3( 1.0 ), mix( vec3( 0.80, 0.84, 0.88 ), mix( vec3( 1.0 ), grassTip.rgb, 0.58 ), tuft ), k );
         }
-        rough *= 1.0 + 0.16 * gust.z * ( gustAt( p ) - 0.3 ) * smoothstep( 0.3, 0.9, wild );
+        rough *= 1.0 + 0.26 * gust.z * ( gustAt( p ) - 0.3 ) * smoothstep( 0.3, 0.9, wild );
         float pk = 0.0;
         if ( heathland )
         {
             // The heath: heather cushions over the rough, a green-brown undertone between them, purple in late summer's
             // bloom, russet in autumn; the semirough is short straw-coloured grass with a cushion here and there.
-            float hp = clamp( smoothstep( 0.45, 0.85, wild ) * ( 0.72 + 0.4 * noise( p * 0.07 + 31.0 ) ), 0.0, 1.0 ) * groundTheme.w;
-            hp = max( hp, groundTheme.w * smoothstep( 0.68, 0.74, noise( p * 0.33 + 7.0 ) ) * smoothstep( 0.2, 0.4, wild ) * 0.8 );
+            float hp = smoothstep( 0.16, 0.5, tone.a + 0.3 * ( noise( p * 1.3 + 7.0 ) - 0.5 ) );
             float cush = noise( p * 1.6 ) * 0.6 + noise( p * 4.1 + 3.0 ) * 0.4;
-            vec3 mauve = mix( vec3( 0.34, 0.30, 0.21 ), vec3( 0.55, 0.34, 0.50 ), landLook.x );
+            vec3 mauve = mix( vec3( 0.34, 0.30, 0.21 ), vec3( 0.49, 0.31, 0.45 ), landLook.x );
             mauve = mix( mauve, vec3( 0.50, 0.30, 0.20 ), landLook.y );
             vec3 heath = mix( vec3( 0.27, 0.27, 0.18 ), mauve, smoothstep( 0.28, 0.66, cush ) ) * ( 0.84 + 0.30 * noise( p * 9.0 ) );
-            heath *= 1.0 + 0.14 * gust.z * ( gustAt( p ) - 0.3 );
+            heath *= ( 1.0 + 0.2 * gust.z * ( gustAt( p ) - 0.3 ) ) * ( 1.0 - 0.34 * among );
             rough = mix( rough, heath, hp * 0.94 );
-            float hb = dots( p, 0.1, 0.04, ( 0.7 * landLook.x + 0.25 * landLook.y ) * hp * smoothstep( 0.4, 0.7, cush ), fw, pk );
-            rough = mix( rough, mix( vec3( 0.72, 0.44, 0.68 ), vec3( 0.62, 0.34, 0.24 ), landLook.y ), hb * 0.7 );
+            float hb = dots( p, 0.1, 0.04, ( 0.7 * landLook.x + 0.25 * landLook.y ) * hp * smoothstep( 0.4, 0.7, cush ), fw, pk ) * ( 1.0 - 0.85 * among );
+            rough = mix( rough, mix( vec3( 0.68, 0.43, 0.65 ), vec3( 0.62, 0.34, 0.24 ), landLook.y ), hb * 0.7 );
         }
         else
         {
@@ -134,8 +140,8 @@ void grassGround( inout vec3 n, vec3 v, inout vec3 base, inout float spec, inout
     band = mix( band, 0.5, smoothstep( 0.45, 1.1, sw ) );
     across = mix( across, 0.5, smoothstep( 0.45, 1.1, cw ) );
     vec3 fair = stripeTone( band, 1.0 ) * ( 1.0 + ( across - 0.5 ) * 0.07 ) * ( 0.98 + 0.06 * ( g - 0.5 ) );
-    float nap = near > 0.0 ? noise( p * vec2( 34.0, 34.0 ) ) * 0.6 + noise( p * 71.0 ) * 0.4 : 0.5;
-    fair *= 1.0 + ( nap - 0.5 ) * 0.22 * near;
+    float nap = near > 0.0 ? strokes * 0.6 + noise( p * 71.0 ) * 0.4 : 0.5;
+    fair *= 1.0 + ( nap - 0.5 ) * 0.42 * near;
     if ( paint > 0.0 ) fair *= 1.0 + ( texture( detailTex, p * 0.37 ).r - 0.5 ) * 0.22 * paint;
 
     // The green: the lightest and finest grass, its checker of two cuts; the collar round it a shade deeper.
@@ -144,7 +150,7 @@ void grassGround( inout vec3 n, vec3 v, inout vec3 base, inout float spec, inout
     float w1 = max( fwidth( a1 ), 1e-4 ), w2 = max( fwidth( a2 ), 1e-4 );
     float b1 = smoothstep( -1.4 * w1, 1.4 * w1, sin( a1 * 3.14159 ) * 0.318 ), b2 = smoothstep( -1.4 * w2, 1.4 * w2, sin( a2 * 3.14159 ) * 0.318 );
     b1 = mix( b1, 0.5, smoothstep( 0.45, 1.1, w1 ) ), b2 = mix( b2, 0.5, smoothstep( 0.45, 1.1, w2 ) );
-    vec3 gcol = greenCol * ( 1.0 + ( b1 - 0.5 ) * 0.13 + ( b2 - 0.5 ) * 0.09 ) * ( 0.985 + 0.03 * g ) * ( 1.0 + ( nap - 0.5 ) * 0.09 * near );
+    vec3 gcol = greenCol * ( 1.0 + ( b1 - 0.5 ) * 0.13 + ( b2 - 0.5 ) * 0.09 ) * ( 0.985 + 0.03 * g ) * ( 1.0 + ( nap - 0.5 ) * 0.15 * near );
     vec3 fringe = mix( grassFair.rgb, greenCol, 0.25 ) * vec3( 0.88, 0.92, 0.88 ) * ( 1.0 + ( nap - 0.5 ) * 0.16 * near );
     fair = mix( fair, fringe, collar );
 
@@ -164,14 +170,14 @@ void grassGround( inout vec3 n, vec3 v, inout vec3 base, inout float spec, inout
         vec4 fx = texture( grassField, uv + ex ) - texture( grassField, uv - ex ), fz = texture( grassField, uv + ez ) - texture( grassField, uv - ez );
         vec2 gm = vec2( fx.r, fz.r ), gg = vec2( fx.g, fz.g );
         gm /= max( length( gm ), 1e-3 ), gg /= max( length( gg ), 1e-3 );
-        n = normalize( n + vec3( gm.x, 0.0, gm.y ) * 0.75 * bank * ( 1.0 - sand ) + vec3( gg.x, 0.0, gg.y ) * 0.22 * step2 );
+        n = normalize( n + vec3( gm.x, 0.0, gm.y ) * 0.5 * bank * ( 1.0 - sand ) + vec3( gg.x, 0.0, gg.y ) * 0.22 * step2 );
         shadeMown = 0.55 + 0.45 * clamp( dot( gm, sunFlat ) + 0.2, 0.0, 1.0 );
         shadeMown = 1.15 - shadeMown;
     }
     float line = max( 0.16, 0.9 * wm );
     float foot = smoothstep( -0.25 * line, 0.15 * line, dm ) * ( 1.0 - smoothstep( 0.2 * line, 1.5 * line, dm ) ) * ( 1.0 - smoothstep( 0.8, 3.0, wm ) );
     base *= 1.0 - 0.42 * shadeMown * foot * ( 1.0 - sand );
-    base *= 1.0 + 0.16 * bank * step( dm, 0.0 ) * ( 1.0 - sand );   // the lip's light tips
+    base *= 1.0 + 0.05 * bank * step( dm, 0.0 ) * ( 1.0 - sand );   // the lip's light tips
     float gline = max( 0.05, 0.8 * wg );
     float gfoot = ( 1.0 - smoothstep( 0.0, 1.5 * gline, abs( dg - 0.3 * gline ) ) ) * ( 1.0 - smoothstep( 0.4, 1.6, wg ) );
     base *= 1.0 - 0.20 * gfoot;
@@ -245,7 +251,6 @@ uniform vec4 greenFrame;
 uniform vec4 groundTheme;
 uniform vec4 landLook;
 uniform sampler2D grassGrid;
-uniform sampler2D grassTone;
 uniform vec4 grassTip;      // rgb the wild blades' tips over the ground's colour, a how tousled the wild ground looks
 uniform vec4 grassStraw;    // rgb a blade gone to straw, a how many are
 uniform vec4 grassBloom;    // rgb the heather's spikes, a how much of them is in flower
@@ -344,11 +349,13 @@ inline const char *GrassBladeVs = R"(
 in vec3 vertexPosition;     // xz the root in the tile, y how far up the blade 0..1
 in vec2 vertexTexCoord;     // x the side -1..1 (0 at the tip), y the blade's rank 0..1
 in vec2 vertexTexCoord2;    // x the way it leans 0..1 (a turn), y its size against its neighbours
-in mat4 instanceTransform;
+in vec4 grassTile;          // xy its corner on the ground, zw the cosine and the sine of its turn
 void main()
 {
     const vec4 Gone = vec4( 2.0, 2.0, 2.0, 1.0 );
-    vec3 root = ( instanceTransform * vec4( vertexPosition.x, 0.0, vertexPosition.z, 1.0 ) ).xyz;
+    mat2 turned = mat2( grassTile.z, -grassTile.w, grassTile.w, grassTile.z );
+    vec3 root = vec3( 0.0 );
+    root.xz = grassTile.xy + turned * vertexPosition.xz;
     vec2 p = root.xz;
     vCol = vec3( 0.0 );
     float t = vertexPosition.y, rank = vertexTexCoord.y;
@@ -364,9 +371,10 @@ void main()
     float d = distance( camPos, root );
     float keep = grassView.w * min( 1.0, pow( grassView.x / max( d, 0.1 ), 1.5 ) );
     float grow = clamp( ( keep - rank ) / ( 0.35 * keep + 0.01 ), 0.0, 1.0 );
-    grow *= ( 1.0 - smoothstep( grassView.y * 0.66, grassView.y, d ) ) * smoothstep( 0.35, 1.9, d );
-    if ( grow <= 0.0 ) return;
+    grow *= ( 1.0 - smoothstep( grassView.y * 0.66, grassView.y, d ) ) * smoothstep( 0.3, 1.2, d );
     bool mown = dm > 0.0;
+    if ( mown ) grow *= 1.0 - smoothstep( 7.0, 15.0, d );   // too short to see from farther off
+    if ( grow <= 0.0 ) return;
     vec4 tone = textureLod( grassTone, uv, 0.0 );
     float r1 = hash( p * 3.7 ), r2 = hash( p * 5.3 + 2.0 );
     // The heather's sprigs stand among the wild blades of the heath.
@@ -379,15 +387,16 @@ void main()
 
     // Its shape: a leaf, widest a third up, leaning its own way and with the wind.
     float turn = vertexTexCoord2.x * 6.2832;
-    vec2 lean = mat2( instanceTransform[0].x, instanceTransform[0].z, instanceTransform[2].x, instanceTransform[2].z ) * vec2( cos( turn ), sin( turn ) );
+    vec2 lean = turned * vec2( cos( turn ), sin( turn ) );
     float g = gustAt( p );
     vec3 toEye = ( camPos - root ) / d;
+    len *= 1.0 - smoothstep( 0.3, 0.65, toEye.y ) * smoothstep( 12.0, 30.0, d );   // seen from high above: only dots
     vec2 own = vec2( lean.y, -lean.x ), face = normalize( vec2( toEye.z, -toEye.x ) + vec2( 1e-5 ) );
     vec2 side = normalize( mix( own, dot( own, face ) < 0.0 ? -face : face, 0.65 ) );
     float half1 = mown ? 0.0065 : sprig ? 0.011 + 0.03 * len : 0.007 + 0.045 * len;
     half1 *= min( inversesqrt( max( keep / grassView.w, 0.02 ) ), 5.0 ) * ( 0.8 + 0.4 * r2 );
-    half1 = max( half1, 0.42 * grassView.z * d );
-    half1 *= mix( 0.8, 1.0, min( t * 3.0, 1.0 ) );
+    half1 = max( half1, 0.6 * grassView.z * d );
+    half1 *= mix( 0.8, 1.0, min( t * 3.0, 1.0 ) ) * mix( 0.45, 1.0, grow * press.x );
     float calm = 1.0 - smoothstep( 25.0, 60.0, d );   // far blades stand still: no shimmer
     float sway = sin( time * ( 1.7 + r1 ) + p.x * 0.7 + p.y * 0.5 + r1 * 6.0 ) * ( 0.05 + 0.07 * g ) * ( 0.3 + gust.z );
     vec2 blow = windSway.xy * gust.z * ( 0.16 + 0.75 * g ) * grassTall.z + vec2( windSway.y, -windSway.x ) * sway * 0.6 + windSway.xy * sway;
@@ -405,25 +414,27 @@ void main()
     {
         float band = smoothstep( -0.1, 0.1, sin( grid.y * 3.14159 ) * 0.318 );
         ground = stripeTone( band, 1.0 );
-        tip = ground * vec3( 1.22, 1.17, 1.10 );
-        rootShade = 0.9;
+        tip = ground * mix( vec3( 1.02 ), vec3( 1.20, 1.15, 1.08 ), r1 );
+        rootShade = 0.86;
     }
     else
     {
         ground = tone.rgb;
-        tip = ground * grassTip.rgb * ( 0.86 + 0.28 * r1 );
+        tip = ground * grassTip.rgb * ( 0.90 + 0.28 * r1 );
         if ( hash( p * 1.9 + 7.0 ) < grassStraw.a ) tip = mix( tip, grassStraw.rgb, 0.7 );
         if ( sprig )
         {
             ground = mix( ground, vec3( 0.26, 0.26, 0.17 ), 0.5 );
-            tip = mix( ground * 1.5, grassBloom.rgb * ( 0.82 + 0.36 * r1 ), hash( p * 2.3 + 1.0 ) < grassBloom.a ? 1.0 : 0.25 );
+            vec3 spike = mix( grassBloom.rgb, grassBloom.rgb * vec3( 0.80, 0.82, 0.98 ), hash( p * 6.1 ) ) * ( 0.80 + 0.32 * r1 );
+            tip = mix( ground * 1.5, spike, hash( p * 2.3 + 1.0 ) < grassBloom.a ? 1.0 : 0.25 );
         }
     }
     float up = sprig ? smoothstep( 0.15, 0.6, t ) : t;
     vec3 col = mix( ground * rootShade, tip, up );
-    float flat1 = smoothstep( 14.0, 55.0, d );
-    col = mix( col, ground * ( sprig ? 1.0 : 1.03 ) + ( tip - ground ) * 0.35 * up, flat1 * 0.75 );
-    col *= 1.0 + ( mown ? 0.06 : 0.20 ) * gust.z * ( g - 0.25 ) * t;
+    // Farther off a blade is a pixel or two: its shaded foot goes first, then its light tip comes closer to the ground's.
+    float flat1 = smoothstep( 8.0, 26.0, d ), flat2 = smoothstep( 20.0, 60.0, d );
+    col = mix( col, ground + ( tip - ground ) * ( 0.25 + 0.55 * up ) * ( 1.0 - 0.55 * flat2 ), flat1 );
+    col *= 1.0 + ( mown ? 0.06 : 0.30 ) * gust.z * ( g - 0.25 ) * t;
     if ( weatherFx.y > 0.0 ) col *= 1.0 - 0.08 * weatherFx.y;
     vec3 n = normalize( vec3( -slope.x, 1.0, -slope.y ) + vec3( side.x, 0.0, side.y ) * 0.25 * vertexTexCoord.x );
     float sh = sunAt( root + vec3( 0.0, 0.05, 0.0 ), grid.w );

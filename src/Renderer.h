@@ -119,6 +119,13 @@ struct GrassFrameS
     Vector4   m_pressA[6]{}, m_pressB[6]{};            ///< the places pressed down (grassPress())
 };
 
+/** @brief One draw of drawGrass(): some of the instances of a buffer, with some of the mesh's triangles. */
+struct GrassRunS
+{
+    int m_first = 0, m_count = 0;   ///< the instances
+    int m_triangles = 0;            ///< the mesh's first triangles; 0: all
+};
+
 /** @brief The grass's instanced programs. */
 enum class GrassProgramE : int
 {
@@ -257,12 +264,14 @@ public:
 
     /**
      * @brief Draws blades or plants of the grass (both sides; not into the shadow map or the mirror).
-     * @param[in] mesh        the mesh
-     * @param[in] program     which of them
-     * @param[in] transforms  one per instance
-     * @param[in] count       how many
+     * @param[in] mesh       the mesh
+     * @param[in] program    which of them
+     * @param[in] instances  the vertex buffer with the instances (BLADES: x, z, cosine, sine a tile; PLANTS: a matrix
+     *                       by columns a plant)
+     * @param[in] runs       what to draw of it
+     * @param[in] count      how many runs
      */
-    void drawGrass( const Mesh &mesh, GrassProgramE program, const Matrix *transforms, int count );
+    void drawGrass( const Mesh &mesh, GrassProgramE program, unsigned instances, const GrassRunS *runs, int count );
 
     /**
      * @brief How strongly the water near the line of play is marked this frame (a brighter, glinting shore band and a
@@ -398,7 +407,8 @@ private:
     Mesh     m_dome = {};
     std::vector<Shader> m_extra;   ///< the programs of addLitShader()
     Shader   m_ground = {}, m_blade = {}, m_plant = {};       ///< the grass's programs (GrassShaders.h)
-    Material m_groundMat = {}, m_bladeMat = {}, m_plantMat = {};
+    Material m_groundMat = {};
+    int      m_grassMvp[2] = { -1, -1 }, m_grassAt[2] = { -1, -1 };   ///< where BLADES and PLANTS take the view and the instances
     bool     m_grassOn = false;    ///< setGrass(): GROUND is drawn with m_ground
     Vector2  m_gustAt = {};        ///< how far the gusts have drifted downwind (m)
     float    m_gustTime = -1.0f;   ///< ... when it was last moved on
