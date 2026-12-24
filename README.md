@@ -160,7 +160,7 @@ Herbstlaub, Abend, Laterne, Brücke, Bank, Fahne). Jedes Foto, das eine offene A
 
 ## Neu in 0.7: Feste im Jahreslauf
 
-Vier kleine Feste kommen von selbst (Datum des Geräts). *Optionen → Feste* schaltet sie ab, holt mit *Jetzt feiern* jedes
+Vier kleine Feste kommen von selbst (Datum des Geräts). *Optionen → Feste & Geburtstag* schaltet sie ab, holt mit *Jetzt feiern* jedes
 davon an jedem Tag herbei und nimmt den Geburtstag auf (anfangs leer).
 
 | Fest | Wann | Was es gibt |
