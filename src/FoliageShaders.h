@@ -162,21 +162,21 @@ void main()
     if ( card ) n = normalize( n + ( cardRight * cardAt.x + cardUp * cardAt.y ) * ( 0.42 / max( abs( kind ) * wide, 1e-3 ) ) );
     float tint = fract( sin( dot( instanceTransform[3].xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
     vec3 base = vertexColor.rgb;
+    float pale = smoothstep( 0.5, 0.75, min( base.r, min( base.g, base.b ) ) ) * ( 1.0 - bark );   // blossom
     if ( bark < 0.5 )
     {
-        // Each tree its own shade: some fresher, some deeper, some a little towards yellow.
-        base *= 0.86 + 0.28 * tint;
-        base = mix( base, base * vec3( 1.16, 1.06, 0.78 ), fract( tint * 7.0 ) * 0.45 );
+        // Each tree its own shade: some fresher, some deeper, some a little towards yellow (blossom: towards rose).
+        base *= mix( 0.86 + 0.28 * tint, 0.95 + 0.08 * tint, pale );
+        base = mix( base, base * mix( vec3( 1.16, 1.06, 0.78 ), vec3( 1.02, 0.88, 0.95 ), pale ), fract( tint * 7.0 ) * 0.45 );
     }
     float occ = vertexColor.a;
     float lit = sunAt( middle + sunDir * wide * ( bark > 0.5 ? 0.02 : 0.1 ) );
     fragSun = sunColor * lit;
     // Snow: on what looks up, less low down (nearly bare trunks).
-    float snow = seasonLook.x * smoothstep( 0.18, 0.72, n.y ) * ( 0.55 + 0.45 * smoothstep( 0.05, 0.5, vertexPosition.y ) ) * ( 1.0 - 0.6 * bark );
+    float snow = seasonLook.x * smoothstep( 0.18, 0.72, n.y ) * ( 0.55 + 0.45 * smoothstep( 0.05, 0.5, vertexPosition.y ) ) * ( 1.0 - 0.6 * bark ) * ( kind > 10.5 ? 0.74 : card || bark > 0.5 ? 1.0 : 0.4 );
     fragLit = vec4( dot( n, sunDir ), snow, 1.0 - bark, kind > 10.5 ? 1.0 : 0.0 );
     vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 );
     // Blossom scatters light: brighter in the shade, less blue.
-    float pale = smoothstep( 0.5, 0.75, min( base.r, min( base.g, base.b ) ) ) * ( 1.0 - bark );
     amb = mix( amb, vec3( dot( amb, vec3( 0.36, 0.4, 0.24 ) ) ) * vec3( 1.42, 1.36, 1.42 ), pale * 0.7 );
     fragAmb = amb * mix( 0.5 + 0.2 * pale, 1.08, occ ) * mix( 0.86, 1.0, lit );
     // Against the sun the leaves glow, most at the crown's rim where it is thin.
@@ -217,7 +217,8 @@ void main()
     if ( t.a < 0.5 ) discard;
     float leaf = fragLit.z;
     vec3 base = fragBase * ( 0.56 + 0.88 * t.r );
-    bool twigs = fragUv.y > 0.5 && fragUv.y < 0.625 && fragUv.x > 0.5;   // TILE_TWIGS: g says where snow lies
+    bool row = fragUv.y > 0.5 && fragUv.y < 0.625;   // TILE_BLOSSOM, TILE_TWIGS (whose g says where snow lies)
+    bool twigs = row && fragUv.x > 0.5, blossom = row && fragUv.x < 0.5;
     base = twigs ? mix( base, vec3( 0.88, 0.90, 0.95 ), t.g * seasonLook.x )
                  : mix( base, base * vec3( 1.22, 1.10, 0.66 ), t.g * leaf );
     if ( fragLit.y > 0.0 && !twigs ) base = mix( base, vec3( 0.88, 0.90, 0.95 ) * ( 0.80 + 0.3 * t.r ), smoothstep( 0.25, 0.6, fragLit.y + ( t.r - 0.45 ) * 0.9 ) * 0.92 );
@@ -227,10 +228,10 @@ void main()
     vec3 amb = fragAmb;
     if ( fragLit.w > 0.5 && gl_FrontFacing == ( mirrored > 0.5 ) ) amb *= 0.55, lit *= 0.25;
     vec3 col = base * ( amb + fragSun * lit );
-    col += base * vec3( 1.12, 1.14, 0.62 ) * fragGlow * ( 0.35 + 0.65 * t.b );
+    col += base * ( blossom ? vec3( 0.98, 0.84, 0.94 ) : vec3( 1.12, 1.14, 0.62 ) ) * fragGlow * ( 0.35 + 0.65 * t.b );
     // The brightest leaves turn pale, not neon.
     float top = max( col.r, col.g );
-    col = mix( col, vec3( dot( col, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.02, 1.03, 0.76 ), clamp( ( top - 0.7 ) * 0.5, 0.0, 0.26 ) );
+    col = mix( col, vec3( dot( col, vec3( 0.3, 0.6, 0.1 ) ) ) * ( blossom ? vec3( 1.02, 0.97, 1.03 ) : vec3( 1.02, 1.03, 0.76 ) ), clamp( ( top - 0.7 ) * 0.5, 0.0, 0.26 ) );
     finalColor = vec4( mix( col, fragHaze.rgb, fragHaze.a ), 1.0 );
 }
 )";

@@ -291,4 +291,11 @@ CourseLookS resolveLook( const CourseLookS &look );
 /** @return the look of the hole being shown (set by Scenery::setLook(); the effects read it) */
 const CourseLookS &activeLook();
 
+/**
+ * @param[in] t  a broadleaf or a birch of the hole drawn now
+ * @param[in] u  which of its leaves 0..1
+ * @return a leaf's (or petal's) colour, as its crown has them: what the effects let fall
+ */
+Color leafColorOf( const TreeS &t, float u );
+
 }   // namespace evergreen

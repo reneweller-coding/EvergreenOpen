@@ -785,6 +785,7 @@ Color groundColor( SurfaceE s, const PaletteS &p )
 
 /** @brief The look being shown. */
 CourseLookS g_activeLook;
+Color       g_crownLo[4] = {}, g_crownHi[4] = {};   // leafColorOf(): the broadleaves' three crowns, the birch's
 
 /** @brief The hole's windows and lamps being built (LitModeE::LAMP; Scenery::m_windows). */
 MeshBuilder g_glass;
@@ -875,6 +876,15 @@ CourseLookS resolveLook( const CourseLookS &look )
     return themeLook( static_cast<ThemeE>( std::clamp( std::atoi( env ), 0, 7 ) ) );
 }
 
+Color leafColorOf( const TreeS &t, float u )
+{
+    const int k = t.m_form == TreeFormE::BIRCH ? 3 : t.m_variant % 3;
+    // As the crowns' clusters are coloured (Foliage.cpp leafColor()), a little lighter: a falling leaf catches the sun.
+    Color c = mixColor( g_crownLo[k], g_crownHi[k], 0.45f + 0.55f * clampf( u, 0.0f, 1.0f ) );
+    c.a = 240;
+    return c;
+}
+
 const CourseLookS &activeLook()
 {
     return g_activeLook;
@@ -904,6 +914,8 @@ void Scenery::build( const Terrain &terrain, int quality )
     m_glows.clear();
     m_glowSize.clear();
     const PaletteS pal = paletteFor( m_look, m_mood, m_season );
+    for ( int v = 0; v < 3; ++v ) g_crownLo[v] = pal.m_broadLo[v], g_crownHi[v] = pal.m_broadHi[v];
+    g_crownLo[3] = pal.m_birchLo, g_crownHi[3] = pal.m_birchHi;
     buildTrees();
     buildGround( quality );
     buildWater();
