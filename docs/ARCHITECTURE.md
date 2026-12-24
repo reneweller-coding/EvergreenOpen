@@ -206,7 +206,8 @@ blossoms Rebenhang, golden every animal) or "Alles freigeschaltet"; `ballPageDon
 Readability: `ballGroundColours()` lists how each surface looks per season and landscape, `ballReadable()` (WCAG
 contrast 1.6 or CIELAB distance 35), `ballHalo()` picks a dark or light rim where a look is too like its ground (a white
 ball in snowy rough or a bunker), drawn as a back-face shell (`ballDrawRim()`); env `EVERGREEN_BALL_HALO=1` draws it
-everywhere. The trails: the soft and golden ribbons as before, the others a faint ribbon and particles along the path
+everywhere. On mown grass in the sun a light ball gets a fine dark edge instead (`ballEdge()`, `ballDrawEdge()`: 1.2 pixels
+at 800 lines), none in the shade and none in the air. The trails: the soft and golden ribbons as before, the others a faint ribbon and particles along the path
 (`BallTrailLayer`).
 
 **Hole-out moments** (`MiniEvents.cpp`, half a second after `HOLED`): Lindenhain sparrows flutter up (`CHIRP`),
@@ -282,7 +283,10 @@ hat: closer, higher, low under the crowns, at last turned round the ball. Never 
 lifted over a tree. `HudBall.cpp` draws the ring round the ball while a club head stands before it.
 The fixed cameras (LANDING, GREENSIDE) take the first place that sees the landing, the ball coming in and the whole roll
 (`CamInputS::m_rest`) with no bird house, hut or vines before it (`thingBefore()`); while the ball moves `keepInSight()` lifts
-them and SIDE over what hides it, or cuts to another place. Suite: `camera` (1050 balls in the rough on all courses).
+them and SIDE over what hides it, or cuts to another place. GREENSIDE never looks down more steeply than 24 degrees
+(`GreenSteep`), has ball and hole within 56 (`GreenApart`) and counts the high grass before a lying ball (`overGrass()`); a
+place with spectators close before it (`crowdClose()`) loses points, but never against one that sees the ball better.
+Suite: `camera` (1050 balls in the rough on all courses; the green's camera: steepness, ball hidden, ball or hole outside).
 
 **The column.** Everything that says something for a while stands under the hole's line, one under the other, in the order
 of the registry: `hud::slip()` for lines, `hud::underHole()` for a piece of one's own size (`drawHud()` starts it with
@@ -494,7 +498,8 @@ down when a mode ends grabs nothing in the next.
 The slim display has a layout of its own (`Touch::slimLayout()` in `TouchSlim.cpp`): the swing button at the right thumb with
 shot type and power round it, clubs and spin at the left, PAUSE and PIN beside the map, the map itself is LOOK (without
 a map a round button). The large ball for the spin opens beside the finger while it holds the small one (`Touch::thumbs()` tells the HUD what the thumbs take: the bar,
-the column and the camera's corner keep clear of it). With the drawn swing the swing button is where the finger starts, so
+the column and the camera's corner keep clear of it). `Touch::golferCorner()` (detailed: `golferCornerDetailed()`) says how
+far beside the middle the golfer stands so that golfer and bag are free of the buttons, `mirror()` turns the detailed layout. With the drawn swing the swing button is where the finger starts, so
 it stands higher. In English the drawn swing is "drag" ("draw" is a ball's flight in golf); turning the aim is "swipe".
 The suite `touch` holds all of it apart on six screens, in three text sizes, mirrored and for left-handers.
 

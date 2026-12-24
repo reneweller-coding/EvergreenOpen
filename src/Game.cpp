@@ -2203,12 +2203,15 @@ void Game::drawScene()
                 // On mown grass in the sun a fine edge, 1.2 pixels (at 800 lines) however far away: it grows as the ball comes
                 // down, and goes in the trees' shade (there the grass is darker than the ball anyway).
                 static float s_sun = 1.0f, s_time = 0.0f;
-                const float  sun = CameraRig::sees( m_terrain, b + Vector3Normalize( m_light.m_sunDir ) * 45.0f, b + Vector3{ 0.0f, 0.1f, 0.0f } ) ? 1.0f - clampf( weatherNow().m_dusk, 0.0f, 1.0f ) : 0.0f;
-                s_sun += ( sun - s_sun ) * ( m_time < s_time || m_time > s_time + 0.5f ? 1.0f : 1.0f - std::exp( -8.0f * ( m_time - s_time ) ) );
+                const bool   lit = CameraRig::sees( m_terrain, b + Vector3Normalize( m_light.m_sunDir ) * 45.0f, b + Vector3{ 0.0f, 0.1f, 0.0f } );
+                const float  sun = lit ? 1.0f - clampf( weatherNow().m_dusk, 0.0f, 1.0f ) : 0.0f;
+                const bool   anew = m_time < s_time || m_time > s_time + 0.5f;
+                s_sun += ( sun - s_sun ) * ( anew ? 1.0f : 1.0f - std::exp( -8.0f * ( m_time - s_time ) ) );
                 s_time = m_time;
                 const float depth = std::max( Vector3DotProduct( at - cam.position, Vector3Normalize( cam.target - cam.position ) ), 0.5f );
                 const float pixels = BallRadius * s * 800.0f / ( 2.0f * std::tan( cam.fovy * 0.5f * DegToRad ) * depth );
-                ballDrawEdge( m_renderer, cam, at, s, halo, s_sun * std::min( 1.2f / ( EdgeWidest * std::max( pixels, 0.5f ) ), 1.0f ) * clampf( ( 0.5f - hgt ) / 0.25f, 0.0f, 1.0f ) );
+                const float wide = std::min( 1.2f / ( EdgeWidest * std::max( pixels, 0.5f ) ), 1.0f );
+                ballDrawEdge( m_renderer, cam, at, s, halo, s_sun * wide * clampf( ( 0.5f - hgt ) / 0.25f, 0.0f, 1.0f ) );
             }
             const float r = BallRadius * s * ( 1.2f + hgt * 0.04f );
             m_renderer.draw( m_discMesh, LitModeE::DECAL, MatrixMultiply( MatrixScale( r, 1, r ), MatrixTranslate( b.x, g + 0.012f, b.z ) ),
