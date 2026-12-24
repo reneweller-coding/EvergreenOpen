@@ -483,6 +483,11 @@ void buildCaddieFx( ModelS &m )
     }
 }
 
+int companionTrickNow( const CritterS &c )
+{
+    return isTrick( c.m_caddie.m_act ) ? c.m_caddie.m_act - CA_TRICK : -1;
+}
+
 // ---- Where it may stand -----------------------------------------------------------------------------------------
 
 namespace
@@ -865,6 +870,7 @@ void companionStart( CritterS &c, int companion, const WorldS &w, const Companio
     c.m_companion = std::clamp( companion, 0, companionCount() - 1 );
     c.m_scale = companionScale( c.m_companion );
     const int demo = c.m_caddie.m_demo;
+    if ( demo < 0 ) c.m_rng.reseed( 7919u * f.m_salt + 131u * static_cast<unsigned>( c.m_companion ) + 5u );   // every tee stands at the origin: not the same tricks at each hole
     c.m_caddie = CaddieStateS{};
     c.m_caddie.m_demo = demo;
     c.m_caddie.m_phase = CompanionPhaseE::NONE;   // the first frame sees the round's phase begin (a shot set up: to heel)

@@ -864,7 +864,7 @@ void Clubhouse::lookAt( Vector3 *eye, Vector3 *target ) const
     *eye = { -1.3f, EyeY, -2.6f };
     *target = { 0.0f, 1.2f, 10.0f };
     Vector3 at;
-    if ( m_show.m_companion >= 0 ) *eye = StageEye, at = StageAt + Vector3{ 0.0f, 0.2f, 0.0f } + m_parts->m_terrace.mates().stageOff() * Vector3{ 0.8f, 0.0f, 0.3f };
+    if ( m_show.m_companion >= 0 ) *eye = StageEye, at = StageAt + Vector3{ 0.0f, 0.26f, 0.0f };
     else if ( m_show.m_place >= 0 )
     {
         const TerracePlaceS &p = terracePlace( m_show.m_place );
@@ -1004,8 +1004,9 @@ void Clubhouse::camera( Vector3 *pos, Vector3 *target, float *fov ) const
     // Standing on the terrace, a slow breath of a sway.
     const float sway = std::sin( m_time * 0.21f ) * 0.08f;
     const Vector3 eye = m_lookK < 0.0f ? Vector3{ -1.3f, EyeY, -2.6f } : m_lookEye, look = m_lookK < 0.0f ? Vector3{ 0.0f, 1.2f, 10.0f } : m_lookTarget;
+    const Vector3 off = m_lookK >= 0.0f && m_show.m_companion >= 0 && m_parts ? m_parts->m_terrace.mates().stageOff() * Vector3{ 0.7f, 0.0f, 0.3f } : Vector3{};   // after the one that rolls
     if ( pos ) *pos = at( eye + Vector3{ sway, std::sin( m_time * 0.33f ) * 0.02f, 0.0f } );
-    if ( target ) *target = at( look + Vector3{ sway * 0.5f, 0.0f, 0.0f } );
+    if ( target ) *target = at( look + off + Vector3{ sway * 0.5f, 0.0f, 0.0f } );
     if ( fov ) *fov = 44.0f;
 }
 

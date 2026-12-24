@@ -7,6 +7,7 @@
 
 #include "Companion.h"
 #include "CompanionRig.h"
+#include "CritterSculpt.h"
 #include "Renderer.h"
 #include "Xmas.h"
 
@@ -145,8 +146,18 @@ void TerraceMates::draw( Renderer &r, const Matrix &world, Vector3 camera )
         buildCaddieFx( *m_fx );
     }
     for ( const CritterS &c : m_sleepers ) put( c );
-    if ( m_stage ) put( *m_stage );
+    if ( m_stage && !shadow ) put( *m_stage );
     toon.flush( r );
+    if ( !shadow && m_stage && m_stage->m_model )
+    {
+        // the sun's shadow map is too coarse for so small a body close by (its shadow would lie apart from it): a soft disc under its middle
+        if ( m_disc.vertexCount == 0 ) m_disc = makeShadowDisc();
+        const CritterS &c = *m_stage;
+        const float     fade = std::clamp( 1.0f - ( c.m_pos.y - c.m_home.y ) / ( 1.2f * c.m_scale ), 0.0f, 1.0f ), rad = c.m_model->m_shadow * c.m_scale * ( 0.75f + 0.25f * fade );
+        const Matrix    at = MatrixMultiply( MatrixMultiply( MatrixScale( rad, 1.0f, rad * 1.25f ), MatrixTranslate( 0.0f, 0.0f, c.m_pose[0].m_pos.z * c.m_scale ) ),
+                                                   MatrixMultiply( MatrixRotateY( c.m_yaw ), MatrixTranslate( c.m_pos.x, c.m_home.y + 0.006f, c.m_pos.z ) ) );
+        r.draw( m_disc, LitModeE::DECAL, MatrixMultiply( at, world ), Color{ 255, 255, 255, static_cast<unsigned char>( 120.0f * fade ) } );
+    }
 }
 
 void TerraceMates::unload()
@@ -160,6 +171,8 @@ void TerraceMates::unload()
     }
     if ( m_fx ) m_fx->release();
     m_fx.reset();
+    if ( m_disc.vertexCount > 0 ) UnloadMesh( m_disc );
+    m_disc = Mesh{};
 }
 
 }   // namespace evergreen

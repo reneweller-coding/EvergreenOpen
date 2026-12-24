@@ -60,6 +60,9 @@ void companionDuckRest( CritterS &c, float dt );
 
 // ---- The tricks (Critter_Tricks.cpp; which companion has which: Friends.h) ----
 
+/** @return the trick a companion shows on the course just now (0 .. FriendHearts - 1), or -1 */
+int companionTrickNow( const CritterS &c );
+
 /** @return how long a companion's trick takes (s); heart 0 .. 4 */
 float companionTrickLen( int companion, int heart );
 

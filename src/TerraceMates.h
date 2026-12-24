@@ -92,6 +92,7 @@ private:
     std::vector<TerraceBedS> m_beds;
     std::vector<CritterS>    m_sleepers;      ///< one per bed
     std::unique_ptr<CritterS> m_stage;        ///< the page's
+    Mesh                     m_disc{};        ///< ... and its contact shadow
     int                      m_stageTrick = -1;
     bool                     m_winter = false;
 };

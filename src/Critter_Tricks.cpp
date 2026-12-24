@@ -115,6 +115,56 @@ float lying( const QuadP &p, float turn )
     return std::hypot( p.m_body.y * std::cos( turn ), p.m_body.x * std::sin( turn ) ) * 1.02f;
 }
 
+/** @return a node's place in its parent */
+Matrix placed( const NodeS &n )
+{
+    const Matrix r = MatrixMultiply( MatrixMultiply( MatrixRotateX( n.m_rot.x ), MatrixRotateY( n.m_rot.y ) ), MatrixRotateZ( n.m_rot.z ) );
+    return MatrixMultiply( MatrixMultiply( MatrixScale( n.m_scale.x, n.m_scale.y, n.m_scale.z ), r ), MatrixTranslate( n.m_pos.x, n.m_pos.y, n.m_pos.z ) );
+}
+
+/**
+ * @brief Whatever a trick did: no paw and no nose goes through the ground. A leg that is too long for its hip's height bends
+ *        (a stubby one is drawn in), a head that is too low lifts its nose.
+ * @param[in,out] c  posed
+ * @param[in]     p  its proportions
+ */
+void onGround( CritterS &c, const QuadP &p )
+{
+    NodeS       *n = c.m_pose;
+    const float  floor = -c.m_lift / std::max( c.m_scale, 0.01f ) - 0.004f;   // the paws' pads give a little
+    const Matrix body = placed( n[Q_BODY] );
+    for ( int i = 0; i < 4; ++i )
+    {
+        NodeS      &up = n[Q_FL + i], &lo = n[Q_FLL + i];
+        const float thigh = up.m_rot.x, knee = lo.m_rot.x, high = up.m_scale.y;
+        auto        paw = [&]( float k )
+        {
+            if ( p.m_twoSeg ) up.m_rot.x = thigh - 1.2f * k, lo.m_rot.x = knee + 2.4f * k;
+            else up.m_scale.y = high * ( 1.0f - 0.75f * k );
+            const Matrix m = MatrixMultiply( MatrixMultiply( placed( lo ), placed( up ) ), body );
+            return Vector3Transform( { 0.0f, -( p.m_twoSeg ? p.m_legLow : 0.0f ) - p.m_pawR * 0.5f, p.m_pawR * 0.3f }, m ).y;   // its sole
+        };
+        if ( paw( 0.0f ) >= floor ) continue;
+        float a = 0.0f, b = 1.0f;
+        for ( int s = 0; s < 9; ++s )
+        {
+            const float k = 0.5f * ( a + b );
+            ( paw( k ) < floor ? a : b ) = k;
+        }
+        paw( b );
+    }
+    const Vector3 hc = quadHeadCentre( p ), mouth = companionMouth( c.m_companion );
+    for ( int s = 0; s < 6; ++s )
+    {
+        const Matrix  m = MatrixMultiply( placed( n[Q_HEAD] ), body );
+        const Vector3 chin = Vector3Transform( { 0.0f, hc.y - p.m_head.y * 0.95f, hc.z }, m ), nose = Vector3Transform( { 0.0f, mouth.y - p.m_head.y * 0.18f, mouth.z }, m );
+        const float   deep = floor - std::min( chin.y, nose.y );
+        if ( deep <= 0.0005f ) break;
+        if ( nose.y < chin.y ) n[Q_HEAD].m_rot.x -= deep / std::max( mouth.z, 0.02f );
+        else n[Q_HEAD].m_pos.y += deep;
+    }
+}
+
 // ---- The roll: out over the back to the left and home again ----
 
 constexpr float RollDown = 0.45f, RollTime = 1.05f, RollRest = 0.3f, RollUp = 0.5f;
@@ -546,7 +596,7 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
         // crouch and wiggle, up in an arc, down nose first; the nose stays in the grass a moment
         const float crouch = envelope( at, 0.35f, 0.12f, 0.95f ), wig = ramp( at, 0.4f, 0.6f ) * crouch * std::sin( at * 24.0f );
         const float air = c.m_airK >= 0.0f ? c.m_airK : 0.0f, fly = c.m_airK >= 0.0f ? std::sin( Pi * air ) : 0.0f;
-        const float stuck = envelope( at - 1.5f, 0.1f, 0.3f, 0.95f ), look = ramp( at, 2.3f, 2.6f ) * ( 1.0f - ramp( at, 2.8f, len ) );
+        const float stuck = envelope( at - 1.5f, 0.2f, 0.3f, 0.95f ), look = ramp( at, 2.3f, 2.6f ) * ( 1.0f - ramp( at, 2.8f, len ) );
         n[Q_BODY].m_pos.y -= 0.42f * p.legLen() * crouch;
         n[Q_BODY].m_rot.y += 0.12f * wig;
         n[Q_BODY].m_rot.x += 0.06f * crouch;
@@ -594,7 +644,7 @@ void quadTrick( CritterS &c, const BodyS &b, TrickE t, float at, float len, floa
         if ( t == TrickE::BUCK )
         {
             const float u = std::fmod( std::max( 0.0f, at - 0.2f ), 0.95f );
-            if ( at > 0.2f && at < 2.2f ) squat = envelope( u, 0.14f, 0.06f, 0.21f ) + envelope( u - 0.69f, 0.06f, 0.15f, 0.25f );
+            if ( at > 0.2f && at < 2.1f ) squat = envelope( u, 0.13f, 0.08f, 0.21f ) + envelope( u - 0.68f, 0.09f, 0.16f, 0.26f );
         }
         if ( t == TrickE::RING ) squat = envelope( at - 2.45f, 0.1f, 0.06f, 0.16f ) + envelope( at - 3.08f, 0.07f, 0.2f, 0.3f );
         n[Q_BODY].m_pos.y -= 0.22f * p.legLen() * squat;
@@ -718,7 +768,12 @@ void companionTrickPose( CritterS &c, int heart, float at, float dt )
     const BodyS  b = bodyOf( c );
     const TrickE t = friendTrick( b.m_k, heart ).m_trick;
     const float  len = companionTrickLen( b.m_k, heart );
-    if ( b.m_p ) quadTrick( c, b, t, at, len, dt );
+    if ( b.m_p )
+    {
+        quadTrick( c, b, t, at, len, dt );
+        const bool rolls = t == TrickE::ROLL || t == TrickE::BELLY || t == TrickE::BALL || t == TrickE::TUMBLE;   // these lie on their fur, the legs drawn in
+        if ( !rolls ) onGround( c, *b.m_p );
+    }
     else duckTrick( c, b, t, at, len, dt );
 }
 
@@ -777,7 +832,7 @@ void companionStage( CritterS &c, CompanionStageE mode, int heart, float dt, Vec
     s.m_actT += dt;
     const float len = companionTrickLen( b.m_k, heart );
     // a somersault goes across the picture, not into it
-    const float face = s.m_demoYaw + ( mode == CompanionStageE::TRICK && friendTrick( b.m_k, heart ).m_trick == TrickE::TUMBLE ? 1.35f : 0.0f );
+    const float face = s.m_demoYaw + ( mode == CompanionStageE::TRICK && friendTrick( b.m_k, heart ).m_trick == TrickE::TUMBLE ? -1.35f : 0.0f );
     bool        on = false;
     if ( mode == CompanionStageE::TRICK )
     {

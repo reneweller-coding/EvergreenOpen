@@ -22,6 +22,7 @@ void Game::companionFrame( DecorContextS &ctx )
     f.m_on = true;
     f.m_companion = companionOf( m_settings, golfer().m_id );
     f.m_hearts = friendHearts( m_settings, f.m_companion );   // its tricks (Friends.h)
+    f.m_salt = static_cast<unsigned>( friendPoints( m_settings, f.m_companion ) );   // a point a hole: another trick first
     const ScreenE screen = m_screen == ScreenE::PAUSE ? m_paused : m_screen;
     switch ( screen )
     {

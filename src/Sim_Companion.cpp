@@ -10,7 +10,9 @@
  */
 #include "Career.h"
 #include "Companion.h"
+#include "CompanionRig.h"
 #include "Critters.h"
+#include "Friends.h"
 #include "Sim.h"
 
 #include <cmath>
@@ -43,6 +45,125 @@ struct ShotS
     bool    m_putt = false;
     bool    m_holed = false;
 };
+
+/**
+ * @brief The tricks (Friends.h) on one hole of each course, all five hearts won: long quiet looks at the shots, petting, a
+ *        birdie. Wherever a trick takes the companion it stays off the line, out of the swing and dry; none in the swing,
+ *        in the flight, at a putt by itself or beside a rolling ball; without hearts none at all.
+ */
+void tricksRun( SimLog &log )
+{
+    int  byItself = 0, petted = 0, dances = 0, brought = 0, wrongPhase = 0, wrongPlace = 0, tooMany = 0, none = 0, reported = 0;
+    bool seen[6][FriendHearts] = {};
+    for ( int ci = 0; ci < courseCount(); ++ci )
+    {
+        const int hi = ( ci * 5 + 2 ) % static_cast<int>( course( ci ).m_holes.size() );
+        Terrain   t;
+        t.build( course( ci ).m_holes[static_cast<size_t>( hi )] );
+        const Vector3 tee = t.tee(), pin = t.pin();
+        const Vector2 mid = t.centreAt( holeLength( course( ci ).m_holes[static_cast<size_t>( hi )] ) * 0.6f );
+        Vector3       fair = { mid.x, t.heightAt( mid.x, mid.y ), mid.y };
+        if ( !dry( t, fair ) ) fair = tee;
+        for ( int k = 0; k < companionCount(); ++k )
+            for ( int hearts : { FriendHearts, 0 } )
+            {
+                WorldS w;
+                w.m_terrain = &t, w.m_pin = pin, w.m_golfer = tee, w.m_camera = { tee.x, tee.y + 3.0f, tee.z - 6.0f };
+                CritterPlanS plan;
+                plan.m_kind = CritterKindE::DACHSHUND, plan.m_pos = tee;
+                CritterS        c = makeCritter( plan, w );
+                CompanionFrameS f;
+                f.m_on = true, f.m_companion = k, f.m_hearts = hearts, f.m_salt = static_cast<unsigned>( ci ), f.m_ball = tee, f.m_pin = pin, f.m_golfer = tee;
+                f.m_aim = std::atan2( fair.x - tee.x, fair.z - tee.z );
+                companionStart( c, k, w, f );
+                const float dt = 1.0f / 30.0f;
+                int         last = -1, shotTricks = 0;
+                bool        wasPet = false;
+                auto        step = [&]( float seconds )
+                {
+                    for ( float s = 0.0f; s < seconds; s += dt )
+                    {
+                        w.m_time += dt;
+                        companionUpdate( c, dt, w, f );
+                        c.m_age += dt;
+                        c.m_t += dt;
+                        const int now = companionTrickNow( c );
+                        if ( now >= 0 && now != last )
+                        {
+                            seen[k][now] = true;
+                            if ( hearts == 0 ) ++none;
+                            else if ( f.m_phase == CompanionPhaseE::AIM && !wasPet ) ++byItself, ++shotTricks;
+                            else if ( wasPet ) ++petted;
+                            else if ( now == FriendHearts - 1 ) ++dances;
+                            else ++brought;
+                            if ( f.m_putt && !wasPet && f.m_phase == CompanionPhaseE::AIM ) ++wrongPhase;
+                        }
+                        if ( now < 0 && last >= 0 ) wasPet = false;
+                        last = now;
+                        if ( now >= 0 && ( f.m_phase == CompanionPhaseE::SWING || f.m_phase == CompanionPhaseE::FLIGHT ) ) ++wrongPhase;
+                        const char *what = nullptr;
+                        if ( now >= 0 && f.m_phase == CompanionPhaseE::AIM && !companionPlaceOk( t, c.m_pos, f, &what ) )
+                        {
+                            ++wrongPlace;
+                            if ( reported++ < 8 )
+                                log.info( "  %s hole %d, %s, trick %d: %s at %.2f %.2f (ball %.1f %.1f, golfer %.1f %.1f)", course( ci ).m_id.c_str(), hi + 1, companionInfo( k ).m_id, now + 1,
+                                          what ? what : "?", c.m_pos.x, c.m_pos.z, f.m_ball.x, f.m_ball.z, f.m_golfer.x, f.m_golfer.z );
+                        }
+                    }
+                };
+                auto shot = [&]( Vector3 from, Vector3 to, bool putt )
+                {
+                    f.m_ball = from, f.m_putt = putt, f.m_onGreen = putt;
+                    f.m_aim = std::atan2( to.x - from.x, to.z - from.z );
+                    const Vector3 F = { std::sin( f.m_aim ), 0.0f, std::cos( f.m_aim ) }, R = { -F.z, 0.0f, F.x };
+                    f.m_golfer = from - R * ( putt ? 0.5f : 0.85f );
+                    w.m_golfer = f.m_golfer;
+                    f.m_phase = CompanionPhaseE::AIM;
+                    shotTricks = 0;
+                    step( 34.0f );
+                    if ( shotTricks > 1 ) ++tooMany;
+                    f.m_pet = true, wasPet = true;
+                    step( dt );
+                    f.m_pet = false;
+                    step( 3.0f );   // in the middle of what follows the petting the swing begins
+                    f.m_phase = CompanionPhaseE::SWING;
+                    step( 1.2f );
+                    companionEvent( c, DecorEventS{ DecorEventE::SHOT_STRUCK, from, 0.8f }, w, f );
+                    f.m_phase = CompanionPhaseE::FLIGHT;
+                    wasPet = false;
+                    step( 1.5f );
+                    f.m_ball = to;
+                };
+                f.m_phase = CompanionPhaseE::INTRO;
+                step( 0.5f );
+                shot( tee, fair, false );
+                companionEvent( c, DecorEventS{ DecorEventE::BALL_REST, fair }, w, f );
+                f.m_phase = CompanionPhaseE::RESULT;
+                f.m_pet = true, wasPet = true;
+                step( dt );
+                f.m_pet = false;
+                step( 7.0f );
+                wasPet = false;
+                const Vector3 near = pin + dirOf( pin, tee ) * 2.0f;
+                shot( near, pin, true );
+                companionEvent( c, DecorEventS{ DecorEventE::HOLED, pin, 1.0f, 3 + ci % 2, 4 }, w, f );
+                f.m_phase = CompanionPhaseE::HOLE_DONE;
+                step( 14.0f );
+            }
+    }
+    int kinds = 0;
+    for ( const auto &row : seen )
+        for ( bool b : row ) kinds += b ? 1 : 0;
+    log.info( "  tricks: %d by themselves, %d after petting, %d dances after a birdie, %d gifts after the hole; %d of %d kinds seen", byItself, petted, dances, brought, kinds,
+              companionCount() * FriendHearts );
+    log.check( byItself > courseCount() * companionCount() / 2 && petted > courseCount() * companionCount() / 2, "with hearts the companions show tricks: by themselves (%d), after petting (%d)", byItself, petted );
+    log.check( dances == ( courseCount() + 1 ) / 2 * companionCount() && brought > 0, "with five hearts a birdie gets its dance (%d of %d), a par now and then a gift (%d)", dances, ( courseCount() + 1 ) / 2 * companionCount(), brought );
+    log.check( wrongPhase == 0, "no trick in the swing, in the flight, or by itself at a putt (%d wrong frames)", wrongPhase );
+    log.check( wrongPlace == 0, "while a shot is set up no trick leads onto the line, into the swing or into water (%d wrong frames)", wrongPlace );
+    log.check( tooMany == 0, "at most one trick by itself at a shot (%d)", tooMany );
+    log.check( none == 0, "without hearts no tricks (%d)", none );
+    log.check( kinds >= companionCount() * FriendHearts - 4, "nearly every trick is seen in this short time (%d of %d)", kinds, companionCount() * FriendHearts );
+}
 
 void companionsSuite( SimLog &log, unsigned seed )
 {
@@ -261,6 +382,7 @@ void companionsSuite( SimLog &log, unsigned seed )
         names = names && *ci.m_nameDe && *ci.m_nameEn && *ci.m_descDe && *ci.m_descEn;
     }
     log.check( names, "every companion has German and English names and lines" );
+    tricksRun( log );
 }
 
 const SimSuiteRegistrarS g_companions( "companions", &companionsSuite );
