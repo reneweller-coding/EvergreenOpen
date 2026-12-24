@@ -623,12 +623,12 @@ void slimMeter( const HudContextS &h )
         liveX = clampf( X( clampf( at, 0.0f, 1.0f ) ) - liveW * 0.5f, x0 - px( 8 ), s.m_bar.x + s.m_bar.width - liveW );
         // It keeps to its side of the pin's pole: left of it until the power is reached, then right of it (at the bar's
         // very end over the pole; the pin's own bubble is a row higher then).
-        const float most = s.m_bar.x + s.m_bar.width;
+        const float most = s.m_bar.x + s.m_bar.width, air = px( 22 );   // enough that the two read as two, also on a short putt
         leftOfPin = mark && ( at <= rec || out );
         if ( leftOfPin )
-            liveX = std::min( liveX, pole - px( 6 ) - liveW );
+            liveX = std::min( liveX, pole - air - liveW );
         else if ( mark )
-            liveX = std::min( std::max( liveX, pole + px( 6 ) ), most - liveW ), crosses = liveX < pole + px( 4 );
+            liveX = std::min( std::max( liveX, pole + air ), most - liveW ), crosses = liveX < pole + air - px( 2 );
     }
     if ( mark )
     {

@@ -2,7 +2,8 @@
  * @file Sim_Camera.cpp
  * @brief The cameras' suite (CameraRig.h): from balls in the rough and between the trees on every course the aiming
  *        camera has the golfer from the shoes to the hat and the ball in the picture, near and not from over a tree; the
- *        fixed cameras see the landing and the roll, and go up or elsewhere when something comes before the ball.
+ *        fixed cameras see the landing and the roll, and go up or elsewhere when something comes before the ball; the
+ *        green's never looks down on ball and hole steeply and has both in the picture.
  * @author Rene Weller
  */
 #include "CameraRig.h"
@@ -38,6 +39,8 @@ struct CountS
 {
     int m_aims = 0, m_outside = 0, m_high = 0, m_hidden = 0;   ///< the aiming camera
     int m_fixed = 0, m_blind = 0;                              ///< the fixed cameras: rolls looked at, the ball hidden at the end
+    int m_greens = 0, m_greenBlind = 0, m_lost = 0;            ///< the green's camera: rolls, the ball hidden at the end, ball or hole out of the picture
+    float m_steepest = 0.0f;                                   ///< ... and the most it looked down (deg)
 };
 
 /** @brief The aiming camera at one ball. */
@@ -88,6 +91,39 @@ void rollAt( const Terrain &t, CamModeE mode, Vector3 land, Vector3 rest, CountS
     sum.m_blind += !CameraRig::sees( t, rig.camera().position, in.m_ball + Vector3{ 0.0f, 0.12f, 0.0f } );
 }
 
+/** @brief The green's camera while a ball comes down by the green and rolls on: how steeply it looks down, what it has in the picture. */
+void greenAt( const Terrain &t, Vector3 from, Vector3 land, Vector3 rest, CountS &sum )
+{
+    CamInputS in;
+    in.m_origin = from;
+    in.m_pin = t.pin();
+    in.m_landing = land;
+    in.m_rest = rest;
+    in.m_cut = 1;
+    CameraRig       rig;
+    constexpr float dt = 1.0f / 30.0f;
+    bool            lost = false;
+    for ( float s = 0.0f; s < 3.0f; s += dt )
+    {
+        const float k = std::min( s / 2.0f, 1.0f );
+        in.m_ball = Vector3Lerp( land, rest, k );
+        in.m_ball.y = t.heightAt( in.m_ball.x, in.m_ball.z ) + 0.03f;
+        in.m_ballVel = k < 1.0f ? ( rest - land ) * 0.5f : Vector3{};
+        rig.update( CamModeE::GREENSIDE, in, t, dt );
+        const Camera3D &cam = rig.camera();
+        const Vector3   f = Vector3Normalize( cam.target - cam.position );
+        sum.m_steepest = std::max( sum.m_steepest, -std::asin( std::clamp( f.y, -1.0f, 1.0f ) ) * RadToDeg );
+        for ( const Vector3 &p : { in.m_ball, in.m_pin } )
+        {
+            const Vector2 at = inPicture( cam, p );
+            lost = lost || std::fabs( at.x ) > 1.0f || std::fabs( at.y ) > 1.0f;
+        }
+    }
+    ++sum.m_greens;
+    sum.m_lost += lost;
+    sum.m_greenBlind += !CameraRig::sees( t, rig.camera().position, in.m_ball + Vector3{ 0.0f, 0.12f, 0.0f } );
+}
+
 /** @brief The suite. */
 void cameraSuite( SimLog &log, unsigned )
 {
@@ -118,12 +154,26 @@ void cameraSuite( SimLog &log, unsigned )
                         const Vector3 land = { a.x, t.heightAt( a.x, a.y ), a.y };
                         if ( len > 230.0f ) rollAt( t, f < 0.8f ? CamModeE::LANDING : CamModeE::GREENSIDE, land, ball, sum );
                     }
+            // Balls that come down round the green and roll towards the hole, past it or off into what stands there.
+            const Vector2 pin = { t.pin().x, t.pin().z }, start = t.centreAt( std::max( 0.0f, len - 110.0f ) );
+            const Vector3 from = { start.x, t.heightAt( start.x, start.y ), start.y };
+            for ( int a = 0; a < 10; ++a )
+                for ( const Vector2 way : { Vector2{ 9.0f, 3.0f }, Vector2{ 17.0f, 11.0f }, Vector2{ 15.0f, 24.0f } } )
+                {
+                    const float   w = ( static_cast<float>( a ) + 0.31f * static_cast<float>( h % 3 ) ) * 36.0f * DegToRad;
+                    const Vector2 d = { std::cos( w ), std::sin( w ) }, l = pin + d * way.x, r = pin + d * way.y;
+                    if ( t.waterLevelAt( l.x, l.y ) > t.heightAt( l.x, l.y ) || t.waterLevelAt( r.x, r.y ) > t.heightAt( r.x, r.y ) ) continue;
+                    greenAt( t, from, { l.x, t.heightAt( l.x, l.y ), l.y }, { r.x, t.heightAt( r.x, r.y ) + 0.03f, r.y }, sum );
+                }
         }
         const char *name = course_.m_nameDe.c_str();
         log.check( sum.m_aims > 40 && sum.m_outside == 0, "%s: ball and golfer in the aiming picture from %d places in the rough (%d not)", name, sum.m_aims, sum.m_outside );
         log.check( sum.m_high * 50 <= sum.m_aims, "%s: the aiming camera stays by the golfer, not over the trees (%d)", name, sum.m_high );
         log.check( sum.m_hidden * 20 <= sum.m_aims, "%s: the ball shows at address (%d of %d hidden)", name, sum.m_hidden, sum.m_aims );
         log.check( sum.m_blind * 25 <= sum.m_fixed, "%s: the fixed cameras end with the ball in sight (%d of %d hidden)", name, sum.m_blind, sum.m_fixed );
+        log.check( sum.m_greens > 60 && sum.m_steepest <= 26.0f, "%s: the green's camera never looks down steeply (%.0f degrees at most in %d rolls)", name, sum.m_steepest, sum.m_greens );
+        log.check( sum.m_greenBlind * 25 <= sum.m_greens, "%s: by the green the ball ends in sight (%d of %d hidden)", name, sum.m_greenBlind, sum.m_greens );
+        log.check( sum.m_lost * 50 <= sum.m_greens, "%s: ball and hole are in the green's picture (%d of %d not)", name, sum.m_lost, sum.m_greens );
     }
 }
 

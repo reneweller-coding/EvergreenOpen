@@ -141,10 +141,10 @@ Vector2 Touch::thumbs( float dpi, bool mirror )
 
 float Touch::golferCorner( float dpi, float width, bool swings, bool putting )
 {
-    // Clear of the kind of shot's button (or the swing button, or the column) by a millimetre, and half a golfer more.
+    // Clear of the kind of shot's button (or the swing button, or the column), and half a golfer more.
     const float arc = SideMargin + SwingSize + ( SwingSize + ArcAir + PickSize ) * std::cos( ( 82.0f - ArcApart ) * DegToRad ) + PickSize;
-    const float reach = ( !swings ? SideMargin + 2.0f * PickSize : putting ? SideMargin + 2.0f * SwingSize : arc + 3.0f ) + 7.0f;
-    return clampf( 1.0f - 2.0f * reach * dpi / 25.4f / std::max( width, 1.0f ), 0.1f, 0.41f );
+    const float reach = !swings ? SideMargin + 2.0f * PickSize + 7.0f : putting ? SideMargin + 2.0f * SwingSize + 7.0f : arc + 13.0f;   // 13: with their bag
+    return clampf( 1.0f - 2.0f * reach * dpi / 25.4f / std::max( width, 1.0f ), 0.02f, 0.41f );
 }
 
 void Touch::slimSpin( InputS &in, float dt, const std::vector<PointerS> &fingers )

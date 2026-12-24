@@ -10,6 +10,7 @@
 #include "GameHud.h"
 #include "PhotoFrames.h"
 
+#include "Ball.h"
 #include "Clubs.h"
 #include "Feasts.h"
 #include "HudStyle.h"
@@ -24,6 +25,7 @@
 #include "Weather.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
 #include <vector>
@@ -907,6 +909,87 @@ std::vector<std::string> glyphs( const std::string &s )
     return out;
 }
 
+/** @brief Where the pin beacon stands on the screen. */
+struct BeaconS
+{
+    float       m_alpha = 0.0f;   ///< 0: not shown
+    float       m_topY = 0.0f;    ///< the column's top (the flag's foot)
+    std::string m_text;           ///< the distance
+    float       m_size = 0.0f;    ///< its text size
+    Rectangle   m_label{};        ///< the distance's pill
+    bool        m_left = false;   ///< the pill is left of the column
+    Rectangle   m_area{};         ///< the flag and the pill together (what nothing else may cover)
+};
+
+BeaconS beaconPlace( const HudContextS &h );
+
+/** @return the flag as it shows near the camera: its cloth, whichever way the wind holds it, and the stick with the cup (HUD pixels; empty: not there) */
+std::array<Rectangle, 2> flagShown( const HudContextS &h )
+{
+    std::array<Rectangle, 2> out{};
+    if ( h.m_pinCamDist > 60.0f || Vector3DotProduct( h.m_pin - h.m_camera.position, h.m_camera.target - h.m_camera.position ) <= 0.0f ) return out;
+    const InsetS  in = Ui::inset();
+    const Vector2 top = GetWorldToScreen( h.m_pin + Vector3{ 0.0f, FlagHeight, 0.0f }, h.m_camera ), foot = GetWorldToScreen( h.m_pin, h.m_camera );
+    const float   metre = std::hypot( top.x - foot.x, top.y - foot.y ) / FlagHeight, air = S( 12 );
+    out[0] = { top.x - in.m_left - 0.62f * metre - air, top.y - in.m_top - air, 1.24f * metre + 2.0f * air, 0.5f * metre + 2.0f * air };
+    const float x0 = std::min( top.x, foot.x ), x1 = std::max( top.x, foot.x );
+    out[1] = { x0 - in.m_left - S( 14 ), top.y - in.m_top, x1 - x0 + S( 28 ), foot.y - top.y + S( 12 ) };
+    return out;
+}
+
+/**
+ * @brief Where a banner goes: its usual place unless it would lie on the flag, the stick or the pin's distance; then the
+ *        nearest place clear of them and of the panels. It stays there, and glides on only when the picture moves under it.
+ * @param[in] h      the snapshot
+ * @param[in] usual  its middle, as a rule
+ * @param[in] wide   its size with everything (pixels)
+ * @param[in] high   ...
+ * @param[in] age    how long it has been showing (s)
+ * @return its middle
+ */
+Vector2 bannerPlace( const HudContextS &h, Vector2 usual, float wide, float high, float age )
+{
+    static Vector2 s_at{}, s_goal{};
+    static float   s_age = 1e9f;
+    const float    W = Ui::viewW(), H = Ui::viewH(), dt = age - s_age;
+    const bool     fresh = dt < 0.0f || dt > 0.5f;
+    s_age = age;
+    const BeaconS                  bc = beaconPlace( h );
+    const std::array<Rectangle, 2> flag = flagShown( h );
+    const Rectangle                map = hud::mapDrawn(), column = { h.m_pinScreen.x - S( 14 ), bc.m_topY, S( 28 ), h.m_pinScreen.y - bc.m_topY };
+    const Rectangle                panels[] = { { 0.0f, 0.0f, S( h.m_slim ? 330 : 332 ), S( h.m_slim ? 60 : 140 ) },
+                                                { W * 0.5f - S( 80 ), 0.0f, S( 160 ), S( h.m_slim ? 60 : 126 ) },
+                                                { W * 0.5f - S( 180 ), 0.0f, S( 360 ), S( h.m_slim ? 0.0f : noteShown( h ) ? noteTop( h ) + 48.0f : aimOffsetShown( h ) ? 162.0f : 0.0f ) },
+                                                hud::waterDrawn(),
+                                                h.m_slim ? Rectangle{ map.x - S( 8 ), 0.0f, W, map.width > 0.0f ? map.y + map.height + S( 8 ) : 0.0f }
+                                                         : Rectangle{ W - S( 224 ), 0.0f, S( 224 ), S( 330 ) } };
+    // How much it covers there: the cloth and the distance count most, the stick below them less than a panel.
+    auto covers = [&]( Vector2 c )
+    {
+        const Rectangle r = { c.x - wide * 0.5f, c.y - high * 0.5f, wide, high };
+        float           bad = CheckCollisionRecs( r, flag[0] ) ? 8.0f : 0.0f;
+        if ( bc.m_alpha > 0.0f && CheckCollisionRecs( r, bc.m_area ) ) bad += 8.0f;
+        if ( CheckCollisionRecs( r, flag[1] ) || ( bc.m_alpha > 0.0f && CheckCollisionRecs( r, column ) ) ) bad += 2.0f;
+        for ( const Rectangle &p : panels ) bad += CheckCollisionRecs( r, p ) ? 4.0f : 0.0f;
+        return bad + ( clearOfTouch( h, r, S( 4 ) ) ? 0.0f : 4.0f );
+    };
+    if ( fresh || covers( s_goal ) > 0.0f )
+    {
+        float best = 1e9f;
+        for ( int j = 0; j <= 48; ++j )
+            for ( int i = -30; i <= 30; ++i )
+            {
+                const Vector2 c = { usual.x + S( 20.0f ) * static_cast<float>( i ), j == 0 ? usual.y : H * ( 0.1f + 0.0125f * static_cast<float>( j ) ) };
+                if ( i != 0 && ( c.x - wide * 0.5f < S( 14 ) || c.x + wide * 0.5f > W - S( 14 ) ) ) continue;
+                const float far = std::fabs( c.x - usual.x ) / W + 1.5f * std::fabs( c.y - usual.y ) / H, bad = covers( c ) + far;
+                if ( bad < best ) best = bad, s_goal = c;
+            }
+    }
+    const float k = fresh ? 1.0f : 1.0f - std::exp( -9.0f * dt );
+    s_at = Vector2Lerp( s_at, s_goal, k );
+    return s_at;
+}
+
 /** @brief The big friendly banner: a score with a ribbon and dancing letters, or a calm message. */
 void banner( const HudContextS &h )
 {
@@ -931,29 +1014,23 @@ void banner( const HudContextS &h )
     }
     if ( !score )
     {
-        // A message: soft text on a gentle band of shade.
+        // A message: soft text on a gentle band of shade; smaller while aiming ("Ole has the honour").
         const float in = smooth01( age / 0.25f ), out = 1.0f - smooth01( ( age - 2.1f ) / 0.5f );
         const float a = in * out;
-        const float size = S( 52 ) * ( 1.0f + 0.12f * ( 1.0f - in ) );
-        const float tw = std::max( ui.width( text, size ), sub.empty() ? 0.0f : ui.width( sub, S( 26 ) ) );
+        const float k = h.m_aiming ? 0.7f : 1.0f, size = S( 52 ) * k * ( 1.0f + 0.12f * ( 1.0f - in ) );
+        const float tw = std::max( ui.width( text, size ), sub.empty() ? 0.0f : ui.width( sub, S( 26 ) * k ) );
         // Under the aim read-out also with large text, and under a standing note ("Water: 1 penalty stroke").
-        const float y = std::max( { H * 0.24f, S( 190 ), noteShown( h ) ? S( noteTop( h ) + 46.0f + 16.0f ) : 0.0f } );
-        // Never on the flag: beside it, on the side with more room.
-        float cx = W * 0.5f;
-        if ( h.m_pinInView && h.m_pinCamDist < 60.0f )
-        {
-            const Vector2 cloth = GetWorldToScreen( h.m_pin + Vector3{ 0.0f, 2.2f, 0.0f }, h.m_camera );
-            const float   fx = cloth.x - Ui::inset().m_left, fy = cloth.y - Ui::inset().m_top, clear = tw * 0.5f + S( 56 );
-            if ( std::fabs( fx - cx ) < clear && fy < y + S( sub.empty() ? 70 : 100 ) && h.m_pinScreen.y > y )
-                cx = fx >= cx ? std::max( fx - clear, tw * 0.5f + S( 24 ) ) : std::min( fx + clear, W - tw * 0.5f - S( 24 ) );
-        }
+        const float usual = std::max( { H * 0.24f, S( 190 ), noteShown( h ) ? S( noteTop( h ) + 46.0f + 16.0f ) : 0.0f } ), high = S( sub.empty() ? 54 : 94 ) * k;
+        // Never on the flag or its distance.
+        const Vector2 at = bannerPlace( h, { W * 0.5f, usual + high * 0.5f }, tw + S( 40 ), high, age );
+        const float   cx = at.x, y = at.y - high * 0.5f;
         // Two halves that meet in one column: each rounded by itself, they left a bright line in the middle.
-        const int mid = static_cast<int>( cx ), half = static_cast<int>( tw * 0.5f + S( 140 ) );
-        const int top = static_cast<int>( y - S( 8 ) ), high = static_cast<int>( S( sub.empty() ? 76 : 108 ) );
-        DrawRectangleGradientH( mid - half, top, half, high, { 0, 0, 0, 0 }, fade( { 20, 30, 24, 110 }, a ) );
-        DrawRectangleGradientH( mid, top, half, high, fade( { 20, 30, 24, 110 }, a ), { 0, 0, 0, 0 } );
+        const int mid = static_cast<int>( cx ), half = static_cast<int>( tw * 0.5f + S( 140 ) * k );
+        const int top = static_cast<int>( y - S( 8 ) * k ), shade = static_cast<int>( S( sub.empty() ? 76 : 108 ) * k );
+        DrawRectangleGradientH( mid - half, top, half, shade, { 0, 0, 0, 0 }, fade( { 20, 30, 24, 110 }, a ) );
+        DrawRectangleGradientH( mid, top, half, shade, fade( { 20, 30, 24, 110 }, a ), { 0, 0, 0, 0 } );
         ui.text( text, cx, y, size, fade( col, a ), AlignE::CENTER );
-        if ( !sub.empty() ) ui.text( sub, cx, y + S( 64 ), S( 26 ), fade( { 255, 255, 255, 240 }, a ), AlignE::CENTER );
+        if ( !sub.empty() ) ui.text( sub, cx, y + S( 64 ) * k, S( 26 ) * k, fade( { 255, 255, 255, 240 }, a ), AlignE::CENTER );
         return;
     }
     // A score: a ribbon unrolls, the letters hop in one by one, a soft glow behind.
@@ -961,16 +1038,19 @@ void banner( const HudContextS &h )
     const float unroll = smooth01( age / 0.35f );
     const float size = S( h.m_show->bannerScore() <= -2 || h.m_show->bannerScore() == -9 ? 96 : 84 );
     const float tw = ui.width( text, size );
-    const float cy = H * 0.27f;
     const float rw = ( tw + S( 120 ) ) * unroll, rh = size * 1.15f;
+    // Never on the flag: the ribbon with its tails and the line under it move beside it.
+    const float   below = S( sub.empty() ? 8 : 48 ), high = rh + S( 12 ) + below;
+    const Vector2 at = bannerPlace( h, { W * 0.5f, H * 0.27f + ( below - S( 12 ) ) * 0.5f }, tw + S( 212 ), high, age );
+    const float   mid = at.x, cy = at.y - ( below - S( 12 ) ) * 0.5f;
     const Color ribbon = col.r > 230 && col.g > 220 && col.b > 200 ? Color{ 120, 150, 120, 255 } : col;
     const Color deep = scaleColor( ribbon, 0.72f );
     // Glow.
-    DrawCircleGradient( static_cast<int>( W * 0.5f ), static_cast<int>( cy ), tw * 0.75f, fade( { 255, 240, 200, 120 }, out * unroll ), { 255, 240, 200, 0 } );
+    DrawCircleGradient( static_cast<int>( mid ), static_cast<int>( cy ), tw * 0.75f, fade( { 255, 240, 200, 120 }, out * unroll ), { 255, 240, 200, 0 } );
     // The ribbon's folded tails, then its face.
     for ( float side : { -1.0f, 1.0f } )
     {
-        const float ex = W * 0.5f + side * rw * 0.5f;
+        const float ex = mid + side * rw * 0.5f;
         const float tx = ex + side * S( 46 );
         const float ty = cy + rh * 0.18f;
         DrawTriangle( { ex, ty - rh * 0.4f }, { side > 0 ? tx : ex, side > 0 ? ty - rh * 0.4f : ty + rh * 0.4f },
@@ -989,18 +1069,18 @@ void banner( const HudContextS &h )
             DrawTriangle( a, e, d, fade( deep, out ) );
         }
     }
-    DrawRectangleRounded( { W * 0.5f - rw * 0.5f, cy - rh * 0.5f, rw, rh }, 0.25f, 10, fade( ribbon, out ) );
-    DrawRectangleRounded( { W * 0.5f - rw * 0.5f + S( 6 ), cy - rh * 0.5f + S( 6 ), rw - S( 12 ), rh - S( 12 ) }, 0.25f, 10, fade( { 255, 255, 255, 40 }, out ) );
+    DrawRectangleRounded( { mid - rw * 0.5f, cy - rh * 0.5f, rw, rh }, 0.25f, 10, fade( ribbon, out ) );
+    DrawRectangleRounded( { mid - rw * 0.5f + S( 6 ), cy - rh * 0.5f + S( 6 ), rw - S( 12 ), rh - S( 12 ) }, 0.25f, 10, fade( { 255, 255, 255, 40 }, out ) );
     // The letters: each hops in after the one before, then they sway gently together.
     const std::vector<std::string> g = glyphs( text );
-    float x = W * 0.5f - tw * 0.5f;
+    float x = mid - tw * 0.5f;
     std::string done;
     for ( size_t i = 0; i < g.size(); ++i )
     {
         const float t0 = 0.18f + 0.05f * i;
         const float k = pop( ( age - t0 ) / 0.4f );
         const float bob = std::sin( age * 4.0f - i * 0.6f ) * S( 4 ) * smooth01( ( age - 1.0f ) / 0.5f );
-        const float x1 = W * 0.5f - tw * 0.5f + ui.width( done + g[i], size );
+        const float x1 = mid - tw * 0.5f + ui.width( done + g[i], size );
         if ( k > 0.0f )
         {
             const float sz = size * ( 0.4f + 0.6f * k );
@@ -1013,7 +1093,7 @@ void banner( const HudContextS &h )
     if ( !sub.empty() )
     {
         const float a = smooth01( ( age - 0.6f ) / 0.3f ) * out;
-        ui.text( sub, W * 0.5f, cy + rh * 0.5f + S( 18 ), S( 28 ), fade( { 255, 255, 255, 245 }, a ), AlignE::CENTER );
+        ui.text( sub, mid, cy + rh * 0.5f + S( 18 ), S( 28 ), fade( { 255, 255, 255, 245 }, a ), AlignE::CENTER );
     }
 }
 
@@ -1211,18 +1291,6 @@ bool pinHelpersOn( const HudContextS &h )
 {
     return h.m_settings && h.m_hole && ( h.m_aiming || h.m_swinging ) && !h.m_demo && !quiet( h );
 }
-
-/** @brief Where the pin beacon stands on the screen. */
-struct BeaconS
-{
-    float       m_alpha = 0.0f;   ///< 0: not shown
-    float       m_topY = 0.0f;    ///< the column's top (the flag's foot)
-    std::string m_text;           ///< the distance
-    float       m_size = 0.0f;    ///< its text size
-    Rectangle   m_label{};        ///< the distance's pill
-    bool        m_left = false;   ///< the pill is left of the column
-    Rectangle   m_area{};         ///< the flag and the pill together (what nothing else may cover)
-};
 
 /** @return the pin beacon's place this frame (m_alpha 0: not shown) */
 BeaconS beaconPlace( const HudContextS &h )

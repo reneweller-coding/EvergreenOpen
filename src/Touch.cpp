@@ -6,6 +6,7 @@
 #include "Touch.h"
 
 #include "Lang.h"
+#include "MathUtil.h"
 #include "Platform.h"
 
 #include <algorithm>
@@ -24,6 +25,13 @@ constexpr float AimRatePutt = 0.22f;
 constexpr float ImpactRate = 1.6f;         ///< the game's impact speed at full input (1/s), Game::updateAim()
 constexpr float Forgiving = 1.12f;         ///< a finger counts this much outside a control's rim
 constexpr float MarginLeft = 4.0f;         ///< mm from the safe area's left edge to the first control
+constexpr float SpinMiddle = 26.0f;       ///< mm from there to the middle of the large ball for the spin
+constexpr float RowApart = 14.8f;         ///< mm between power and the kind of shot in their row
+constexpr float ArcReach = 20.0f;         ///< mm from the swing button's middle to theirs when they go round it (mirrored)
+constexpr float ArcPower = 82.0f;         ///< ... degrees over the horizon: power, the shot of one's own
+constexpr float ArcType = 38.0f;          ///< ... the kind of shot
+const float     ArcEnds = 4.0f + 12.0f + ArcReach * std::cos( ArcType * DegToRad ) + 7.0f;   ///< mm from the screen's side to that one's far rim
+constexpr float GolferWithBag = 13.0f;    ///< mm from the golfer's middle to the far side of their bag, with some air
 constexpr float BackRadius = 7.0f;         ///< mm: the menus' Back circle
 constexpr float BackGap = 1.5f;            ///< mm kept free right of it (a little air)
 constexpr float StrokeRange = 20.0f;       ///< mm a finger draws back for full power
@@ -132,9 +140,9 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     {
         const float px = std::min( sx - 14.0f * mm, width - std::max( safe.z, 0.0f ) - map - 7.3f * mm );
         add( ControlE::POWER, px, rowY, 7.0f );
-        add( ControlE::SHOT_TYPE, px - 17.0f * mm, rowY, 7.0f );
+        add( ControlE::SHOT_TYPE, px - RowApart * mm, rowY, 7.0f );   // close: the golfer's head is beside it
     }
-    float       y1 = std::max( height * 0.33f, T + 9.0f * mm ), apart = 16.0f * mm, clubMm = 7.0f, spinX = L + 32.0f * mm;
+    float       y1 = std::max( height * 0.33f, T + 9.0f * mm ), apart = 16.0f * mm, clubMm = 7.0f, spinX = L + SpinMiddle * mm;
     const float pinX = std::max( topR - 68.0f * mm, L + 20.0f * mm );
     if ( pinX - 5.0f * mm < std::max( safe.x, 0.0f ) + 602.0f * k )
     {
@@ -163,13 +171,30 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     return out;
 }
 
-void Touch::mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, float map )
+float Touch::golferCornerDetailed( float dpi, float width, bool swings, bool putting, bool mirror )
 {
+    // What ends where on that side: the swing button alone, the two round it (mirror()) or in their row, the clubs, the ball for the spin.
+    const float swing = 4.0f + 24.0f, arc = ArcEnds, row = 4.0f + 12.0f + 14.0f + RowApart + 7.0f;
+    const float mm = dpi / 25.4f, map = mirror ? 0.085f * width / mm : 0.0f;   // mirrored, the clubs and that ball come in from the hole's map
+    const float ends = putting ? ( swings ? swing : MarginLeft + ( mirror ? 16.0f : 14.0f ) + map ) : !swings ? MarginLeft + SpinMiddle + 11.0f + map : mirror ? arc : row;
+    const float half = putting ? 7.0f : GolferWithBag;   // the bag stays off the green
+    return std::clamp( 1.0f - 2.0f * ( ends + half ) * mm / std::max( width, 1.0f ), -0.1f, 0.41f );
+}
+
+void Touch::mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, float map, float meter )
+{
+    const auto swing = std::find_if( c.begin(), c.end(), []( const TouchControlS &t ) { return t.m_id == ControlE::SWING; } );   // before the others in the list
     for ( TouchControlS &t : c )
     {
         const bool left = t.m_id == ControlE::CLUB_LONGER || t.m_id == ControlE::CLUB_SHORTER || t.m_id == ControlE::SPIN;
         if ( !left && t.m_id != ControlE::SWING && t.m_id != ControlE::POWER && t.m_id != ControlE::SHOT_TYPE && t.m_id != ControlE::CONCEDE && t.m_id != ControlE::FAVOURITE ) continue;
         t.m_centre.x = std::max( safe.x, 0.0f ) + width - std::max( safe.z, 0.0f ) - t.m_centre.x;
+        // The golfer stands on this side now: the two in the row over the swing button go round it, clear of their head.
+        if ( swing != c.end() && ( t.m_id == ControlE::POWER || t.m_id == ControlE::SHOT_TYPE || t.m_id == ControlE::FAVOURITE ) )
+        {
+            const float a = ( t.m_id == ControlE::SHOT_TYPE ? ArcType : ArcPower ) * DegToRad, d = ArcReach / 12.0f * swing->m_radius;
+            t.m_centre = { swing->m_centre.x + d * std::cos( a ), swing->m_centre.y - d * std::sin( a ) };
+        }
         // The map stands at the right edge: the club buttons come in from it.
         if ( t.m_id == ControlE::CLUB_LONGER || t.m_id == ControlE::CLUB_SHORTER )
             t.m_centre.x = std::min( t.m_centre.x - width * 0.085f, width - std::max( safe.z, 0.0f ) - map - t.m_radius * 1.12f );
@@ -178,6 +203,7 @@ void Touch::mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, fl
     auto find = [&]( ControlE id ) { return std::find_if( c.begin(), c.end(), [id]( const TouchControlS &t ) { return t.m_id == id; } ); };
     const auto spin = find( ControlE::SPIN ), type = find( ControlE::SHOT_TYPE );
     if ( spin == c.end() ) return;
+    if ( meter > 0.0f ) spin->m_centre.y = std::min( spin->m_centre.y, meter - spin->m_radius );
     auto beside = [&]( const TouchControlS &o )   // the least distance in x at their distance in y
     {
         const float r = ( spin->m_radius + o.m_radius ) * 1.04f, dy = spin->m_centre.y - o.m_centre.y;
@@ -192,6 +218,10 @@ void Touch::mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, fl
     for ( const ControlE id : { ControlE::CLUB_LONGER, ControlE::CLUB_SHORTER } )
         if ( const auto o = find( id ); o != c.end() )
             spin->m_radius = std::min( spin->m_radius, std::hypot( x - o->m_centre.x, spin->m_centre.y - o->m_centre.y ) - o->m_radius );
+    if ( swing == c.end() ) return;
+    // ... and so does the golfer, who stands between it and the two round the swing button (golferCornerDetailed()).
+    const float mm = swing->m_radius / 12.0f, golfer = std::max( safe.x, 0.0f ) + ( ArcEnds + GolferWithBag + 4.0f ) * mm;
+    spin->m_radius = std::min( spin->m_radius, std::max( 8.0f * mm, x - golfer ) );
 }
 
 void Touch::init( bool forced )
@@ -239,7 +269,7 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
         for ( TrackS &t : m_tracks )
             if ( t.m_owner >= 0 ) t.m_owner = -2;
     if ( view.m_mirror && playing && !slim )
-        mirror( m_controls, width, safe, view.m_map );
+        mirror( m_controls, width, safe, view.m_map, height - std::max( safe.w, 0.0f ) - 200.0f * view.m_hud );   // the meter with its note (swingMeter())
     for ( bool &d : m_down ) d = false;
     m_spinHeld = false;
     m_spinDot = view.m_impact;
@@ -409,10 +439,10 @@ void Touch::draw( const Ui &ui ) const
             DrawCircleLinesV( c.m_centre, r * 0.5f, { 120, 130, 120, 120 } );
             DrawLineEx( { c.m_centre.x - r * 0.9f, c.m_centre.y }, { c.m_centre.x + r * 0.9f, c.m_centre.y }, 1.5f, { 120, 130, 120, 110 } );
             DrawLineEx( { c.m_centre.x, c.m_centre.y - r * 0.9f }, { c.m_centre.x, c.m_centre.y + r * 0.9f }, 1.5f, { 120, 130, 120, 110 } );
+            ui.text( L( "Effet", "Spin" ), c.m_centre.x, c.m_centre.y + r * 0.42f, r * 0.34f, { 60, 70, 60, 230 }, AlignE::CENTER );   // in it: below is the club's panel
             const Vector2 dot = { c.m_centre.x + m_spinDot.x * r * 0.82f, c.m_centre.y - m_spinDot.y * r * 0.82f };
             DrawCircleV( dot, r * 0.17f, { 232, 120, 40, 255 } );
             DrawCircleLinesV( dot, r * 0.17f, { 255, 255, 255, 255 } );
-            ui.text( L( "Effet", "Spin" ), c.m_centre.x, c.m_centre.y + r * 1.04f, r * 0.38f, ink, AlignE::CENTER );
             continue;
         }
         DrawCircleV( c.m_centre, r, fill );

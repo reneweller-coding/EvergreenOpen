@@ -60,6 +60,9 @@ void looksSuite( SimLog &log )
     Color h{};
     log.check( !ballHalo( 0, SurfaceE::PUTTING_GREEN, SeasonE::SUMMER, ThemeE::PARKLAND, h ) && !ballHalo( 0, SurfaceE::FAIRWAY, SeasonE::SUMMER, ThemeE::PARKLAND, h ),
                "the classic white ball needs no halo on a summer green or fairway" );
+    Color edge{};
+    log.check( ballEdge( 0, SurfaceE::FAIRWAY, edge ) && ballEdge( 0, SurfaceE::PUTTING_GREEN, edge ) && edge.r < 60, "but the fine dark edge that sets it off against the sun" );
+    log.check( !ballEdge( 0, SurfaceE::ROUGH, edge ) && !ballEdge( static_cast<int>( BallLookE::LADYBIRD ), SurfaceE::FAIRWAY, edge ), "no edge in the rough (there the halo decides), none for a red ball" );
     log.check( ballHalo( 0, SurfaceE::ROUGH, SeasonE::WINTER, ThemeE::ALPINE, h ) && h.r < 100, "a white ball in snowy rough gets a dark halo" );
     log.info( "  %d of the look/surface/season/landscape cases draw a halo", halos );
     int patterned = 0;

@@ -86,9 +86,12 @@ bool freePlace( const HudContextS &h, Rectangle r )
     return true;
 }
 
+Rectangle g_drawn{};   ///< the drop and its word as last drawn
+
 /** @brief The pictogram over the hidden water. */
 void waterDrop( const HudContextS &h )
 {
+    g_drawn = {};
     const WaterHintS &w = waterHint();
     if ( !w.m_show || !h.m_settings || !h.m_ui || !( h.m_aiming || h.m_swinging ) || h.m_demo || h.m_photo ) return;
     if ( h.m_intro >= 0.0f || ( h.m_show && h.m_show->replaying() ) ) return;
@@ -117,6 +120,7 @@ void waterDrop( const HudContextS &h )
                 found = true;
                 break;
             }
+    g_drawn = place( p );
     // A soft pool of light under it, the drop, the word in a small pill.
     const float r = px( 10 );
     DrawCircleGradient( static_cast<int>( p.x ), static_cast<int>( p.y ), px( 26 ), { 150, 210, 255, 90 }, { 150, 210, 255, 0 } );
@@ -135,5 +139,10 @@ void waterDrop( const HudContextS &h )
 const HudRegistrarS g_waterDrop( "waterdrop", 9, &waterDrop );   ///< just over the pin beacon
 
 }   // namespace
+
+Rectangle hud::waterDrawn()
+{
+    return g_drawn;
+}
 
 }   // namespace evergreen

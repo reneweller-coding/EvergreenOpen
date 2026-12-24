@@ -253,7 +253,6 @@ void Showcase::shotStruck( const HolePlay &play, const ShotFactsS &facts )
         }
         else
             m_side = ( m_shots / 3 ) % 2;
-        if ( m_plan == CamModeE::LANDING && carry < 70.0f ) m_plan = CamModeE::GREENSIDE;
     }
     ++m_shots;
 }

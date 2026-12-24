@@ -153,6 +153,8 @@ bool ballReadable( Color ball, Color ground );
  */
 bool ballHalo( int look, SurfaceE s, SeasonE season, ThemeE theme, Color &halo );
 
+constexpr float EdgeWidest = 0.4f;   ///< the widest edge (ballDrawEdge()), in the ball's radius
+
 /** @brief Builds the balls' meshes (the GPU is there). */
 void ballLooksInit();
 
@@ -170,6 +172,17 @@ void ballLooksRelease();
 void ballDraw( Renderer &r, int look, Vector3 at, float scale, const Matrix &spin );
 
 /**
+ * @brief The fine dark edge of a light ball on mown grass in the sun. There, above all against it, the grass is as light as the
+ *        ball's shaded side (in the picture often fewer than twelve steps of lightness apart, on every course): only the
+ *        colour sets them apart, and that is little on a ball five pixels wide.
+ * @param[in]  look  index into BallLookE
+ * @param[in]  s     the ground it rolls or lies on
+ * @param[out] edge  the edge's colour
+ * @return it gets one
+ */
+bool ballEdge( int look, SurfaceE s, Color &edge );
+
+/**
  * @brief Draws the halo (ballHalo()): a ring of the halo's colour round the ball's outline.
  * @param[in,out] r      the renderer
  * @param[in]     at     the ball's centre
@@ -177,6 +190,18 @@ void ballDraw( Renderer &r, int look, Vector3 at, float scale, const Matrix &spi
  * @param[in]     rim    the ring's colour
  */
 void ballDrawRim( Renderer &r, Vector3 at, float scale, Color rim );
+
+/**
+ * @brief Draws the edge (ballEdge()): a flat ring facing the camera, a little before the ball, so that the ground does not
+ *        cut its lower half off.
+ * @param[in,out] r      the renderer
+ * @param[in]     cam    the camera
+ * @param[in]     at     the ball's centre
+ * @param[in]     scale  as the ball is drawn
+ * @param[in]     edge   the ring's colour
+ * @param[in]     wide   how wide it is: 0 nothing .. 1 the widest (EdgeWidest of the ball's radius)
+ */
+void ballDrawEdge( Renderer &r, const Camera3D &cam, Vector3 at, float scale, Color edge, float wide );
 
 /**
  * @brief The player's ball rolls: its turning follows the way it went (pattern balls show it). Call once a frame with
