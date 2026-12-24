@@ -123,6 +123,12 @@ struct StickerPageS
 int stickerPageCount();
 
 /**
+ * @param[in] reward  an album reward (AlbumRewardE)
+ * @return the title of the page of moments that earns it, in the language that is set; empty for the animals' rewards
+ */
+std::string stickerRewardPage( int reward );
+
+/**
  * @param[in] page  0 .. stickerPageCount() - 1 (clamped)
  * @return the page
  */

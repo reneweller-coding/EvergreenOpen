@@ -271,7 +271,14 @@ std::vector<Menu::RowS> Menu::editorRows( const MenuEnvS &env, MenuOutS &out )
             std::string  value = isStat( f ) ? std::string( TextFormat( "%d", v ) ) : choiceName( f, v );
             if ( reward >= 0 ) value += L( " · Album", " · album" );
             std::string hint;
-            if ( reward >= 0 )
+            const std::string page = stickerRewardPage( reward );
+            if ( !page.empty() )
+                hint = albumRewardEarned( reward )
+                           ? TextFormat( L( "Belohnung der Stickerseite „%s“ – verdient!", "Reward of the sticker page \"%s\" – earned!" ), page.c_str() )
+                           : TextFormat( L( "Belohnung für die volle Stickerseite „%s“ (jetzt schon frei: Alles freigeschaltet).",
+                                            "Reward for the full sticker page \"%s\" (open already: everything unlocked)." ),
+                                         page.c_str() );
+            else if ( reward >= 0 )
                 hint = albumRewardEarned( reward )
                            ? TextFormat( L( "Album-Belohnung aus %s – verdient!", "Album reward from %s – earned!" ), rewardCourseName( reward ).c_str() )
                            : TextFormat( L( "Album-Belohnung: alle Tiere in %s entdecken (jetzt schon frei: Alles freigeschaltet).",

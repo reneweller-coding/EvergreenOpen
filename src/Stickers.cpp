@@ -225,6 +225,13 @@ int stickerPageCount()
     return static_cast<int>( pages().size() );
 }
 
+std::string stickerRewardPage( int reward )
+{
+    for ( const StickerPageS &p : pages() )
+        if ( reward >= 0 && p.m_reward == reward && p.m_kind != StickerPageKindE::COURSE ) return L( p.m_nameDe.c_str(), p.m_nameEn.c_str() );
+    return "";
+}
+
 const StickerPageS &stickerPage( int page )
 {
     const auto &b = pages();
