@@ -893,16 +893,19 @@ void Game::shotEnded( OutcomeE o )
         }
         else if ( lie == SurfaceE::BUNKER )
             say( L( "Im Sand", "In the sand" ), L( "Ein schöner Bunkerschlag wartet.", "A nice sand shot awaits." ), Calm );
-        if ( m_play.relieved() )   // it lay against a feast's thing (Obstacles.h)
+        if ( m_play.relieved() )   // it lay against something solid (Obstacles.h)
         {
             int body = 0;   // which thing: the nearest to where the ball lies now
             obstacleDistance( m_terrain.obstacles(), m_play.ballPos().x, m_play.ballPos().z, &body );
-            const bool people = !m_terrain.obstacles().empty() && m_terrain.obstacles()[static_cast<size_t>( body )].m_kind == ObstacleKindE::CROWD;
+            const ObstacleS thing = m_terrain.obstacles().empty() ? ObstacleS{} : m_terrain.obstacles()[static_cast<size_t>( body )];
+            const bool      people = thing.m_kind == ObstacleKindE::CROWD, mark = !people && thing.m_thing == MasterThing;   // a master hole's landmark
             say( L( "Freier Drop", "Free drop" ),
                  people ? L( "Die Zuschauer stehen im Weg – ein Stück daneben, ohne Strafschlag.", "The spectators are in the way – a step aside, no penalty." )
+                 : mark ? L( "Das Wahrzeichen steht im Weg – ein Stück daneben, ohne Strafschlag.", "The landmark is in the way – a step aside, no penalty." )
                         : L( "Die Deko steht im Weg – ein Stück daneben, ohne Strafschlag.", "The decoration is in the way – a step aside, no penalty." ),
                  Friendly );
             m_note = people ? L( "Zuschauer im Weg: freier Drop, kein Strafschlag", "Spectators in the way: free drop, no penalty stroke" )
+                     : mark ? L( "Wahrzeichen im Weg: freier Drop, kein Strafschlag", "Landmark in the way: free drop, no penalty stroke" )
                             : L( "Deko im Weg: freier Drop, kein Strafschlag", "Decoration in the way: free drop, no penalty stroke" );
         }
         break;
