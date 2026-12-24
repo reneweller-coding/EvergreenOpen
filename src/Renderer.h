@@ -10,6 +10,7 @@
 #include "MathUtil.h"
 
 #include <functional>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -414,7 +415,13 @@ private:
     Vector2             m_gustAt = {};               ///< how far the gusts have drifted downwind (m)
     float               m_gustTime = -1.0f;          ///< ... when it was last moved on
     Vector2             m_gustDir = {};              ///< the way the fronts lie (kept while the wind only wavers)
-    std::unordered_map<const char *, std::vector<int>> m_locs;   ///< uniform(): each name's place in every program
+    /** @brief A shared uniform (uniform()). */
+    struct UniformS
+    {
+        std::vector<int> m_at;           ///< its place in every program
+        float            m_value[4]{};   ///< what they hold
+    };
+    std::unordered_map<std::string_view, UniformS> m_uniforms;   ///< by name (literals, so the views stay good)
     int      m_litMode = -1, m_instMode = -1;
     Vector3  m_camPos = {};
     bool     m_ready = false;

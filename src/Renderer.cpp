@@ -764,18 +764,26 @@ void Renderer::shutdown()
 
 void Renderer::uniform( const char *name, const void *value, int type )
 {
-    // The names are literals: their places in the programs are looked up once (again when a program was added).
-    std::vector<int> &at = m_locs[name];
-    Shader           *own[] = { &m_lit, &m_inst, &m_skin, &m_ground, &m_blade, &m_plant };
-    const size_t      n = std::size( own );
-    if ( at.size() != n + m_extra.size() )
+    // The names are literals: their places in the programs are looked up once (again when a program was added), and a
+    // value the programs hold already is not sent again (most of them stay the same for a whole hole).
+    UniformS    &u = m_uniforms[name];
+    Shader      *own[] = { &m_lit, &m_inst, &m_skin, &m_ground, &m_blade, &m_plant };
+    const size_t n = std::size( own );
+    const size_t bytes = type == SHADER_UNIFORM_VEC2   ? sizeof( Vector2 )
+                         : type == SHADER_UNIFORM_VEC3 ? sizeof( Vector3 )
+                         : type == SHADER_UNIFORM_VEC4 ? sizeof( Vector4 )
+                                                       : sizeof( float );
+    if ( u.m_at.size() != n + m_extra.size() )
     {
-        at.clear();
-        for ( Shader *s : own ) at.push_back( GetShaderLocation( *s, name ) );
-        for ( Shader &s : m_extra ) at.push_back( GetShaderLocation( s, name ) );
+        u.m_at.clear();
+        for ( Shader *s : own ) u.m_at.push_back( GetShaderLocation( *s, name ) );
+        for ( Shader &s : m_extra ) u.m_at.push_back( GetShaderLocation( s, name ) );
     }
-    for ( size_t k = 0; k < at.size(); ++k )
-        if ( at[k] >= 0 ) SetShaderValue( k < n ? *own[k] : m_extra[k - n], at[k], value, type );
+    else if ( std::memcmp( u.m_value, value, bytes ) == 0 )
+        return;
+    std::memcpy( u.m_value, value, bytes );
+    for ( size_t k = 0; k < u.m_at.size(); ++k )
+        if ( u.m_at[k] >= 0 ) SetShaderValue( k < n ? *own[k] : m_extra[k - n], u.m_at[k], value, type );
 }
 
 void Renderer::addLitShader( Shader shader )
