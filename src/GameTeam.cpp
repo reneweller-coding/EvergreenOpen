@@ -232,12 +232,53 @@ void Game::teamGoOn( const TeamStepS &step )
         m_screen = ScreenE::CHOICE;
         m_screenTime = 0.0f;
         m_note.clear();
+        teamChoiceCamera();
         m_camera.snap();
         return;
     }
     teamSelect( step.m_player );
     beginShot();
     m_camera.snap();
+}
+
+void Game::teamChoiceCamera()
+{
+    constexpr float Fov = 45.0f;
+    const Vector3   pin = m_terrain.pin();
+    std::vector<Vector3> balls;
+    Vector3              mid{};
+    for ( const TeamCardS &c : m_team.m_choice.m_cards ) balls.push_back( m_plays[c.m_player].ballPos() ), mid = mid + balls.back();
+    if ( balls.empty() ) return;
+    mid = mid * ( 1.0f / static_cast<float>( balls.size() ) );
+    const float   out = flat( mid, pin );
+    const Vector3 F = ahead( out > 1.0f ? yawTo( mid, pin ) : yawTo( m_terrain.tee(), pin ) ), R = rightOf( F );
+    if ( out < 25.0f ) balls.push_back( pin );   // near the green the hole is in the picture too
+    float first = 1e9f, last = -1e9f, top = -1e9f;
+    for ( const Vector3 &b : balls )
+    {
+        const float a = Vector3DotProduct( b - mid, F );
+        first = std::min( first, a ), last = std::max( last, a ), top = std::max( top, b.y );
+    }
+    float back = 5.5f;   // so far back that all fit across
+    for ( const Vector3 &b : balls ) back = std::max( back, std::fabs( Vector3DotProduct( b - mid, R ) ) / 0.44f - ( Vector3DotProduct( b - mid, F ) - first ) );
+    float bestCost = 1e9f;
+    for ( float tall : { 1.0f, 1.6f, 0.7f, 2.4f } )
+    {
+        // The nearest ball lies a little under the middle (the cards are below it), the farthest one still below the top.
+        float         h = std::max( 1.6f, ( 0.28f * back + 0.7f ) * tall );
+        const Vector3 at = mid + F * ( first - back );
+        const float   ground = m_terrain.heightAt( at.x, at.z );
+        while ( h > 1.6f && ( std::atan2( h, back ) - std::atan2( h, back + last - first ) ) * RadToDeg > 13.0f ) h *= 0.93f;
+        const Vector3 eye = { at.x, std::max( ground + 1.2f, top + h ), at.z };
+        float         cost = std::fabs( tall - 1.0f ) * 0.4f;
+        for ( const Vector3 &b : balls ) cost += CameraRig::clearView( m_terrain, eye, b + Vector3{ 0.0f, 0.3f, 0.0f }, 0.1f ) ? 0.0f : 1.0f;
+        if ( cost >= bestCost ) continue;
+        bestCost = cost;
+        const float down = std::atan2( eye.y - m_terrain.heightAt( mid.x + F.x * first, mid.z + F.z * first ), back ) - 6.5f * DegToRad;
+        m_team.m_camPos = eye;
+        m_team.m_camTarget = eye + F * ( 10.0f * std::cos( down ) ) - Vector3{ 0.0f, 10.0f * std::sin( down ), 0.0f };
+        m_team.m_camFov = Fov;
+    }
 }
 
 void Game::teamEndTurn()
@@ -566,14 +607,11 @@ bool Game::teamCamera( CamInputS &in, CamModeE &mode ) const
     if ( !t.active() ) return false;
     if ( m_screen == ScreenE::CHOICE && !m_team.m_choice.m_cards.empty() )
     {
-        // Behind the marked ball, looking to the hole: a change glides from one to the other.
-        const HolePlay &b = m_plays[m_team.m_choice.m_cards[static_cast<size_t>( m_team.m_choice.m_pick )].m_player];
-        const Vector3   pin = m_terrain.pin(), at = b.ballPos();
-        in.m_ball = at;
-        in.m_aimDir = flat( at, pin ) > 0.05f ? ahead( yawTo( at, pin ) ) : in.m_aimDir;
-        in.m_focus = pin;
-        in.m_origin = at;
-        mode = b.lie() == SurfaceE::PUTTING_GREEN ? CamModeE::PUTT : CamModeE::AIM;
+        in.m_freePos = m_team.m_camPos;
+        in.m_freeTarget = m_team.m_camTarget;
+        in.m_freeFov = m_team.m_camFov;
+        in.m_freeRate = 0.0f;
+        mode = CamModeE::FREE;
         return true;
     }
     if ( m_team.m_five >= 0.0f && ( m_screen == ScreenE::RESULT || m_screen == ScreenE::HOLE_DONE ) )
@@ -664,6 +702,75 @@ void Game::teamRoundOver()
             toastShow( L( "Neuer Teamrekord", "New team record" ),
                        TextFormat( L( "%s: so gut wart ihr hier noch nie.", "%s: never better on this course." ), teamName( k ).c_str() ), { 140, 214, 120, 255 } );
     teamRoundMoments( t );
+}
+
+// ---- Sample pages for the pictures ------------------------------------------------------------------------------
+
+bool Game::teamSamplePage( const std::string &name )
+{
+    if ( name.compare( 0, 4, "team" ) != 0 ) return false;
+    // EVERGREEN_TEAM=alt|ball[,split] and EVERGREEN_TEAM_PLAYERS=1..4 choose the round.
+    const char       *mode = std::getenv( "EVERGREEN_TEAM" ), *count = std::getenv( "EVERGREEN_TEAM_PLAYERS" );
+    const std::string m = mode ? mode : name == "teamhud" ? "alt" : "ball";
+    SettingsS        &st = m_settings;
+    st.m_players = std::clamp( count ? std::atoi( count ) : 1, 1, 4 );
+    st.m_teamMode = static_cast<int>( m.compare( 0, 3, "alt" ) == 0 ? TeamModeE::ALTERNATE : TeamModeE::BEST_BALL );
+    st.m_teamSplit = m.find( "split" ) != std::string::npos;
+    if ( name == "teamsetup" )
+    {
+        m_round = gameMode( st.m_mode ).m_setup( st.m_course );
+        loadHole();
+        m_screen = ScreenE::TITLE;
+        if ( const char *row = std::getenv( "EVERGREEN_SETUP_ROW" ) ) m_menuUi.select( PageE::SETUP, std::atoi( row ) );
+        m_menuUi.open( PageE::SETUP );
+        return true;
+    }
+    m_launch.m_noIntro = true;
+    startRound();
+    TeamRoundS &t = teamRound();
+    if ( name == "teamcard" || name == "teaminterim" )
+    {
+        // A card half or quite full.
+        static const int deltas[] = { 0, -1, 0, 1, 0, -1, 0, 1, 0, 0, -1, 0, 1, 0, 0, -1, 0, 0 };
+        const int        all = static_cast<int>( m_round.m_holes.size() ), n = name == "teamcard" ? all : ( all + 1 ) / 2;
+        for ( int i = 0; i < n; ++i )
+            for ( int p = 0; p < m_round.m_players; ++p )
+            {
+                HoleScoreS h;
+                h.m_strokes = course( m_round.m_course ).m_holes[m_round.m_holes[static_cast<size_t>( i )]].m_par + deltas[( i + t.m_teamOf[p] * 5 ) % 18];
+                h.m_putts = 2;
+                m_round.m_card[p].push_back( h );
+            }
+        for ( int p = 0; p < m_round.m_players; ++p ) t.m_taken[p] = n * 4 / m_round.m_players + ( p == 0 ? 2 : -p );
+        m_round.m_current = n;
+        m_screen = name == "teamcard" ? ScreenE::SCORECARD : ScreenE::HOLE_DONE;
+        m_screenTime = 0.0f;
+        return true;
+    }
+    if ( name == "teamchoice" )
+    {
+        // Everybody of the first team has struck: the balls lie short of the green (EVERGREEN_TEAM_SPOT=green: on it).
+        const char *spot = std::getenv( "EVERGREEN_TEAM_SPOT" );
+        const bool  green = spot && std::strcmp( spot, "green" ) == 0;
+        const float along = green ? 6.0f : 96.0f, aside = green ? 2.2f : 13.0f;
+        const float len = m_terrain.centreLine().empty() ? 0.0f : m_terrain.centreLine().back().m_along;
+        const Vector3 pin = m_terrain.pin();
+        const Vector2 c = green ? Vector2{ pin.x, pin.z } : m_terrain.centreAt( std::max( 0.0f, len - along ) );
+        const auto &team = t.m_members[t.m_teamOf[m_player]];
+        const BallLaunchS tap;
+        for ( size_t i = 0; i < team.size(); ++i )
+        {
+            HolePlay &play = m_plays[team[i]];
+            play.hit( tap );
+            const float u = static_cast<float>( i ) * 2.4f + 0.7f;
+            play.placeBall( { c.x + std::sin( u ) * aside * ( 1.0f + 0.25f * static_cast<float>( i ) ), c.y + std::cos( u ) * aside } );
+            t.m_struck |= 1u << team[i];
+        }
+        m_play = m_plays[m_player];
+        t.m_choosing = t.m_teamOf[m_player];
+        teamGoOn( { TeamNextE::CHOOSE, m_player } );
+    }
+    return true;
 }
 
 }   // namespace evergreen

@@ -1819,7 +1819,8 @@ void Game::drawOtherBalls( const Camera3D &cam )
         const Vector3 b = m_plays[p].ballPos();
         const float   s = clampf( Vector3Distance( cam.position, b ) / 9.0f, 1.0f, 7.0f );
         ballDraw( m_renderer, ballLookOf( m_settings, p ), { b.x, b.y + ( s - 1.0f ) * BallRadius, b.z }, s, MatrixIdentity() );   // each player's own look
-        m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, withAlpha( playerMarkColor( p, c ), 230 ) );
+        if ( m_screen != ScreenE::CHOICE )   // there each ball has a name on it
+            m_renderer.drawSoftDot( { b.x, b.y + 0.35f * s, b.z }, 0.05f + Vector3Distance( cam.position, b ) * 0.006f, withAlpha( playerMarkColor( p, c ), 230 ) );
     }
 }
 

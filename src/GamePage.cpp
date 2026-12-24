@@ -136,6 +136,8 @@ void Game::preparePage()
     albumRewardsCheck();
     while ( toastsPending() > 0 ) toastsUpdate( 10.0f );   // the sample's toasts are not news
 
+    if ( teamSamplePage( name ) ) return;   // the team pages (GameTeam.cpp)
+
     int        tab = 0;
     const PageE pg = pageFromName( name, &tab );
     st.m_players = name == "setup4" ? 4 : name == "hud" || name == "note" ? 3 : 2;

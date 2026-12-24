@@ -1268,6 +1268,7 @@ public:
         m_w.m_cheer = std::max( 0.0f, m_w.m_cheer - dt );
         m_w.m_sad = std::max( 0.0f, m_w.m_sad - dt );
         m_w.m_since += dt;
+        updateMate( ctx );
         if ( g_photoLook.m_on ) photoCritters().clear();
         for ( CritterS &c : m_c )
         {
@@ -1312,7 +1313,8 @@ public:
             else if ( e.m_strokes > e.m_par ) m_w.m_sad = 5.0f;
         }
         for ( CritterS &c : m_c )
-            if ( c.m_companion >= 0 ) companionEvent( c, e, m_w, m_frame );
+            if ( c.m_caddie.m_second && e.m_kind != DecorEventE::HOLED && e.m_kind != DecorEventE::SPLASH ) continue;   // it stays with its golfer
+            else if ( c.m_companion >= 0 ) companionEvent( c, e, m_w, m_frame );
             else kindOps( c.m_kind ).m_event( c, e, m_w );
     }
 
@@ -1617,16 +1619,52 @@ private:
         if ( m_fx.m_nodes.empty() ) buildCaddieFx( m_fx );
         c.m_model = &m;
         c.m_pop = 1.0f, c.m_hop = 0.0f;
+        const bool second = c.m_caddie.m_second;
         companionStart( c, k, m_w, f, comeFrom );
+        c.m_caddie.m_second = second;
         c.m_seen = k != 0;   // only the dachshund is an album find as the caddie (the others are found in the wild)
+    }
+
+    /**
+     * @brief A team round: the partner's companion is there too, as a second caddie at the list's end. When the turn goes
+     *        to the partner the two change roles, so that each stays with its golfer.
+     */
+    void updateMate( const DecorContextS &ctx )
+    {
+        const CompanionFrameS &f = ctx.m_companion, &g = ctx.m_partner;
+        int first = -1, second = -1;
+        for ( size_t i = 0; i < m_c.size(); ++i )
+            if ( m_c[i].m_companion >= 0 ) ( m_c[i].m_caddie.m_second ? second : first ) = static_cast<int>( i );
+        if ( first < 0 || m_demo.m_on ) return;
+        if ( !g.m_on || !f.m_on )
+        {
+            if ( second >= 0 ) m_c.erase( m_c.begin() + second );
+            return;
+        }
+        if ( second < 0 )
+        {
+            CritterS c = m_c[static_cast<size_t>( first )];
+            c.m_caddie = CaddieStateS{};
+            c.m_caddie.m_second = true;
+            becomeCompanion( c, g.m_companion, g, 1.8f );
+            c.m_caddie.m_inT = 0.0f, c.m_pop = 0.0f;
+            m_c.push_back( c );
+            return;
+        }
+        CritterS &a = m_c[static_cast<size_t>( first )], &b = m_c[static_cast<size_t>( second )];
+        bool      swap = a.m_companion != b.m_companion && a.m_companion == g.m_companion && b.m_companion == f.m_companion;
+        if ( a.m_companion == b.m_companion )   // two of a kind: each to the nearer golfer
+            swap = dist2( a.m_pos, g.m_golfer ) + dist2( b.m_pos, f.m_golfer ) + 1.5f < dist2( a.m_pos, f.m_golfer ) + dist2( b.m_pos, g.m_golfer );
+        if ( swap ) std::swap( a.m_caddie.m_second, b.m_caddie.m_second );
     }
 
     /** @brief The caddie's frame: the companion the player chose (another player: another companion). */
     void updateCaddie( CritterS &c, float dt, const DecorContextS &ctx )
     {
-        CompanionFrameS f = m_demo.m_on ? m_demo : ctx.m_companion;
+        const bool      second = c.m_caddie.m_second;
+        CompanionFrameS f = m_demo.m_on ? m_demo : second ? ctx.m_partner : ctx.m_companion;
         f.m_winter = activeSeason() == SeasonE::WINTER;
-        m_frame = f;
+        if ( !second ) m_frame = f;
         CaddieStateS &s = c.m_caddie;
         if ( !m_demo.m_on && f.m_on && s.m_swapT < 0.0f && f.m_companion != c.m_companion )
         {
@@ -1669,7 +1707,7 @@ private:
                       c.m_companion, c.m_pos.x, c.m_pos.z, c.m_caddie.m_job, c.m_caddie.m_act, static_cast<int>( f.m_phase ), c.m_caddie.m_spot.x,
                       c.m_caddie.m_spot.z, f.m_ball.x, f.m_ball.z, f.m_pin.x, f.m_pin.z, f.m_golfer.x, f.m_golfer.z, f.m_putt, f.m_onGreen );
         }
-        companionSetPlace( c.m_visible, { c.m_pos.x, c.m_pos.y + 0.15f * c.m_scale, c.m_pos.z }, 0.25f * c.m_scale );
+        if ( !second ) companionSetPlace( c.m_visible, { c.m_pos.x, c.m_pos.y + 0.15f * c.m_scale, c.m_pos.z }, 0.25f * c.m_scale );
     }
 
     /** @brief The companion's hearts and drops (popping in, shrinking away, turned to the camera). */

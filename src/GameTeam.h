@@ -51,8 +51,9 @@ struct TeamStageS
     bool        m_fivePlanned = false;   ///< one comes at the end of this result
     bool        m_clapped = false;       ///< the hands have met
     Vector3     m_meet{};                ///< where they meet
-    Vector3     m_camPos{};              ///< the high five's camera
+    Vector3     m_camPos{};              ///< the choice's, the high five's camera
     Vector3     m_camTarget{};           ///< ... what it looks at
+    float       m_camFov = 34.0f;        ///< ... its opening (deg)
     Vector3     m_strikerAt{};           ///< where the player stands for it
     float       m_strikerYaw = 0.0f;     ///< ... facing the partner
     Vector3     m_partnerAt{};           ///< where the partner stands for it

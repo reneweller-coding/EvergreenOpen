@@ -308,6 +308,8 @@ private:
     void updateChoice( float dt );
     /** @return the marked ball can be taken back */
     bool teamChoiceTakesBack() const;
+    /** @brief Finds the choice's camera: all balls ahead of it, the way to the hole behind them. */
+    void teamChoiceCamera();
     /** @brief A shot is set up: who stands by, and where. */
     void teamShotBegins();
     /** @brief ... it has ended: glad or comforting, a high five to come. */
@@ -332,6 +334,8 @@ private:
     /** @brief A hole, the round is over. */
     void teamHoleFinished();
     void teamRoundOver();
+    /** @brief A team page for --page (teamsetup, teamcard, teaminterim, teamhud, teamchoice). @return it is one */
+    bool teamSamplePage( const std::string &name );
     Cosy m_cosy;   ///< the cosy modes (Cosy.h), outside the rounds
     bool m_cosyShot = false;   ///< a ball played on the walk: no stroke count, no score banners or calls
 };

@@ -202,7 +202,9 @@ void drawTeamChoice( const ChoiceViewS &v, TeamChoiceS &c )
     if ( v.m_takeBack && !v.m_touch )
         hint += TextFormat( v.m_gamepad ? L( "  ·  L3: Schlag zurück (%d)", "  ·  L3: take back (%d)" ) : L( "  ·  M: Schlag zurück (%d)", "  ·  M: take back (%d)" ),
                             v.m_mulligans );
-    ui.text( hint, W * 0.5f, H - S( 34 ), fitting( ui, hint, S( 20 ), W - S( 40 ) ), { 255, 252, 244, 255 }, AlignE::CENTER, true );
+    const float size = fitting( ui, hint, S( 20 ), W - S( 72 ) ), hw = ui.width( hint, size ) + S( 32 );
+    DrawRectangleRounded( { W * 0.5f - hw * 0.5f, H - S( 40 ), hw, S( 32 ) }, 0.5f, 8, { 24, 44, 30, 150 } );
+    ui.text( hint, W * 0.5f, H - S( 35 ), size, { 255, 252, 244, 255 }, AlignE::CENTER, false );
 }
 
 void teamCardView( const RoundS &r, CardViewS &v )

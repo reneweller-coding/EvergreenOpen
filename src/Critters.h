@@ -178,6 +178,7 @@ struct CaddieStateS
     float           m_demoYaw = 0.0f; ///< the close-up's facing at its start
     float           m_demoT = 0.0f;   ///< the close-up's pause between two acts
     CaddieFxS       m_fx[16];         ///< hearts and drops
+    bool            m_second = false; ///< a team round: the partner's companion (it follows DecorContextS::m_partner)
 };
 
 /** @brief One animal. */
