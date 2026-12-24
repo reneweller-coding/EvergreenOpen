@@ -477,6 +477,13 @@ void Showcase::divot( Vector3 at, float aim, SurfaceE lie )
         b.m_fall = 9.0f;
         b.m_drag = kind == 0 ? 0.3f : 1.0f;
         b.m_color = kind == 0 ? Color{ 84, 120, 52, 255 } : kind == 1 ? Color{ 122, 92, 62, 235 } : Color{ 120, 170, 76, 235 };
+        if ( !m_facts.m_glitter )
+        {
+            // Beside the strike's sparks: smaller, so that the ball and they are seen, and spread along the shot.
+            b.m_size *= kind == 0 ? 0.42f : 0.5f;
+            b.m_pos = b.m_pos + f * rnd( -0.12f, 0.1f );
+            if ( kind == 1 ) b.m_color = { 84, 68, 46, 245 };
+        }
         m_bits.push_back( b );
     }
 }
