@@ -37,6 +37,15 @@ double                                       g_lastEnd = 0.0;      ///< the prev
 std::vector<float>                           g_gpu[Marks];         ///< per pass (index = the mark that ends it), ms
 std::vector<float>                           g_gpuFrame;           ///< START .. HUD on the GPU, ms
 std::vector<float>                           g_cpuUpdate, g_cpuDraw, g_cpuSwap;   ///< ms
+
+/** @brief A frame somebody would see as a hitch. */
+struct SlowS
+{
+    double m_at;                          ///< seconds since the start
+    float  m_update, m_draw, m_swap;      ///< where the time went, ms
+};
+std::vector<SlowS> g_slow;                ///< the frames of more than SlowMs
+constexpr float    SlowMs = 25.0f;
 // GL 3.3's timestamp queries (not in GLES 3.0: there the GPU columns stay empty).
 using GenQueriesF = void ( * )( int, unsigned * );
 using QueryCounterF = void ( * )( unsigned, unsigned );
@@ -138,6 +147,7 @@ void benchFrameEnd()
         g_cpuUpdate.push_back( static_cast<float>( ( g_cpu[0] - g_lastEnd ) * 1000.0 ) );
         g_cpuDraw.push_back( static_cast<float>( ( g_cpu[Marks - 1] - g_cpu[0] ) * 1000.0 ) );
         g_cpuSwap.push_back( static_cast<float>( ( end - g_cpu[Marks - 1] ) * 1000.0 ) );
+        if ( ( end - g_lastEnd ) * 1000.0 > SlowMs ) g_slow.push_back( { end, g_cpuUpdate.back(), g_cpuDraw.back(), g_cpuSwap.back() } );
     }
     g_lastEnd = end;
     std::fill( std::begin( g_marked ), std::end( g_marked ), false );
@@ -178,6 +188,14 @@ void benchReport( std::FILE *out )
         const auto u = stats( g_cpuUpdate ), d = stats( g_cpuDraw ), s = stats( g_cpuSwap );
         std::fprintf( out, "bench cpu (mean / 95%% ms): update %.2f/%.2f draw %.2f/%.2f swap %.2f/%.2f\n", u.first, u.second, d.first,
                       d.second, s.first, s.second );
+    }
+    if ( !g_slow.empty() )
+    {
+        // The hitches: when, and update + draw + swap (the driver's and the graphics card's share lies in the swap).
+        std::fprintf( out, "bench slow (%d frames over %.0f ms):", static_cast<int>( g_slow.size() ), SlowMs );
+        for ( size_t i = 0; i < std::min<size_t>( g_slow.size(), 12 ); ++i )
+            std::fprintf( out, " %.2f s %.0f+%.0f+%.0f", g_slow[i].m_at, g_slow[i].m_update, g_slow[i].m_draw, g_slow[i].m_swap );
+        std::fprintf( out, "\n" );
     }
     if ( !g_startup.empty() )
     {
