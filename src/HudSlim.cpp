@@ -558,8 +558,8 @@ void slimMeter( const HudContextS &h )
     // The scale: metres at the quarters and, brighter, at full power.
     const float sy = y + bh + px( 14 );
     for ( const float q : { 0.25f, 0.5f, 0.75f } )
-        textAt( ui, metres( full * q ), X( q ), sy, px( 15.5f ), Mist, AlignE::CENTER );
-    textAt( ui, metres( full ), X( 1.0f ), sy, px( 18 ), Cream, AlignE::RIGHT );
+        textAt( ui, metres( full * q ), X( q ), sy, px( 16.5f ), Mist, AlignE::CENTER );
+    textAt( ui, metres( full ), X( 1.0f ), sy, px( 19 ), Cream, AlignE::RIGHT );
 
     const float rowH = px( 32 ), rowY = s.m_bar.y - px( 4 ) - rowH;   // the bubbles
     const float pole = X( rec );
@@ -598,7 +598,7 @@ void slimMeter( const HudContextS &h )
             tint = mixColor( paletteColor( inside        ? PaletteE::READ_ON
                                            : over > 0.0f ? PaletteE::READ_OVER
                                                          : PaletteE::READ_UNDER ),
-                             WHITE, 0.5f );
+                             WHITE, 0.58f );
             fits = inside;
             if ( rising )
                 small = inside        ? L( "passt", "right" )

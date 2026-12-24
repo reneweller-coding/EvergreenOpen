@@ -220,6 +220,18 @@ the panels. A message (`say()`: "Mats hat die Ehre") goes under a standing note;
 and takes two lines when it is long. Paused on a phone the hole panel moves right of the Back circle (`HudContextS::m_left`).
 What belongs to the hole panel (the ghost, the daily round, a match, a drill) hangs under it, with touch beside it, up to
 the wind gauge (`holeLineRect()`).
+
+Two displays (`SettingsS::m_hudStyle`, key `hud_style`, option "Anzeige", device's own in a backup): the slim one (0, the
+default, `src/HudSlim.cpp`, ids `slim:...`) and the detailed panels (1). `slimHud()` decides (`HudContextS::m_slim`; touch
+still gets the panels its buttons are laid out for); `drawHud()` leaves out the other one's elements, whatever is in
+neither list shows in both. The slim handwriting is `src/HudStyle.h` (`hud::glass()`, the text colours, `hud::strip()` the
+places along the lower edge): draw new things with it. The key card shows on the first three holes (`stat:holes`) and
+after 14 s without input (`m_idle`), the weather for 4.5 s on the tee, on a change and before each shot it matters for.
+`HudContextS::m_figure` is where the golfer stands in the picture, `hud::keysPlace()` the key card: marks keep clear of both.
+The aiming and putting cameras compose the picture (`standPlace()` in `CameraRig.cpp`): the shoes on `hudFootLine()` over the
+lower panels, the golfer two fifths aside (a left-hander on the right), the horizon in the upper half; of twelve places
+the first that sees ball and golfer from shoes to hat.
+
 `tools/check_glyphs.py` finds characters in the texts that the font is not loaded with (they would show as "?").
 
 ### Decoration and critters

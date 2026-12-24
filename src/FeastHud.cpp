@@ -89,7 +89,7 @@ void drawBasketLine( const HudContextS &h )
     if ( h.m_touch )
         feastBasketLine( *h.m_ui, Ui::viewW() * 0.5f, S( toastsPending() > 0 ? 206 : 163 ), true );   // under a message, not behind it
     else
-        feastBasketLine( *h.m_ui, S( h.m_left ), S( ( h.m_playerCount > 1 && h.m_golfer ? 168 : 136 ) + h.m_underHole - FeastLineHeight ), false );   // Game counts it in
+        feastBasketLine( *h.m_ui, S( h.m_left ), S( ( h.m_slim ? 66 : h.m_playerCount > 1 && h.m_golfer ? 168 : 136 ) + h.m_underHole - FeastLineHeight ), false );   // Game counts it in
 }
 
 /** @brief The finale: how to go on, once the first flowers have opened (drawHud() is not called behind the scorecard). */

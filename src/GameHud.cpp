@@ -1365,6 +1365,9 @@ void hud::liePicture( Vector2 c, float s, SurfaceE lie )
     lieIcon( c, s, lie );
 }
 
+/** @brief The slim display: the lower edge of what stands under the hole's line in this picture (pixels; holeLineRect()). */
+static float g_lineBottom = 0.0f;
+
 bool slimHud( const SettingsS &settings, bool touch )
 {
     return settings.m_hudStyle == 0 && !touch;   // the touch buttons are still laid out round the detailed panels
@@ -1380,7 +1383,12 @@ float hudFootLine( const SettingsS &settings, bool touch )
 
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least )
 {
-    if ( h.m_slim ) return { S( hud::Edge ), S( hud::Edge + hud::TopHeight + hud::Gap ), width, height };   // under the hole's line
+    if ( h.m_slim )   // under the hole's line; the notes go below it
+    {
+        const Rectangle r = { S( hud::Edge ), S( hud::Edge + hud::TopHeight + hud::Gap ), width, height };
+        g_lineBottom = std::max( g_lineBottom, r.y + r.height );
+        return r;
+    }
     // Beside the panel only if it ends before the wind gauge and no button is there.
     const float     x = S( 20 + 300 + 8 );
     const Rectangle beside = { x, S( 18 ), std::min( width, windGaugeX( h ) - S( 70 + 8 ) - x ), height };
@@ -1397,11 +1405,14 @@ void drawHud( const HudContextS &h0 )
         photoHelp( h );
         return;
     }
+    // The slim display: what stood under the hole's line in the last picture, the notes go below it.
+    const float underLines = std::max( S( hud::Edge + hud::TopHeight + hud::Gap + h.m_underHole ), g_lineBottom > 0.0f ? g_lineBottom + S( hud::Gap ) : 0.0f );
+    g_lineBottom = 0.0f;
     // Toasts in the round go under the wind panel (and under a standing note), never over the gauges.
     if ( h.m_toastY <= 0.0f )
         h.m_toastY = S( !h.m_note.empty() && ( h.m_aiming || h.m_swinging ) ? ( aimOffsetShown( h ) ? 220 : 182 ) : aimOffsetShown( h ) ? 166 : 128 );
     if ( h.m_slim && h.m_hole && !quiet( h ) && !( h.m_aiming || h.m_swinging ) )
-        h.m_toastX = S( hud::Edge ), h.m_toastY = S( hud::Edge + hud::TopHeight + hud::Gap + h.m_underHole );   // always at the same place
+        h.m_toastX = S( hud::Edge ), h.m_toastY = underLines;   // always at the same place
     if ( ( h.m_aiming || h.m_swinging ) && h.m_hole && !quiet( h ) )
     {
         // While aiming the middle belongs to the wind, the aim read-out and the pin beacon: toasts go left under the
@@ -1409,7 +1420,7 @@ void drawHud( const HudContextS &h0 )
         const BeaconS bc = beaconPlace( h );
         const float   tw = S( h.m_slim ? 300 : 440 ), th = S( h.m_slim ? 36 : 50 );   // as wide as a long discovery ("Discovered: Common frog")
         auto          free = [&]( Rectangle r ) { return clearOfTouch( h, r, S( 8 ) ) && ( bc.m_alpha <= 0.0f || !CheckCollisionRecs( r, bc.m_area ) ); };
-        const float   below = h.m_slim ? S( hud::Edge + hud::TopHeight + hud::Gap + h.m_underHole ) : S( 18 + ( h.m_playerCount > 1 && h.m_golfer ? 144 : 112 ) + 12 + h.m_underHole );
+        const float   below = h.m_slim ? underLines : S( 18 + ( h.m_playerCount > 1 && h.m_golfer ? 144 : 112 ) + 12 + h.m_underHole );
         const float   W = Ui::viewW();
         if ( free( { S( 20 ), below, tw, th } ) ) h.m_toastX = S( 20 ), h.m_toastY = below;
         else if ( !free( { W * 0.5f - tw * 0.5f, h.m_toastY, tw, th } ) && bc.m_alpha > 0.0f )
