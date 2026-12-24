@@ -87,6 +87,20 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Kleine Freuden: Einloch-Momente und Überraschungen nur als Einzelbilder.
 - Schwungbalken-Weiten gelten eben und ohne Wind.
 
+**Angeln beim Spaziergang, Gesichter** (0.7, Zweig `angeln`)
+
+- Geangelt haben nur der Computer und Eingabe-Skripte (Tastatur und Finger, versteckte Fenster). Ob das Tempo der Leiste,
+  die Zeit zum Anschlagen (1,5 bis 3 s) und das Feld beim Einholen sich gemütlich anfühlen, hat niemand mit der Hand
+  geprüft. **Gamepad und Vibration** sind im Code, aber ohne Controller gelaufen.
+- Die Geräusche (Auswerfen, Zupfen, Abtauchen, Platschen) sind vorhandene Klänge des Spiels, von niemandem gehört.
+- Aus der Spielkamera angesehen sind 30 der 119 Angelplätze; die übrigen kennt nur die Prüfung `fishing`.
+- Beim Hinsetzen verschwindet der Putter von einem Bild aufs nächste. Der Griff nach der Rute und der Wechsel zum Fang
+  sind in den Bildfolgen glatt, dauern aber nur ein paar Zehntel.
+- Gras der Umgebung wächst an manchen Stegen durch die Planken (schon vorher so).
+- Das Regal im Clubhaus zeigt nur die ersten acht verdienten Belohnungen: wer mehr hat, sieht den Anglerhut dort nicht.
+- Der Rock (Tilda, eigene Figuren) folgt jetzt im Sitzen den Schenkeln; in sehr tiefen Posen steht der Saum seitlich ab.
+- Die neuen Gesichtsausdrücke sind auf Kontaktbögen (1,7 m und 8 m) beurteilt, nicht im Spielverlauf von jemandem.
+
 ## 3. Bekannte Schwächen
 
 - **Android-Emulator beendet sich (Exit 139), seit 0.5:** der Emulator-Prozess selbst (SwiftShader) stirbt nach etwa einer
@@ -94,7 +108,8 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
   Vertex-Zusammenführung ist nicht die Ursache. Vermutung: die Menge der Zeichenarbeit. Ob ein echtes Telefon betroffen
   ist, ist offen. Einzelheiten und was noch zu probieren bleibt: `docs/PLATFORMS.md`.
 - **Wasser vom Abschlag:** sehr ferne Teiche im Morgennebel (Silbersee 1) bleiben blass; der Wassertropfen hilft.
-- **Gesichter** der Figuren unterscheiden sich erst aus der Nähe.
+- **Gesichter:** bis etwa 8 m sind die acht jetzt an Augen, Mund, Nase, Bart und Brille zu unterscheiden; Brauen und das
+  ruhige Lächeln bleiben auf 8 m klein, Selmas Augen sind im Ruhezustand fast zu.
 - **Regen- und Tierklänge** sind synthetisch bzw. aus dem lokalen Generator.
 - **Steam-Titelbild** (Capsule) ist herbstlich getönt; ein grünerer Prompt liegt bereit (nicht gerechnet).
 

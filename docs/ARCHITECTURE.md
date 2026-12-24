@@ -58,6 +58,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Input` | keyboard/mouse/gamepad onto abstract `ActionE`s (touch later fills the same `InputS`) | yes |
 | `Ui`, `GameHud` | text and panels; the HUD element registry, minimap, the weather pill under it | yes |
 | `Cosy`, `Minigolf*`, `Walk`, `TargetGames`, `MenuCosy` | "Gemütlich spielen": minigolf in the clubhouse garden, the walk, the target games, their menu page (see "Cosy play") | partly |
+| `Fishing`, `WalkFishing`, `GolferFishing`, `FishMesh`, `StickerArtFish` | fishing on the walk: what swims where, the places by the water and the calm game; its picture and panels; the figure's poses; the fish and the tackle; the stickers (see "Fishing") | `Fishing`: no; the others: yes |
 | `Game`, `GamePage.cpp`, `GameSoak.cpp` | the flow: menus, intro flyover, aim, swing, flight, result, hole done, scorecard, pause; hot seat (a player with the same character as an earlier one wears another outfit: `playerOutfit()`); `--page` sample screens; `--soak` | yes |
 
 Coordinates: metres, y up. A hole's own frame is the world frame: +z runs from the tee towards the green, +x is the
@@ -108,6 +109,15 @@ const CharacterRegistrarS g_mira( &mira );
 Stats are 0..1, 0.5 average (power 0.5 → driver carry 230 m). `character( i )`, `characterCount()`. The looks go
 through `Golfer::draw( renderer, world, character )`; the characters agent can replace `Golfer`'s insides (proportions,
 cel shading, outfits) behind `Golfer::update( const SwingPoseS &, const CharacterS &, dt )`, `draw`, `ballOffset`.
+
+**Faces** (`FigureShaders.h`, `paintFace()`; the figures' own shapes in `Characters.cpp`; `GolferMoves.cpp`,
+`GolferFishing.cpp` the expressions). The face is painted in the fragment shader from `Golfer::ExprS` (eyes, brows,
+mouth, blush). From further away it is drawn like a caricature: `px` is the head's angle a pixel covers, `away` goes 0
+close up .. 1 at a head of some fifty pixels; no stroke gets thinner than the picture can show, and brows, mouth, nose
+and what they say grow with `away`. `SwingPoseS::m_gaze`/`m_gazeW` is what the eyes follow (model space: the ball in
+flight, a float, a catch); each golfer blinks in a rhythm of their own. **Look at them** with `tools/face_sheet.py EXE
+OUTDIR both` (env `EVERGREEN_FACESHEET=near|far`, `FaceSheet.*`): eight golfers and two custom ones, nine moments, from
+1.7 m and from 8 m, always the same camera, so before and after can be laid side by side.
 
 The custom golfers (`CharacterEditor.*`): a `CustomS` is one choice per `FieldE` (body, face, hair, clothes, habits,
 stats as points: `StatBudget` 22, at most `StatMaxPoints` 10 each, `StatBase` 0.30 + `StatStep` 0.04 a point, so never
@@ -286,6 +296,11 @@ new rewards (`AlbumRewardE` after the golden trail, stats `reward:9`..`reward:12
 the weathervane, the sticker frame (every page). Other features ask `stickerPageComplete( page )` /
 `stickerPageComplete( "page:shots" )` for their own rewards (a ball colour, a pattern). The sim suite `stickers` checks
 the pages, finding and sticking, the moments, the rewards and the settings' round trip.
+
+The page "Am Wasser" (`page:fish`, twelve stickers `fish:<id>` from `fishStickers()`; full = `REWARD_ANGLER_HAT`, 16, and
+the ball `BallLookE::KOI`, 14) belongs to the fishing (see "Fishing"); the side of the book shows a fish's record
+(`fishBookLine()`). `StickerPen.h` has the drawing helpers the art files share. Numbers kept for other branches (rewards
+14, 15; ball looks 12, 13) may be missing: the tables skip entries without a name.
 
 **The photo looks** (`PhotoFrames.*`, `Showcase`): in the photo mode 1 / d-pad left-right the filter (warm, pastel,
 evening), 2 / d-pad up-down the frame (polaroid with the course and the date, postcard "Grüße vom Silbersee" /
@@ -846,6 +861,41 @@ just ahead of the feet); F12 the photo mode (as in a round: the pose, the shutte
 `Cosy::photo()`; the same in the minigolf garden); the golfers wear the season's dress (`Cosy::frame()`); the ball
 lying out there wears the player's look; the animals are noticed for the album as ever. Nothing is counted: a ball
 played on the walk shows no stroke count, no score banners or calls (`Game::m_cosyShot`).
+
+### Fishing
+
+"Angeln" on the walk: near water the action key says "ans Wasser setzen und angeln"; a chip with an arrow points to the
+hole's next fishing place within 26 m (a bucket, a rod in its fork).
+
+- **Places** (`Fishing.*`, no window): `fishPlaces()` finds at most three a hole: the ends of jetties (`jettyAt()` in
+  `Decor.*` is where they are drawn), then banks near the line of play: a dry, flat seat a step from the edge, open water
+  for the shortest and the longest cast at one level, room for the companion on either side. `fishSpotNear()` is the
+  same for wherever the golfer stands. `fishLane()` keeps reeds and lily pads out of the water in front (`Scenery.cpp`).
+- **What bites:** the table `Fish[]` (`FishE`, saved by id): water (pond, brook, river, sea), landscape, seasons, times
+  of day, length, weight; what is missing on the page bites 2.5 times as often; the old shoe is always there.
+- **The game** (`fishUpdate()`, a state machine `FishStepE`): READY (a calm bar, any press casts), CAST, WAIT (twitches:
+  a sign with three dots; pressing too early only startles), BITE (the float right under, a "!" with rings, a line in
+  words, a long rumble; it stays 1.5 s and longer, longer still after a miss), REEL (hold and let go inside a wide
+  zone; 5 s outside in one go and it slips off), LAND, SHOW, RELEASE. Every fish goes back, a find into the bucket;
+  nothing is ever taken away. `fishHands()` is the computer's hand (demo, suite).
+- **The picture** (`WalkFishing.*`): members of `Cosy` (state `WalkFishingS`, the phases GO, DOWN, PLAY, UP, BACK). The
+  rod lies in its fork until the hands take it (`FishPoseS::m_take`) and goes back there while they hold a catch
+  (`m_show`); the float hangs from the tip as a pendulum, flies, bobs, drifts with `Terrain::flowAt()`; rings and drops
+  are drawn after the water (`Cosy::m_afterWater`). A left-hander's side is mirrored (`leadSide()`).
+- **The figure** (`GolferFishing.cpp`, `Golfer::solve()`): the torso, the lead hand and the rod mixed from four poses,
+  both hands by IK on the rod or round the catch, held low enough for the face to stay over it (`FishPoseS::m_tall`).
+- **The companion** sits by on the trail side (`CompanionFrameS::m_sitBy`, `m_sitAt`, `m_sitLook`, `m_sitCue`;
+  `fishPetSeat()`), on a jetty it walks along the planks (`m_deck`, `m_deckA`, `m_deckB`: `onDeck()` in
+  `Critter_Caddie.cpp` lifts it onto them) and barks instead of spinning for joy.
+- **Kept:** `disc:fish:<id>`, stats `fish_cm_<id>` (record), `fish_n_<id>` (how often), `fish_casts`: all in
+  `settings.ini`, so the save backup has them.
+- Sim suite `fishing` (about 16 s): every hole's places on foot from the tee, dry, with open water for every cast and a
+  dry spot for the companion; each of the twelve caught in twenty of twenty new books at a place, season and time the
+  game offers; a slow hand (1.3 s to answer, 0.35 s behind the zone); no two presses close together; misses cost
+  nothing; records, page, rewards and the settings' round trip.
+- Test runs (with `EVERGREEN_EVENT=walk`): `EVERGREEN_FISH=N` starts behind the hole's N-th place (with `--demo` the
+  computer fishes; `--demo --soak` ends after two catches), `EVERGREEN_FISH_KIND=pike` lets only that bite and soon,
+  `EVERGREEN_FISH_CAM=side|far|front|back|hands|float` looks from close by without the HUD.
 
 ### Target games
 

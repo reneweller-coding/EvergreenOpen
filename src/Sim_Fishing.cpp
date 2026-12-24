@@ -16,6 +16,7 @@
 #include "Stickers.h"
 
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <set>
 #include <sstream>
@@ -490,9 +491,32 @@ void calmChecks( SimLog &log, unsigned seed )
     log.check( s.m_discovered.empty() && s.m_stats.empty(), "none of that wrote anything into the book" );
 }
 
+/** @brief What the walk pays: the hole's places once, a look for a seat every 0.15 m by the water. */
+void costChecks( SimLog &log )
+{
+    Terrain t;
+    t.build( course( 1 ).m_holes[1] );
+    using ClockT = std::chrono::steady_clock;
+    const auto                   t0 = ClockT::now();
+    const std::vector<FishSpotS> places = fishPlaces( t );
+    const auto                   t1 = ClockT::now();
+    int                          n = 0, found = 0;
+    for ( const FishSpotS &s : places )
+        for ( int k = 0; k < 400; ++k, ++n )
+        {
+            FishSpotS q;
+            found += fishSpotNear( t, { s.m_from.x + 0.05f * ( k % 20 - 10 ), s.m_from.z + 0.05f * ( k / 20 - 10 ) }, 2.0f, q ) ? 1 : 0;
+        }
+    const auto  t2 = ClockT::now();
+    const float once = std::chrono::duration<float, std::milli>( t1 - t0 ).count();
+    const float look = std::chrono::duration<float, std::milli>( t2 - t1 ).count() / std::max( 1, n );
+    log.check( once < 60.0f && look < 3.0f, "the places of a hole cost %.1f ms once, a look round the bank %.3f ms (%d of %d found a seat)", once, look, found, n );
+}
+
 /** @brief The suite "fishing". */
 void fishingSuite( SimLog &log, unsigned seed )
 {
+    costChecks( log );
     tableChecks( log );
     const std::vector<PlaceS> all = placeChecks( log );
     catchChecks( log, all, seed );
