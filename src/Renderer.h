@@ -7,6 +7,7 @@
 #pragma once
 
 #include "Course.h"
+#include "LightPost.h"
 #include "MathUtil.h"
 
 #include <functional>
@@ -57,6 +58,11 @@ struct LightS
     Vector3 m_figureGround = { 1.0f, 1.0f, 1.0f };      ///< factor on the light from below the figures get
     float   m_dusk = 0.0f;                              ///< the evening round's twilight 0..1: stars, lit windows (Weather.h)
     float   m_night = 0.0f;                             ///< the night 0..1: the moon instead of the sun (Night.h)
+    float   m_rich = 0.0f;                              ///< the light's extras 0..1 (LightPost.h): contact shadows, sun shafts, heaped clouds
+    float   m_shade = 0.0f;                             ///< lifts the sky's light in the sun's shade
+    Vector3 m_lowTint = { 1.0f, 1.0f, 1.0f };           ///< tint of the picture's dark tones
+    Vector3 m_highTint = { 1.0f, 1.0f, 1.0f };          ///< tint of its bright tones
+    float   m_saturation = 1.08f;                       ///< its colours' strength
 };
 
 /** @brief The look of the ground and the water for a landscape (Renderer::setGroundLook()). */
@@ -103,6 +109,9 @@ struct RenderProfileS
     float       m_renderScale = 1.0f; ///< the 3D scene's size against the screen (phones: smaller, scaled up; high/medium)
     float       m_leaves = 1.0f;      ///< the trees' crowns of leaf clusters on high and medium (Foliage.h); 0: the plain crowns
     int         m_leafTex = 1024;     ///< the leaf texture's size (phones: 512)
+    float       m_contact = 1.0f;     ///< strength of the soft contact shadows on high and medium (LightPost.h), 0: none, no cost
+    float       m_shafts = 1.0f;      ///< strength of the sun shafts on high, 0: none, no cost
+    bool        m_moods = true;       ///< the courses' own moods (lightMood()); false: the plain light of 0.7
     bool        m_meshes = true;      ///< tests only (EVERGREEN_RP=mesh=0): false leaves the scene empty, so the logic runs fast without a GPU
 };
 
@@ -389,10 +398,10 @@ private:
     bool            m_hdr = false;
     bool            m_postOn = true;
     bool            m_toTarget = false;
-    Vector3         m_grade = { 1, 1, 1 };
+    LightPost       m_post;       ///< contact shadows, sun shafts, the sky with heaped clouds
+    LightS          m_light;      ///< this frame's light, after the weather
     Vector3         m_fog = {};
     int             m_quality = 2;
-    float           m_bloom = 1.0f;
     Texture2D       m_groundMask = {};
     float           m_mistBase = 0.0f;
     Texture2D       m_softLine = {}, m_softDot = {};
@@ -405,6 +414,8 @@ private:
     void composite();
     /** @brief Sets a uniform on the three lit programs. */
     void uniform( const char *name, const void *value, int type );
+    /** @return the sky's material for this frame */
+    const Material &skyMaterial() const { return m_light.m_rich > 0.0f && m_post.sky().shader.id > 0 ? m_post.sky() : m_skyMat; }
     /** @brief The frame's light, fog, sky and wind uniforms for a view from `eye`. */
     void frameUniforms( Vector3 eye, const LightS &light, float time, Vector3 wind );
     /** @brief Binds the frame's textures (shadow map, ground masks, details) to their slots, or unbinds them. */

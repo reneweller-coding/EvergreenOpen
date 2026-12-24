@@ -489,8 +489,8 @@ LightS weatherLight( const LightS &base )
     switch ( n.m_weather )
     {
     case WeatherE::CLEAR:
-        l.m_clouds = std::min( l.m_clouds, 0.1f );
-        l.m_cloudShadow = 0.0f;
+        l.m_clouds = std::min( l.m_clouds, l.m_rich > 0.0f ? 0.3f : 0.1f );   // a few small heaps and their shadows (LightPost.h)
+        if ( l.m_rich <= 0.0f ) l.m_cloudShadow = 0.0f;
         l.m_fogDensity *= 0.85f;
         break;
     case WeatherE::FAIR:

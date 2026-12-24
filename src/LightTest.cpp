@@ -23,7 +23,9 @@ void testCamera( Camera3D &cam, const Terrain &terrain )
     const Vector3 at = terrain.tee() + Vector3{ x, 0.0f, z };
     const float   cp = std::cos( pitch * DegToRad );
     cam.position = { at.x, terrain.heightAt( at.x, at.z ) + h, at.z };
-    cam.target = cam.position + Vector3{ std::sin( yaw * DegToRad ) * cp, std::sin( pitch * DegToRad ), std::cos( yaw * DegToRad ) * cp } * 40.0f;
+    cam.target = cam.position + Vector3{ std::sin( yaw * DegToRad ) * cp, std::sin( pitch * DegToRad ),
+                                         std::cos( yaw * DegToRad ) * cp } *
+                                    40.0f;
     cam.up = { 0, 1, 0 };
     cam.fovy = fov;
 }

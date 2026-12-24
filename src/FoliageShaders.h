@@ -98,7 +98,8 @@ out vec2 fragUv;
 out vec3 fragBase;
 out vec3 fragAmb;    // the light of the sky and the ground
 out vec3 fragSun;    // the sun's light that reaches this place
-out vec4 fragLit;    // x turned to the sun, y shining through, z 1 a leaf 0 bark, w 1 a bough (two sides)
+out vec4 fragLit;    // x turned to the sun, y 0, z 1 a leaf 0 bark, w 1 a bough (two sides)
+out vec3 fragGlow;   // the sun shining through the leaves
 out vec4 fragHaze;   // the haze's colour, how much of it
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 float noise( vec2 p )
@@ -151,7 +152,7 @@ void main()
     {
         gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );
         fragUv = vec2( 0.0 );
-        fragBase = fragAmb = fragSun = vec3( 0.0 );
+        fragBase = fragAmb = fragSun = fragGlow = vec3( 0.0 );
         fragLit = fragHaze = vec4( 0.0 );
         return;
     }
@@ -164,7 +165,7 @@ void main()
     {
         // Each tree its own shade: some fresher, some deeper, some a little towards yellow.
         base *= 0.86 + 0.28 * tint;
-        base = mix( base, base * vec3( 1.16, 1.06, 0.78 ), fract( tint * 7.0 ) * 0.6 );
+        base = mix( base, base * vec3( 1.16, 1.06, 0.78 ), fract( tint * 7.0 ) * 0.45 );
     }
     float occ = vertexColor.a;
     float lit = sunAt( middle + sunDir * wide * ( bark > 0.5 ? 0.02 : 0.1 ) );
@@ -174,7 +175,9 @@ void main()
     // Against the sun the leaves glow, most at the crown's rim where it is thin.
     float toSun = max( dot( -v, sunDir ), 0.0 );
     float rim = 1.0 - abs( dot( n, v ) );
-    fragLit.y = ( 0.10 + 0.55 * pow( toSun, 3.0 ) + 1.1 * pow( toSun, 2.0 ) * rim * rim ) * occ * ( 1.0 - bark );
+    float through = ( 0.06 + 0.36 * pow( toSun, 3.0 ) + 0.62 * pow( toSun, 2.0 ) * rim * rim ) * occ * ( 1.0 - bark );
+    // A little of it gets through the whole crown: its shaded side is green, not grey.
+    fragGlow = sunColor * through * mix( 0.34, 1.0, lit );
     fragBase = base;
     fragUv = vertexTexCoord;
     float f = 1.0 - exp( -dist * fogDensity );
@@ -195,6 +198,7 @@ in vec3 fragBase;
 in vec3 fragAmb;
 in vec3 fragSun;
 in vec4 fragLit;
+in vec3 fragGlow;
 in vec4 fragHaze;
 uniform sampler2D texture0;   // the leaf texture: r shade, g towards yellow, b thin (shines through), a the shape
 uniform float mirrored;
@@ -212,7 +216,10 @@ void main()
     vec3 amb = fragAmb;
     if ( fragLit.w > 0.5 && gl_FrontFacing == ( mirrored > 0.5 ) ) amb *= 0.55, lit *= 0.25;
     vec3 col = base * ( amb + fragSun * lit );
-    col += base * vec3( 1.30, 1.18, 0.50 ) * fragSun * fragLit.y * ( 0.35 + 0.65 * t.b );
+    col += base * vec3( 1.12, 1.14, 0.62 ) * fragGlow * ( 0.35 + 0.65 * t.b );
+    // The brightest leaves turn pale, not neon.
+    float top = max( col.r, col.g );
+    col = mix( col, vec3( dot( col, vec3( 0.3, 0.6, 0.1 ) ) ) * vec3( 1.02, 1.03, 0.76 ), clamp( ( top - 0.7 ) * 0.5, 0.0, 0.26 ) );
     finalColor = vec4( mix( col, fragHaze.rgb, fragHaze.a ), 1.0 );
 }
 )";

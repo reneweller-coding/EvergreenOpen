@@ -2584,7 +2584,7 @@ bool Scenery::foliageOf( int proto, FoliageSpecS &spec ) const
         spec.m_kind = FoliageE::BIRCH;
         spec.m_crown = { 0.0f, 0.68f, 0.0f };
         spec.m_radius = 0.28f;
-        colors( pal.m_birchLo, pal.m_birchHi );
+        colors( pal.m_birchLo, mixColor( pal.m_birchHi, { 124, 182, 84, 255 }, 0.6f ) );   // the sun adds the yellow
         return true;
     case CONIFER_A:
     case CONIFER_B:

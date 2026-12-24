@@ -113,6 +113,9 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "hw" ) p.m_hwShadow = v > 0.5f;
         else if ( key == "leaf" ) p.m_leaves = std::clamp( v, 0.0f, 1.0f );
         else if ( key == "ltex" ) p.m_leafTex = std::clamp( static_cast<int>( v ), 256, 2048 );
+        else if ( key == "ao" ) p.m_contact = std::clamp( v, 0.0f, 2.0f );
+        else if ( key == "shafts" ) p.m_shafts = std::clamp( v, 0.0f, 3.0f );
+        else if ( key == "mood" ) p.m_moods = v > 0.5f;
         else if ( key == "mesh" ) p.m_meshes = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
         else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
@@ -378,6 +381,7 @@ LightS lightFor( MoodE mood, const CourseLookS &look )
         l.m_figureSky = { 1.0f / 1.6f, 1.0f / 1.4f, 1.0f / 1.12f };
         l.m_figureGround = { 1.0f / 2.0f, 1.0f / 1.7f, 1.0f / 1.3f };
     }
+    lightMood( l, look );
     l.m_zenith = tinted( l.m_zenith, look.m_skyTint );
     l.m_horizon = tinted( l.m_horizon, look.m_skyTint );
     l.m_fogColor = mix3( l.m_fogColor, tinted( l.m_fogColor, look.m_skyTint ), 0.5f );
@@ -534,6 +538,7 @@ void Renderer::init()
         uniform( "detailTex", &dslot, SHADER_UNIFORM_INT );
         uniform( "natureTex", &nslot, SHADER_UNIFORM_INT );
     }
+    m_post.init();
     m_bright = load( nullptr, BrightFs );
     m_blur = load( nullptr, BlurFs );
     m_composite = load( nullptr, CompositeFs );
@@ -723,17 +728,27 @@ void Renderer::composite()
         EndTextureMode();
     }
     const Vector2 texel = { 1.0f / w, 1.0f / h };
-    const float   strength = m_hdr ? m_bloom : 0.0f, tone = m_hdr ? 1.0f : 0.0f;
+    const float   strength = m_hdr ? m_light.m_bloom : 0.0f, tone = m_hdr ? 1.0f : 0.0f;
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "toneMap" ), &tone, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "bloomStrength" ), &strength, SHADER_UNIFORM_FLOAT );
-    SetShaderValue( m_composite, GetShaderLocation( m_composite, "grade" ), &m_grade, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "grade" ), &m_light.m_grade, SHADER_UNIFORM_VEC3 );
+    const Vector4 low = { m_light.m_lowTint.x, m_light.m_lowTint.y, m_light.m_lowTint.z, m_light.m_saturation };
+    const Vector3 rays = m_post.shafts().id > 0 ? m_post.shaftColor() : Vector3{};
+    const Vector2 half = m_post.contactSize();
+    const Vector3 near = { m_post.contact().id > 0 ? g_profile.m_contact * m_light.m_rich : 0.0f, 1.0f / std::max( half.x, 1.0f ), 1.0f / std::max( half.y, 1.0f ) };
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "lowTint" ), &low, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "highTint" ), &m_light.m_highTint, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "shaftColor" ), &rays, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( m_composite, GetShaderLocation( m_composite, "contact" ), &near, SHADER_UNIFORM_VEC3 );
     const float aperture = m_depthTex ? m_aperture : 0.0f;
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "aperture" ), &aperture, SHADER_UNIFORM_FLOAT );
     SetShaderValue( m_composite, GetShaderLocation( m_composite, "focusDist" ), &m_focus, SHADER_UNIFORM_FLOAT );
     BeginShaderMode( m_composite );
     SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "bloom" ), m_glowA.texture );
     if ( m_depthTex ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "depthTex" ), m_scene.depth );
+    if ( m_post.contact().id > 0 ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "contactTex" ), m_post.contact() );
+    if ( m_post.shafts().id > 0 ) SetShaderValueTexture( m_composite, GetShaderLocation( m_composite, "shaftTex" ), m_post.shafts() );
     DrawTexturePro( m_scene.texture, { 0, 0, w, -h },
                     { 0, 0, static_cast<float>( GetScreenWidth() ), static_cast<float>( GetScreenHeight() ) }, { 0, 0 }, 0.0f,
                     WHITE );
@@ -743,6 +758,7 @@ void Renderer::composite()
 void Renderer::shutdown()
 {
     if ( !m_ready ) return;
+    m_post.shutdown();
     if ( m_depthTex && m_scene.depth.id > 0 ) rlUnloadTexture( m_scene.depth.id ), m_scene.depth.id = 0;
     for ( RenderTexture2D *t : { &m_scene, &m_glowA, &m_glowB, &m_reflect } )
         if ( t->id > 0 ) UnloadRenderTexture( *t );
@@ -812,6 +828,12 @@ void Renderer::bindTextures( bool on )
 
 void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vector3 wind )
 {
+    m_light = light;
+    auto sky = [&]( const char *name, const void *value, int type )
+    {
+        const Shader &s = skyMaterial().shader;
+        SetShaderValue( s, GetShaderLocation( s, name ), value, type );
+    };
     const float on = m_shadowValid ? 1.0f : 0.0f, hw = m_shadowValid && shadowHw() ? 1.0f : 0.0f;
     uniform( "shadowOn", &on, SHADER_UNIFORM_FLOAT );
     uniform( "shadowHw", &hw, SHADER_UNIFORM_FLOAT );
@@ -825,7 +847,7 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
     const Vector4 fx = { light.m_rain, light.m_wet, light.m_rainbow, light.m_dusk + light.m_night };
     uniform( "weatherFx", &fx, SHADER_UNIFORM_VEC4 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "weatherFx" ), &fx, SHADER_UNIFORM_VEC4 );
+    sky( "weatherFx", &fx, SHADER_UNIFORM_VEC4 );
     const Vector3 sun = Vector3Normalize( light.m_sunDir );
     uniform( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
     uniform( "sunColor", &light.m_sunColor, SHADER_UNIFORM_VEC3 );
@@ -838,13 +860,14 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
         const Vector3 sky0 = Vector3Multiply( light.m_skyAmbient, light.m_figureSky );
         const float   l = 0.2126f * sky0.x + 0.7152f * sky0.y + 0.0722f * sky0.z;
         const float   k = std::max( 1.0f, 0.6f / std::max( l, 0.05f ) );
-        const Vector3 sky = sky0 * k, ground = Vector3Multiply( light.m_groundAmbient, light.m_figureGround ) * std::max( k, 1.25f );
+        const Vector3 above = sky0 * k, ground = Vector3Multiply( light.m_groundAmbient, light.m_figureGround ) * std::max( k, 1.25f );
         for ( Shader &s : m_extra )
         {
-            SetShaderValue( s, GetShaderLocation( s, "skyAmbient" ), &sky, SHADER_UNIFORM_VEC3 );
+            SetShaderValue( s, GetShaderLocation( s, "skyAmbient" ), &above, SHADER_UNIFORM_VEC3 );
             SetShaderValue( s, GetShaderLocation( s, "groundAmbient" ), &ground, SHADER_UNIFORM_VEC3 );
         }
     }
+    uniform( "shadeLift", &light.m_shade, SHADER_UNIFORM_FLOAT );
     uniform( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
     uniform( "fogDensity", &light.m_fogDensity, SHADER_UNIFORM_FLOAT );
     uniform( "camPos", &eye, SHADER_UNIFORM_VEC3 );
@@ -863,13 +886,13 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     const float   drift = time * 0.01f * light.m_cloudSpeed;
     const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };
     uniform( "cloudShadow", &cloud, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "sunDir" ), &sun, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "zenith" ), &light.m_zenith, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "horizon" ), &light.m_horizon, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "fogColor" ), &light.m_fogColor, SHADER_UNIFORM_VEC3 );
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "clouds" ), &light.m_clouds, SHADER_UNIFORM_FLOAT );
+    sky( "sunDir", &sun, SHADER_UNIFORM_VEC3 );
+    sky( "zenith", &light.m_zenith, SHADER_UNIFORM_VEC3 );
+    sky( "horizon", &light.m_horizon, SHADER_UNIFORM_VEC3 );
+    sky( "fogColor", &light.m_fogColor, SHADER_UNIFORM_VEC3 );
+    sky( "clouds", &light.m_clouds, SHADER_UNIFORM_FLOAT );
     const Vector2 skyDrift = { time * 0.004f * light.m_cloudSpeed, time * 0.003f * light.m_cloudSpeed };
-    SetShaderValue( m_sky, GetShaderLocation( m_sky, "drift" ), &skyDrift, SHADER_UNIFORM_VEC2 );
+    sky( "drift", &skyDrift, SHADER_UNIFORM_VEC2 );
 }
 
 void Renderer::reflectionPass( const Camera3D &camera, const LightS &holeLight, float time, Vector3 wind, float level,
@@ -935,7 +958,7 @@ void Renderer::reflectionPass( const Camera3D &camera, const LightS &holeLight, 
     rlDisableDepthMask();
     rlDisableBackfaceCulling();
     const Matrix dome = MatrixMultiply( MatrixScale( 5000.0f, 5000.0f, 5000.0f ), MatrixTranslate( mc.position.x, mc.position.y, mc.position.z ) );
-    DrawMesh( m_dome, m_skyMat, dome );
+    DrawMesh( m_dome, skyMaterial(), dome );
     rlDrawRenderBatchActive();
     rlEnableDepthMask();
     rlEnableBackfaceCulling();
@@ -962,8 +985,6 @@ void Renderer::begin( const Camera3D &camera, const LightS &holeLight, float tim
     const LightS light = weatherLight( holeLight );
     m_view = camera;
     m_fog = light.m_fogColor;
-    m_grade = light.m_grade;
-    m_bloom = light.m_bloom;
     m_toTarget = m_postOn;
     const Color clear = { static_cast<unsigned char>( m_fog.x * 255 ), static_cast<unsigned char>( m_fog.y * 255 ),
                           static_cast<unsigned char>( m_fog.z * 255 ), 255 };
@@ -985,7 +1006,7 @@ void Renderer::begin( const Camera3D &camera, const LightS &holeLight, float tim
     rlDisableBackfaceCulling();
     const Matrix dome = MatrixMultiply( MatrixScale( 5000.0f, 5000.0f, 5000.0f ),
                                         MatrixTranslate( camera.position.x, camera.position.y, camera.position.z ) );
-    DrawMesh( m_dome, m_skyMat, dome );
+    DrawMesh( m_dome, skyMaterial(), dome );
     rlDrawRenderBatchActive();
     rlEnableDepthMask();
     rlEnableBackfaceCulling();
@@ -1000,6 +1021,7 @@ void Renderer::end()
     if ( m_toTarget )
     {
         EndTextureMode();
+        m_post.render( m_depthTex ? m_scene.depth : Texture2D{}, m_view, m_light, m_quality );
         composite();
     }
     benchMark( BenchMarkE::POST );

@@ -19,10 +19,10 @@ namespace evergreen
 /** @brief A kind of tree made of leaf clusters. */
 enum class FoliageE : int
 {
-    BROAD,     ///< a round crown of leafy heaps on a trunk with limbs
-    BIRCH,     ///< an airy crown of small hanging leaves on a white trunk
-    FIR,       ///< layered, drooping boughs
-    BUSH       ///< a low heap down to the ground
+    BROAD,   ///< a round crown of leafy heaps on a trunk with limbs
+    BIRCH,   ///< an airy crown of small hanging leaves on a white trunk
+    FIR,     ///< layered, drooping boughs
+    BUSH     ///< a low heap down to the ground
 };
 
 /** @brief How finely a tree is built. */
