@@ -123,6 +123,7 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "ao" ) p.m_contact = std::clamp( v, 0.0f, 2.0f );
         else if ( key == "shafts" ) p.m_shafts = std::clamp( v, 0.0f, 3.0f );
         else if ( key == "mood" ) p.m_moods = v > 0.5f;
+        else if ( key == "srep" ) p.m_shadowRepeat = std::clamp( static_cast<int>( v ), 1, 200 );
         else if ( key == "mesh" ) p.m_meshes = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
         else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
@@ -684,7 +685,7 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &holeLight,
         // Only when needed: a view that stays (aiming, the fixed cameras, a putt) keeps the map a few frames (the
         // trees' sway in it is slow); any move of the shadowed area or the sun draws it again.
         const int  keep = m_quality >= 2 ? 2 : 3;
-        const bool same = m_shadowAge < keep && Vector3Distance( focus, m_shadowFocus ) < 0.6f &&
+        const bool same = g_profile.m_shadowRepeat <= 1 && m_shadowAge < keep && Vector3Distance( focus, m_shadowFocus ) < 0.6f &&
                           std::fabs( radius - m_shadowRadius ) < 0.5f && Vector3DotProduct( sun, m_shadowSun ) > 0.99999f;
         ++m_shadowAge;
         if ( same && m_shadowKept )
@@ -1130,12 +1131,26 @@ void Renderer::draw( const Mesh &mesh, LitModeE mode, const Matrix &transform, C
     }
 }
 
+void Renderer::drawShadowed( const Mesh &mesh, const Material &material, const Matrix *transforms, int count )
+{
+    if ( g_profile.m_shadowRepeat <= 1 )
+    {
+        DrawMeshInstanced( mesh, material, transforms, count );
+        return;
+    }
+    // Only to measure the pass: the same instances many times over in one draw, so that the GPU's work shows.
+    static std::vector<Matrix> many;
+    many.clear();
+    for ( int i = 0; i < g_profile.m_shadowRepeat; ++i ) many.insert( many.end(), transforms, transforms + count );
+    DrawMeshInstanced( mesh, material, many.data(), static_cast<int>( many.size() ) );
+}
+
 void Renderer::drawInstanced( const Mesh &mesh, LitModeE mode, const Matrix *transforms, int count )
 {
     if ( mesh.vertexCount == 0 || count <= 0 || !g_profile.m_meshes ) return;
     if ( m_inShadowPass )
     {
-        DrawMeshInstanced( mesh, m_depthInstMat, transforms, count );
+        drawShadowed( mesh, m_depthInstMat, transforms, count );
         return;
     }
     const int m = static_cast<int>( mode );
@@ -1149,7 +1164,7 @@ void Renderer::drawFoliage( const Mesh &mesh, const Matrix *transforms, int coun
     // Cards and boughs show both their sides (in the shadow pass culling is off already).
     if ( m_inShadowPass )
     {
-        DrawMeshInstanced( mesh, m_depthFoliageMat, transforms, count );
+        drawShadowed( mesh, m_depthFoliageMat, transforms, count );
         return;
     }
     rlDisableBackfaceCulling();

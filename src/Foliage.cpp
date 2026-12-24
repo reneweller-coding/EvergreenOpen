@@ -1,21 +1,15 @@
 /**
  * @file Foliage.cpp
- * @brief The leaf texture and the crowns of leaf clusters.
+ * @brief The trees of leaf clusters: every form near, far, for the shadow map, in leaf and bare.
  * @author Rene Weller
  */
 #include "Foliage.h"
 
-#include "Platform.h"
+#include "FoliageTiles.h"
 #include "Rng.h"
 
-#include <rlgl.h>
-
 #include <algorithm>
-#include <atomic>
 #include <cmath>
-#include <cstdlib>
-#include <string>
-#include <thread>
 #include <utility>
 #include <vector>
 
@@ -25,252 +19,22 @@ namespace evergreen
 namespace
 {
 
-constexpr int TilesAcross = 4;   ///< the leaf texture holds 4 x 4 tiles
-
-/** @brief The tiles of the leaf texture. */
-enum TileE : int
-{
-    TILE_SOLID = 0,
-    TILE_BARK,
-    TILE_BIRCH_BARK,
-    TILE_BROAD = 4,   ///< four clusters of round leaves
-    TILE_BIRCH = 8,   ///< two twigs of small leaves
-    TILE_FIR = 12,    ///< two boughs
-    TILE_FIR_TOP = 14
-};
-
 /// What uv2.x says about a vertex that is no card (FoliageShaders.h).
 constexpr float KindBark = 9.0f, KindCore = 10.0f, KindBough = 11.0f;
 
-/** @brief A tile being painted: four channels of floats. */
-struct TileS
+/// What a normal's z says about a card of the shadow map that is a whole crown: turned as it likes, or upright (bare).
+constexpr float CrownTurned = -2.0f, CrownUpright = -3.0f;
+
+/// The vine row's meshes hang below their origin (the instance stands them on the ground): so the wind leaves them still.
+constexpr float VineTop = 1.75f, VineSeg = 3.2f;
+
+/** @brief A round (or flat, or tall) body the clusters lie on: for their light and their colours. */
+struct RoundS
 {
-    int                m_n = 0;   ///< pixels across
-    std::vector<float> m_r, m_g, m_b, m_a;
-
-    /** @brief An empty tile of n x n pixels. */
-    explicit TileS( int n, float shade = 0.42f )
-        : m_n( n ), m_r( static_cast<size_t>( n ) * n, shade ), m_g( m_r.size(), 0.0f ), m_b( m_r.size(), 0.5f ),
-          m_a( m_r.size(), 0.0f )
-    {
-    }
-
-    /**
-     * @brief Paints a leaf over what is there: pointed at its tip, folded along its middle, a soft shade beneath it.
-     * @param[in] foot   where it hangs on (0..1 across the tile)
-     * @param[in] angle  where it points (rad)
-     * @param[in] len    its length
-     * @param[in] wide   its half width
-     * @param[in] shade  its brightness
-     * @param[in] warm   how yellow
-     * @param[in] blunt  0 a long pointed shape .. 1 round
-     */
-    void leaf( Vector2 foot, float angle, float len, float wide, float shade, float warm, float blunt )
-    {
-        const Vector2 d = { std::cos( angle ), std::sin( angle ) }, s = { -d.y, d.x };
-        const float   reach = std::max( len, wide ) + 0.05f, soft = 1.4f / m_n;
-        const Vector2 mid = foot + d * ( len * 0.5f );
-        const int     x0 = std::max( 0, static_cast<int>( ( mid.x - reach ) * m_n ) ),
-                      x1 = std::min( m_n - 1, static_cast<int>( ( mid.x + reach ) * m_n ) );
-        const int     y0 = std::max( 0, static_cast<int>( ( mid.y - reach ) * m_n ) ),
-                      y1 = std::min( m_n - 1, static_cast<int>( ( mid.y + reach ) * m_n ) );
-        for ( int y = y0; y <= y1; ++y )
-            for ( int x = x0; x <= x1; ++x )
-            {
-                const Vector2 q = Vector2{ ( x + 0.5f ) / m_n, ( y + 0.5f ) / m_n } - foot;
-                const float   u = Vector2DotProduct( q, d ) / len, v = Vector2DotProduct( q, s );
-                const float   uc = clampf( u, 0.0f, 1.0f );
-                // The outline: widest before the middle, a short point.
-                const float  w = wide * std::pow( std::max( std::sin( Pi * std::pow( uc, 0.78f ) ), 0.0f ),
-                                                  lerpf( 0.85f, 0.55f, blunt ) );
-                const float  past = u < 0.0f ? -u * len : u > 1.0f ? ( u - 1.0f ) * len : 0.0f;
-                const float  dist = std::max( std::fabs( v ) - w, past );
-                const size_t k = static_cast<size_t>( y ) * m_n + x;
-                // The shade it throws on the leaves beneath.
-                const float under = clampf( 1.0f - dist / 0.035f, 0.0f, 1.0f );
-                const float in = clampf( 0.5f - dist / ( 2.0f * soft ), 0.0f, 1.0f );
-                m_r[k] *= 1.0f - 0.3f * under * ( 1.0f - in );
-                if ( in <= 0.0f ) continue;
-                const float fold = v > 0.0f ? 0.05f : -0.05f;
-                const float rib =
-                    0.10f * clampf( 1.0f - std::fabs( v ) / ( 0.012f + 0.4f * soft ), 0.0f, 1.0f ) * ( 1.0f - uc );
-                const float edge = clampf( -dist / std::max( wide, 1e-3f ), 0.0f, 1.0f );
-                const float r = shade * ( 0.72f + 0.5f * uc ) + fold + rib + 0.07f * ( 1.0f - smooth01( edge * 3.0f ) );
-                m_r[k] = lerpf( m_r[k], clampf( r, 0.0f, 1.0f ), in );
-                m_g[k] = lerpf( m_g[k], clampf( warm + 0.25f * uc, 0.0f, 1.0f ), in );
-                m_b[k] = lerpf( m_b[k], clampf( 0.35f + 0.65f * uc, 0.0f, 1.0f ), in );
-                m_a[k] = std::max( m_a[k], in );
-            }
-    }
-
-    /** @brief A twig: a thin dark line. */
-    void twig( Vector2 a, Vector2 b, float wide, float shade )
-    {
-        const int   steps = static_cast<int>( Vector2Distance( a, b ) * m_n * 1.5f ) + 1;
-        const float r = std::max( wide, 0.9f / m_n );
-        for ( int i = 0; i <= steps; ++i )
-        {
-            const Vector2 p = Vector2Lerp( a, b, static_cast<float>( i ) / steps );
-            for ( int y = static_cast<int>( ( p.y - r ) * m_n ); y <= static_cast<int>( ( p.y + r ) * m_n ); ++y )
-                for ( int x = static_cast<int>( ( p.x - r ) * m_n ); x <= static_cast<int>( ( p.x + r ) * m_n ); ++x )
-                {
-                    if ( x < 0 || y < 0 || x >= m_n || y >= m_n ) continue;
-                    if ( Vector2Distance( { ( x + 0.5f ) / m_n, ( y + 0.5f ) / m_n }, p ) > r ) continue;
-                    const size_t k = static_cast<size_t>( y ) * m_n + x;
-                    m_r[k] = shade, m_g[k] = 0.0f, m_b[k] = 0.0f, m_a[k] = 1.0f;
-                }
-        }
-    }
+    Vector3 m_at{};            ///< its middle
+    float   m_r = 0.3f;        ///< its radius
+    float   m_squash = 1.0f;   ///< its height to its width
 };
-
-/** @return a cluster of round leaves: rings of them from the rim to the middle, all pointing outwards */
-TileS broadTile( int n, Rng &rng )
-{
-    TileS         t( n );
-    const Vector2 c = { 0.5f, 0.5f };
-    struct RingS
-    {
-        int   m_count;
-        float m_at, m_len, m_shade;
-    };
-    for ( const RingS &r : { RingS{ 13, 0.235f, 0.235f, 0.40f }, RingS{ 10, 0.13f, 0.25f, 0.50f },
-                             RingS{ 7, 0.05f, 0.22f, 0.60f }, RingS{ 3, 0.0f, 0.15f, 0.70f } } )
-    {
-        const float turn = rng.range( 0.0f, 6.28f );
-        for ( int k = 0; k < r.m_count; ++k )
-        {
-            const float a = turn + 2.0f * Pi * ( k + rng.range( -0.3f, 0.3f ) ) / r.m_count;
-            const float at = r.m_at * rng.range( 0.75f, 1.06f ), len = r.m_len * rng.range( 0.82f, 1.04f );
-            t.leaf( c + Vector2{ std::cos( a ), std::sin( a ) } * at, a + rng.range( -0.45f, 0.45f ), len,
-                    len * rng.range( 0.27f, 0.34f ), r.m_shade * rng.range( 0.82f, 1.16f ), rng.range( 0.0f, 0.45f ),
-                    0.55f );
-        }
-    }
-    return t;
-}
-
-/** @return a birch's twigs: small leaves on thin lines that hang down */
-TileS birchTile( int n, Rng &rng )
-{
-    TileS         t( n );
-    const Vector2 top = { 0.5f, 0.9f };
-    for ( int k = 0; k < 7; ++k )
-    {
-        const float   f = ( k - 3 ) / 3.0f;
-        const Vector2 mid = { 0.5f + f * 0.26f + rng.range( -0.03f, 0.03f ), 0.66f - std::fabs( f ) * 0.08f };
-        const Vector2 end = { 0.5f + f * 0.37f + rng.range( -0.03f, 0.03f ),
-                              0.13f + std::fabs( f ) * 0.2f + rng.range( 0.0f, 0.1f ) };
-        t.twig( top, mid, 0.005f, 0.25f );
-        t.twig( mid, end, 0.004f, 0.25f );
-        const int leaves = 15;
-        for ( int i = 0; i < leaves; ++i )
-        {
-            const float   u = ( i + rng.uniform() * 0.6f ) / leaves;
-            const Vector2 p =
-                u < 0.4f ? Vector2Lerp( top, mid, u / 0.4f ) : Vector2Lerp( mid, end, ( u - 0.4f ) / 0.6f );
-            const float side = i % 2 == 0 ? 1.0f : -1.0f, len = rng.range( 0.068f, 0.095f );
-            const float a = -0.5f * Pi + side * rng.range( 0.35f, 1.1f );
-            if ( p.x < 0.1f || p.x > 0.9f || p.y < 0.12f ) continue;
-            t.leaf( p, a, len, len * rng.range( 0.34f, 0.42f ), rng.range( 0.40f, 0.68f ), rng.range( -0.2f, 0.15f ),
-                    0.2f );
-        }
-    }
-    return t;
-}
-
-/** @return a fir's bough from its foot (v 0) to its tip (v 1): fingers of needles off a middle twig, lighter to their ends */
-TileS firTile( int n, Rng &rng, bool top )
-{
-    TileS     t( n, 0.34f );
-    const int pairs = top ? 9 : 10;
-    auto      profile = [&]( float v )
-    { return top ? 0.34f * ( 1.0f - v ) + 0.03f : 0.44f * std::sqrt( std::max( 0.0f, 1.0f - std::pow( v, 2.4f ) ) ); };
-    // From the foot to the tip, so that the outer fingers lie over the inner ones as shingles do.
-    for ( int k = 0; k < pairs; ++k )
-    {
-        const float v = 0.02f + 0.82f * k / ( pairs - 1 );
-        for ( float side : { -1.0f, 1.0f } )
-        {
-            const float   vv = v + rng.range( -0.02f, 0.02f );
-            const float   len = std::max( 0.12f, profile( vv ) * rng.range( 0.92f, 1.1f ) );
-            const float   a = 0.5f * Pi - side * ( top ? 1.75f : 1.0f - 0.35f * vv ) * rng.range( 0.9f, 1.08f );
-            const Vector2 foot = { 0.5f, vv };
-            t.leaf( foot, a, std::min( len * 1.12f, 0.5f ), top ? 0.045f : 0.062f, 0.46f * rng.range( 0.85f, 1.15f ),
-                    rng.range( 0.0f, 0.25f ), 0.75f );
-        }
-    }
-    t.leaf( { 0.5f, 0.70f }, 0.5f * Pi, 0.285f, top ? 0.03f : 0.06f, 0.6f, 0.2f, 0.7f );
-    // Needles: fine streaks along the fingers.
-    for ( int y = 0; y < n; ++y )
-        for ( int x = 0; x < n; ++x )
-        {
-            const float u = ( x + 0.5f ) / n - 0.5f, v = ( y + 0.5f ) / n;
-            const float s = std::sin( ( v * 1.0f + std::fabs( u ) * 1.25f ) * 150.0f ) * 0.045f;
-            t.m_r[static_cast<size_t>( y ) * n + x] = clampf( t.m_r[static_cast<size_t>( y ) * n + x] + s, 0.0f, 1.0f );
-        }
-    return t;
-}
-
-/** @return bark: upright ridges (a birch: pale paper with dark lens marks); it runs on at its left and right edge */
-TileS barkTile( int n, Rng &rng, bool birch )
-{
-    TileS       t( n, 0.5f );
-    const float turn = rng.range( 0.0f, 50.0f );
-    for ( int y = 0; y < n; ++y )
-        for ( int x = 0; x < n; ++x )
-        {
-            const float  u = ( x + 0.5f ) / n, v = ( y + 0.5f ) / n, a = u * 2.0f * Pi;
-            const size_t k = static_cast<size_t>( y ) * n + x;
-            const float  cx = std::cos( a ), cy = std::sin( a );
-            float        r = 0.0f;
-            if ( birch )
-            {
-                r = 0.60f + 0.08f * ( valueNoise( cx * 2.0f + turn, cy * 2.0f + v * 22.0f ) - 0.5f );
-                const float mark = valueNoise( cx * 1.6f + 9.0f + turn, cy * 1.6f + v * 26.0f );
-                r = lerpf( r, 0.06f, smooth01( ( mark - 0.63f ) / 0.05f ) );
-            }
-            else
-            {
-                const float w = fbm( cx * 1.5f + turn, cy * 1.5f + v * 3.0f ) * 5.0f;
-                const float ridge = 0.5f + 0.5f * std::sin( a * 7.0f + w );
-                r = 0.34f + 0.26f * smooth01( ridge ) +
-                    0.12f * ( fbm( cx * 4.0f + turn, cy * 4.0f + v * 10.0f ) - 0.5f );
-            }
-            t.m_r[k] = clampf( r, 0.0f, 1.0f ), t.m_g[k] = 0.0f, t.m_b[k] = 0.0f, t.m_a[k] = 1.0f;
-        }
-    return t;
-}
-
-/** @return a tile halved; the colours count by how much is covered, so no background creeps into the edges */
-TileS halved( const TileS &t )
-{
-    const int n = std::max( 1, t.m_n / 2 );
-    TileS     h( n );
-    if ( t.m_n < 2 ) return t;
-    for ( int y = 0; y < n; ++y )
-        for ( int x = 0; x < n; ++x )
-        {
-            float r = 0, g = 0, b = 0, a = 0, w = 0;
-            for ( int j = 0; j < 2; ++j )
-                for ( int i = 0; i < 2; ++i )
-                {
-                    const size_t q = static_cast<size_t>( y * 2 + j ) * t.m_n + x * 2 + i;
-                    const float  k = t.m_a[q] + 0.02f;
-                    r += t.m_r[q] * k, g += t.m_g[q] * k, b += t.m_b[q] * k, a += t.m_a[q], w += k;
-                }
-            const size_t q = static_cast<size_t>( y ) * n + x;
-            h.m_r[q] = r / w, h.m_g[q] = g / w, h.m_b[q] = b / w, h.m_a[q] = a * 0.25f;
-        }
-    return h;
-}
-
-/** @return the share of a tile a cut at one half leaves standing, its shape scaled by a factor */
-float standing( const TileS &t, float scale )
-{
-    size_t in = 0;
-    for ( float a : t.m_a ) in += a * scale >= 0.5f ? 1 : 0;
-    return static_cast<float>( in ) / static_cast<float>( t.m_a.size() );
-}
 
 /** @brief A tree's parts as they are put together. */
 class Grower
@@ -296,6 +60,13 @@ public:
         case FoliageE::BIRCH: birch(); break;
         case FoliageE::FIR: fir(); break;
         case FoliageE::BUSH: bush(); break;
+        case FoliageE::SCOTS: scots(); break;
+        case FoliageE::SEAPINE: seaPine(); break;
+        case FoliageE::POPLAR: poplar(); break;
+        case FoliageE::WILLOW: willow(); break;
+        case FoliageE::JUNIPER: juniper(); break;
+        case FoliageE::HEDGE: hedge(); break;
+        case FoliageE::VINE: vine(); break;
         }
     }
 
@@ -308,9 +79,10 @@ private:
     /** @return a place in a tile: u, v from 0 to 1 */
     static Vector2 inTile( int tile, float u, float v )
     {
-        const float s = 1.0f / TilesAcross, e = 0.004f;   // a hair inside: the neighbours stay out of the picture
-        return { ( tile % TilesAcross + e + u * ( 1.0f - 2.0f * e ) ) * s,
-                 ( tile / TilesAcross + e + v * ( 1.0f - 2.0f * e ) ) * s };
+        const float s = 1.0f / LeafTilesAcross, h = 1.0f / LeafTilesDown,
+                    e = 0.004f;   // a hair inside: the neighbours stay out of the picture
+        return { ( tile % LeafTilesAcross + e + u * ( 1.0f - 2.0f * e ) ) * s,
+                 ( tile / LeafTilesAcross + e + v * ( 1.0f - 2.0f * e ) ) * h };
     }
 
     /** @return the leaves' colour at a height of the crown (0 its foot .. 1 its top), a little different every time */
@@ -392,6 +164,12 @@ private:
         }
     }
 
+    /** @brief The shadow map's trunk: three plain sides. */
+    void pole( float top, float r )
+    {
+        limb( { 0, -0.01f, 0 }, { 0, top, 0 }, r * 1.1f, r * 0.7f, 3, WHITE, TILE_SOLID, 0.4f, 0.6f );
+    }
+
     /** @brief A trunk with a flaring foot, a little dark at the ground, up to a height. */
     void trunk( float top, float r, float rTop, Color c, int tile )
     {
@@ -404,6 +182,124 @@ private:
     }
 
     /**
+     * @brief The shadow map's crown: one card, as large as the body looks from the sun, with a leafy rim and gaps in it.
+     * @param[in] body  the crown
+     * @param[in] tile  its picture (TILE_SHADE ..)
+     */
+    void crownShade( const RoundS &body, int tile )
+    {
+        const float   half = body.m_r / 0.94f;
+        const Vector3 how = { half, half * body.m_squash, tile == TILE_SHADE_BARE ? CrownUpright : CrownTurned };
+        auto          v = [&]( float x, float y )
+        { m_mb.vertex2( body.m_at, how, WHITE, inTile( tile, 0.5f + 0.5f * x, 0.5f + 0.5f * y ), { x, y } ); };
+        v( -1, -1 ), v( 1, -1 ), v( 1, 1 );
+        v( -1, -1 ), v( 1, 1 ), v( -1, 1 );
+    }
+
+    /** @brief A box of one colour. */
+    void box( Vector3 c, Vector3 half, Color lo, Color hi, float kind )
+    {
+        const Vector2 uv = inTile( TILE_SOLID, 0.5f, 0.5f );
+        for ( int side = 0; side < 6; ++side )
+        {
+            const int   axis = side / 2;
+            const float s = side % 2 ? 1.0f : -1.0f;
+            auto        v = [&]( float a, float b )
+            {
+                const float   k[3] = { a, b, s };
+                const Vector3 d = axis == 0   ? Vector3{ k[2], k[0], k[1] }
+                                  : axis == 1 ? Vector3{ k[0], k[2], k[1] }
+                                              : Vector3{ k[0], k[1], k[2] };
+                const Vector3 n = axis == 0 ? Vector3{ s, 0, 0 } : axis == 1 ? Vector3{ 0, s, 0 } : Vector3{ 0, 0, s };
+                m_mb.vertex2( c + Vector3{ d.x * half.x, d.y * half.y, d.z * half.z }, n, d.y > 0.0f ? hi : lo, uv,
+                              { kind, 0.0f } );
+            };
+            const bool turn = ( s > 0.0f ) == ( axis != 1 );
+            auto       corner = [&]( int i ) { v( i == 1 || i == 2 ? 1.0f : -1.0f, i >= 2 ? 1.0f : -1.0f ); };
+            for ( int i : { 0, 1, 2, 0, 2, 3 } ) corner( turn ? i : ( 4 - i ) % 4 );
+        }
+    }
+
+    /**
+     * @brief A bare crown: limbs from the trunk's top to the crown's shape, forking, snow along them, fans of twigs at
+     *        their ends.
+     * @param[in] body   the crown
+     * @param[in] top    where the limbs start
+     * @param[in] limbs  how many
+     * @param[in] bark   their colour
+     */
+    void bareCrown( const RoundS &body, float top, int limbs, Color bark )
+    {
+        const bool  near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const float R = body.m_r, sq = body.m_squash;
+        const auto  twig = [&]( Vector3 at, float half )
+        {
+            const float   t = clampf( ( at.y - ( body.m_at.y - R * sq ) ) / ( 2.0f * R * sq ), 0.0f, 1.0f );
+            const Vector3 n = Vector3Normalize(
+                Vector3{ at.x - body.m_at.x, ( at.y - body.m_at.y ) / sq + 0.25f * R, at.z - body.m_at.z } );
+            Color c =
+                mixColor( m_spec.m_twigLo, m_spec.m_twigHi, clampf( t + m_rng.range( -0.15f, 0.15f ), 0.0f, 1.0f ) );
+            c.a = 215;
+            card( at + Vector3{ 0.0f, half * 0.75f, 0.0f }, n, half, c, TILE_TWIGS + m_rng.below( 2 ),
+                  m_rng.range( -0.45f, 0.45f ) );
+        };
+        for ( int k = 0; k < limbs; ++k )
+        {
+            const float   a = 2.0f * Pi * k / limbs + m_rng.range( -0.3f, 0.3f ),
+                          rise = ( k * 2 % limbs + m_rng.range( 0.3f, 0.7f ) ) / limbs;
+            const Vector3 dir =
+                Vector3Normalize( { std::cos( a ) * ( 1.0f - rise * 0.75f ), ( rise * 1.3f - 0.12f ) * 1.1f,
+                                    std::sin( a ) * ( 1.0f - rise * 0.75f ) } );
+            const Vector3 from = { body.m_at.x * 0.5f, top + m_rng.range( -0.06f, 0.03f ), body.m_at.z * 0.5f };
+            const Vector3 end = body.m_at + Vector3{ dir.x * R * 0.66f, dir.y * R * sq * 0.60f, dir.z * R * 0.66f };
+            const float   r0 = near ? 0.0115f : 0.013f;
+            limb( from, end, r0, r0 * 0.55f, near ? 5 : 3, bark, TILE_BARK, 0.2f, 0.7f, 0.9f, 0.85f );
+            twig( end, R * ( near ? 0.42f : 0.62f ) );
+            if ( !near ) continue;
+            limb( from + Vector3{ 0, r0 * 0.7f, 0 }, end + Vector3{ 0, r0 * 0.5f, 0 }, r0 * 0.62f, r0 * 0.4f, 4,
+                  m_spec.m_snow, TILE_SOLID, 0.4f, 0.6f );
+            for ( int f = 0; f < 2; ++f )
+            {
+                const Vector3 at = Vector3Lerp( from, end, m_rng.range( 0.45f, 0.8f ) );
+                const float   b = a + ( f == 0 ? -1.0f : 1.0f ) * m_rng.range( 0.4f, 1.0f );
+                const Vector3 tip = at + Vector3{ std::cos( b ) * R * 0.38f, m_rng.range( 0.05f, 0.28f ) * R * sq,
+                                                  std::sin( b ) * R * 0.38f };
+                limb( at, tip, r0 * 0.55f, r0 * 0.3f, 4, bark, TILE_BARK, 0.2f, 0.6f, 0.85f, 0.85f );
+                twig( tip, R * 0.36f );
+            }
+        }
+    }
+
+    /**
+     * @brief A column of sprays (poplar, juniper): tiers of them round a dark heart.
+     * @param[in] body    the column
+     * @param[in] tiers   how many
+     * @param[in] around  sprays in each
+     * @param[in] foot    its radius at the foot
+     * @param[in] top     ... at the top (narrowing evenly, as crownReach() has it)
+     */
+    void column( const RoundS &body, int tiers, int around, float foot, float top )
+    {
+        const float half = body.m_r * body.m_squash;
+        for ( int k = 0; k < tiers; ++k )
+        {
+            const float f = ( k + 0.35f ) / tiers, y = body.m_at.y - half + 2.0f * half * f * 0.9f;
+            const float wide = lerpf( foot, top, f );
+            const float turn = m_rng.range( 0.0f, 6.28f ), size = half / tiers * 1.75f;
+            for ( int j = 0; j < around; ++j )
+            {
+                const float   a = turn + 2.0f * Pi * ( j + m_rng.range( -0.2f, 0.2f ) ) / around, r = wide * 0.42f;
+                const Vector3 d = { std::cos( a ), 0.0f, std::sin( a ) };
+                const float   w = std::max( wide * 0.78f, size * 0.45f );
+                card( body.m_at + Vector3{ d.x * r, y - body.m_at.y + size * 0.45f, d.z * r },
+                      Vector3Normalize( d + Vector3{ 0, 0.25f + 0.5f * f, 0 } ), w,
+                      leafColor( f, 0.45f + 0.5f * f + m_rng.range( -0.1f, 0.1f ) ), TILE_SPRAY + m_rng.below( 2 ),
+                      m_rng.range( -0.12f, 0.12f ), size / w );
+            }
+        }
+    }
+
+    /**
      * @brief A heap of clusters, part of a crown.
      * @param[in] c      its middle
      * @param[in] r      its radius
@@ -412,8 +308,28 @@ private:
      */
     void heap( Vector3 c, float r, int count, float size )
     {
-        const Vector3 crown = m_spec.m_crown;
-        const float   R = m_spec.m_radius, sq = m_spec.m_squash;
+        const bool blossom = m_spec.m_blossom;
+        heapOn( { m_spec.m_crown, m_spec.m_radius, m_spec.m_squash }, c, r, count, size,
+                blossom ? TILE_BLOSSOM : TILE_BROAD, blossom ? 2 : 4 );
+    }
+
+    /**
+     * @brief A heap of clusters on any body.
+     * @param[in] body   the crown it belongs to
+     * @param[in] c      its middle
+     * @param[in] r      its radius
+     * @param[in] count  how many clusters
+     * @param[in] size   half a cluster's width, in radii of the heap
+     * @param[in] tile   the first of its pictures
+     * @param[in] tiles  how many there are
+     * @param[in] tall   a cluster's height to its width
+     * @param[in] lean   how far a cluster may be turned (rad)
+     */
+    void heapOn( const RoundS &body, Vector3 c, float r, int count, float size, int tile, int tiles, float tall = 1.0f,
+                 float lean = 3.14f )
+    {
+        const Vector3 crown = body.m_at;
+        const float   R = body.m_r, sq = body.m_squash;
         const Vector3 away =
             Vector3Normalize( Vector3{ c.x - crown.x, ( c.y - crown.y ) / sq + 0.02f, c.z - crown.z } );
         // The directions: an even spiral over the ball, the ones that look into the crown left out.
@@ -439,8 +355,8 @@ private:
             // Dark where heaps meet and on their undersides, open at their tops and at the crown's rim.
             const float occ =
                 clampf( 0.18f + 0.55f * smooth01( ( far - 0.35f ) / 0.5f ) + 0.32f * d.y + 0.12f, 0.08f, 1.0f );
-            card( at, n, r * size * m_rng.range( 0.9f, 1.1f ), leafColor( t, occ ), TILE_BROAD + m_rng.below( 4 ),
-                  m_rng.range( 0.0f, 6.28f ) );
+            card( at, n, r * size * m_rng.range( 0.9f, 1.1f ), leafColor( t, occ ), tile + m_rng.below( tiles ),
+                  m_rng.range( -lean, lean ), tall );
         }
     }
 
@@ -452,13 +368,30 @@ private:
         const bool    near = m_detail == FoliageDetailE::NEAR_VIEW, shadow = m_detail == FoliageDetailE::SHADOW;
         const Color   dark = scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.10f ), 0.62f ),
                       dim = scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.30f ), 0.8f );
-        trunk( c.y - R * sq * 0.55f + 0.08f, 0.036f, 0.022f, m_spec.m_bark, TILE_BARK );
-        for ( int k = 0; k < 3; ++k )
+        if ( shadow )
         {
-            const float a = 2.1f * k + m_rng.range( 0.0f, 0.8f );
+            pole( m_spec.m_low ? 0.4f : 0.5f, 0.034f );
+            crownShade( { c, R, sq },
+                        m_spec.m_bare ? TILE_SHADE_BARE : TILE_SHADE + static_cast<int>( m_spec.m_seed % 2 ) );
+            return;
+        }
+        if ( m_spec.m_low )
+            trunk( 0.37f, 0.042f, 0.03f, m_spec.m_bark, TILE_BARK );
+        else
+            trunk( m_spec.m_bare ? 0.5f : c.y - R * sq * 0.55f + 0.08f, 0.036f, 0.022f, m_spec.m_bark, TILE_BARK );
+        if ( m_spec.m_bare )
+        {
+            bareCrown( { c, R, sq }, m_spec.m_low ? 0.35f : 0.46f, near ? 8 : 6, m_spec.m_bark );
+            return;
+        }
+        for ( int k = 0; k < ( m_spec.m_low ? 4 : 3 ); ++k )
+        {
+            const float a = ( m_spec.m_low ? 1.57f : 2.1f ) * k + m_rng.range( 0.0f, 0.8f ),
+                        out = m_spec.m_low ? 0.21f : 0.13f;
             if ( near )
-                limb( { 0, 0.3f + 0.03f * k, 0 }, { std::cos( a ) * 0.13f, 0.52f, std::sin( a ) * 0.13f }, 0.014f,
-                      0.007f, 5, m_spec.m_bark, TILE_BARK, 0.2f, 0.6f, 0.8f, 0.4f );
+                limb( { 0, m_spec.m_low ? 0.33f : 0.3f + 0.03f * k, 0 },
+                      { c.x + std::cos( a ) * out, 0.52f, std::sin( a ) * out }, 0.014f, 0.007f, 5, m_spec.m_bark,
+                      TILE_BARK, 0.2f, 0.6f, 0.8f, 0.4f );
         }
         // The heaps: a ring round the crown, a few on top; the far version has the same ones, so its shape stays.
         struct HeapS
@@ -481,17 +414,24 @@ private:
             heaps.push_back( { c + Vector3{ std::cos( a ) * R * o, R * sq * 0.55f, std::sin( a ) * R * o },
                                R * m_rng.range( 0.43f, 0.5f ) } );
         }
-        if ( !shadow )
-        {
-            // Far away it shows between fewer clusters: the leaves' own colour, not their shade.
-            if ( near )
-                core( c, R * 0.62f, sq, dark, dim, 5, 8 );
-            else
-                core( c, R * 0.72f, sq, scaleColor( dark, 1.3f ), scaleColor( dim, 1.25f ), 4, 7 );
-            if ( near )
-                for ( const HeapS &h : heaps ) core( h.m_at, h.m_r * 0.68f, sq, dark, dim, 4, 6 );
-        }
+        // Far away it shows between fewer clusters: the leaves' own colour, not their shade. (Blossom is pale to its heart.)
+        const float deep = m_spec.m_blossom ? 1.35f : 1.0f;
+        if ( near )
+            core( c, R * 0.62f, sq, scaleColor( dark, deep ), scaleColor( dim, deep ), 5, 8 );
+        else
+            core( c, R * 0.72f, sq, scaleColor( dark, 1.3f * std::sqrt( deep ) ), scaleColor( dim, 1.25f ), 4, 7 );
+        if ( near )
+            for ( const HeapS &h : heaps )
+                core( h.m_at, h.m_r * 0.68f, sq, scaleColor( dark, deep ), scaleColor( dim, deep ), 4, 6 );
         for ( const HeapS &h : heaps ) heap( h.m_at, h.m_r, near ? 9 : 4, near ? 0.56f : 0.76f );
+        if ( !m_spec.m_berries || !near ) return;
+        for ( int k = 0; k < 26; ++k )
+        {
+            const float a = m_rng.range( 0.0f, 6.28f ), e = m_rng.range( -0.5f, 0.9f );
+            core( c + Vector3{ std::cos( a ) * std::cos( e ), std::sin( e ), std::sin( a ) * std::cos( e ) } *
+                          ( R * 1.02f ),
+                  0.016f, 1.0f, { 196, 30, 34, 255 }, { 232, 60, 56, 255 }, 2, 4 );
+        }
     }
 
     /** @brief A birch: a white trunk that shows through, hanging twigs of small leaves. */
@@ -501,6 +441,13 @@ private:
         const bool    near = m_detail == FoliageDetailE::NEAR_VIEW, shadow = m_detail == FoliageDetailE::SHADOW;
         const Color   white = { 255, 246, 228, 255 }, black = { 58, 52, 50, 255 };
         const int     sides = near ? 8 : 5;
+        if ( shadow )
+        {
+            pole( 0.55f, 0.021f );
+            crownShade( { { c.x, 0.67f, c.z }, m_spec.m_radius * 0.8f, 1.35f },
+                        m_spec.m_bare ? TILE_SHADE_BARE : TILE_SHADE_AIRY );
+            return;
+        }
         // The dark rings: built, not painted, so they stay clear from far away.
         auto ring = [&]( float y, float half )
         {
@@ -508,27 +455,27 @@ private:
             limb( { 0.008f * t, y - half, 0 }, { 0.008f * t, y + half, 0 }, r, r, sides, black, TILE_BIRCH_BARK, 0.0f,
                   0.1f, 1.0f, 1.0f );
         };
-        if ( !shadow )
-        {
-            ring( 0.10f, 0.0035f ), ring( 0.185f, 0.0030f ), ring( 0.255f, 0.0040f ), ring( 0.35f, 0.0030f );
-        }
+        ring( 0.10f, 0.0035f ), ring( 0.185f, 0.0030f ), ring( 0.255f, 0.0040f ), ring( 0.35f, 0.0030f );
         limb( { 0, -0.01f, 0 }, { 0, 0.05f, 0 }, 0.030f, 0.021f, sides, { 150, 142, 130, 255 }, TILE_BIRCH_BARK, 0.0f,
               0.1f, 0.7f, 1.0f );
         limb( { 0, 0.05f, 0 }, { 0.008f, 0.5f, 0.0f }, 0.021f, 0.015f, sides, white, TILE_BIRCH_BARK, 0.05f, 0.75f,
               1.0f, 0.95f );
         limb( { 0.008f, 0.5f, 0.0f }, { 0, 0.9f, 0 }, 0.015f, 0.004f, near ? 6 : 4, white, TILE_BIRCH_BARK, 0.2f, 0.9f,
               0.95f, 0.7f );
-        const int levels = near ? 6 : 5;
+        if ( m_spec.m_bare )
+        {
+            bareCrown( { { c.x, 0.68f, c.z }, m_spec.m_radius * 0.75f, 1.4f }, 0.5f, near ? 7 : 5,
+                       { 206, 198, 188, 255 } );
+            return;
+        }
+        const int levels = 6;
         for ( int l = 0; l < levels; ++l )
         {
             // A slender egg: widest below its middle, lower twigs hanging further out.
             const float f = ( l + 0.5f ) / levels, y = 0.42f + 0.52f * f;
             const float wide = m_spec.m_radius * std::sin( Pi * std::pow( 1.0f - f * 0.93f, 0.8f ) ) * 0.98f;
-            const int   around = std::max( 3, static_cast<int>( ( near     ? 9.0f
-                                                                  : shadow ? 5.0f
-                                                                           : 4.0f ) *
-                                                                    ( 0.45f + 0.55f * wide / m_spec.m_radius ) +
-                                                                0.5f ) );
+            const int   around = std::max(
+                3, static_cast<int>( ( near ? 9.0f : 4.6f ) * ( 0.45f + 0.55f * wide / m_spec.m_radius ) + 0.5f ) );
             const float turn = m_rng.range( 0.0f, 6.28f );
             for ( int k = 0; k < around; ++k )
             {
@@ -541,7 +488,7 @@ private:
                           TILE_BARK, 0.2f, 0.6f, 0.8f, 0.7f );
                 const Vector3 n = Vector3Normalize( d * 0.8f + Vector3{ 0, ( f - 0.35f ) * 1.6f, 0 } );
                 // The twigs hang: taller than wide, the lowest ones most.
-                const float half = ( near ? 0.088f : 0.118f ) * ( 0.75f + 0.35f * wide / m_spec.m_radius ),
+                const float half = ( near ? 0.088f : 0.114f ) * ( 0.75f + 0.35f * wide / m_spec.m_radius ),
                             tall = 1.55f - 0.6f * f;
                 card( at + Vector3{ 0, -0.3f * half * ( tall - 1.0f ), 0 }, n, half, leafColor( f, 0.55f + 0.45f * f ),
                       TILE_BIRCH + m_rng.below( 2 ), m_rng.range( -0.22f, 0.22f ), tall );
@@ -590,39 +537,65 @@ private:
         }
     }
 
+    /** @brief The shadow map's fir: plain cones with a ragged rim (no holes: its program needs no picture). */
+    void firShade()
+    {
+        const int     tiers = 4, spokes = 7;
+        const float   tipTier = static_cast<float>( m_spec.m_heaps - 1 ) / m_spec.m_heaps,
+                      tip = 0.13f + 0.7f * tipTier + 0.27f - 0.09f * tipTier;
+        const Vector2 uv = inTile( TILE_SOLID, 0.5f, 0.5f );
+        pole( 0.2f, 0.024f );
+        for ( int k = 0; k < tiers; ++k )
+        {
+            const float f = static_cast<float>( k ) / tiers, y0 = 0.10f + f * 0.72f,
+                        r = m_spec.m_radius * ( 1.0f - f * 0.78f );
+            const float top = k == tiers - 1 ? tip : y0 + 0.30f - 0.05f * f, turn = m_rng.range( 0.0f, 6.28f );
+            auto        rim = [&]( int i )
+            {
+                const float a = turn + Pi * i / spokes, out = i % 2 == 0 ? r * 1.03f : r * 0.74f;
+                return Vector3{ std::cos( a ) * out, y0 + ( i % 2 == 0 ? 0.0f : 0.03f ), std::sin( a ) * out };
+            };
+            for ( int i = 0; i < 2 * spokes; ++i )
+                for ( const Vector3 &p : { Vector3{ 0.0f, top, 0.0f }, rim( i + 1 ), rim( i ) } )
+                    m_mb.vertex2( p, { 0, 1, 0 }, WHITE, uv, { KindBark, 0.0f } );
+        }
+    }
+
     /** @brief A fir: tiers of drooping boughs round a dark cone (the tiers' places are the plain conifer's). */
     void fir()
     {
-        const bool  near = m_detail == FoliageDetailE::NEAR_VIEW, shadow = m_detail == FoliageDetailE::SHADOW;
-        const int   tiers = shadow ? 4 : m_spec.m_heaps;
+        if ( m_detail == FoliageDetailE::SHADOW )
+        {
+            firShade();
+            return;
+        }
+        const bool  near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const int   tiers = m_spec.m_heaps;
         const float tipTier = static_cast<float>( m_spec.m_heaps - 1 ) / m_spec.m_heaps,
                     tip = 0.13f + 0.7f * tipTier + 0.27f - 0.09f * tipTier;   // XmasProps.h coniferTip()
         trunk( 0.3f, 0.028f, 0.02f, m_spec.m_bark, TILE_BARK );
         const Color dark = scaleColor( m_spec.m_lo, 0.5f ), dim = scaleColor( m_spec.m_lo, 0.7f );
-        if ( !shadow )
+        // The dark heart: a cone under the boughs, so that no light shows between them.
+        const Vector2 uv = inTile( TILE_SOLID, 0.5f, 0.5f );
+        const int     sides = near ? 8 : 6;
+        for ( int k = 0; k < sides; ++k )
         {
-            // The dark heart: a cone under the boughs, so that no light shows between them.
-            const Vector2 uv = inTile( TILE_SOLID, 0.5f, 0.5f );
-            const int     sides = near ? 8 : 6;
-            for ( int k = 0; k < sides; ++k )
+            auto v = [&]( int j, bool top )
             {
-                auto v = [&]( int j, bool top )
-                {
-                    const float   a = 2.0f * Pi * j / sides;
-                    const Vector3 n = Vector3Normalize( { std::cos( a ), 0.35f, std::sin( a ) } );
-                    Color         c = top ? dim : dark;
-                    c.a = top ? 90 : 40;
-                    m_mb.vertex2( top ? Vector3{ 0.0f, tip - 0.05f, 0.0f } : Vector3{ n.x * 0.16f, 0.15f, n.z * 0.16f },
-                                  n, c, uv, { KindCore, 0.0f } );
-                };
-                v( k, false ), v( k, true ), v( k + 1, false );
-            }
+                const float   a = 2.0f * Pi * j / sides;
+                const Vector3 n = Vector3Normalize( { std::cos( a ), 0.35f, std::sin( a ) } );
+                Color         c = top ? dim : dark;
+                c.a = top ? 90 : 40;
+                m_mb.vertex2( top ? Vector3{ 0.0f, tip - 0.05f, 0.0f } : Vector3{ n.x * 0.16f, 0.15f, n.z * 0.16f }, n,
+                              c, uv, { KindCore, 0.0f } );
+            };
+            v( k, false ), v( k, true ), v( k + 1, false );
         }
         for ( int k = 0; k < tiers; ++k )
         {
             const float f = static_cast<float>( k ) / tiers;
             const float y0 = 0.125f + f * 0.70f, r = m_spec.m_radius * ( 1.0f - f * 0.80f );
-            const float rise = ( shadow ? 0.24f : 0.17f ) * ( 1.0f - 0.35f * f );
+            const float rise = 0.17f * ( 1.0f - 0.35f * f );
             const int   n = std::max( 5, ( near ? 10 : 7 ) - static_cast<int>( f * ( near ? 4.0f : 2.5f ) ) );
             const float turn = m_rng.range( 0.0f, 6.28f );
             for ( int i = 0; i < n; ++i )
@@ -658,7 +631,12 @@ private:
         const bool    near = m_detail == FoliageDetailE::NEAR_VIEW;
         const Color   dark = scaleColor( m_spec.m_lo, 0.6f ),
                       dim = scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.3f ), 0.8f );
-        if ( m_detail != FoliageDetailE::SHADOW ) core( c, R * 0.72f, 0.9f, dark, dim, 4, 7 );
+        if ( m_detail == FoliageDetailE::SHADOW )
+        {
+            crownShade( { c, R * 0.95f, 0.95f }, TILE_SHADE );
+            return;
+        }
+        core( c, R * 0.72f, 0.9f, dark, dim, 4, 7 );
         const int n = near ? 5 : 3;
         heap( c + Vector3{ 0, R * 0.35f, 0 }, R * 0.62f, near ? 6 : 4, near ? 0.6f : 0.8f );
         for ( int k = 0; k < n; ++k )
@@ -666,6 +644,314 @@ private:
             const float a = 2.0f * Pi * k / n + m_rng.range( -0.3f, 0.3f );
             heap( c + Vector3{ std::cos( a ) * R * 0.5f, m_rng.range( -0.28f, 0.05f ) * R, std::sin( a ) * R * 0.5f },
                   R * m_rng.range( 0.5f, 0.58f ), near ? 6 : 4, near ? 0.6f : 0.8f );
+        }
+    }
+
+    /** @brief The dark side of the leaves' colours: what shows between the clusters. */
+    std::pair<Color, Color> heart() const
+    {
+        const bool near = m_detail == FoliageDetailE::NEAR_VIEW;
+        return { scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.10f ), near ? 0.62f : 0.8f ),
+                 scaleColor( mixColor( m_spec.m_lo, m_spec.m_hi, 0.30f ), near ? 0.8f : 1.0f ) };
+    }
+
+    /** @brief A flat cushion of needles, part of a pine's crown. */
+    void cushion( const RoundS &crown, Vector3 at, float r, float squash )
+    {
+        const bool near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const auto [dark, dim] = heart();
+        core( at, r * 0.70f, squash, dark, dim, near ? 4 : 3, near ? 7 : 5 );
+        RoundS body = crown;
+        body.m_squash = squash;
+        const int count = near ? 9 : 5;
+        for ( int k = 0; k < count; ++k )
+        {
+            const float   a = 2.39996f * k + m_rng.range( -0.3f, 0.3f ), out = std::sqrt( ( k + 0.4f ) / count );
+            const Vector3 d = { std::cos( a ) * out, std::sqrt( std::max( 0.0f, 1.0f - out * out ) ),
+                                std::sin( a ) * out };
+            const Vector3 p = at + Vector3{ d.x * r * 0.70f, ( d.y * 0.62f - 0.10f ) * r * squash, d.z * r * 0.70f };
+            const float   up =
+                clampf( ( p.y - ( crown.m_at.y - crown.m_r * crown.m_squash ) ) / ( 2.0f * crown.m_r * crown.m_squash ),
+                        0.0f, 1.0f );
+            card( p, Vector3Normalize( Vector3{ d.x, d.y * 0.9f + 0.35f, d.z } ),
+                  r * ( near ? 0.52f : 0.68f ) * m_rng.range( 0.9f, 1.1f ),
+                  leafColor( 0.25f + 0.75f * up, 0.45f + 0.5f * d.y ), TILE_NEEDLES + m_rng.below( 2 ),
+                  m_rng.range( -0.5f, 0.5f ), 0.42f + 0.62f * squash );
+        }
+    }
+
+    /** @brief A Scots pine: grey-brown below, orange-red above, a few bare limbs, a flat, umbrella-like crown. */
+    void scots()
+    {
+        const bool    near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const int     v = m_spec.m_heaps;
+        const Color   barkLo = { 104, 84, 70, 255 }, barkHi = { 214, 122, 70, 255 };
+        const Vector3 mid = { 0.012f, 0.46f, 0.0f }, top = { 0.03f + 0.02f * v, 0.8f, 0.01f },
+                      c = top + Vector3{ 0.0f, 0.02f, 0.0f };
+        const RoundS  crown = { c + Vector3{ 0.0f, -0.03f, 0.0f }, 0.27f, 0.42f };
+        if ( m_detail == FoliageDetailE::SHADOW )
+        {
+            limb( { 0, -0.01f, 0 }, top, 0.03f, 0.012f, 3, WHITE, TILE_SOLID, 0.4f, 0.6f );
+            crownShade( crown, TILE_SHADE + v % 2 );
+            return;
+        }
+        const int sides = near ? 7 : 5;
+        if ( near )
+            limb( { 0, -0.01f, 0 }, { 0.001f, 0.04f, 0 }, 0.046f, 0.029f, sides, barkLo, TILE_BARK, 0.0f, 0.1f, 0.6f,
+                  0.95f );
+        limb( { 0.001f, near ? 0.04f : 0.0f, 0 }, mid, 0.029f, 0.023f, sides, barkLo, TILE_BARK, 0.1f, 1.0f, 0.95f,
+              1.0f );
+        limb( mid, top, 0.021f, 0.012f, sides, barkHi, TILE_BARK, 0.0f, 0.7f, 1.0f, 0.7f );
+        cushion( crown, c, 0.16f, 0.46f );
+        const int ring = near ? 5 + v : 4;
+        for ( int k = 0; k < ring; ++k )
+        {
+            const float   a = 2.0f * Pi * k / ring + m_rng.range( -0.3f, 0.3f ), r = m_rng.range( 0.13f, 0.17f );
+            const Vector3 q = c + Vector3{ std::cos( a ) * r, m_rng.range( -0.09f, 0.0f ), std::sin( a ) * r };
+            if ( near )
+                limb( Vector3Lerp( mid, top, 0.55f ), q, 0.009f, 0.004f, 4, barkHi, TILE_BARK, 0.2f, 0.6f, 0.9f, 0.5f );
+            cushion( crown, q, near ? m_rng.range( 0.095f, 0.125f ) : 0.125f, 0.5f );
+        }
+        // A lower cushion on a limb of its own, as old pines have.
+        const float   a = 1.1f + 2.4f * v;
+        const Vector3 q = { std::cos( a ) * 0.15f, 0.62f, std::sin( a ) * 0.15f };
+        if ( near ) limb( { 0.01f, 0.56f, 0.0f }, q, 0.009f, 0.004f, 4, barkHi, TILE_BARK, 0.2f, 0.6f, 1.0f, 0.6f );
+        cushion( { q, 0.12f, 0.5f }, q, 0.085f, 0.5f );
+    }
+
+    /** @brief A wind-bent pine of the coast: a leaning reddish trunk, a flat crown pushed off the sea wind. */
+    void seaPine()
+    {
+        const bool    near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const int     v = m_spec.m_heaps;
+        const Vector3 top = { 0.09f + 0.03f * v, 0.46f, 0.0f }, c = top + Vector3{ 0.04f, 0.1f, 0.0f };
+        const RoundS  crown = { c + Vector3{ 0.0f, -0.02f, 0.0f }, 0.27f, 0.62f };
+        const Color   bark = { 138, 90, 64, 255 };
+        if ( m_detail == FoliageDetailE::SHADOW )
+        {
+            limb( { 0, -0.01f, 0 }, top, 0.032f, 0.02f, 3, WHITE, TILE_SOLID, 0.4f, 0.6f );
+            crownShade( crown, TILE_SHADE + v % 2 );
+            return;
+        }
+        limb( { 0, -0.01f, 0 }, top, 0.034f, 0.022f, near ? 7 : 5, bark, TILE_BARK, 0.0f, 1.0f, 0.75f, 0.85f );
+        if ( near )
+            limb( top * 0.7f, top + Vector3{ -0.14f, 0.05f, 0.08f }, 0.013f, 0.006f, 5, bark, TILE_BARK, 0.2f, 0.8f,
+                  0.8f, 0.6f );
+        cushion( crown, c, 0.21f, 0.62f );
+        cushion( crown, c + Vector3{ -0.06f, -0.13f, 0.02f }, 0.165f, 0.58f );
+        const int ring = near ? 5 + v : 4;
+        for ( int k = 0; k < ring; ++k )
+        {
+            const float a = 2.0f * Pi * k / ring + m_rng.range( -0.3f, 0.3f );
+            cushion( crown,
+                     c + Vector3{ std::cos( a ) * 0.16f + 0.04f, m_rng.range( -0.05f, 0.05f ), std::sin( a ) * 0.14f },
+                     near ? m_rng.range( 0.105f, 0.14f ) : 0.14f, 0.52f );
+        }
+    }
+
+    /** @brief A poplar: a slim trunk, a tall narrow column of upright sprays. */
+    void poplar()
+    {
+        const bool   near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const RoundS body = { { 0.0f, 0.575f, 0.0f }, 0.15f, 2.6f };
+        if ( m_detail == FoliageDetailE::SHADOW )
+        {
+            pole( 0.4f, 0.024f );
+            crownShade( m_spec.m_bare ? body : RoundS{ body.m_at, 0.14f, 2.75f },
+                        m_spec.m_bare ? TILE_SHADE_BARE : TILE_SHADE );
+            return;
+        }
+        trunk( 0.4f, 0.026f, 0.016f, m_spec.m_bark, TILE_BARK );
+        if ( m_spec.m_bare )
+        {
+            limb( { 0, 0.38f, 0 }, { 0, 0.86f, 0 }, 0.015f, 0.004f, near ? 5 : 3, m_spec.m_bark, TILE_BARK, 0.0f, 1.0f,
+                  0.9f, 0.9f );
+            const int tiers = near ? 8 : 5;
+            for ( int k = 0; k < tiers; ++k )
+            {
+                const float f = ( k + 0.5f ) / tiers;
+                bareTier( 0.26f + 0.58f * f, 0.10f * ( 1.0f - 0.55f * f ), near ? 3 : 2, near ? 0.085f : 0.12f );
+            }
+            return;
+        }
+        const auto [dark, dim] = heart();
+        core( { 0.0f, 0.55f, 0.0f }, 0.095f, 3.2f, dark, dim, near ? 6 : 5, near ? 7 : 5 );
+        column( body, near ? 9 : 6, near ? 5 : 3, 0.158f, 0.075f );
+    }
+
+    /** @brief A tier of bare twigs growing up along a slim tree. */
+    void bareTier( float y, float r, int count, float half )
+    {
+        const float turn = m_rng.range( 0.0f, 6.28f );
+        for ( int j = 0; j < count; ++j )
+        {
+            const float   a = turn + 2.0f * Pi * j / count;
+            const Vector3 d = { std::cos( a ), 0.0f, std::sin( a ) };
+            Color         c =
+                mixColor( m_spec.m_twigLo, m_spec.m_twigHi, clampf( y + m_rng.range( -0.2f, 0.2f ), 0.0f, 1.0f ) );
+            c.a = 215;
+            card( d * r + Vector3{ 0.0f, y, 0.0f }, Vector3Normalize( d + Vector3{ 0, 0.4f, 0 } ), half, c,
+                  TILE_TWIGS + m_rng.below( 2 ), m_rng.range( -0.2f, 0.2f ), 1.3f );
+        }
+    }
+
+    /** @brief A willow at the water: a leaning trunk, a round silvery crown, a curtain of hanging twigs. */
+    void willow()
+    {
+        const bool    near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const Vector3 crown = { 0.04f, 0.62f, 0.0f }, fork = { 0.06f, 0.46f, 0.02f };
+        const float   R = 0.3f, sq = 0.8f;
+        if ( m_detail == FoliageDetailE::SHADOW )
+        {
+            limb( { 0, -0.01f, 0 }, fork, 0.046f, 0.032f, 3, WHITE, TILE_SOLID, 0.4f, 0.6f );
+            crownShade( { { 0.04f, 0.57f, 0.0f }, 0.33f, 0.92f }, m_spec.m_bare ? TILE_SHADE_AIRY : TILE_SHADE );
+            return;
+        }
+        const Color bark = { 112, 98, 80, 255 };
+        limb( { 0, -0.01f, 0 }, fork, 0.052f, 0.036f, near ? 8 : 5, bark, TILE_BARK, 0.0f, 1.0f, 0.65f, 0.85f );
+        if ( !m_spec.m_bare )
+        {
+            const auto [dark, dim] = heart();
+            core( crown, R * 0.72f, sq, dark, dim, near ? 5 : 4, near ? 8 : 6 );
+        }
+        const RoundS body = { crown, R, sq };
+        for ( int k = 0; k < 5; ++k )
+        {
+            const float   a = 2.0f * Pi * k / 5 + m_rng.range( -0.2f, 0.2f );
+            const Vector3 q = crown + Vector3{ std::cos( a ) * R * 0.5f, R * sq * 0.2f, std::sin( a ) * R * 0.5f };
+            if ( near ) limb( fork, q, 0.017f, 0.007f, 5, bark, TILE_BARK, 0.1f, 0.6f, 0.8f, 0.6f );
+            if ( !m_spec.m_bare ) heapOn( body, q, R * 0.5f, near ? 7 : 4, near ? 0.6f : 0.8f, TILE_BROAD, 4 );
+        }
+        if ( !m_spec.m_bare )
+            heapOn( body, crown + Vector3{ 0.0f, R * sq * 0.5f, 0.0f }, R * 0.55f, near ? 9 : 4, near ? 0.55f : 0.8f,
+                    TILE_BROAD, 4 );
+        // The curtain: rings of long hanging twigs, the outer one lowest.
+        for ( int g = 0; g < 2; ++g )
+        {
+            const int   n = near ? ( g == 0 ? 15 : 9 ) : ( g == 0 ? 8 : 4 );
+            const float half = near ? 0.082f : 0.125f, turn = m_rng.range( 0.0f, 6.28f );
+            for ( int k = 0; k < n; ++k )
+            {
+                const float   a = turn + 2.0f * Pi * ( k + m_rng.range( -0.25f, 0.25f ) ) / n,
+                              r = ( g == 0 ? 0.265f : 0.17f ) * m_rng.range( 0.94f, 1.06f );
+                const Vector3 d = { std::cos( a ), 0.0f, std::sin( a ) };
+                const float   tall = ( near ? 2.35f : 1.6f ) * m_rng.range( 0.88f, 1.05f ), hang = half * tall;
+                card( { crown.x + d.x * r, ( g == 0 ? 0.665f : 0.76f ) - hang, d.z * r },
+                      Vector3Normalize( d + Vector3{ 0, 0.15f, 0 } ), half,
+                      leafColor( 0.35f + 0.3f * g + m_rng.range( -0.1f, 0.15f ), 0.75f ),
+                      TILE_WILLOW + m_rng.below( 2 ), m_rng.range( -0.05f, 0.05f ), tall );
+            }
+        }
+    }
+
+    /** @brief A juniper: a dark, narrow column of fine upright sprays. */
+    void juniper()
+    {
+        const bool   near = m_detail == FoliageDetailE::NEAR_VIEW;
+        const RoundS body = { { 0.0f, 0.49f, 0.0f }, 0.2f, 2.35f };
+        if ( m_detail == FoliageDetailE::SHADOW )
+        {
+            crownShade( { body.m_at, 0.185f, 2.5f }, TILE_SHADE );
+            return;
+        }
+        const auto [dark, dim] = heart();
+        core( { 0.0f, 0.47f, 0.0f }, 0.135f, 3.0f, dark, dim, near ? 6 : 4, near ? 7 : 5 );
+        column( body, near ? 7 : 5, near ? 5 : 3, 0.212f, 0.095f );
+    }
+
+    /** @brief A piece of a far hedge (1 m tall, 1.2 m long). */
+    void hedge()
+    {
+        const auto [dark, dim] = heart();
+        const RoundS body = { { 0.0f, 0.5f, 0.0f }, 0.6f, 0.75f };
+        box( { 0.0f, 0.45f, 0.0f }, { 0.52f, 0.42f, 0.26f }, dark, dim, KindCore );
+        for ( int k = 0; k < 6; ++k )
+        {
+            const float side = k % 2 ? 1.0f : -1.0f, x = -0.42f + 0.42f * ( k / 2 );
+            card( { x, 0.52f + m_rng.range( -0.05f, 0.08f ), side * 0.18f },
+                  Vector3Normalize( Vector3{ 0.0f, 0.55f, side } ), 0.40f, leafColor( 0.55f, 0.75f ),
+                  TILE_BROAD + m_rng.below( 4 ), m_rng.range( 0.0f, 6.28f ), 1.1f );
+        }
+    }
+
+    /**
+     * @brief A vine row's piece, VineSeg long along z, hanging below its origin by VineTop: a post, wires, two gnarled
+     *        stocks, the leafy hedge along the wires, grapes; bare: stocks and canes with snow on them.
+     */
+    void vine()
+    {
+        const bool  near = m_detail == FoliageDetailE::NEAR_VIEW, shadow = m_detail == FoliageDetailE::SHADOW;
+        const float h = VineSeg * 0.5f, full = m_spec.m_full;
+        const Color post = { 142, 116, 88, 255 }, wire = { 150, 150, 146, 255 }, stock = { 98, 74, 57, 255 },
+                    cane = { 128, 94, 65, 255 };
+        auto        at = []( float x, float y, float z ) { return Vector3{ x, y - VineTop, z }; };
+        box( at( 0.0f, 0.80f, -h ), { 0.042f, 0.82f, 0.042f }, scaleColor( post, 0.8f ), post, KindBark );
+        if ( near )
+            for ( float y : { 0.62f, 1.38f } )
+                limb( at( 0.0f, y, -h ), at( 0.0f, y, h ), 0.006f, 0.006f, 3, wire, TILE_SOLID, 0.4f, 0.6f );
+        for ( float z : { -0.8f, 0.8f } )
+        {
+            const float lean = m_rng.range( -0.03f, 0.03f );
+            limb( at( 0.0f, -0.02f, z ), at( lean, 0.36f, z + 0.03f ), 0.036f, 0.030f, near ? 5 : 3, stock, TILE_BARK,
+                  0.0f, 0.5f, 0.7f, 1.0f );
+            limb( at( lean, 0.36f, z + 0.03f ), at( 0.0f, 0.64f, z - 0.02f ), 0.030f, 0.022f, near ? 5 : 3, stock,
+                  TILE_BARK, 0.5f, 1.0f, 1.0f, 0.9f );
+            if ( !near ) continue;
+            for ( float s : { -1.0f, 1.0f } )
+                limb( at( 0.0f, 0.62f, z ), at( 0.02f * s, 0.64f, z + 0.75f * s ), 0.015f, 0.009f, 4, cane, TILE_BARK,
+                      0.0f, 0.6f );
+            if ( !m_spec.m_bare ) continue;
+            for ( int k = 0; k < 4; ++k )
+            {
+                const float dz = -0.6f + 0.4f * k + m_rng.range( -0.1f, 0.1f );
+                limb(
+                    at( 0.0f, 0.62f, z + dz ),
+                    at( m_rng.range( -0.08f, 0.08f ), m_rng.range( 1.0f, 1.35f ), z + dz + m_rng.range( -0.1f, 0.1f ) ),
+                    0.010f, 0.005f, 3, cane, TILE_BARK, 0.0f, 0.6f );
+            }
+            for ( float s : { -1.0f, 1.0f } )
+                limb( at( 0.0f, 0.655f, z ), at( 0.02f * s, 0.67f, z + 0.7f * s ), 0.012f, 0.008f, 4, m_spec.m_snow,
+                      TILE_SOLID, 0.4f, 0.6f );
+        }
+        if ( m_spec.m_bare )
+        {
+            if ( !near ) box( at( 0.0f, 0.64f, 0.0f ), { 0.022f, 0.022f, h }, cane, m_spec.m_snow, KindBark );
+            return;
+        }
+        // The hedge: a dark heart along the wires, bunches of leaves on both its sides and along its top.
+        const auto [dark, dim] = heart();
+        const float wide = shadow ? 0.30f : 0.15f, tall = ( shadow ? 0.42f : 0.36f ) * ( 0.75f + 0.25f * full );
+        box( at( 0.0f, 1.08f, 0.0f ), { wide * ( 0.6f + 0.4f * full ), tall, h }, dark, dim, KindCore );
+        if ( shadow ) return;
+        const RoundS body = { at( 0.0f, 1.08f, 0.0f ), 0.5f, 1.0f };
+        const int    count = near ? 7 : 3;
+        const float  size = ( near ? 0.36f : 0.56f ) * ( 0.7f + 0.3f * full );
+        for ( int k = 0; k < count; ++k )
+            for ( int row = 0; row < ( near ? 3 : 2 ); ++row )
+            {
+                const float   side = row == 2   ? 0.0f
+                                     : row == 1 ? 1.0f
+                                                : -1.0f,
+                              z = -h + VineSeg * ( k + 0.5f + 0.25f * side + m_rng.range( -0.12f, 0.12f ) ) / count;
+                const Vector3 p = at( side * 0.15f + m_rng.range( -0.03f, 0.03f ),
+                                      row == 2 ? 1.38f : 1.04f + m_rng.range( -0.10f, 0.12f ), z );
+                Color         c = leafColor( row == 2 ? 0.85f : 0.55f, row == 2 ? 1.0f : 0.7f );
+                if ( ( k + m_rng.below( 3 ) ) % 3 == 0 )
+                {
+                    const unsigned char a = c.a;
+                    c = mixColor( m_spec.m_lo, m_spec.m_third, m_rng.range( 0.65f, 1.0f ) );
+                    c.a = a;
+                }
+                card( p, Vector3Normalize( Vector3{ side, row == 2 ? 1.0f : 0.45f, 0.0f } ),
+                      size * m_rng.range( 0.9f, 1.1f ), c, TILE_VINE + m_rng.below( 2 ), m_rng.range( 0.0f, 6.28f ) );
+            }
+        if ( !near || m_spec.m_grape.a == 0 ) return;
+        const Color light = mixColor( m_spec.m_grape, { 150, 120, 170, 255 }, 0.45f );
+        for ( int k = 0; k < 6; ++k )
+        {
+            const float z = -1.3f + 0.52f * k + m_rng.range( -0.08f, 0.08f ),
+                        x = ( k % 2 ? 1.0f : -1.0f ) * m_rng.range( 0.27f, 0.33f );
+            core( at( x, m_rng.range( 0.70f, 0.80f ), z ), 0.07f, 1.75f, m_spec.m_grape, light, 3, 5 );
         }
     }
 };
@@ -696,89 +982,6 @@ std::vector<Vector3> foliageShape( const MeshBuilder &mb )
         out.push_back( q );
     }
     return out;
-}
-
-Texture2D makeLeafTexture( int size )
-{
-    const int          tile = size / TilesAcross, tiles = TilesAcross * TilesAcross;
-    std::vector<TileS> level( static_cast<size_t>( tiles ), TileS( 1 ) );
-    std::vector<float> stands(
-        level.size() );   // how much of each tile the cut leaves at full size: the smaller copies keep it
-    // Each tile its own dice, so they may be painted side by side.
-    auto paint = [&]( int k )
-    {
-        Rng    rng( 5100u + 37u * k );
-        TileS &out = level[static_cast<size_t>( k )];
-        if ( k == TILE_BARK || k == TILE_BIRCH_BARK )
-            out = barkTile( tile, rng, k == TILE_BIRCH_BARK );
-        else if ( k >= TILE_BROAD && k < TILE_BROAD + 4 )
-            out = broadTile( tile, rng );
-        else if ( k >= TILE_BIRCH && k < TILE_BIRCH + 2 )
-            out = birchTile( tile, rng );
-        else if ( k >= TILE_FIR && k < TILE_FIR + 2 )
-            out = firTile( tile, rng, false );
-        else if ( k == TILE_FIR_TOP )
-            out = firTile( tile, rng, true );
-        else
-        {
-            out = TileS( tile, 0.5f );
-            std::fill( out.m_a.begin(), out.m_a.end(), 1.0f );
-        }
-        stands[static_cast<size_t>( k )] = standing( out, 1.0f );
-    };
-    const int                threads = std::clamp( static_cast<int>( std::thread::hardware_concurrency() ), 1, 8 );
-    std::atomic<int>         next{ 0 };
-    std::vector<std::thread> pool;
-    auto                     work = [&]
-    {
-        for ( int k = next++; k < tiles; k = next++ ) paint( k );
-    };
-    for ( int i = 1; i < threads; ++i ) pool.emplace_back( work );
-    work();
-    for ( std::thread &t : pool ) t.join();
-    std::vector<unsigned char> data;
-    int                        mips = 0;
-    for ( int w = size; w >= 1; w /= 2, ++mips )
-    {
-        const int    n = std::max( 1, w / TilesAcross );
-        const size_t at = data.size();
-        data.resize( at + static_cast<size_t>( w ) * w * 4 );
-        for ( int k = 0; k < tiles; ++k )
-        {
-            const TileS &t = level[static_cast<size_t>( k )];
-            float        lo = 1.0f, hi = 6.0f;
-            for ( int i = 0; i < 8 && mips > 0 && stands[static_cast<size_t>( k )] < 0.99f; ++i )
-            {
-                const float m = 0.5f * ( lo + hi );
-                ( standing( t, m ) < stands[static_cast<size_t>( k )] ? lo : hi ) = m;
-            }
-            for ( int y = 0; y < n; ++y )
-                for ( int x = 0; x < n; ++x )
-                {
-                    const int px = ( k % TilesAcross ) * n + x, py = ( k / TilesAcross ) * n + y;
-                    if ( px >= w || py >= w ) continue;   // the last copies are smaller than the tiles' grid
-                    unsigned char *q = &data[at + ( static_cast<size_t>( py ) * w + px ) * 4];
-                    const size_t   s = static_cast<size_t>( y ) * t.m_n + x;
-                    auto           b = []( float v )
-                    { return static_cast<unsigned char>( 255.0f * clampf( v, 0.0f, 1.0f ) + 0.5f ); };
-                    q[0] = b( t.m_r[s] ), q[1] = b( t.m_g[s] ), q[2] = b( t.m_b[s] ), q[3] = b( t.m_a[s] * lo );
-                }
-        }
-        for ( TileS &t : level ) t = halved( t );
-    }
-    if ( const std::string dump = debugSwitch( "leafdump" ); !dump.empty() )
-    {
-        Image img = { data.data(), size, size, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
-        ExportImage( img, dump.c_str() );
-    }
-    Texture2D t = {};
-    t.id = rlLoadTexture( data.data(), size, size, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, mips );
-    t.width = t.height = size;
-    t.mipmaps = mips;
-    t.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
-    SetTextureFilter( t, TEXTURE_FILTER_TRILINEAR );
-    SetTextureWrap( t, TEXTURE_WRAP_CLAMP );
-    return t;
 }
 
 }   // namespace evergreen

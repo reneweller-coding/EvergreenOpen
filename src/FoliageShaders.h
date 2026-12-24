@@ -94,11 +94,12 @@ uniform float shadowHw;
 uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float shadowTexel;
+uniform vec4 seasonLook;     // x snow lying (Shaders.h)
 out vec2 fragUv;
 out vec3 fragBase;
 out vec3 fragAmb;    // the light of the sky and the ground
 out vec3 fragSun;    // the sun's light that reaches this place
-out vec4 fragLit;    // x turned to the sun, y 0, z 1 a leaf 0 bark, w 1 a bough (two sides)
+out vec4 fragLit;    // x turned to the sun, y snow lying on it, z 1 a leaf 0 bark, w 1 a bough (two sides)
 out vec3 fragGlow;   // the sun shining through the leaves
 out vec4 fragHaze;   // the haze's colour, how much of it
 float hash( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
@@ -170,8 +171,14 @@ void main()
     float occ = vertexColor.a;
     float lit = sunAt( middle + sunDir * wide * ( bark > 0.5 ? 0.02 : 0.1 ) );
     fragSun = sunColor * lit;
-    fragLit = vec4( dot( n, sunDir ), 0.0, 1.0 - bark, kind > 10.5 ? 1.0 : 0.0 );
-    fragAmb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 ) * mix( 0.5, 1.08, occ ) * mix( 0.86, 1.0, lit );
+    // Snow: on what looks up, less low down (nearly bare trunks).
+    float snow = seasonLook.x * smoothstep( 0.18, 0.72, n.y ) * ( 0.55 + 0.45 * smoothstep( 0.05, 0.5, vertexPosition.y ) ) * ( 1.0 - 0.6 * bark );
+    fragLit = vec4( dot( n, sunDir ), snow, 1.0 - bark, kind > 10.5 ? 1.0 : 0.0 );
+    vec3 amb = mix( groundAmbient, skyAmbient, n.y * 0.5 + 0.5 );
+    // Blossom scatters light: brighter in the shade, less blue.
+    float pale = smoothstep( 0.5, 0.75, min( base.r, min( base.g, base.b ) ) ) * ( 1.0 - bark );
+    amb = mix( amb, vec3( dot( amb, vec3( 0.36, 0.4, 0.24 ) ) ) * vec3( 1.42, 1.36, 1.42 ), pale * 0.7 );
+    fragAmb = amb * mix( 0.5 + 0.2 * pale, 1.08, occ ) * mix( 0.86, 1.0, lit );
     // Against the sun the leaves glow, most at the crown's rim where it is thin.
     float toSun = max( dot( -v, sunDir ), 0.0 );
     float rim = 1.0 - abs( dot( n, v ) );
@@ -202,6 +209,7 @@ in vec3 fragGlow;
 in vec4 fragHaze;
 uniform sampler2D texture0;   // the leaf texture: r shade, g towards yellow, b thin (shines through), a the shape
 uniform float mirrored;
+uniform vec4 seasonLook;
 out vec4 finalColor;
 void main()
 {
@@ -209,7 +217,10 @@ void main()
     if ( t.a < 0.5 ) discard;
     float leaf = fragLit.z;
     vec3 base = fragBase * ( 0.56 + 0.88 * t.r );
-    base = mix( base, base * vec3( 1.22, 1.10, 0.66 ), t.g * leaf );
+    bool twigs = fragUv.y > 0.5 && fragUv.y < 0.625 && fragUv.x > 0.5;   // TILE_TWIGS: g says where snow lies
+    base = twigs ? mix( base, vec3( 0.88, 0.90, 0.95 ), t.g * seasonLook.x )
+                 : mix( base, base * vec3( 1.22, 1.10, 0.66 ), t.g * leaf );
+    if ( fragLit.y > 0.0 && !twigs ) base = mix( base, vec3( 0.88, 0.90, 0.95 ) * ( 0.80 + 0.3 * t.r ), smoothstep( 0.25, 0.6, fragLit.y + ( t.r - 0.45 ) * 0.9 ) * 0.92 );
     // The sun: painted rather than computed, each leaf catches it or not.
     float d = fragLit.x + ( t.r - 0.5 ) * 0.7;
     float lit = mix( max( d, 0.0 ), smoothstep( -0.12, 0.5, d ) * ( 0.62 + 0.38 * clamp( d, 0.0, 1.0 ) ), leaf );
@@ -224,13 +235,29 @@ void main()
 }
 )";
 
-/** @brief Vertex stage of the trees in the shadow map: the clusters turned to the sun. */
+/**
+ * @brief Vertex stage of the trees in the shadow map. A crown is one card (normal.z below -1.5: x, y its half axes),
+ *        stretched to what its round body looks like from the sun, its picture turned as each tree likes (a bare crown's,
+ *        below -2.5, stays upright and only swaps its sides).
+ */
 inline const char *FoliageDepthVs = EVERGREEN_FOLIAGE_PLACE R"(
 out vec2 fragUv;
 void main()
 {
     vec3 middle;
     vec3 wp = foliagePlace( middle );
+    if ( vertexNormal.z < -1.5 )
+    {
+        float any = fract( sin( dot( instanceTransform[3].xz, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+        float a = vertexNormal.z < -2.5 ? 0.0 : any * 6.2832;
+        float ca = cos( a ), sa = sin( a );
+        vec2 k = vertexTexCoord2;
+        if ( any > 0.5 ) k.x = -k.x;
+        k = vec2( k.x * ca - k.y * sa, k.x * sa + k.y * ca );
+        float across = vertexNormal.x * length( instanceTransform[0].xyz ), high = vertexNormal.y * length( instanceTransform[1].xyz ) * cardUp.y;
+        float along = sqrt( high * high + across * across * ( 1.0 - cardUp.y * cardUp.y ) );
+        wp = middle + cardRight * k.x * across + cardUp * k.y * along;
+    }
     fragUv = vertexTexCoord;
     gl_Position = mvp * vec4( wp, 1.0 );
 }
