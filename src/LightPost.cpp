@@ -84,37 +84,40 @@ void liftSun( LightS &l, float least )
 
 }   // namespace
 
-void lightMood( LightS &l, const CourseLookS &look )
+void lightMood( LightS &l, const CourseLookS &look, MoodE mood )
 {
     if ( !renderProfile().m_moods ) return;
+    // The course's own time of day; at another one (a chosen tee time) that one's colours lead.
+    const bool  native = mood == ( look.m_theme == ThemeE::LAKES ? MoodE::MORNING : MoodE::AFTERNOON );
+    const float own = native ? 1.0f : 0.2f;
     switch ( look.m_theme )
     {
     case ThemeE::PARKLAND:
         // The park on a golden afternoon: a warm sun, blue in the shade, light green thrown up by the lawns.
         l.m_rich = 1.0f;
-        l.m_sunColor = mixed( l.m_sunColor, { 1.36f, 1.10f, 0.76f }, 0.85f );
-        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.46f, 0.56f, 0.74f }, 0.8f );
-        l.m_groundAmbient = { 0.36f, 0.38f, 0.21f };
-        l.m_zenith = mixed( l.m_zenith, { 0.20f, 0.47f, 0.88f }, 0.8f );
-        l.m_horizon = mixed( l.m_horizon, { 0.96f, 0.89f, 0.76f }, 0.7f );
-        l.m_fogColor = mixed( l.m_fogColor, { 0.88f, 0.86f, 0.76f }, 0.7f );
+        l.m_sunColor = mixed( l.m_sunColor, { 1.36f, 1.10f, 0.76f }, 0.85f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.46f, 0.56f, 0.74f }, 0.8f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.36f, 0.38f, 0.21f }, own );
+        l.m_zenith = mixed( l.m_zenith, { 0.20f, 0.47f, 0.88f }, 0.8f * own );
+        l.m_horizon = mixed( l.m_horizon, { 0.96f, 0.89f, 0.76f }, 0.7f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.88f, 0.86f, 0.76f }, 0.7f * own );
         l.m_shade = 0.12f;
         l.m_lowTint = { 0.95f, 1.0f, 1.06f };
         l.m_highTint = { 1.03f, 1.0f, 0.95f };
-        l.m_grade = { 1.02f, 1.0f, 0.97f };
+        l.m_grade = mixed( l.m_grade, { 1.02f, 1.0f, 0.97f }, own );
         l.m_saturation = 1.16f;
         l.m_cloudShadow = 0.34f;
         break;
     case ThemeE::LAKES:
         // The lakes on a clear morning: a silver sun, crisp air, cool blue in the shade that never gets dark.
         l.m_rich = 1.0f;
-        liftSun( l, 27.0f * DegToRad );
-        l.m_sunColor = mixed( l.m_sunColor, { 1.26f, 1.13f, 0.93f }, 0.85f );
-        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.54f, 0.68f, 0.86f }, 0.8f );
-        l.m_groundAmbient = { 0.34f, 0.40f, 0.30f };
-        l.m_zenith = mixed( l.m_zenith, { 0.22f, 0.51f, 0.88f }, 0.8f );
-        l.m_horizon = mixed( l.m_horizon, { 0.88f, 0.92f, 0.94f }, 0.7f );
-        l.m_fogColor = mixed( l.m_fogColor, { 0.80f, 0.88f, 0.93f }, 0.7f );
+        if ( native ) liftSun( l, 27.0f * DegToRad );
+        l.m_sunColor = mixed( l.m_sunColor, { 1.26f, 1.13f, 0.93f }, 0.85f * own );
+        l.m_skyAmbient = mixed( l.m_skyAmbient, { 0.54f, 0.68f, 0.86f }, 0.8f * own );
+        l.m_groundAmbient = mixed( l.m_groundAmbient, { 0.34f, 0.40f, 0.30f }, own );
+        l.m_zenith = mixed( l.m_zenith, { 0.22f, 0.51f, 0.88f }, 0.8f * own );
+        l.m_horizon = mixed( l.m_horizon, { 0.88f, 0.92f, 0.94f }, 0.7f * own );
+        l.m_fogColor = mixed( l.m_fogColor, { 0.80f, 0.88f, 0.93f }, 0.7f * own );
         l.m_fogDensity *= 0.85f;
         l.m_mist *= 0.75f;
         l.m_shade = 0.16f;

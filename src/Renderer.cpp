@@ -381,7 +381,7 @@ LightS lightFor( MoodE mood, const CourseLookS &look )
         l.m_figureSky = { 1.0f / 1.6f, 1.0f / 1.4f, 1.0f / 1.12f };
         l.m_figureGround = { 1.0f / 2.0f, 1.0f / 1.7f, 1.0f / 1.3f };
     }
-    lightMood( l, look );
+    lightMood( l, look, mood );
     l.m_zenith = tinted( l.m_zenith, look.m_skyTint );
     l.m_horizon = tinted( l.m_horizon, look.m_skyTint );
     l.m_fogColor = mix3( l.m_fogColor, tinted( l.m_fogColor, look.m_skyTint ), 0.5f );

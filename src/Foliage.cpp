@@ -11,9 +11,12 @@
 #include <rlgl.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <string>
+#include <thread>
+#include <utility>
 #include <vector>
 
 namespace evergreen
@@ -687,29 +690,41 @@ std::vector<Vector3> foliageShape( const MeshBuilder &mb )
 Texture2D makeLeafTexture( int size )
 {
     const int          tile = size / TilesAcross, tiles = TilesAcross * TilesAcross;
-    std::vector<TileS> level;
-    std::vector<float> stands;   // how much of each tile the cut leaves at full size: the smaller copies keep it
-    for ( int k = 0; k < tiles; ++k )
+    std::vector<TileS> level( static_cast<size_t>( tiles ), TileS( 1 ) );
+    std::vector<float> stands(
+        level.size() );   // how much of each tile the cut leaves at full size: the smaller copies keep it
+    // Each tile its own dice, so they may be painted side by side.
+    auto paint = [&]( int k )
     {
-        Rng rng( 5100u + 37u * k );
+        Rng    rng( 5100u + 37u * k );
+        TileS &out = level[static_cast<size_t>( k )];
         if ( k == TILE_BARK || k == TILE_BIRCH_BARK )
-            level.push_back( barkTile( tile, rng, k == TILE_BIRCH_BARK ) );
+            out = barkTile( tile, rng, k == TILE_BIRCH_BARK );
         else if ( k >= TILE_BROAD && k < TILE_BROAD + 4 )
-            level.push_back( broadTile( tile, rng ) );
+            out = broadTile( tile, rng );
         else if ( k >= TILE_BIRCH && k < TILE_BIRCH + 2 )
-            level.push_back( birchTile( tile, rng ) );
+            out = birchTile( tile, rng );
         else if ( k >= TILE_FIR && k < TILE_FIR + 2 )
-            level.push_back( firTile( tile, rng, false ) );
+            out = firTile( tile, rng, false );
         else if ( k == TILE_FIR_TOP )
-            level.push_back( firTile( tile, rng, true ) );
+            out = firTile( tile, rng, true );
         else
         {
-            TileS t( tile, 0.5f );
-            std::fill( t.m_a.begin(), t.m_a.end(), 1.0f );
-            level.push_back( t );
+            out = TileS( tile, 0.5f );
+            std::fill( out.m_a.begin(), out.m_a.end(), 1.0f );
         }
-        stands.push_back( standing( level.back(), 1.0f ) );
-    }
+        stands[static_cast<size_t>( k )] = standing( out, 1.0f );
+    };
+    const int                threads = std::clamp( static_cast<int>( std::thread::hardware_concurrency() ), 1, 8 );
+    std::atomic<int>         next{ 0 };
+    std::vector<std::thread> pool;
+    auto                     work = [&]
+    {
+        for ( int k = next++; k < tiles; k = next++ ) paint( k );
+    };
+    for ( int i = 1; i < threads; ++i ) pool.emplace_back( work );
+    work();
+    for ( std::thread &t : pool ) t.join();
     std::vector<unsigned char> data;
     int                        mips = 0;
     for ( int w = size; w >= 1; w /= 2, ++mips )

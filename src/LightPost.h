@@ -21,8 +21,9 @@ struct LightS;
  *        landscapes keep the light they have for now).
  * @param[in,out] light  its light so far (lightFor())
  * @param[in]     look   its look
+ * @param[in]     mood   the time of day it is played at
  */
-void lightMood( LightS &light, const CourseLookS &look );
+void lightMood( LightS &light, const CourseLookS &look, MoodE mood );
 
 /** @brief Makes the light's extra pictures; the renderer owns one. */
 class LightPost
