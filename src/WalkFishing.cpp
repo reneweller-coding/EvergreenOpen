@@ -130,7 +130,7 @@ GearS gearAt( const Terrain &t, const FishSpotS &s, Vector3 lead )
     {
         g.m_fork = s.m_seat + lead * 0.33f + F * 0.10f;
         g.m_butt = s.m_seat + lead * 0.27f - F * 0.62f;
-        g.m_bucket = s.m_seat + lead * 0.22f - F * 0.95f;
+        g.m_bucket = s.m_seat + lead * 0.27f - F * 0.95f;
     }
     else
     {
@@ -257,7 +257,7 @@ void Cosy::fishSit( Game &g )
         w.m_feet = w.m_spot.m_seat + F * ( 0.45f * legs );
         w.m_feet.y = w.m_spot.m_level + 0.03f;
         w.m_groundL = w.m_groundR = 0.0f;
-        w.m_way = { w.m_spot.m_from, w.m_stand };
+        w.m_way = { w.m_spot.m_from, w.m_spot.m_seat - F * 1.5f - lead * 0.32f, w.m_spot.m_seat - F * 0.55f - lead * 0.12f, w.m_stand };   // past the bucket
     }
     else
     {
@@ -407,6 +407,7 @@ void Cosy::fishFrame( Game &g, float dt, bool action )
         // A test run: only this one, true to its measure.
         w.m_game.m_fish = f;
         w.m_game.m_cm = lerpf( fishInfo( f ).m_min, fishInfo( f ).m_max, 0.62f );
+        w.m_game.m_biteAt = 1.6f, w.m_game.m_nibble[0] = 0.7f, w.m_game.m_nibble[1] = w.m_game.m_nibble[2] = 0.0f;
     }
     const FishStepE before = w.m_game.m_step;
     const unsigned  ev = fishUpdate( w.m_game, w.m_when, m_demo && !wishedPlace() ? nullptr : &g.m_settings, dt, press, hold );
@@ -602,10 +603,12 @@ void Cosy::fishPose( Game &g, SwingPoseS &pose, float dt )
     p.m_on = true;
     p.m_edge = w.m_spot.m_jetty;
     p.m_down = w.m_down;
+    p.m_tall = ( w.m_made[q.m_fish] ? w.m_fish[q.m_fish].m_under : 0.15f ) * drawnLength( q.m_fish, q.m_cm ) * 1.9f;
+    p.m_take = ramp( w.m_down, 0.45f, 1.0f );
     p.m_span = drawnLength( q.m_fish, q.m_cm ) * ( q.m_fish == static_cast<int>( FishE::GOLF_BALL ) ? 1.6f : 1.0f );
     pose.m_walk = 0.0f;
-    // the seat over the feet's ground: on the bank a hand's breadth (the origin lies level with it), on the jetty the planks
-    pose.m_sit = std::max( 0.05f, w.m_spot.m_jetty ? w.m_spot.m_seat.y - m_at.y : 0.05f );
+    // the seat over the feet: on the bank level with the origin, on the jetty the planks
+    pose.m_sit = std::max( 0.012f, w.m_spot.m_jetty ? w.m_spot.m_seat.y - m_at.y : 0.0f );
     pose.m_groundL = w.m_groundL * w.m_down;
     pose.m_groundR = w.m_groundR * w.m_down;
     pose.m_fish = p;
@@ -629,6 +632,18 @@ Matrix Cosy::walkMatrix( const Game &g, float yaw ) const
 namespace
 {
 
+/** @return the rod resting: its end on the ground beside the seat, the blank over the fork's head, out over the water */
+RodFrameS restingRod( const GearS &gear, Vector3 forward )
+{
+    const Vector3 fork = gear.m_fork + Vector3{ 0.0f, 0.375f, 0.0f }, butt = gear.m_butt + Vector3{ 0.0f, 0.03f, 0.0f }, up = { 0.0f, 1.0f, 0.0f };
+    RodFrameS     r;
+    r.m_dir = Vector3Normalize( fork - butt );
+    r.m_at = butt + r.m_dir * 0.22f;
+    r.m_up = Vector3Normalize( std::fabs( r.m_dir.y ) > 0.985f ? forward * -1.0f : up - r.m_dir * Vector3DotProduct( up, r.m_dir ) );
+    r.m_bend = { 0.0f, -0.05f, 0.0f };
+    return r;
+}
+
 /** @brief The rod where the hands hold it, or resting in its fork, or between the two. */
 RodFrameS rodFrame( const WalkFishingS &w, const Golfer &golfer, const Matrix &gm )
 {
@@ -638,13 +653,12 @@ RodFrameS rodFrame( const WalkFishingS &w, const Golfer &golfer, const Matrix &g
     const Vector3 dir = turnBy( gm, { -c.m4, -c.m5, -c.m6 } );
     r.m_at = Vector3Transform( { c.m12, c.m13, c.m14 }, gm ) + dir * 0.07f;
     r.m_dir = dir;
-    // In the fork: the butt on the ground beside the seat, the blank over the fork's head, out over the water.
-    const GearS   gear = gearAt( *w.m_terrain, w.m_spot, leadSide( w, w.m_spot.m_yaw ) );
-    const Vector3 F = w.m_spot.forward(), fork = gear.m_fork + Vector3{ 0.0f, 0.375f, 0.0f }, butt = gear.m_butt + Vector3{ 0.0f, 0.03f, 0.0f };
-    const Vector3 rd = Vector3Normalize( fork - butt );
-    const float   k = ramp( w.m_pose.m_show, 0.12f, 0.9f );
-    r.m_at = Vector3Lerp( r.m_at, butt + rd * 0.22f, k );
-    r.m_dir = Vector3Normalize( Vector3Lerp( r.m_dir, rd, k ) );
+    const Vector3   F = w.m_spot.forward();
+    const RodFrameS q = restingRod( gearAt( *w.m_terrain, w.m_spot, leadSide( w, w.m_spot.m_yaw ) ), F );
+    // out of the fork while sitting down, back into it while both hands have the catch
+    const float k = std::max( ramp( w.m_pose.m_show, 0.12f, 0.9f ), 1.0f - ramp( w.m_pose.m_take, 0.25f, 1.0f ) );
+    r.m_at = Vector3Lerp( r.m_at, q.m_at, k );
+    r.m_dir = Vector3Normalize( Vector3Lerp( r.m_dir, q.m_dir, k ) );
     r.m_up = Vector3Normalize( up - r.m_dir * Vector3DotProduct( up, r.m_dir ) );
     if ( std::fabs( r.m_dir.y ) > 0.985f ) r.m_up = Vector3Normalize( F * -1.0f );
     // The bend: towards where the line pulls, a trace of its own weight.
@@ -759,7 +773,7 @@ void Cosy::fishMotion( Game &g, const Matrix &gm, float dt )
     const Vector3 pl = Vector3Transform( g.m_golfer.palm( true ), gm ), pr = Vector3Transform( g.m_golfer.palm( false ), gm );
     const int     f = q.m_fish;
     const float   len = drawnLength( f, q.m_cm );
-    const Vector3 inHands = ( pl + pr ) * 0.5f + Vector3{ 0.0f, ( w.m_made[f] ? w.m_fish[f].m_under : 0.15f ) * len + 0.012f, 0.0f };
+    const Vector3 inHands = ( pl + pr ) * 0.5f + Vector3{ 0.0f, ( w.m_made[f] ? w.m_fish[f].m_under : 0.15f ) * len * ( fishInfo( f ).m_find ? 1.0f : 0.78f ), 0.0f };   // (a body is slimmer where the hands are)
     if ( q.m_step == FishStepE::LAND )
     {
         const float u = t / FishRulesS::LandTime;
@@ -805,10 +819,11 @@ void Cosy::fishCompanion( const Game &g, CompanionFrameS &f )
     else
     {
         // Beside the seat, as far down as it stays dry.
-        f.m_sitAt = s.m_seat + T * 0.74f - F * 0.05f;
+        const float side = 0.92f;   // room for a hop of joy
+        f.m_sitAt = s.m_seat + T * side - F * 0.05f;
         for ( float back = 0.05f; back < 1.3f; back += 0.15f )
         {
-            const Vector3 p = s.m_seat + T * 0.74f - F * back;
+            const Vector3 p = s.m_seat + T * side - F * back;
             bool          dry = true;
             for ( float a = 0.0f; a < 6.2f; a += 0.785f ) dry = dry && g.m_terrain.waterLevelAt( p.x + std::sin( a ) * 0.4f, p.z + std::cos( a ) * 0.4f ) == Terrain::NoWater;
             f.m_sitAt = p;
@@ -817,7 +832,7 @@ void Cosy::fishCompanion( const Game &g, CompanionFrameS &f )
     }
     const FishStepE q = w.m_game.m_step;
     f.m_sitLook = q == FishStepE::LAND || q == FishStepE::SHOW || q == FishStepE::RELEASE ? w.m_catch : w.m_float;
-    f.m_sitCue = w.m_mood;
+    f.m_sitCue = s.m_jetty && w.m_mood == 1 ? 2 : w.m_mood;   // no spinning about on the narrow planks
 }
 
 void Cosy::fishCamera( const Game &g, CamInputS &ci ) const
@@ -878,10 +893,30 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
     w.m_left = g.m_settings.m_leftHanded[0];
     const bool      sat = m_walkStep == WalkStepE::FISH || ( m_walkStep == WalkStepE::PAUSE && m_walkPaused == WalkStepE::FISH );
     const bool      here = sat && w.m_phase != FishPhaseE::NONE;
-    auto            gear = [&]( const GearS &q2, float yaw, bool fork )
+    const bool      rodOut = here && w.m_phase != FishPhaseE::GO && w.m_phase != FishPhaseE::BACK;
+    // The rod: the cork, the reel under it with its turning crank, the blank in pieces along its bend, thinner towards
+    // the tip.
+    auto rodDraw = [&]( const RodFrameS &rod, int pieces )
     {
-        list.add( k.m_bucket, MatrixMultiply( MatrixRotateY( yaw + 2.6f ), MatrixTranslate( q2.m_bucket.x, q2.m_bucket.y, q2.m_bucket.z ) ), 0, 0.006f );
-        if ( fork ) list.add( k.m_fork, MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( q2.m_fork.x, q2.m_fork.y, q2.m_fork.z ) ), 0, 0.004f );
+        list.add( k.m_grip, alongY( rod.m_dir, rod.m_up, rod.m_at ), 0, 0.004f );
+        const Vector3 reelAt = rod.m_at + rod.m_dir * 0.075f - rod.m_up * 0.060f, x = Vector3CrossProduct( rod.m_dir, rod.m_up );
+        const Matrix  reel = frameOf( x, rod.m_dir, rod.m_up, reelAt );
+        list.add( k.m_reel, reel, 0, 0.0035f );
+        list.add( k.m_crank, MatrixMultiply( MatrixRotateX( w.m_pose.m_crank ), w.m_left ? frameOf( x * -1.0f, rod.m_dir * -1.0f, rod.m_up, reelAt ) : reel ), 0, 0.003f );
+        Vector3 a = rod.at( 0.08f );
+        for ( int i = 0; i < pieces; ++i )
+        {
+            const Vector3 e = rod.at( lerpf( 0.08f, RodLength, static_cast<float>( i + 1 ) / pieces ) ), d = e - a;
+            const float   l = Vector3Length( d ), th = lerpf( 0.0105f, 0.0036f, std::pow( static_cast<float>( i ) / pieces, 0.8f ) );
+            list.add( k.m_segment, MatrixMultiply( MatrixScale( th, l * 1.02f, th ), alongY( d / std::max( l, 1e-4f ), rod.m_up, a ) ), 0, 0.0038f );
+            a = e;
+        }
+    };
+    auto gear = [&]( const GearS &q2, const FishSpotS &s, bool fork, bool rod )
+    {
+        list.add( k.m_bucket, MatrixMultiply( MatrixRotateY( s.m_yaw + 2.6f ), MatrixTranslate( q2.m_bucket.x, q2.m_bucket.y, q2.m_bucket.z ) ), 0, 0.006f );
+        if ( fork ) list.add( k.m_fork, MatrixMultiply( MatrixRotateY( s.m_yaw ), MatrixTranslate( q2.m_fork.x, q2.m_fork.y, q2.m_fork.z ) ), 0, 0.004f );
+        if ( fork && rod ) rodDraw( restingRod( q2, s.forward() ), 4 );
     };
     // The marked places: a bucket and the fork, waiting (near ones only; the one in use is drawn with its rod).
     for ( const FishSpotS &s : w.m_places )
@@ -889,36 +924,18 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
         const float d = Vector3Distance( cam.position, s.m_seat );
         if ( d > 90.0f || ( here && Vector3Distance( s.m_from, w.m_spot.m_from ) < 0.5f ) ) continue;
         const Vector3 S = leadSide( w, s.m_yaw );
-        gear( gearAt( g.m_terrain, seated( s, S ), S ), s.m_yaw, d < 40.0f );
+        gear( gearAt( g.m_terrain, seated( s, S ), S ), s, d < 40.0f, true );
     }
-    const bool rodOut = here && w.m_phase != FishPhaseE::GO && w.m_phase != FishPhaseE::BACK;
     if ( here )
     {
-        gear( gearAt( g.m_terrain, w.m_spot, leadSide( w, w.m_spot.m_yaw ) ), w.m_spot.m_yaw, true );
+        gear( gearAt( g.m_terrain, w.m_spot, leadSide( w, w.m_spot.m_yaw ) ), w.m_spot, true, !rodOut );
     }
     if ( rodOut )
     {
         const RodFrameS rod = rodFrame( w, g.m_golfer, gm );
-        const Vector3   down = rod.m_up * -1.0f;
-        // the cork, the reel under it with its turning crank
-        list.add( k.m_grip, alongY( rod.m_dir, rod.m_up, rod.m_at ), 0, 0.004f );
-        const Vector3 reelAt = rod.m_at + rod.m_dir * 0.075f + down * 0.060f, x = Vector3CrossProduct( rod.m_dir, rod.m_up );
-        const Matrix  reel = frameOf( x, rod.m_dir, rod.m_up, reelAt );
-        list.add( k.m_reel, reel, 0, 0.0035f );
-        list.add( k.m_crank, MatrixMultiply( MatrixRotateX( w.m_pose.m_crank ), g.m_settings.m_leftHanded[0] ? frameOf( x * -1.0f, rod.m_dir * -1.0f, rod.m_up, reelAt ) : reel ), 0, 0.003f );
-        // the blank in pieces along its bend, thinner towards the tip
-        constexpr int Pieces = 9;
-        Vector3       a = rod.at( 0.08f );
-        for ( int i = 0; i < Pieces; ++i )
-        {
-            const float   u = static_cast<float>( i + 1 ) / Pieces;
-            const Vector3 e = rod.at( lerpf( 0.08f, RodLength, u ) ), d = e - a;
-            const float   l = Vector3Length( d ), th = lerpf( 0.0105f, 0.0036f, std::pow( ( i + 0.0f ) / Pieces, 0.8f ) );
-            list.add( k.m_segment, MatrixMultiply( MatrixScale( th, l * 1.02f, th ), alongY( d / std::max( l, 1e-4f ), rod.m_up, a ) ), 0, 0.0038f );
-            a = e;
-        }
+        rodDraw( rod, 9 );
         // The line: never thinner than a hair on the screen.
-        const Vector3 tip = a;
+        const Vector3 tip = rod.at( RodLength );
         auto          line = [&]( Vector3 p0, Vector3 p1, float sag, int n )
         {
             Vector3 p = p0;
@@ -931,13 +948,14 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
                 p = e;
             }
         };
+        const bool lineOut = w.m_pose.m_take > 0.85f;   // the line and the float once the rod is in the hands
         const bool under = !w.m_hang && q.m_step == FishStepE::REEL;
         const bool carrying = w.m_drawCatch && q.m_step == FishStepE::LAND && q.m_time < 0.55f * FishRulesS::LandTime;
         const float far = Vector3Distance( cam.position, w.m_float ), big = clampf( far / 3.6f, 1.0f, 1.9f );   // larger with distance: it must be read
         const Vector3 eye = w.m_float + Vector3{ 0.0f, 0.05f * big, 0.0f };
         if ( carrying ) line( tip, w.m_catch, 0.0f, 3 );
-        else line( tip, eye, w.m_hang ? 0.0f : under ? 0.02f : q.m_step == FishStepE::CAST ? 0.10f : 0.22f * ( 1.0f - 0.8f * q.m_dip ), w.m_hang ? 3 : 12 );
-        if ( !carrying )
+        else if ( lineOut ) line( tip, eye, w.m_hang ? 0.0f : under ? 0.02f : q.m_step == FishStepE::CAST ? 0.10f : 0.22f * ( 1.0f - 0.8f * q.m_dip ), w.m_hang ? 3 : 12 );
+        if ( !carrying && lineOut )
         {
             // The float: upright on the water, leaning with the line while it is drawn in, swinging with it in the air.
             Vector3 up = w.m_hang ? Vector3Normalize( tip - w.m_float ) : Vector3Normalize( Vector3{ 0.10f * std::sin( q.m_clock * 1.3f ), 1.0f, 0.10f * std::cos( q.m_clock * 1.7f ) } );
@@ -1044,6 +1062,7 @@ bool Cosy::fishHud( Game &g )
         DrawTriangle( c + u * S( 11 ), c - u * S( 7 ) - v * S( 8 ), c - u * S( 7 ) + v * S( 8 ), { 72, 134, 186, 255 } );
         return false;
     }
+    if ( std::getenv( "EVERGREEN_FISH_CAM" ) ) return true;   // the close-ups of a test run: the picture alone
     const FishingS &q = w.m_game;
     const bool      play = w.m_phase == FishPhaseE::PLAY;
     // The place: which water, how many of the page are found, what may bite here now.

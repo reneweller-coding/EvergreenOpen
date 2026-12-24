@@ -1365,8 +1365,7 @@ void companionUpdate( CritterS &c, float dt, WorldS &w, const CompanionFrameS &f
         // beside the angler, looking where the float is; petted there too
         const bool petted = s.m_act == CA_PET || s.m_act == CA_COMFORT;
         g.m_pos = f.m_sitAt;
-        const Vector3 at = petted ? f.m_golfer : f.m_sitLook;
-        g.m_face = yawOf( at.x - g.m_pos.x, at.z - g.m_pos.z );
+        g.m_face = petted ? yawOf( f.m_golfer.x - g.m_pos.x, f.m_golfer.z - g.m_pos.z ) : f.m_aim;   // out over the water; the head turns to what comes
         g.m_hurry = false;
         g.m_sit = !petted;
     }

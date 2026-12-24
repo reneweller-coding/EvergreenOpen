@@ -982,11 +982,20 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
     }
 
     // Fishing: the trail hand on the rod's butt or at the reel; the catch lies across both open hands before the chest.
-    const bool rod = fp.m_on && fp.m_show < 0.5f;
+    const bool rod = fp.m_on && fp.m_show < 0.5f && fp.m_take > 0.5f;
+    if ( fp.m_on && fp.m_take < 1.0f )
+    {
+        // sitting down, getting up: the arms hang, then take the rod out of its fork
+        const float w = 1.0f - smooth01( fp.m_take );
+        gm = Vector3Lerp( gm, P[upL].translation + inBody( { 0.17f, -0.62f, 0.12f } ) * fig.m_arms, w );
+        freeAt = Vector3Lerp( lead + dir * pose::RodTrail, P[upR].translation + inBody( { -0.17f, -0.62f, 0.12f } ) * fig.m_arms, w );
+    }
     if ( fp.m_on && fp.m_show > 0.0f )
     {
         const float   half = clampf( fp.m_span * 0.24f, 0.045f, 0.15f );
-        const Vector3 c = obs[2].m_c + bz * ( fb.m_chest + lerpf( 0.10f, 0.20f, fp.m_give ) ) + by * lerpf( -0.03f, -0.10f, fp.m_give );
+        Vector3       c = obs[2].m_c + bz * ( fb.m_chest + lerpf( 0.10f, 0.20f, fp.m_give ) ) + by * lerpf( -0.03f, -0.10f, fp.m_give );
+        // a tall one lower, so the chin stays over its back (not below the lap)
+        c.y = std::max( std::min( c.y, obs[0].m_c.y - obs[0].m_r.y * 0.92f - fp.m_tall ), std::min( c.y, P[m.bone( "pelvis" )].translation.y + 0.16f ) );
         const float   w = smooth01( fp.m_show );
         gm = Vector3Lerp( gm, c + bx * half, w );
         freeAt = Vector3Lerp( lead + dir * pose::RodTrail, c - bx * half, w );
@@ -1052,7 +1061,12 @@ void Golfer::solve( const SwingPoseS &pose, const CharacterS &g, const ExtrasS &
         if ( !moved ) break;
     }
     // Hands: the lead round the grip; the trail round it too, or as the standing pose has it.
-    if ( fp.m_on && !rod )
+    if ( fp.m_on && !rod && fp.m_show < 0.5f )
+    {
+        setHand( m, P, true, by * -1.0f + bz * 0.25f, bx * -1.0f, 0.4f, 0.2f );
+        setHand( m, P, false, by * -1.0f + bz * 0.25f, bx, 0.4f, 0.2f );
+    }
+    else if ( fp.m_on && !rod )
     {
         // The catch lies on both palms, the fingers a little up round it (flat when it slips off).
         const float curlUp = lerpf( 0.42f, 0.10f, fp.m_give );

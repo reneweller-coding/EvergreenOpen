@@ -699,8 +699,9 @@ FigureBodyS buildFigureBody( const SkinModel &m, const std::vector<Transform> &r
                 const float a = 2.0f * Pi * j / segs, pleat = 1.0f + 0.04f * t * std::sin( a * 12.0f );
                 VtxS        v;
                 v.m_p = rs[i].m_c + Vector3{ rs[i].m_rx * pleat * std::sin( a ), 0.0f, rs[i].m_ry * pleat * std::cos( a ) };
-                const float k = 0.55f * t;
-                const float l = k * sstep( -0.2f, 0.7f, std::sin( a ) ), rr = k * sstep( -0.2f, 0.7f, -std::sin( a ) );
+                // The front goes with the thighs (sitting: over the lap), the back hangs from the hips.
+                const float k = lerpf( 0.12f, 0.46f, sstep( -0.5f, 0.5f, std::cos( a ) ) ) * t;
+                const float l = k * sstep( -0.75f, 0.75f, std::sin( a ) ), rr = k - l;
                 v.m_w = w3( B.m_pelvis, B.m_thigh[0], B.m_thigh[1], 1.0f - l - rr, l, rr );
                 v.m_c = rs[i].m_col, v.m_kind = PLAIN;
                 gv.push_back( v );

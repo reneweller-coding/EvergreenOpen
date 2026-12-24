@@ -49,6 +49,7 @@ struct FishPoseS
     bool  m_on = false;      ///< sitting by the water, a rod in both hands instead of the club (which is not drawn)
     bool  m_edge = false;    ///< on a jetty's edge, the legs hanging over the water (else on the bank, the knees up)
     float m_down = 1.0f;     ///< sitting down: 0 standing .. 1 sitting
+    float m_take = 1.0f;     ///< the hands: 0 hanging free .. 1 on the rod
     float m_back = 0.0f;     ///< the rod swung back beside the head (0 .. 1)
     float m_out = 0.0f;      ///< ... and thrown out over the water
     float m_pull = 0.0f;     ///< leaning back, the rod up
@@ -56,6 +57,7 @@ struct FishPoseS
     float m_crank = 0.0f;    ///< ... its turn (rad)
     float m_show = 0.0f;     ///< the catch in both hands, the rod laid aside
     float m_give = 0.0f;     ///< ... leaning down to the water with it
+    float m_tall = 0.1f;     ///< the catch's height over the palms (m): the face stays above it
     float m_span = 0.3f;     ///< ... its length (m)
     float m_turn = 0.0f;     ///< the head turned (deg, + to the lead side), to whoever looks on
     float m_tense = 0.0f;    ///< the face: set on it
