@@ -327,15 +327,16 @@ HoleSpecS talwaerts()
 HoleSpecS teichhuepfer()
 {
     HoleSpecS h = startHole( "Tempelteich", "Temple Pond", 4, 211,
-                             { { 0, 0, 0, 7.0f }, { -4, 40, 0, 6.6f }, { -12, 90, 30, 5.4f }, { -18, 150, 36, 4.2f }, { -6, 205, 34, 3.4f },
-                               { 34, 235, 26, 3.2f }, { 62, 238, 20, 3.3f }, { 78, 236, 0, 3.5f } }, 56.0f );
-    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 39, 118 }, 0, 0 }, { { 72, 216 }, 0, 0 } } };   // the straight way: in bounds, no trees on it
+                             { { 0, 0, 0, 13.0f }, { -4, 40, 0, 10.4f }, { -14, 90, 32, 6.4f }, { -20, 150, 40, 4.4f }, { -12, 210, 38, 3.8f },
+                               { 26, 246, 30, 3.8f }, { 60, 252, 20, 4.2f }, { 80, 250, 0, 4.6f } }, 56.0f );
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 39, 118 }, 0, 0 }, { { 74, 230 }, 0, 0 } } };   // the straight way: in bounds, no trees on it
     shapeGreen( h, 13, 11, -18, 0.14f, 60, { 1, 1 }, { -0.008f, -0.010f }, { { { 4, -3 }, 7, 0.14f }, { { -5, 4 }, 6, -0.10f } } );
     h.m_tees[0].m_raise = 1.6f;
-    addPond( h, 47, 140, 27, 60, -18.3f, 1.8f );
-    addBunker( h, 92, 224, 4.5f, 5.5f, -18 );
-    addBunker( h, 56, 224, 5.0f, 3.6f, 10 );
-    addBunker( h, 84, 254, 6.5f, 3.4f, -10 );
+    addPond( h, 50, 148, 31, 68, -18.3f, 1.8f );
+    addPond( h, 76, 206, 29, 17, 0, 1.8f );
+    addBunker( h, 97, 243, 4.0f, 6.0f, 10 );
+    addBunker( h, 60, 236, 5.0f, 3.4f, 25 );
+    addBunker( h, 86, 268, 6.5f, 3.4f, -10 );
     edgeAlong( h, 1, 44, 5, 7, 24, 0.2f, 18.0f );
     edgeAlong( h, -1, 40, 0, 6, 28, 0.25f );
     addTrees( h, 26, 10, 5, 3, 0.0f, 17 );
@@ -347,10 +348,10 @@ HoleSpecS teichhuepfer()
     addDecor( h, 30, 100, "ducks" );
     addDecor( h, 18, 160, "pond_bank", 90 );
     h.m_wind = { 120, 2.5f, 0.3f };
-    makeMaster( h, { { -14, 172 } }, { { 78, 236 } }, { 34, 196 }, { 100, 170 },
+    makeMaster( h, { { -14, 172 } }, { { 80, 250 } }, { 34, 200 }, { 116, 200 },
                 "Außen herum über die Wiese, oder mit dem ersten Schlag über den Teich aufs Grün.",
                 "Round by the meadow, or over the pond to the green with your first stroke." );
-    setMark( h, "temple", 101, 180, 240, 13 );
+    setMark( h, "temple", 114, 180, 225, 14 );
     addClearing( h, 40, 78, 14 );
     addClearing( h, 60, 108, 13 );
     addClearing( h, 82, 146, 12 );

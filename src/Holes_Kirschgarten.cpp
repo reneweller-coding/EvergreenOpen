@@ -421,11 +421,11 @@ HoleSpecS taubenschlag()
 HoleSpecS lilienteich()
 {
     HoleSpecS h = startHole( "Schwanenhals", "Swan's Neck", 3, 651,
-                             { { 0, 0, 0, 7.4f }, { 0, 50, 0, 6.4f }, { 2, 110, 0, 5.6f }, { 4, 148, 18, 5.4f }, { 5, 164, 0, 5.4f } }, 56.0f );
+                             { { 0, 0, 0, 12.0f }, { 0, 50, 0, 8.6f }, { 2, 110, 0, 5.6f }, { 4, 148, 18, 5.4f }, { 5, 164, 0, 5.4f } }, 56.0f );
     h.m_altFairways = { { { { -30, 112 }, 18, 0 }, { { -33, 138 }, 22, 0 }, { { -22, 160 }, 18, 0 }, { { -8, 168 }, 14, 0 } } };
     shapeGreen( h, 10.5f, 11.5f, 0, 0.12f, 160, { 0, 1 }, { 0.0f, -0.012f }, { { { 3, 2 }, 5, 0.14f } } );
-    addPond( h, 12, 110, 31, 36, 0 );
-    addPond( h, 36, 160, 17, 28, 5 );
+    addPond( h, 10, 106, 34, 40, 0 );
+    addPond( h, 30, 160, 8.5f, 34, 0 );
     addPond( h, 18, 195, 24, 12, -8 );
     addBunker( h, -13, 178, 4.4f, 3.6f, -20 );
     orchard( h, 34, 48, 11, 0b1110, 0b1100 );
@@ -439,7 +439,7 @@ HoleSpecS lilienteich()
     makeMaster( h, { { -33, 140 } }, { { 5, 164 } }, { -14, 128 }, { 60, 128 },
                 "Rechts auf den Rasen und über den Hals zum Grün, oder gleich über den Schwanenteich.",
                 "Right to the lawn and over the neck to the green, or straight across the swan pond." );
-    setMark( h, "gardenbridge", 36, 162, 90, 8 );
+    setMark( h, "gardenbridge", 30, 170, 0, 11 );
     return h;
 }
 

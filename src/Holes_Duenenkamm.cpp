@@ -283,14 +283,14 @@ HoleSpecS moewenschrei()
  */
 HoleSpecS brandungspfad()
 {
-    HoleSpecS h = startHole( "Leuchtturmtal", "Lighthouse Valley", 5, 531,
+    HoleSpecS h = startHole( "Kuttertal", "Cutter Valley", 5, 531,
                              { { 0, 0, 0, 13.0f }, { 10, 40, 0, 10.0f }, { 32, 95, 30, 6.0f }, { 52, 175, 36, 5.0f }, { 58, 270, 36, 4.8f },
-                               { 42, 360, 32, 4.4f }, { 16, 430, 28, 4.0f }, { 0, 490, 0, 4.0f } } );
+                               { 42, 350, 32, 4.4f }, { 18, 414, 28, 4.0f }, { 0, 468, 0, 4.4f } } );
     links( h, 100, true );
-    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { -9, 120 }, 0, 0 }, { { -15, 188 }, 22, 0 }, { { -20, 250 }, 26, 0 }, { { -16, 330 }, 26, 0 },
-                          { { -4, 400 }, 26, 0 }, { { 10, 440 }, 26, 0 } } };
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { -9, 120 }, 0, 0 }, { { -15, 188 }, 24, 0 }, { { -20, 250 }, 30, 0 }, { { -16, 330 }, 28, 0 },
+                          { { -4, 400 }, 26, 0 }, { { 6, 430 }, 26, 0 } } };
     shapeGreen( h, 13, 13, 0, 0.14f, 60, { 1, 1 }, { 0.008f, -0.010f }, { { { 4, -3 }, 7, 0.15f } } );
-    shore( h, { { -46, -20 }, { -46, 60 }, { -43, 140 }, { -40, 210 }, { -41, 280 }, { -38, 350 }, { -30, 420 }, { -27, 480 }, { -40, 540 } } );
+    shore( h, { { -52, -20 }, { -50, 60 }, { -47, 140 }, { -46, 210 }, { -46, 280 }, { -42, 350 }, { -33, 420 }, { -29, 470 }, { -40, 530 } } );
     // The ridge between the two ways, a low bank of dunes towards the beach.
     for ( const Vector3 &d : { Vector3{ 14, 7, 140 }, { 16, 9, 172 }, { 18, 10, 206 }, { 20, 10, 240 }, { 20, 9, 274 }, { 16, 7, 306 }, { 12, 4.5f, 336 } } )
         addHill( h, d.x, d.z, 27.0f, d.y );
@@ -304,16 +304,16 @@ HoleSpecS brandungspfad()
     addHill( h, 96, 160, 40, 7 );
     addHill( h, 104, 250, 44, 8 );
     addHill( h, 88, 350, 38, 6 );
-    addHill( h, 44, 470, 26, 5 );
-    addHill( h, 14, 526, 24, 4 );
+    addHill( h, 44, 452, 26, 5 );
+    addHill( h, 14, 506, 24, 4 );
     addHill( h, -24, -14, 26, 3 );
     addDecor( h, -30, 300, "gulls", 0 );
     addDecor( h, 62, 420, "bench", 90 );
     h.m_wind = { 200, 5.0f, 0.4f };
-    makeMaster( h, { { 52, 210 }, { 28, 398 } }, { { -18, 236 }, { 0, 490 } }, { -44, 172 }, { 16, 172 },
+    makeMaster( h, { { 52, 210 }, { 26, 386 } }, { { -18, 238 }, { 0, 468 } }, { -44, 172 }, { 16, 172 },
                 "Links hinter dem Dünenkamm ist viel Platz. Im Tal am Strand ist es eng, aber von dort ist das Grün in Reichweite.",
                 "Plenty of room on the left behind the ridge. The valley by the beach is tight, but the green is in reach from there." );
-    setMark( h, "lighthouse", -20, 528, 200, 14 );
+    setMark( h, "cutter", -36, 300, 65, 14 );
     return h;
 }
 
