@@ -1,6 +1,6 @@
 # Offene Punkte
 
-Ehrliche Liste für 0.8.0 (Stand 2026-12-24). Was hier steht, ist entweder **nur
+Ehrliche Liste für 0.9.0 in Arbeit (Stand 2026-12-24; auf dem Deck und in `dist/` liegt 0.8.0). Was hier steht, ist entweder **nur
 automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skripte in versteckten Fenstern, Bilder) oder
 **bekannt schwach**. Niemand hat das Spiel bisher von Hand mit Tastatur, Gamepad oder Finger durchgespielt.
 
@@ -14,7 +14,12 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - **Finger:** Wischen, Tippen auf Zeilen, Pfeile, Titel, Statistik-Hälfte, gespiegelte Knöpfe: Logik per Sim (`touch`) und
   Bilder mit `--touch` (2400x1080, 1280x800, 1280x720), nie mit einem Finger. Die Schwelle (2,5 mm) und das zeilenweise
   Mitgehen der Liste sind Schätzungen.
-- **Echtes Telefon:** nur der Emulator (Software-GPU, ~1 Bild/s). Bildrate, Akku, Wärme, Ton, Kerben, arm64-Code: ungetestet.
+- **Echtes Telefon:** nur der Emulator. Bildrate, Akku, Wärme, Ton, Kerben, arm64-Code: ungetestet. Im Emulator mit echter GPU sind
+  einzelne Starts gestört (Schatten, Figuren oder das ganze Bild fehlen, Tiere schwarz oder riesig), auch mit 0.8.0; vermutlich liegt
+  es am Emulator (`docs/PLATFORMS.md`), bewiesen ist das erst mit einem Telefon.
+- **Schwache PCs:** die Stufen sind auf dem Deck gemessen. Auf einem PC mit eingebauter Intel- oder AMD-Grafik unter Windows hat niemand
+  das Spiel gesehen; die Zuordnung der Namen zu den Stufen (`graphicsGuess()`) ist geschätzt.
+- **Meldung ohne OpenGL 3.3** und die Wahl des schnelleren Chips auf Laptops: geschrieben, auf keinem solchen Rechner ausprobiert.
 - **Steam Deck:** gemessen mit 0.8.0 bei 1280x800, hoher Grafik, Ball im Flug (Computer-Demo), Median / 95 % in ms; 16,7 wären erlaubt:
   Lindenhain 18 7,6 / 10,5, Goldbuche 10 9,8 / 11,8, Goldbuche 5 im Winter 8,9 / 10,8, Kirschgarten 1 7,4 / 10,1, Silbersee 10
   7,7 / 10,5, Rebenhang 9 6,2 / 9,3, Heidekamp 13 bei Nacht 5,5 / 8,1, Lindenhain 18 im Regen mit vollen Rängen 7,7 / 10,4.
@@ -315,6 +320,5 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
 - Soll „Freischalten durch Spielen“ für neue Spieler doch an sein (jetzt: aus, alles offen)?
 - Steam: App-ID, Depots und Store-Seite sind nicht eingerichtet.
 - Android: auf einem echten Telefon prüfen, ob das Spiel dort läuft (bekannt betroffen ist nur der Emulator).
-- **Android-Signatur festlegen:** jede Arbeitskopie macht sich einen eigenen Debug-Schlüssel. Eine APK mit anderem
-  Schlüssel lässt sich nicht über eine vorhandene Installation spielen, und Deinstallieren löscht den Spielstand. Für das
-  Telefon immer mit demselben, gesicherten Schlüssel bauen (`docs/PLATFORMS.md`).
+- **Android-Schlüssel anlegen:** `tools/sign_android.ps1` einmal selbst ausführen, bevor das Spiel dauerhaft auf ein Telefon kommt. Eine
+  APK mit anderem Schlüssel lässt sich nicht über eine vorhandene Installation spielen, und Deinstallieren löscht den Spielstand.

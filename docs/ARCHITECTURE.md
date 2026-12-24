@@ -1415,3 +1415,30 @@ the training's drill on the course's par 3s (`ntp:<course>`).
   computer golfers and the suites play without it.
 - Sim suite `roll`: no club runs back, putts at the mark seldom die just short, approaches end at the pin, putts aimed
   at the aim point at the mark's power drop, shots at the mark in a steady 6 m/s wind end at the pin.
+
+## Log, licences, automatic graphics (0.9)
+
+* **`CrashLog.h`**: `CrashLog.cpp` keeps `evergreen.log` in the settings folder (Android: the app's folder on the shared storage, where a
+  cable reaches it): version, system, GPU, profile and level, every hole loaded, raylib's warnings; unbuffered, at most 512 KB. A run
+  that ended without its last line leaves its log as `crash.log`, and the next start says so (`logLastCrashed()`). Hidden test runs write
+  one only with a settings folder of their own. `CrashTrap.cpp` (alone with `windows.h`) adds the calls of a crash: Windows' filter for
+  unhandled exceptions with the unwind tables, elsewhere signal handlers on a stack of their own. Places are `module+0x...`, without
+  folders. `tools/crash_lines.py` turns them into source lines. `EVERGREEN_CRASH=null|abort|throw|stack` (Android: `debug.ev.crash`)
+  breaks a run off after a second.
+* **No OpenGL 3.3**: `InitWindow()` returns early (a marked change in `rcore.c`), `main()` shows a message and ends with code 5.
+* **`GraphicsAuto.h`**: `graphicsGuess()` picks the level at the very first start by the GPU's name; `GraphicsWatch` looks at stretches of
+  3 s of real play (aim, swing, flight; window in front) and gives its verdict when the next hole is built: below 75 % of the wanted rate
+  in most stretches one level down, below 45 % two. It never goes up. `graphics_auto` in `settings.ini`; a file from before 0.9 has only
+  `graphics` and keeps it. `EVERGREEN_WATCH=20` lets a hidden test run take part as if it ran at 20 frames a second. `sceneScale()`: low draws the scene with 648 lines, medium
+  with 900, high with the screen's; the composite scales it up, so low now goes through the target as well (no bloom, no blur).
+  Built-in GPUs get the profile `integrated` (the Deck's savings). Suite `settings`.
+* **`MenuAbout.cpp`**: the pages `about` and `licence`; the works and texts come from `assets/licenses/licenses.txt`, made by
+  `tools/make_licenses.py` from the texts beside the sources.
+
+ms per frame on the Deck (Lindenhain 18, demo; median / 95 %):
+
+| Level | 1920x1080, 0.8 | 1920x1080, 0.9 | 1280x800, 0.8 | 1280x800, 0.9 |
+|---|---|---|---|---|
+| low | 9.3 / 13.7 | 4.4 / 6.6 | 5.8 / 8.7 | 3.7 / 5.6 |
+| medium | 11.0 / 14.7 | 9.1 / 12.0 | 7.0 / 9.2 | 7.0 / 9.2 |
+| high | 12.4 / 16.4 | 12.5 / 16.4 | 8.1 / 10.4 | 8.1 / 11.0 |

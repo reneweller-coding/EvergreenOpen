@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Evergreen Open as a NativeActivity subclass (MainActivity.java: immersive mode only), the game is lib/<abi>/libmain.so (raylib's android_main calls main()).
-     versionCode/versionName and the debug flag are fine for the debug APK of tools/build_android.ps1. -->
+     tools/build_android.ps1 adds the version (from CMakeLists.txt) and, for test builds only, the debug flag. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-          package="de.evergreenopen.game"
-          android:versionCode="4"
-          android:versionName="0.8.0">
+          package="de.evergreenopen.game">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <application android:label="Evergreen Open"
                  android:icon="@mipmap/ic_launcher"
                  android:hasCode="true"
-                 android:debuggable="true"
                  android:allowBackup="true"
                  android:extractNativeLibs="true"
                  android:theme="@style/EvergreenTheme">

@@ -2,7 +2,7 @@
 
 Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, acht Plätze in warmen Landschaften, runde
 Spielzeugfiguren mit eigenen Outfits, Begleiter-Tiere, Tiere am Wegesrand, Wetter und Jahreszeiten, Turniere, Training,
-Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.8.0. Der Plan steht
+Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.9.0. Der Plan steht
 in `docs/PLAN.md` und `docs/PLAN_0.5.md` bis `docs/PLAN_0.8.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
 `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
@@ -22,6 +22,19 @@ in `docs/PLAN.md` und `docs/PLAN_0.5.md` bis `docs/PLAN_0.8.md`, der Aufbau des 
 Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadelwald), **Dünenkamm** (Links an der
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
+
+## Neu in 0.9
+
+- **Grafik automatisch:** Beim ersten Start wählt das Spiel eine Stufe passend zum Grafikchip. Läuft es zu langsam, stellt es sich
+  zum nächsten Loch eine Stufe zurück und sagt das auch. *Optionen → Anzeige & Sprache → Grafik* wählt fest; wer schon eine Stufe
+  hatte, behält sie.
+- **Niedrig und mittel sparen jetzt wirklich:** Die Landschaft wird gröber gezeichnet, Schrift und Anzeige bleiben scharf. Auf dem
+  Deck in Full HD braucht *niedrig* noch 4,4 statt 9,3 ms je Bild.
+- **Laptops mit zwei Grafikchips:** das Spiel bittet um den schnelleren.
+- **Wenn etwas schiefgeht:** `evergreen.log` im Ordner des Spielstands beschreibt den letzten Lauf, nach einem Absturz bleibt
+  `crash.log` liegen, und der nächste Start weist darauf hin. Verschickt wird nichts. Fehlt OpenGL 3.3, sagt das jetzt eine Meldung.
+- **Optionen → Über das Spiel:** Version, Mitwirkende und alle Lizenzen im Wortlaut.
+- **LIESMICH.txt / README.txt** für Spieler in den Paketen.
 
 ## Neu in 0.8
 
@@ -444,15 +457,23 @@ Linux / Steam Deck (in WSL, Build-Ordner auf der WSL-Platte, siehe `docs/PLATFOR
 
 Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
 
-    .\tools\build_android.ps1                # bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
+    .\tools\build_android.ps1                # zum Testen: bin\android\EvergreenOpen.apk (arm64-v8a + x86_64)
+    .\tools\build_android.ps1 -Release       # für Telefone, noch ohne Unterschrift
+    .\tools\sign_android.ps1                 # unterschreibt sie; fragt nach dem Passwort des Schlüssels
 
-Die Version (`<version>`, jetzt 0.8.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommt
-`EVERGREEN_VERSION` im Code (klein auf dem Titelbild). Im Android-Manifest stehen `versionName` und
-`versionCode` getrennt davon; sie sind von Hand zu pflegen.
+`sign_android.ps1` legt beim ersten Mal den Schlüssel an (`%USERPROFILE%\EvergreenOpen-Key`, nie im Git). Ein Telefon nimmt Updates
+nur mit demselben Schlüssel an: den Ordner sichern, das Passwort aufschreiben.
 
-Pakete: `dist/EvergreenOpen-<version>-linux-x86_64.tar.gz` (Programm, `assets/`, README) und
-`dist/EvergreenOpen-<version>-windows-x64.zip`, dazu die APK `dist/EvergreenOpen-<version>-android.apk`; `dist/` ist nicht
-im Git.
+Die Version (`<version>`, jetzt 0.9.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommen
+`EVERGREEN_VERSION` im Code (klein auf dem Titelbild) und die beiden Versionsangaben der Android-Version (1.2.3 wird 10203).
+
+Pakete nach `dist/` (nicht im Git), jedes gegen `assets/` geprüft:
+
+    MSYS_NO_PATHCONV=1 wsl -d Ubuntu-22.04 -- bash /mnt/<Ordner>/tools/build_linux.sh
+    python tools/pack.py windows linux android
+
+Darin liegen das Programm, `assets/` und die Texte aus `package/`. Was `tools/crash_lines.py` braucht, um ein `crash.log` in
+Quellzeilen zu übersetzen, kommt nach `dist/symbols/<version>/`; das gehört aufgehoben, solange die Version im Umlauf ist.
 
 ## Wichtige Kommandozeilen-Optionen
 
@@ -500,5 +521,6 @@ Einstellungen. Alle Optionen: `docs/ARCHITECTURE.md`.
 - **raylib 5.5** (zlib-Lizenz), mitgeliefert in `third_party/raylib` mit wenigen markierten Änderungen.
 - **Quaternius** Figuren und Bewegungsdaten (CC0), `assets/models/quaternius`.
 - **Barlow** Schrift (SIL Open Font License, `assets/fonts/Barlow-OFL.txt`).
+- Alle Texte in `assets/licenses/licenses.txt` (`tools/make_licenses.py`), im Spiel unter *Optionen → Über das Spiel*.
 - Detailtexturen, Steam-Bilder, Musik und Stimmen: mit lokalen Modellen auf diesem Rechner erzeugt; Klänge,
   Plätze, Figuren, Tiere und Landschaften sind im Code gebaut.

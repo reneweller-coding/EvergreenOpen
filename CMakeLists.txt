@@ -104,7 +104,7 @@ if( ANDROID )
     # NativeActivity loads libmain.so; raylib's android_main (in its static library, kept by -u) calls main().
     add_library( Evergreen SHARED src/main.cpp )
     set_target_properties( Evergreen PROPERTIES OUTPUT_NAME main )
-    target_link_options( Evergreen PRIVATE "-Wl,-u,ANativeActivity_onCreate" "-Wl,-u,android_main" "-Wl,-z,max-page-size=16384" "-Wl,-s" )
+    target_link_options( Evergreen PRIVATE "-Wl,-u,ANativeActivity_onCreate" "-Wl,-u,android_main" "-Wl,-z,max-page-size=16384" )   # tools/build_android.ps1 strips it and keeps the symbols
 else()
     add_executable( Evergreen WIN32 src/main.cpp )
 endif()
@@ -123,7 +123,7 @@ elseif( MSVC )
     # knows its name. /OPT as without /DEBUG.
     target_compile_options( evergreen_core PRIVATE $<$<CONFIG:Release>:/Zi> )
     target_compile_options( Evergreen PRIVATE $<$<CONFIG:Release>:/Zi> )
-    target_link_options( Evergreen PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%> )
+    target_link_options( Evergreen PRIVATE $<$<CONFIG:Release>:/DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:Evergreen.pdb> )
 else()
     # The C++ runtime inside, so the binary runs on SteamOS and other distributions without matching libstdc++.
     target_link_options( Evergreen PRIVATE -static-libstdc++ -static-libgcc )

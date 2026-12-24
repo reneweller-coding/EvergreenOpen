@@ -1,0 +1,73 @@
+EVERGREEN OPEN @VERSION@
+Ein gemütliches Golfspiel für ein bis vier Spieler an einem Gerät
+
+
+STARTEN
+
+  Windows:     den ganzen Ordner auspacken, dann Evergreen.exe starten.
+  Linux:       den ganzen Ordner auspacken, dann ./Evergreen starten.
+  Steam Deck:  im Desktop-Modus auspacken und Evergreen als "Steam-fremdes Spiel" hinzufügen.
+
+  Der Ordner "assets" muss neben dem Programm liegen bleiben. Installiert wird nichts.
+  Das Programm ist nicht signiert; Windows kann deshalb beim ersten Start nachfragen.
+
+  Nötig sind Windows 10 oder 11 (64 Bit) oder ein 64-Bit-Linux und eine Grafikkarte oder ein Grafikchip mit OpenGL 3.3.
+
+
+SO GEHT EIN SCHLAG
+
+  1. Zielen: Pfeil links/rechts. Die Fahne und ihre Entfernung sind immer im Bild.
+  2. Schläger: Pfeil hoch/runter. Das Spiel schlägt einen passenden vor.
+  3. Leertaste: der Balken läuft los. Leertaste: Kraft festhalten (die Meter stehen am Balken).
+  4. Leertaste, wenn die Marke zurück im grünen Feld ist: Treffer.
+
+  Lieber ziehen statt klicken? Optionen > Steuerung > Schwung.
+
+
+STEUERUNG
+
+                            Tastatur / Maus            Gamepad                    Touch
+  Zielen                    Pfeil links/rechts         linker Stick               über das Bild wischen
+  Schläger                  Pfeil hoch/runter, Rad     Steuerkreuz                + und -
+  Schwung                   Leertaste, linke Taste     A                          Knopf "Schlag"
+  Schlagart                 Tab                        X                          Knopf mit der Flugkurve
+  Spin                      W A S D                    rechter Stick              auf den kleinen Ball
+  Power-Schlag              Q                          RB                         "Power"
+  Lieblingsschlag           E                          RB noch einmal             "Power" noch einmal
+  Zur Fahne zielen          F                          rechten Stick drücken      Fahnen-Knopf
+  Blick zum Landepunkt      C                          Y                          auf die Karte tippen
+  Schlag zurücknehmen       M                          linken Stick drücken       Pause-Menü
+  Fotomodus                 F12                        Select/View                Pause-Menü
+  Pause / zurück            Esc                        Start / B                  Pause-Knopf
+  Vollbild                  F11
+
+  Tasten und Knöpfe lassen sich ändern: Optionen > Steuerung.
+
+
+WENN ES RUCKELT
+
+  Optionen > Anzeige & Sprache > Grafik. "Automatisch" wählt passend zum Gerät und stellt sich zum nächsten Loch zurück,
+  wenn es nicht flüssig läuft. Auf Laptops mit zwei Grafikchips bittet das Spiel um den schnelleren.
+
+
+SPIELSTAND
+
+  Windows:     %APPDATA%\Evergreen
+  Linux/Deck:  ~/.config/evergreen
+
+  Sichern und auf ein anderes Gerät mitnehmen: Optionen > Spielstand sichern.
+  Ein neuer Stand des Spiels nimmt den vorhandenen Spielstand einfach weiter.
+
+
+WENN ES ABSTÜRZT
+
+  Im selben Ordner liegen evergreen.log (der letzte Lauf) und nach einem Absturz crash.log. Darin stehen Version, Grafikchip,
+  das zuletzt geladene Loch und die Stelle im Programm. Das Spiel verschickt nichts von selbst.
+  Den Ordner öffnet Optionen > Über das Spiel.
+
+
+WER UND WAS
+
+  Ein Spiel von Rene Weller. Musik, Stimmen, einige Klänge und die Bodentexturen entstanden mit KI-Modellen auf dem eigenen
+  Rechner. Die verwendeten freien Werke und ihre Lizenzen stehen unter Optionen > Über das Spiel und in
+  assets/licenses/licenses.txt.

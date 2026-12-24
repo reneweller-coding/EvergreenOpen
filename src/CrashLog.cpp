@@ -101,7 +101,7 @@ bool logOpen( const std::filesystem::path &folder )
     const std::time_t now = std::time( nullptr );
     char              day[32] = "";
     std::strftime( day, sizeof( day ), "%Y-%m-%d", std::localtime( &now ) );
-    logLine( "Evergreen Open %s, %s, %s, %d MB", EVERGREEN_VERSION, day, trapSystem().c_str(), deviceMemoryMb() );
+    logLine( "Evergreen Open %s, %s, %s", EVERGREEN_VERSION, day, trapSystem().c_str() );
     return true;
 }
 

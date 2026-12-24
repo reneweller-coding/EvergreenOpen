@@ -72,7 +72,7 @@ placeholder adaptive icon: vector foreground and a colour), `tools/build_android
     .\tools\build_android.ps1 -Install           # adb install -r afterwards
 
 What the script does (no Gradle): CMake + Ninja (Visual Studio's) with the NDK 27 toolchain per ABI, then `aapt2` (resources,
-manifest, assets), the `libmain.so` files added to the zip, `zipalign`, `apksigner` with a debug key that `keytool`
+manifest, assets), the `libmain.so` files added to the zip, `zipalign`, `apksigner` with a test key that `keytool`
 makes once in `work/android/debug.keystore` (git-ignored, like all `*.keystore`). Tools are looked for in
 `C:\Android-Buildtools` (`ANDROID_HOME`, `JAVA_HOME` override).
 
@@ -216,6 +216,19 @@ Steam Deck, 1280x800, `--bench` (hidden window, the GPU at up to 1.6 GHz), Linde
 median / 95 % 11.1 / 15.2 ms -> 7.3 / 8.5 ms (the computer playing the hole: 9.4 / 14.4 -> 6.0 / 8.4 ms; medium was
 7.0 / 9.1 and is now 6.0 / 7.5); the GPU's mean per pass: shadow map 1.48 -> 0.57, mirror 2.26 -> 0.27, scene 7.52 ->
 5.69 ms. To the title: Deck 3.1 s -> 1.4 s, Windows 2.1 s -> 0.9 s.
+
+## The version for phones, and the emulator (0.9, 2026-12-24)
+
+`tools/build_android.ps1 -Release` leaves out `android:debuggable` and the signature; `tools/sign_android.ps1` signs, in the author's own
+terminal, with the key only the author has. Tried with a throw-away key: signed, verified, installed, started; a crash made on purpose
+is in `Android/data/de.evergreenopen.game/files/evergreen.log` and `crash_lines.py` names its lines.
+
+The emulator is no judge of the picture. With `-gpu swiftshader_indirect` (the processor draws) no frame of the terrace arrived within
+22 s, in 0.7.0, 0.8.0 and 0.9.0 alike. With `-gpu host` (RTX 5090) most starts are right at about 20 frames a second, but some are not:
+no shadows, no golfers, black or huge decorations, or no picture at all, for as long as the run lasts, in 0.8.0 as well. The game's log
+is the same line for line in good and bad starts, without a GL error of the game's own in the starts looked at; the same renderer on
+Mesa's GLES 3.0 (preset `linux-gles`) gave the same picture four times out of four. So the emulator's translation is the likely cause.
+**Only a real phone can settle it.**
 
 ## Version 0.6.0 on the emulator (2026-12-23)
 

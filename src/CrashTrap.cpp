@@ -11,12 +11,14 @@
  */
 #include "CrashLog.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <stdexcept>
+#include <string>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -43,9 +45,14 @@ constexpr int MostFrames = 48;   ///< calls written
 /** @brief Text into the file, formatted in a buffer on the stack. */
 template<typename... Args> void put( const char *format, Args... args )
 {
-    char      line[320];
-    const int n = std::snprintf( line, sizeof( line ), format, args... );
-    if ( n > 0 ) trapWrite( line, std::min<size_t>( static_cast<size_t>( n ), sizeof( line ) - 1 ) );
+    if constexpr ( sizeof...( args ) == 0 )
+        trapWrite( format, std::strlen( format ) );
+    else
+    {
+        char      line[320];
+        const int n = std::snprintf( line, sizeof( line ), format, args... );
+        if ( n > 0 ) trapWrite( line, std::min<size_t>( static_cast<size_t>( n ), sizeof( line ) - 1 ) );
+    }
 }
 
 /** @brief The message of the C++ exception under way, if there is one. */
@@ -270,11 +277,15 @@ std::string trapSystem()
     RegGetValueW( HKEY_LOCAL_MACHINE, L"SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion", L"CurrentBuildNumber", RRF_RT_REG_SZ, nullptr, build, &size );
     std::string out = "Windows build ";
     for ( const wchar_t *c = build; *c; ++c ) out += static_cast<char>( *c );
+    MEMORYSTATUSEX memory{};
+    memory.dwLength = sizeof( memory );
+    if ( GlobalMemoryStatusEx( &memory ) ) out += ", " + std::to_string( memory.ullTotalPhys / ( 1024 * 1024 ) ) + " MB";
     return out;
 #else
     utsname u{};
     if ( uname( &u ) != 0 ) return "";
-    return std::string( u.sysname ) + " " + u.release + " " + u.machine;
+    const long pages = sysconf( _SC_PHYS_PAGES ), size = sysconf( _SC_PAGE_SIZE );
+    return std::string( u.sysname ) + " " + u.release + " " + u.machine + ", " + std::to_string( static_cast<long long>( pages ) * size / ( 1024 * 1024 ) ) + " MB";
 #endif
 }
 
@@ -283,7 +294,7 @@ void trapTest( const std::string &kind )
     if ( kind == "abort" ) std::abort();
     if ( kind == "throw" ) throw std::runtime_error( "a test" );
     if ( kind == "stack" ) std::printf( "%d\n", deeper( 0 ) );
-    int *volatile nowhere = nullptr;
+    volatile int *volatile nowhere = nullptr;   // both volatile: gcc drops the write otherwise
     *nowhere = 1;
 }
 

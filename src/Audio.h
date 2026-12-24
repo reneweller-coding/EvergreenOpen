@@ -1,7 +1,7 @@
 /**
  * @file Audio.h
  * @brief The sound: a small event API (play a SoundE), the ambience, the music (generated pieces streamed from
- *        assets/music/*.ogg, the synthesized score as the fallback) and the spoken lines (src/Voice.h), mixed in one
+ *        the OGG files in assets/music, the synthesized score as the fallback) and the spoken lines (src/Voice.h), mixed in one
  *        audio callback.
  *
  * Adding a sound: append to SoundE (before COUNT), give it a recipe in Sfx.cpp's renderSfx() and a name in soundName(),
@@ -274,7 +274,7 @@ public:
     void setVoice( bool on, float volume );
 
     /**
-     * @brief Where the music comes from: the generated pieces (assets/music/*.ogg, the synthesized score where a file is
+     * @brief Where the music comes from: the generated pieces (the OGG files in assets/music, the synthesized score where a file is
      *        missing) or always the synthesized score (the setting "musicsynth=1").
      * @param[in] synth  always the synthesized score
      */

@@ -1247,12 +1247,12 @@ void Game::frame( float realDt, bool render )
     m_bannerAge += dt;
     static const bool holedOnly = std::getenv( "EVERGREEN_BENCH_DONE" ) != nullptr;   // only what follows the last putt: New Year's finale
     if ( m_launch.m_bench && ( !holedOnly || m_screen == ScreenE::HOLE_DONE ) ) m_frameTimes.push_back( realDt );
-    // The computer's own test runs take no part; EVERGREEN_WATCH=1 lets them (at the clock's pace).
-    static const bool watchTest = std::getenv( "EVERGREEN_WATCH" ) != nullptr;
+    // Hidden test runs take no part; EVERGREEN_WATCH=20 lets them, as if every frame took a twentieth of a second.
+    static const char *const watchTest = std::getenv( "EVERGREEN_WATCH" );
     if ( ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING || m_screen == ScreenE::FLIGHT ) && ( watchTest || ( !m_launch.background() && render && IsWindowFocused() ) ) )
     {
         const int screen = onAndroid() ? 60 : GetMonitorRefreshRate( GetCurrentMonitor() ), cap = m_settings.m_fpsCap > 0 ? m_settings.m_fpsCap : renderProfile().m_fps;
-        m_watch.frame( GetFrameTime(), static_cast<float>( std::min( { 60, screen > 0 ? screen : 60, cap > 0 ? cap : 60 } ) ) );
+        m_watch.frame( watchTest ? 1.0f / std::max( 1.0f, static_cast<float>( std::atof( watchTest ) ) ) : GetFrameTime(), static_cast<float>( std::min( { 60, screen > 0 ? screen : 60, cap > 0 ? cap : 60 } ) ) );
     }
     m_input.setBindings( m_settings.m_bind );
     strokeFrame( dt );
