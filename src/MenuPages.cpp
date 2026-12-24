@@ -13,6 +13,7 @@
 #include "Favourite.h"
 #include "Feasts.h"
 #include "Lang.h"
+#include "MathUtil.h"
 #include "MenuUtil.h"
 #include "Records.h"
 #include "Scorecard.h"
@@ -201,7 +202,14 @@ void Menu::drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) cons
     // The favourite shot (Favourite.h): its name and one sentence.
     if ( g.m_favourite != FavouriteE::NONE )
     {
-        DrawPoly( { r.x + S( 34 ), y + S( 13 ) }, 5, S( 9 ), -90.0f, Sun );
+        for ( int k = 0; k < 5; ++k )   // a star: five kites round its middle
+        {
+            const Vector2 c = { r.x + S( 34 ), y + S( 13 ) };
+            auto          at = [&]( float turn, float far ) { const float a = 2.0f * Pi * turn / 5.0f; return Vector2{ c.x + std::sin( a ) * S( far ), c.y - std::cos( a ) * S( far ) }; };
+            const float   t = static_cast<float>( k );
+            DrawTriangle( c, at( t, 10.5f ), at( t - 0.5f, 4.8f ), Sun );
+            DrawTriangle( c, at( t + 0.5f, 4.8f ), at( t, 10.5f ), Sun );
+        }
         ui.text( favouriteName( g.m_favourite ), r.x + S( 50 ), y, S( 22 ), Ink, AlignE::LEFT, false );
         y += S( 29 );
         for ( const std::string &l : wrap( ui, favouriteLine( g.m_favourite ), S( 18 ), r.width - S( 76 ) ) )
@@ -371,8 +379,8 @@ void Menu::drawTutorial( const MenuEnvS &env ) const
     ui.text( TextFormat( "%d / 4", m_tutorial + 1 ), px + pw - S( 30 ), py + S( 24 ), S( 22 ), Soft, AlignE::RIGHT, false );
     float y = py + S( 70 );
     const bool  finger = env.m_touch && number == 2 && env.m_settings->m_swingMode != 0;
-    const char *draw = L( "Finger auf den Schwung-Knopf, nach unten ziehen, bis die Marke stimmt, dann ruhig nach oben durch. Langsam zurückführen bricht ab.",
-                          "Finger on the swing button, draw down to the mark, then calmly up and through. Leading it back slowly cancels." );
+    const char *draw = L( "Finger auf den Knopf „Ziehen“, nach unten ziehen, bis die Marke stimmt, dann ruhig nach oben durch. Langsam zurückführen bricht ab.",
+                          "Finger on the button \"Draw\", down to the mark, then calmly up and through. Leading it back slowly cancels." );
     for ( const std::string &l : wrap( ui, finger ? draw : pad ? L( c.m_padDe, c.m_padEn ) : L( c.m_de, c.m_en ), S( 23 ), pw - S( 60 ) ) )
     {
         ui.text( l, px + S( 30 ), y, S( 23 ), Soft, AlignE::LEFT, false );

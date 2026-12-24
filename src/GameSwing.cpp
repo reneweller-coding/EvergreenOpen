@@ -281,6 +281,7 @@ void Game::strikeFelt( const SwingResultS &r, SurfaceE lie )
     impactShow( feel, m_play.shotOrigin(), m_setup.m_aim + m_setup.m_lead, lie );
     m_swing.m_hold.start( feel.m_hold );
     m_swing.m_nudge = feel.m_nudge;
+    m_swing.m_pure = feel.m_kind == StrikeE::PERFECT && levelOf( m_settings ) != ImpactLevelE::OFF;
     m_swing.m_struck = 0.0f;
 }
 

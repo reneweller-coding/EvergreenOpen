@@ -41,6 +41,7 @@ struct SwingStageS
     float   m_nudge = 0.0f;              ///< the camera's nudge (rad)
     RumbleS m_pulse;                     ///< a second pulse of the gamepad
     float   m_pulseIn = -1.0f;           ///< ... in so many seconds
+    bool    m_pure = false;               ///< the last strike was a perfect one (the trail shows it)
     float   m_frame = 1.0f / 60.0f;      ///< a frame's length, smoothed (the flight's trail is as long at every rate)
 };
 

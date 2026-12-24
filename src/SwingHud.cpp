@@ -171,6 +171,7 @@ void strokeSlip( const HudContextS &h )
         r = { h.m_mirror ? W - right - S( 236 ) : right, H - S( 200 + 8 + 62 ), S( 236 ), S( 62 ) };
         if ( !clearOfTouch( h, r, S( 2 ) ) ) return;
     }
+    else if ( words ) r.height = S( 112 );   // the metres of the flight stand below it (Showcase.cpp)
     const float a = words ? 1.0f - smooth01( ( after - 1.7f ) / 0.5f ) : 1.0f;
     auto        fade = [a]( Color c ) { c.a = static_cast<unsigned char>( static_cast<float>( c.a ) * a ); return c; };
     ui.panel( r, fade( Paper ) );
@@ -198,7 +199,7 @@ void strokeSlip( const HudContextS &h )
     const char *names[2] = { L( "Tempo", "Tempo" ), L( "Linie", "Line" ) }, *said[2] = { tempoWord( s.m_stroke.tempoError() ), lineWord( s.m_stroke.lineError() ) };
     for ( int i = 0; i < 2; ++i )
     {
-        const float y = ty + S( r.height > S( 100 ) ? 62.0f : 25.0f ) * static_cast<float>( i );
+        const float y = ty + S( r.height > S( 100 ) ? 50.0f : 25.0f ) * static_cast<float>( i );
         ui.text( names[i], tx, y, S( 18 ), fade( Soft ), AlignE::LEFT, false );
         ui.text( said[i], r.x + r.width - S( 14 ), y, S( 18 ), fade( std::fabs( parts[i] ) <= 0.5f ? paletteColor( PaletteE::READ_ON ) : Ink ), AlignE::RIGHT, false );
         if ( r.height <= S( 100 ) ) continue;

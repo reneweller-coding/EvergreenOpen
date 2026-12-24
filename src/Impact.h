@@ -157,6 +157,7 @@ struct FlightTrailS
     float m_width = 0.05f;    ///< width (m)
     float m_grow = 0.004f;    ///< more per metre from the camera
     bool  m_twined = false;   ///< two strands that wind about each other (BallTrailE::RIBBON)
+    bool  m_perfect = false;  ///< after a perfect strike: a little brighter, its core warm
     Vector3 m_from{};         ///< where the shot began: the strands' turns are counted from there
 };
 

@@ -279,6 +279,7 @@ void InputScript::step( Game &g )
         if ( ( g.m_screen == ScreenE::AIM || g.m_screen == ScreenE::SWING ) && !g.computerTurn() ) (void)swingStep( g );
         else if ( g.m_screen == ScreenE::CHOICE ) { if ( m_phase++ % 30 == 25 && g.m_screenTime > 0.6f ) press( KEY_SPACE ); }   // the ball proposed
         else m_phase = std::max( m_phase, 1 );
+        if ( m_strokeTime >= 0.0f && g.m_screen != ScreenE::AIM && g.m_screen != ScreenE::SWING ) (void)drawStep( g, 0.0f, 0.0f, -1.0f );   // it struck: let go
         if ( g.m_screen == ScreenE::INTRO && g.m_screenTime > 0.4f ) press( KEY_X );
         if ( g.m_screen == ScreenE::HOLE_DONE && g.m_screenTime > 1.5f )
         {

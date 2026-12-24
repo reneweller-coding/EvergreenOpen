@@ -254,7 +254,7 @@ void impactShow( const StrikeFeelS &f, Vector3 at, float aim, SurfaceE lie )
     {
         const float   a = g_rng.range( -0.9f, 0.9f ), s = g_rng.range( 0.5f, 2.6f );
         const Vector3 v = ( ahead * std::cos( a ) + left * std::sin( a ) ) * s + Vector3{ 0.0f, g_rng.range( 1.0f, 3.4f ), 0.0f };
-        const Color   c = sand ? Color{ 236, 214, 164, 245 } : i % 3 == 0 ? Color{ 104, 78, 52, 255 } : i % 3 == 1 ? Color{ 96, 146, 62, 255 } : Color{ 126, 172, 82, 255 };
+        const Color   c = sand ? Color{ 236, 214, 164, 245 } : i % 3 == 0 ? Color{ 74, 62, 42, 255 } : i % 3 == 1 ? Color{ 96, 146, 62, 255 } : Color{ 126, 172, 82, 255 };
         spawn( at + ahead * g_rng.range( -0.12f, 0.02f ), v, c, g_rng.range( 0.6f, 1.1f ), g_rng.range( 0.014f, 0.036f ), 9.81f, 1.0f, false );
     }
     if ( f.m_ring )
@@ -331,10 +331,10 @@ void flightTrail( Renderer &r, const std::vector<Vector3> &path, float frame, co
         return;
     }
     // The halo over all of it, the core over its younger part, a glint right behind the ball.
-    r.drawRibbon( pts.data(), n, look.m_width * 2.8f, alpha( 0.26f ), look.m_grow * 2.6f, 0.0f );
+    r.drawRibbon( pts.data(), n, look.m_width * ( look.m_perfect ? 3.4f : 2.8f ), alpha( look.m_perfect ? 0.36f : 0.26f ), look.m_grow * ( look.m_perfect ? 3.2f : 2.6f ), 0.0f );
     r.drawRibbon( pts.data(), n, look.m_width, alpha( 0.8f ), look.m_grow * 0.8f, 0.0f );
     const int core = std::max( 2, n * 2 / 5 );
-    r.drawRibbon( pts.data() + ( n - core ), core, look.m_width * 0.4f, Color{ 255, 255, 255, static_cast<unsigned char>( look.m_color.a ) }, look.m_grow * 0.36f, 0.0f );
+    r.drawRibbon( pts.data() + ( n - core ), core, look.m_width * 0.4f, look.m_perfect ? Color{ 255, 232, 168, 235 } : Color{ 255, 255, 255, look.m_color.a }, look.m_grow * ( look.m_perfect ? 0.46f : 0.36f ), 0.0f );
 }
 
 }   // namespace evergreen

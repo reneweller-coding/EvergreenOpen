@@ -731,7 +731,11 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
     case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), std::min( S( 9 * 52 + 28 ), H - S( 120 + 48 ) ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
-    case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
+    case PageE::OPT_CONTROLS:
+    {
+        const float x = std::max( W * 0.5f - S( 460 ), touchGutter() );   // beside the back button: the first row is one to tap
+        return touchFit( { x, S( 50 ), std::min( S( 920 ), W - S( 20 ) - x ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
+    }
     case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), std::min( S( 8 * 52 + 28 ), H - S( 230 ) ) } );   // the heading above stands clear of the wind panel
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }

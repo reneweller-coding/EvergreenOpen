@@ -2094,6 +2094,7 @@ void Game::drawScene()
         FlightTrailS look;
         look.m_twined = kind == static_cast<int>( BallTrailE::RIBBON );
         look.m_from = m_play.shotOrigin();
+        look.m_perfect = m_swing.m_pure && !m_best.active();
         const bool ribbon = ballTrailRibbon( kind, look.m_color, look.m_width, look.m_grow );
         if ( ribbon && colourAid() ) look.m_color = withAlpha( paletteColor( PaletteE::TRAIL ), std::max( static_cast<int>( look.m_color.a ), 215 ) ), look.m_width *= 1.3f;
         if ( ribbon ) flightTrail( m_renderer, m_trail, m_swing.m_frame, look );
