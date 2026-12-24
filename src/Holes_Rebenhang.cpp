@@ -452,28 +452,35 @@ HoleSpecS bachsteg()
     return h;
 }
 
-/** @return hole 9: a short par 4 uphill to a green on a ledge, the wine-press hut above */
+/**
+ * @return hole 9, the master hole: a short par 4 up three terraces; the lowest is broad, the middle one small and high, with a
+ *         clear look at the green on the third
+ */
 HoleSpecS kelterbalkon()
 {
-    HoleSpecS h = startHole( "Kelterbalkon", "Press-House Balcony", 4, 781,
-                             { { 0, 0, 0, 12.0f }, { 0, 40, 0, 12.4f }, { 0, 85, 36, 14.0f }, { 10, 170, 36, 20.0f },
-                               { 14, 240, 30, 27.0f }, { 10, 272, 22, 31.5f }, { 8, 294, 0, 33.0f } } );
-    valley( h );
-    shapeGreen( h, 12, 10, 10, 0.2f, 150, { 0, 1 }, { 0.0f, 0.008f }, { { { 4, 2 }, 6, 0.14f }, { { -4, -2 }, 5, -0.10f } } );
-    addHill( h, 8, 328, 16, 2.4f );
-    flankBunker( h, -14, 0, 8, 3.0f, 1.4f );
-    flankBunker( h, 2, 15, 4, 3.0f, 0.9f );
-    flankBunker( h, 2, -15, 4, 3.0f, 0.9f );
-    fwBunker( h, 150, -22, 4.5f, 8 );
-    slope( h, 1, 7.0f, 60, 290 );
-    vines( h, 1, 34, 60, 260, 3 );
-    vines( h, -1, 36, 80, 230, 2 );
-    wallAcross( h, 235, -44, -24 );
-    addDecor( h, 28, 340, "hut", 230 );
-    addDecor( h, 46, 330, "picnic", 200 );
-    addDecor( h, -26, 312, "bench", 120 );
-    walnut( h, -46, 130 );
-    fruit( h, 48, 160 );
+    HoleSpecS h = startHole( "Drei Terrassen", "Three Terraces", 4, 781,
+                             { { 0, 0, 0, 12.0f }, { -4, 40, 0, 12.6f }, { -14, 90, 34, 13.6f }, { -20, 150, 38, 14.6f }, { -12, 205, 32, 18.0f },
+                               { 6, 252, 26, 26.0f }, { 16, 290, 0, 32.0f } } );
+    valley( h, 66.0f );
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 14, 120 }, 0, 0 }, { { 23, 190 }, 24, 0 }, { { 23, 236 }, 26, 0 }, { { 18, 262 }, 20, 0 } } };
+    addPlateau( h, -18, 124, 22, 50, 14.4f, 6, 7 );
+    addPlateau( h, 24, 212, 15, 27, 22.6f, 0, 6 );
+    addPlateau( h, 18, 294, 27, 21, 31.6f, 0, 9 );
+    shapeGreen( h, 13, 11, 10, 0.2f, 150, { 0, 1 }, { 0.0f, 0.008f }, { { { 4, 2 }, 6, 0.14f }, { { -4, -2 }, 5, -0.10f } } );
+    addBunker( h, 20, 176, 9, 3.6f, 0, 1.2f );
+    addBunker( h, 0, 268, 7, 3.4f, 20, 1.3f );
+    addBunker( h, 36, 290, 3.6f, 6, 0, 0.9f );
+    fwBunker( h, 150, -26, 4.5f, 8 );
+    slope( h, 1, 7.0f, 60, 290, 70.0f );
+    vines( h, 1, 58, 60, 250, 3 );
+    vines( h, -1, 40, 60, 250, 3 );
+    addDecor( h, -34, 312, "bench", 120 );
+    walnut( h, -46, 40 );
+    fruit( h, 40, 60 );
+    makeMaster( h, { { -20, 160 } }, { { 23, 214 } }, { 6, 183 }, { 44, 183 },
+                "Unten ist es breit, aber das Grün liegt hoch darüber. Von der kleinen mittleren Terrasse sieht man es ganz.",
+                "The lowest terrace is broad, but the green lies high above. From the small middle one you see all of it." );
+    setMark( h, "vinetower", 40, 330, 200, 14 );
     return h;
 }
 

@@ -238,24 +238,30 @@ HoleSpecS morgenrot()
     return h;
 }
 
-/** @return hole 10: a cape hole; the lake sits in the bend, cut off as much as you dare */
+/** @return hole 10, the master hole: a cape hole; the lake lies in the bend, cut off as much as you dare */
 HoleSpecS uferschneide()
 {
-    HoleSpecS h = startHole( "Uferschneide", "Shore Cutter", 4, 391,
-                             { { 0, 0, 0, 9.0f }, { 0, 40, 0, 9.0f }, { 0, 85, 32, 8.8f }, { -10, 170, 32, 8.5f },
-                               { -45, 250, 30, 8.2f }, { -95, 300, 28, 8.0f }, { -130, 322, 0, 8.0f } } );
-    shapeGreen( h, 12, 13, -60, 0.15f, 80, { -2, 1 }, { 0.008f, -0.010f }, { { { 3, 3 }, 7, 0.15f } } );
-    addPond( h, -96, 214, 40, 36, 20 );
-    addBunker( h, -48, 262, 4.5f, 7, 25 );
+    HoleSpecS h = startHole( "Silberkap", "Silver Cape", 4, 391,
+                             { { 0, 0, 0, 10.4f }, { 10, 40, 0, 9.8f }, { 22, 90, 30, 9.0f }, { 26, 150, 36, 8.6f }, { 14, 212, 36, 8.4f },
+                               { -22, 262, 32, 8.3f }, { -70, 300, 28, 8.2f }, { -106, 322, 0, 8.4f } }, 66.0f );
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { -7, 120 }, 0, 0 }, { { -14, 232 }, 26, 0 }, { { -22, 262 }, 30, 0 } } };
+    shapeGreen( h, 13, 13, -60, 0.15f, 80, { -2, 1 }, { 0.008f, -0.010f }, { { { 3, 3 }, 7, 0.15f } } );
+    addPond( h, -58, 150, 62, 82, 0, 2.0f );
+    addBunker( h, 22, 246, 4.5f, 8, 30 );
     flankBunker( h, -9, 15, 5, 3.4f );
-    flankBunker( h, 8, -13, 4.5f, 3 );
-    level( h, 0.8f );
-    conifers( h, 42, 42, 28, -1, -1, 3, 6 );
-    addTrees( h, -146, 214, 20, 14, 0.9f, 22 );
-    addTrees( h, -156, 330, 16, 12, 0.8f, 21 );
-    addDecor( h, -60, 232, "pond_bank", 90 );
-    addDecor( h, -76, 262, "ducks" );
-    h.m_wind = { 80, 3.0f, 0.3f };
+    flankBunker( h, 8, -14, 4.5f, 3 );
+    level( h, 1.0f );
+    conifers( h, 42, 42, 28, -1, -1, 0, 6 );
+    addTrees( h, 25, 12, 5, 3, 0.9f, 20 );
+    addTrees( h, -150, 214, 20, 14, 0.9f, 22 );
+    addTrees( h, -136, 344, 16, 12, 0.8f, 21 );
+    addDecor( h, 10, 128, "pond_bank", 270 );
+    addDecor( h, -40, 210, "ducks" );
+    h.m_wind = { 80, 2.5f, 0.3f };
+    makeMaster( h, { { 25, 172 } }, { { -14, 238 } }, { -2, 196 }, { -90, 196 },
+                "Links am Ufer entlang, oder den See abkürzen: je mehr, desto kürzer wird der nächste Schlag.",
+                "Left along the shore, or cut across the lake: the more you dare, the shorter the next stroke." );
+    setMark( h, "boathouse", -52, 150, 60, 12 );
     return h;
 }
 

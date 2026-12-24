@@ -254,22 +254,34 @@ HoleSpecS moosbank()
     return h;
 }
 
-/** @return hole 10: a drive from a very high tee, steeply down to a small fairway */
+/**
+ * @return hole 10, the master hole: a tee high above the valley, the castle on the far side; the fairway swings round a wood,
+ *         the long drive flies over its golden tops into the meadow before the green
+ */
 HoleSpecS fallhoehe()
 {
-    HoleSpecS h = startHole( "Fallhöhe", "Long Drop", 4, 3203,
-                             { { 0, 0, 0, 30 }, { 0, 60, 0, 20 }, { 0, 115, 28, 13 }, { 0, 210, 28, 9 }, { -8, 305, 24, 8 },
-                               { -14, 365, 0, 8.5f } } );
-    shapeGreen( h, 12, 12, -10, 0.14f, 150, { 0, 2 }, { -0.004f, -0.012f }, { { { 4, 4 }, 7, 0.16f }, { { -5, -4 }, 6, -0.10f } } );
-    addBunker( h, -26, 345, 5, 3.4f, -15 );
-    addBunker( h, -2, 346, 4.5f, 3.2f, 5 );
-    addBunker( h, 14, 250, 4, 9, 0 );
-    knolls( h );
-    woods( h, 29, 29, 0, 2, 0, 2 );
-    addHill( h, 34, 160, 30, 2.0f );
-    addDecor( h, 32, 30, "picnic", 250 );
-    addDecor( h, -6, 372 + 14, "birdhouse", 180 );
-    h.m_wind = { 80, 3.5f, 0.35f };
+    HoleSpecS h = startHole( "Burgblick", "Castle View", 4, 3203,
+                             { { 0, 0, 0, 34 }, { 8, 50, 0, 27 }, { 30, 110, 28, 17 }, { 50, 180, 34, 11 }, { 50, 240, 34, 9 },
+                               { 24, 300, 30, 8.4f }, { -12, 336, 24, 8.4f }, { -32, 350, 0, 8.8f } }, 75.0f );
+    h.m_altFairways = { { { { -20, 232 }, 24, 0 }, { { -26, 285 }, 26, 0 }, { { -30, 325 }, 24, 0 } } };
+    shapeGreen( h, 12, 12.5f, -10, 0.14f, 150, { 0, 2 }, { -0.004f, -0.012f }, { { { 4, 4 }, 7, 0.16f }, { { -5, -4 }, 6, -0.10f } } );
+    addBunker( h, -8, 326, 5.5f, 4.0f, 35 );
+    addBunker( h, -50, 344, 4.5f, 5.5f, 5 );
+    addBunker( h, -30, 372, 7, 3.4f, 5 );
+    addBunker( h, 76, 206, 4.5f, 9, 5 );
+    // The wood in the bend: thick, golden, right below the tee.
+    h.m_forests.push_back( { { { 6, 78 }, { 16, 120 }, { 28, 165 }, { 28, 204 }, { 8, 214 }, { -20, 214 } }, 58.0f, -1.0f, 6.0f, 0.04f, 18.0f } );
+    forestAlong( h, 1, 32, 1, 5, 26.0f, 0.06f, 21.0f, 6.0f );
+    addTrees( h, 26, 12, 5, 3, 0.0f, 16 );
+    addTrees( h, -28, 16, 6, 4, 0.0f, 16 );
+    addHill( h, -10, 440, 60, 16 );
+    addDecor( h, 34, 24, "picnic", 250 );
+    addDecor( h, -54, 366, "birdhouse", 180 );
+    h.m_wind = { 80, 2.5f, 0.3f };
+    makeMaster( h, { { 50, 208 } }, { { -22, 254 } }, { -64, 196 }, { 20, 196 },
+                "Links um den Buchenwald herum, oder vom hohen Abschlag über die Wipfel auf die Wiese vor dem Grün.",
+                "Left round the beech wood, or from the high tee over the treetops to the meadow before the green." );
+    setMark( h, "castle", -10, 430, 180, 24 );
     return h;
 }
 

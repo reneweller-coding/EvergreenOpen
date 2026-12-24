@@ -414,22 +414,32 @@ HoleSpecS taubenschlag()
     return h;
 }
 
-/** @return hole 16: a short par 3 over a lily pond, a second pond to the left */
+/**
+ * @return hole 16, the master hole: a par 3 to a green on a peninsula in the swan pond; a lawn on the right leads round the
+ *         water to its neck
+ */
 HoleSpecS lilienteich()
 {
-    HoleSpecS h = startHole( "Lilienteich", "Lily Pond", 3, 651,
-                             { { 0, 0, 0, 6.0f }, { 0, 60, 0, 5.6f }, { 0, 134, 14, 5.4f }, { 0, 150, 0, 5.4f } }, 48.0f );
-    shapeGreen( h, 8.5f, 9, 0, 0.16f, 160, { 0, 1 }, { 0.0f, -0.012f }, { { { 3, 2 }, 5, 0.14f } } );
-    addPond( h, 0, 116, 18, 7, 0 );
-    addPond( h, 24, 148, 8, 13, 10 );
-    addBunker( h, -14, 152, 4.4f, 3.6f, -20 );
-    addBunker( h, 0, 168, 5, 3, 0 );
-    orchard( h, 30, 30, 11, 0b110, 0b110 );
-    addDecor( h, -20, 120, "pond_bank", 270 );
-    addDecor( h, 12, 108, "ducks" );
-    addDecor( h, -22, 20, "bench", 80 );
+    HoleSpecS h = startHole( "Schwanenhals", "Swan's Neck", 3, 651,
+                             { { 0, 0, 0, 7.4f }, { 0, 50, 0, 6.4f }, { 2, 110, 0, 5.6f }, { 4, 148, 18, 5.4f }, { 5, 164, 0, 5.4f } }, 56.0f );
+    h.m_altFairways = { { { { -30, 112 }, 18, 0 }, { { -33, 138 }, 22, 0 }, { { -22, 160 }, 18, 0 }, { { -8, 168 }, 14, 0 } } };
+    shapeGreen( h, 10.5f, 11.5f, 0, 0.12f, 160, { 0, 1 }, { 0.0f, -0.012f }, { { { 3, 2 }, 5, 0.14f } } );
+    addPond( h, 12, 110, 31, 36, 0 );
+    addPond( h, 36, 160, 17, 28, 5 );
+    addPond( h, 18, 195, 24, 12, -8 );
+    addBunker( h, -13, 178, 4.4f, 3.6f, -20 );
+    orchard( h, 34, 48, 11, 0b1110, 0b1100 );
+    addDecor( h, -22, 96, "pond_bank", 90 );
+    addDecor( h, 24, 96, "ducks" );
+    addDecor( h, -24, 20, "bench", 80 );
     h.m_wind = { 70, 2.0f, 0.2f };
-    bloomGreen( h );
+    addTrees( h, 26, 4, 4, 3, 0.0f, 9 );
+    addTrees( h, -30, 186, 7, 5, 0.0f, 10 );
+    addTrees( h, 10, 222, 12, 8, 0.0f, 10 );
+    makeMaster( h, { { -33, 140 } }, { { 5, 164 } }, { -14, 128 }, { 60, 128 },
+                "Rechts auf den Rasen und über den Hals zum Grün, oder gleich über den Schwanenteich.",
+                "Right to the lawn and over the neck to the green, or straight across the swan pond." );
+    setMark( h, "gardenbridge", 36, 162, 90, 8 );
     return h;
 }
 

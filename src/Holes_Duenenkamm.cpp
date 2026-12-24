@@ -173,6 +173,30 @@ void sea( HoleSpecS &h, float side, float near, float z0, float z1, float near2 
     h.m_bands.push_back( band );
 }
 
+/**
+ * @brief The sea on the right with its shoreline given point by point (the master hole's beach).
+ * @param[in,out] h     the hole
+ * @param[in]     line  the shoreline (x, z) from the tee on
+ */
+void shore( HoleSpecS &h, const std::vector<Vector2> &line )
+{
+    float xlo = h.m_fairway.front().m_pos.x;
+    for ( const FairwayPointS &p : h.m_fairway ) xlo = std::min( xlo, p.m_pos.x );
+    const float xout = xlo - ( h.m_bounds + 45.0f - 22.0f );   // inside the terrain grid, as sea() keeps it
+    WaterBandS  band;
+    band.m_sea = true;
+    band.m_depth = 3.5f;
+    band.m_sway = 2.0f;
+    band.m_flow = 0.0f;
+    band.m_bank = 8.0f;
+    for ( const Vector2 &p : line )
+    {
+        const float half = clampf( ( p.x - xout ) * 0.5f, 20.0f, 60.0f );
+        band.m_path.push_back( { { p.x - half, p.y }, 2.0f * half } );
+    }
+    h.m_bands.push_back( band );
+}
+
 /** @brief A pot bunker: small and deep. */
 void pot( HoleSpecS &h, float x, float z, float r = 3.2f, float depth = 1.4f )
 {
@@ -253,25 +277,43 @@ HoleSpecS moewenschrei()
     return h;
 }
 
-/** @return hole 4: a par 5 along the sea; every slice goes in */
+/**
+ * @return hole 4, the master hole: a par 5 from a high dune; a ridge splits the way: broad and long on the land side, or
+ *         down into the narrow valley between the dunes and the beach, from where the green is in reach
+ */
 HoleSpecS brandungspfad()
 {
-    HoleSpecS h = startHole( "Brandungspfad", "Surf Path", 5, 531,
-                             { { 0, 0, 0, 3.0f }, { 0, 40, 0, 3.0f }, { 0, 85, 30, 3.0f }, { -4, 190, 32, 3.2f },
-                               { -12, 300, 30, 3.4f }, { -6, 400, 30, 3.2f }, { 4, 470, 26, 3.0f }, { 6, 520, 0, 3.0f } } );
+    HoleSpecS h = startHole( "Leuchtturmtal", "Lighthouse Valley", 5, 531,
+                             { { 0, 0, 0, 13.0f }, { 10, 40, 0, 10.0f }, { 32, 95, 30, 6.0f }, { 52, 175, 36, 5.0f }, { 58, 270, 36, 4.8f },
+                               { 42, 360, 32, 4.4f }, { 16, 430, 28, 4.0f }, { 0, 490, 0, 4.0f } } );
     links( h, 100, true );
-    shapeGreen( h, 13, 12, 0, 0.14f, 60, { 1, 1 }, { 0.008f, -0.010f }, { { { 4, -3 }, 7, 0.15f } } );
-    sea( h, -1, 26, 70, 500, 30 );
-    pot( h, 24, 250, 3.4f );
-    pot( h, -22, 332, 3.4f );
-    pot( h, 20, 430, 3.4f );
-    flankBunker( h, -8, 14, 3.6f, 3.0f, 1.2f );
-    flankBunker( h, 6, -13, 3.4f, 3.0f, 1.2f );
-    dunes( h, 1.4f, -1 );
-    frameGreen( h, -1.0f );
-    addDecor( h, -18, 260, "gulls", 0 );
-    addDecor( h, 40, 400, "bench", 90 );
-    h.m_wind = { 250, 7.0f, 0.5f };
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { -9, 120 }, 0, 0 }, { { -15, 188 }, 22, 0 }, { { -20, 250 }, 26, 0 }, { { -16, 330 }, 26, 0 },
+                          { { -4, 400 }, 26, 0 }, { { 10, 440 }, 26, 0 } } };
+    shapeGreen( h, 13, 13, 0, 0.14f, 60, { 1, 1 }, { 0.008f, -0.010f }, { { { 4, -3 }, 7, 0.15f } } );
+    shore( h, { { -46, -20 }, { -46, 60 }, { -43, 140 }, { -40, 210 }, { -41, 280 }, { -38, 350 }, { -30, 420 }, { -27, 480 }, { -40, 540 } } );
+    // The ridge between the two ways, a low bank of dunes towards the beach.
+    for ( const Vector3 &d : { Vector3{ 14, 7, 140 }, { 16, 9, 172 }, { 18, 10, 206 }, { 20, 10, 240 }, { 20, 9, 274 }, { 16, 7, 306 }, { 12, 4.5f, 336 } } )
+        addHill( h, d.x, d.z, 27.0f, d.y );
+    for ( const Vector3 &d : { Vector3{ -36, 2.4f, 190 }, { -38, 2.0f, 262 }, { -34, 2.2f, 372 } } ) addHill( h, d.x, d.z, 15.0f, d.y );
+    pot( h, 34, 236, 3.4f );
+    pot( h, 72, 214, 3.4f );
+    pot( h, 26, 384, 3.4f );
+    pot( h, 2, 372, 3.2f );
+    flankBunker( h, -9, 14, 3.6f, 3.0f, 1.2f );
+    flankBunker( h, 4, -16, 3.4f, 3.0f, 1.2f );
+    addHill( h, 96, 160, 40, 7 );
+    addHill( h, 104, 250, 44, 8 );
+    addHill( h, 88, 350, 38, 6 );
+    addHill( h, 44, 470, 26, 5 );
+    addHill( h, 14, 526, 24, 4 );
+    addHill( h, -24, -14, 26, 3 );
+    addDecor( h, -30, 300, "gulls", 0 );
+    addDecor( h, 62, 420, "bench", 90 );
+    h.m_wind = { 200, 5.0f, 0.4f };
+    makeMaster( h, { { 52, 210 }, { 28, 398 } }, { { -18, 236 }, { 0, 490 } }, { -44, 172 }, { 16, 172 },
+                "Links hinter dem Dünenkamm ist viel Platz. Im Tal am Strand ist es eng, aber von dort ist das Grün in Reichweite.",
+                "Plenty of room on the left behind the ridge. The valley by the beach is tight, but the green is in reach from there." );
+    setMark( h, "lighthouse", -20, 528, 200, 14 );
     return h;
 }
 
