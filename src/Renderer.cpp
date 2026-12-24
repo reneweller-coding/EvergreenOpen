@@ -7,6 +7,8 @@
 
 #include "Bench.h"
 #include "Config.h"
+#include "Foliage.h"
+#include "FoliageShaders.h"
 #include "Platform.h"
 #include "Shaders.h"
 #include "Weather.h"
@@ -109,6 +111,8 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "tuft" ) p.m_tuftReach = std::clamp( v, 0.0f, 2.0f );
         else if ( key == "dens" ) p.m_tuftDensity = std::clamp( v, 0.0f, 1.0f );
         else if ( key == "hw" ) p.m_hwShadow = v > 0.5f;
+        else if ( key == "leaf" ) p.m_leaves = std::clamp( v, 0.0f, 1.0f );
+        else if ( key == "ltex" ) p.m_leafTex = std::clamp( static_cast<int>( v ), 256, 2048 );
         else if ( key == "mesh" ) p.m_meshes = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
         else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
@@ -443,6 +447,20 @@ void Renderer::init()
     m_depthMat.shader = m_depth;
     m_depthInstMat = LoadMaterialDefault();
     m_depthInstMat.shader = m_depthInst;
+    if ( g_profile.m_leaves > 0.0f )
+    {
+        // The trees of leaf clusters: their programs and the leaf texture.
+        m_leafTex = makeLeafTexture( g_profile.m_leafTex );
+        m_foliage = load( FoliageVs, FoliageFs );
+        m_depthFoliage = load( FoliageDepthVs, FoliageDepthFs );
+        for ( auto [s, m] : { std::pair{ &m_foliage, &m_foliageMat }, std::pair{ &m_depthFoliage, &m_depthFoliageMat } } )
+        {
+            s->locs[SHADER_LOC_MATRIX_MODEL] = GetShaderLocationAttrib( *s, "instanceTransform" );
+            *m = LoadMaterialDefault();
+            m->shader = *s;
+            m->maps[MATERIAL_MAP_DIFFUSE].texture = m_leafTex;
+        }
+    }
     makeShadowMap( m_shadowRes );
     const int slot = 10, cmpSlot = 15;
     uniform( "shadowMap", &slot, SHADER_UNIFORM_INT );
@@ -643,6 +661,12 @@ void Renderer::shadowPass( Vector3 focus, float radius, const LightS &holeLight,
     m_shadowAge = 0;
     m_shadowKept = true;
     SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "time" ), &time, SHADER_UNIFORM_FLOAT );
+    if ( m_depthFoliage.id > 0 )
+    {
+        const Vector4 facing = { sun.x, sun.y, sun.z, 0.0f };
+        SetShaderValue( m_depthFoliage, GetShaderLocation( m_depthFoliage, "time" ), &time, SHADER_UNIFORM_FLOAT );
+        SetShaderValue( m_depthFoliage, GetShaderLocation( m_depthFoliage, "facing" ), &facing, SHADER_UNIFORM_VEC4 );
+    }
     Camera3D      lc = {};
     lc.target = focus;
     lc.position = focus + sun * 500.0f;
@@ -731,6 +755,7 @@ void Renderer::shutdown()
     }
     for ( Shader *s : { &m_lit, &m_inst, &m_skin, &m_sky, &m_depth, &m_depthInst, &m_depthSkin, &m_bright, &m_blur, &m_composite } )
         UnloadShader( *s );
+    if ( m_foliage.id > 0 ) UnloadShader( m_foliage ), UnloadShader( m_depthFoliage ), UnloadTexture( m_leafTex );
     UnloadTexture( m_softLine );
     UnloadTexture( m_softDot );
     UnloadMesh( m_dome );
@@ -741,6 +766,7 @@ void Renderer::shutdown()
 void Renderer::uniform( const char *name, const void *value, int type )
 {
     for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValue( *s, GetShaderLocation( *s, name ), value, type );
+    if ( m_foliage.id > 0 ) SetShaderValue( m_foliage, GetShaderLocation( m_foliage, name ), value, type );
     for ( Shader &s : m_extra ) SetShaderValue( s, GetShaderLocation( s, name ), value, type );
 }
 
@@ -793,6 +819,7 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     {
         for ( Shader *s : { &m_lit, &m_inst, &m_skin } ) SetShaderValueMatrix( *s, GetShaderLocation( *s, "lightVP" ), m_lightVP );
         for ( Shader &s : m_extra ) SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
+        if ( m_foliage.id > 0 ) SetShaderValueMatrix( m_foliage, GetShaderLocation( m_foliage, "lightVP" ), m_lightVP );
     }
     const Vector2 mist = { light.m_mist, m_mistBase + light.m_mistHeight };
     uniform( "mist", &mist, SHADER_UNIFORM_VEC2 );
@@ -827,6 +854,12 @@ void Renderer::frameUniforms( Vector3 eye, const LightS &light, float time, Vect
     const Vector3 sway = { wind.x, wind.y, std::max( light.m_wind, wind.z ) };
     uniform( "windSway", &sway, SHADER_UNIFORM_VEC3 );
     SetShaderValue( m_depthInst, GetShaderLocation( m_depthInst, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
+    if ( m_foliage.id > 0 )
+    {
+        const Vector4 facing = { eye.x, eye.y, eye.z, 1.0f };
+        SetShaderValue( m_foliage, GetShaderLocation( m_foliage, "facing" ), &facing, SHADER_UNIFORM_VEC4 );
+        SetShaderValue( m_depthFoliage, GetShaderLocation( m_depthFoliage, "windSway" ), &sway, SHADER_UNIFORM_VEC3 );
+    }
     const float   drift = time * 0.01f * light.m_cloudSpeed;
     const Vector3 cloud = { 0.8f * drift, 0.6f * drift, light.m_cloudShadow };
     uniform( "cloudShadow", &cloud, SHADER_UNIFORM_VEC3 );
@@ -1018,6 +1051,20 @@ void Renderer::drawInstanced( const Mesh &mesh, LitModeE mode, const Matrix *tra
     const int m = static_cast<int>( mode );
     SetShaderValue( m_inst, m_instMode, &m, SHADER_UNIFORM_INT );
     DrawMeshInstanced( mesh, m_instMat, transforms, count );
+}
+
+void Renderer::drawFoliage( const Mesh &mesh, const Matrix *transforms, int count )
+{
+    if ( mesh.vertexCount == 0 || count <= 0 || !g_profile.m_meshes || m_foliage.id == 0 ) return;
+    // Cards and boughs show both their sides (in the shadow pass culling is off already).
+    if ( m_inShadowPass )
+    {
+        DrawMeshInstanced( mesh, m_depthFoliageMat, transforms, count );
+        return;
+    }
+    rlDisableBackfaceCulling();
+    DrawMeshInstanced( mesh, m_foliageMat, transforms, count );
+    rlEnableBackfaceCulling();
 }
 
 void Renderer::drawSkinned( const Mesh &mesh, const Material &material, const Matrix *bones, int count,

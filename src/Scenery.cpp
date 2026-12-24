@@ -915,6 +915,7 @@ void Scenery::build( const Terrain &terrain, int quality )
     }
     buildPlants();
     buildLods();
+    buildFoliageTrees();
     buildCells();
     buildLanterns();
     m_seaBox = m_sea.vertexCount > 0 ? GetMeshBoundingBox( m_sea ) : BoundingBox{};
@@ -2548,6 +2549,85 @@ void Scenery::buildTrees()
     }
 }
 
+bool Scenery::foliageOf( int proto, FoliageSpecS &spec ) const
+{
+    if ( m_quality < 1 || renderProfile().m_leaves <= 0.0f ) return false;
+    if ( m_look.m_theme != ThemeE::PARKLAND && m_look.m_theme != ThemeE::LAKES ) return false;   // the other landscapes follow
+    const PaletteS pal = paletteFor( m_look, m_mood, m_season );
+    if ( pal.m_bare ) return false;
+    spec = {};
+    spec.m_seed = static_cast<unsigned>( proto ) + 1u;
+    auto colors = [&]( Color lo, Color hi ) { spec.m_lo = lo, spec.m_hi = hi; };
+    switch ( proto )
+    {
+    case BROAD_A:
+    case BROAD_B:
+    case BROAD_C:
+    {
+        const int v = proto - BROAD_A;
+        spec.m_crown = { 0.0f, v == 1 ? 0.66f : 0.62f, 0.0f };
+        spec.m_radius = v == 2 ? 0.33f : 0.3f;
+        spec.m_squash = pal.m_broadSquash[v];
+        spec.m_heaps = 7 + v % 2;
+        colors( pal.m_broadLo[v], pal.m_broadHi[v] );
+        return true;
+    }
+    case ACCENT:
+        spec.m_heaps = 8;
+        colors( pal.m_accentLo, pal.m_accentHi );
+        return true;
+    case BROAD_FAR:
+        spec.m_squash = 1.05f;
+        colors( pal.m_farLo, pal.m_farHi );
+        return true;
+    case BIRCH:
+        spec.m_kind = FoliageE::BIRCH;
+        spec.m_crown = { 0.0f, 0.68f, 0.0f };
+        spec.m_radius = 0.28f;
+        colors( pal.m_birchLo, pal.m_birchHi );
+        return true;
+    case CONIFER_A:
+    case CONIFER_B:
+    case CONIFER_FAR:
+        spec.m_kind = FoliageE::FIR;
+        spec.m_radius = 0.25f;
+        spec.m_heaps = proto == CONIFER_B ? 7 : 6;
+        colors( pal.m_conLo, pal.m_conHi );
+        return true;
+    case BUSH:
+        spec.m_kind = FoliageE::BUSH;
+        spec.m_crown = { 0.0f, 0.45f, 0.0f };
+        spec.m_radius = 0.5f;
+        colors( pal.m_bushLo, pal.m_bushHi );
+        return true;
+    default: return false;
+    }
+}
+
+void Scenery::buildFoliageTrees()
+{
+    for ( int k = 0; k < PROTO_COUNT; ++k )
+    {
+        FoliageSpecS spec;
+        m_leafy[k] = foliageOf( k, spec );
+        if ( !m_leafy[k] ) continue;
+        for ( Mesh *m : { &m_trees[k], &m_lod[k] } )
+            if ( m->vertexCount > 0 ) UnloadMesh( *m ), *m = {};
+        MeshBuilder nearMesh, farMesh, shade;
+        buildFoliage( farMesh, spec, FoliageDetailE::FAR_VIEW );
+        if ( k == BROAD_FAR || k == CONIFER_FAR )   // the backdrop's: far versions only, without shadows
+        {
+            m_trees[k] = farMesh.build();
+            continue;
+        }
+        buildFoliage( nearMesh, spec, FoliageDetailE::NEAR_VIEW );
+        buildFoliage( shade, spec, FoliageDetailE::SHADOW );
+        m_trees[k] = nearMesh.build();
+        m_lod[k] = farMesh.build();
+        m_shade[k] = shade.build();
+    }
+}
+
 void Scenery::buildPlants()
 {
     const Terrain &t = *m_terrain;
@@ -2937,6 +3017,12 @@ void Scenery::drawTrees( Renderer &r, Vector3 eye, bool shadow, bool allFar ) co
     }
     for ( int k = 0; k < PROTO_COUNT; ++k )
     {
+        if ( m_leafy[k] )
+        {
+            r.drawFoliage( shadow ? m_shade[k] : m_trees[k], m_drawNear[k].data(), static_cast<int>( m_drawNear[k].size() ) );
+            r.drawFoliage( shadow ? m_shade[k] : m_lod[k], m_drawFar[k].data(), static_cast<int>( m_drawFar[k].size() ) );
+            continue;
+        }
         const LitModeE mode = k == WALL ? LitModeE::PLAIN : LitModeE::FOLIAGE;   // the walls are stone
         r.drawInstanced( m_trees[k], mode, m_drawNear[k].data(), static_cast<int>( m_drawNear[k].size() ) );
         r.drawInstanced( m_lod[k], mode, m_drawFar[k].data(), static_cast<int>( m_drawFar[k].size() ) );
@@ -2958,8 +3044,11 @@ void Scenery::unload()
     {
         if ( m_trees[k].vertexCount > 0 ) UnloadMesh( m_trees[k] );
         if ( m_lod[k].vertexCount > 0 ) UnloadMesh( m_lod[k] );
+        if ( m_shade[k].vertexCount > 0 ) UnloadMesh( m_shade[k] );
         m_trees[k] = {};
         m_lod[k] = {};
+        m_shade[k] = {};
+        m_leafy[k] = false;
         m_instances[k].clear();
     }
     m_cells.clear();
@@ -3117,6 +3206,12 @@ int Scenery::prototypeOf( const TreeS &t ) const
 
 std::vector<Vector3> Scenery::prototypeShape( int proto )
 {
+    if ( FoliageSpecS spec; foliageOf( proto, spec ) )
+    {
+        MeshBuilder mb;
+        buildFoliage( mb, spec, FoliageDetailE::NEAR_VIEW );
+        return foliageShape( mb );
+    }
     m_capture = proto;
     m_captured.clear();
     buildTrees();

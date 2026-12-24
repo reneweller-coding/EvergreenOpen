@@ -101,6 +101,8 @@ struct RenderProfileS
     int         m_textureMax = 4096;  ///< the painted detail textures are halved until they fit (phones with little memory)
     int         m_fps = 0;            ///< a frame rate cap (0: none; phones may run at 30)
     float       m_renderScale = 1.0f; ///< the 3D scene's size against the screen (phones: smaller, scaled up; high/medium)
+    float       m_leaves = 1.0f;      ///< the trees' crowns of leaf clusters on high and medium (Foliage.h); 0: the plain crowns
+    int         m_leafTex = 1024;     ///< the leaf texture's size (phones: 512)
     bool        m_meshes = true;      ///< tests only (EVERGREEN_RP=mesh=0): false leaves the scene empty, so the logic runs fast without a GPU
 };
 
@@ -187,6 +189,14 @@ public:
      * @param[in] count       how many
      */
     void drawInstanced( const Mesh &mesh, LitModeE mode, const Matrix *transforms, int count );
+
+    /**
+     * @brief Draws a tree of leaf clusters many times (Foliage.h; the shadow pass takes the same).
+     * @param[in] mesh        the mesh (buildFoliage())
+     * @param[in] transforms  one per instance
+     * @param[in] count       how many
+     */
+    void drawFoliage( const Mesh &mesh, const Matrix *transforms, int count );
 
     /**
      * @brief Draws a skinned mesh (the golfer).
@@ -356,6 +366,9 @@ public:
 private:
     Shader   m_lit = {}, m_inst = {}, m_skin = {}, m_sky = {};
     Shader   m_depth = {}, m_depthInst = {}, m_depthSkin = {};
+    Shader   m_foliage = {}, m_depthFoliage = {};   ///< the trees of leaf clusters (FoliageShaders.h)
+    Material m_foliageMat = {}, m_depthFoliageMat = {};
+    Texture2D m_leafTex = {};                       ///< the leaf texture (Foliage.h)
     Shader   m_bright = {}, m_blur = {}, m_composite = {};
     Material m_litMat = {}, m_instMat = {}, m_skyMat = {}, m_depthMat = {}, m_depthInstMat = {};
     Mesh     m_dome = {};
