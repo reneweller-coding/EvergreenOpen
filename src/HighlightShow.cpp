@@ -333,7 +333,12 @@ void HighlightShow::camera( Game &g, float dt )
         wide = lerpf( c.m_wide, 1.5f,
                       smooth01( ( m_t - h.m_land - 0.3f ) / 2.2f ) );   // on the ground: closer and closer to the ball
     else
-        look = Vector3Lerp( ball, h.m_pin + Vector3{ 0, 0.5f, 0 }, 0.3f );   // the pin stays in the picture
+    {
+        // The pin stays in the picture; on the green the lens comes closer to the two.
+        const float near = smooth01( ( m_t - h.m_land - 0.2f ) / 1.8f );
+        look = Vector3Lerp( ball, h.m_pin + Vector3{ 0, 0.3f, 0 }, lerpf( 0.3f, 0.45f, near ) );
+        wide = lerpf( c.m_wide, std::clamp( 0.55f * Vector3Distance( ball, h.m_pin ), 0.9f, c.m_wide ), near );
+    }
     const float dist = std::max( Vector3Distance( c.m_pos, look ), 0.5f );
     float       half = std::atan2( wide + ( m_cam > 0 && m_t > h.m_land ? 0.05f : 0.11f ) * dist, dist );
     // The ball never leaves the picture, wherever the look rests.

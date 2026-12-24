@@ -354,7 +354,9 @@ std::vector<HighlightCamS> highlightPlan( const Terrain &t, const HighlightS &h 
         }
         return c;
     };
-    if ( putt || far < 32.0f )
+    // The figure, from the knees to the head: a green's edge or a bunker's lip may hide it from where the ball goes.
+    const Vector3 knees = h.m_origin + Vector3{ 0, 0.35f, 0 };
+    if ( putt || far < 22.0f )
     {
         // One camera beyond the hole, looking back along the ball's way: the golfer stands at its other end.
         WishS w;
@@ -363,7 +365,7 @@ std::vector<HighlightCamS> highlightPlan( const Terrain &t, const HighlightS &h 
         w.m_dir = way( Vector3Lerp( h.at( last * 0.6f ), h.m_origin, 0.5f ), end, line );
         seen( h, 0.0f, last, 14, w.m_see );
         w.m_see.push_back( golfer );
-        w.m_see.push_back( golfer );
+        w.m_see.push_back( knees );
         w.m_angles = { 24, -24, 38, -38, 55, -55, 14, -14, 75, -75, 100, -100, 130, -130 };
         w.m_dists = putt ? std::vector<float>{ 2.8f, 3.6f, 2.1f, 5.0f, 7.0f }
                          : std::vector<float>{ 4.5f, 6.0f, 3.2f, 8.0f, 11.0f };
@@ -373,9 +375,13 @@ std::vector<HighlightCamS> highlightPlan( const Terrain &t, const HighlightS &h 
         c.m_from = -1.0f;
         c.m_to = last;
         c.m_wide = putt ? 0.9f : 1.4f;
-        if ( place( t, w, c.m_pos ) < 0.6f ) c.m_pos = above( w.m_centre );
-        out.push_back( c );
-        return out;
+        const bool good = place( t, w, c.m_pos ) >= 0.6f;
+        if ( good && highlightSees( t, c.m_pos, golfer ) && highlightSees( t, c.m_pos, knees ) )
+        {
+            out.push_back( c );
+            return out;
+        }
+        // Not both from one place: one camera for the strike, one for the hole, as for the long ones.
     }
     // At the strike: beside the golfer, a little behind, the ball flies away into the picture.
     const float   land = h.m_land > 0.0f ? h.m_land : last;
@@ -388,7 +394,7 @@ std::vector<HighlightCamS> highlightPlan( const Terrain &t, const HighlightS &h 
         w.m_centre = h.m_origin;
         w.m_dir = aim * -1.0f;
         seen( h, 0.0f, a.m_to, 8, w.m_see );
-        for ( int k = 0; k < 3; ++k ) w.m_see.push_back( golfer );
+        for ( int k = 0; k < 2; ++k ) w.m_see.push_back( golfer ), w.m_see.push_back( knees );
         w.m_angles = { 32, -32, 48, -48, 22, -22, 66, -66, 90, -90, 120, -120, 150, -150 };
         w.m_dists = { 5.6f, 6.8f, 4.4f, 8.5f };
         w.m_heights = { 1.5f, 2.2f, 3.2f, 4.8f, 7.0f };

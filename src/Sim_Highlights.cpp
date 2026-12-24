@@ -171,7 +171,7 @@ void memory( SimLog &log, unsigned seed )
 /** @brief The cameras of a computer's rounds on every course. */
 void cameras( SimLog &log, unsigned seed )
 {
-    int   shots = 0, places = 0, noRoom = 0, blind = 0, badMoments = 0;
+    int   shots = 0, places = 0, noRoom = 0, blind = 0, badMoments = 0, hidden = 0;
     float least = 1.0f, meanSeen = 0.0f, lowest = 1e9f;
     int   kinds[static_cast<int>( HighlightE::COUNT )] = {};
     for ( int c = 0; c < courseCount(); ++c )
@@ -225,6 +225,15 @@ void cameras( SimLog &log, unsigned seed )
                 const std::vector<HighlightCamS> plan = highlightPlan( t, h );
                 bool                             order =
                     !plan.empty() && plan.front().m_from < 0.0f && std::fabs( plan.back().m_to - h.duration() ) < 1e-3f;
+                if ( !plan.empty() )
+                    for ( float up : { 0.35f, 1.0f } )
+                        if ( !highlightSees( t, plan[0].m_pos, h.m_origin + Vector3{ 0, up, 0 } ) )
+                        {
+                            ++hidden;
+                            log.info( "%s %d, shot %d (kind %d): the golfer is hidden at %.2f m",
+                                      course( c ).m_id.c_str(), hole + 1, h.m_stroke, static_cast<int>( h.m_kind ),
+                                      up );
+                        }
                 for ( size_t i = 0; i < plan.size(); ++i )
                 {
                     const HighlightCamS &cam = plan[i];
@@ -268,6 +277,8 @@ void cameras( SimLog &log, unsigned seed )
     log.check( noRoom == 0,
                "no camera stands in a tree, in the ground or in the water (%d places, the lowest %.2f m over it)",
                places, lowest );
+    log.check( hidden * 25 <= shots,
+               "the golfer is in view at the strike, from the knees to the head (%d of %d hidden)", hidden, shots );
     log.check( blind * 25 <= places && places > 0,
                "the ball is in view: %.0f %% of the time on average, %d of %d cameras under 60 %%",
                100.0f * meanSeen / std::max( 1, places ), blind, places );
