@@ -151,6 +151,7 @@ private:
     bool         m_demo = false;
     int          m_powerShots = 3;
     bool         m_look = false;               ///< the camera looks ahead to the landing
+    float        m_idle = 0.0f;                ///< seconds since the player last did something about the shot (the key hints)
     float        m_spinBudget = 1.0f;          ///< seconds of in-flight spin left
     std::vector<Vector3> m_preview;            ///< the preview's path
     size_t       m_previewLand = 0;            ///< where in it the ball first lands

@@ -519,6 +519,7 @@ void Game::beginShot()
     m_pose.m_react = 0.0f;
     m_trail.clear();
     m_look = false;
+    m_idle = 0.0f;
     m_spinBudget = 1.0f;
     m_landingCam = false;
 
@@ -1486,6 +1487,11 @@ void Game::updateAim( float dt )
         doTakeBack();
         return;
     }
+    {
+        bool busy = std::fabs( m_in.m_aim ) + std::fabs( m_in.m_impact.x ) + std::fabs( m_in.m_impact.y ) > 0.0f;
+        for ( const bool p : m_in.m_pressed ) busy = busy || p;
+        m_idle = busy ? 0.0f : m_idle + dt;
+    }
     const bool   putt = m_setup.m_type == ShotTypeE::PUTT;
     const float  rate = putt ? 0.22f : 0.45f;
     if ( m_in.pressed( ActionE::AIM_PIN ) ) aimAtPin();
@@ -1706,6 +1712,8 @@ void Game::updateCamera( float dt )
     in.m_pin = m_terrain.pin();
     in.m_origin = m_play.shotOrigin();
     in.m_time = m_time;
+    in.m_hand = leftHanded() ? -1.0f : 1.0f;
+    in.m_footLine = hudFootLine( m_settings, m_touch.enabled() );   // the golfer stands over the HUD's panels
     CamModeE mode = CamModeE::AIM;
     const bool putt = m_setup.m_type == ShotTypeE::PUTT;
     switch ( m_screen )
@@ -1828,6 +1836,18 @@ void Game::draw()
             h.m_pinInView = h.m_pinScreen.x > 0.0f && h.m_pinScreen.x < Ui::viewW() && h.m_pinScreen.y > 0.0f && h.m_pinScreen.y < Ui::viewH();
         }
     }
+    h.m_slim = slimHud( m_settings, m_touch.enabled() );
+    h.m_lookAhead = m_look;
+    h.m_aimTime = m_screen == ScreenE::AIM ? m_screenTime : 99.0f;
+    h.m_idle = m_idle;
+    if ( m_screen == ScreenE::AIM || m_screen == ScreenE::SWING )
+    {
+        // Where the golfer stands in the picture: from under the shoes to over the hat, the ball and the club head with it.
+        const Vector3 middle = Vector3Lerp( m_golferAt, m_play.ballPos(), 0.4f );
+        const Vector2 low = GetWorldToScreen( middle, cam ), high = GetWorldToScreen( middle + Vector3{ 0.0f, 1.6f, 0.0f }, cam );
+        const float   tall = std::max( low.y - high.y, 1.0f );
+        h.m_figure = { low.x - safe.m_left - tall * 0.36f, high.y - safe.m_top, tall * 0.72f, tall * 1.06f };
+    }
     h.m_powerShots = m_powerShots;
     h.m_aiming = m_screen == ScreenE::AIM;
     h.m_swinging = m_screen == ScreenE::SWING;
@@ -1897,8 +1917,10 @@ void Game::draw()
     if ( m_best.active() ) card = { 0.0f, 14.0f * Ui::scale(), Ui::viewW(), Ui::viewH() };   // the best shots: up in the corner, not before the golfer
     toastsDraw( m_ui, m_screen == ScreenE::TITLE, card.width > 0.0f ? &card : nullptr );
     if ( m_demo && play && !m_launch.m_closeup )
-        m_ui.text( "Demo", Ui::viewW() - 20 * Ui::scale(), Ui::viewH() - 40 * Ui::scale(),
-                   22 * Ui::scale(), { 255, 255, 255, 160 }, AlignE::RIGHT );
+    {
+        const float s = Ui::scale(), size = h.m_slim ? 15.0f * s : 22.0f * s;   // the slim display: in the margin under the bar
+        m_ui.text( "Demo", Ui::viewW() - 20 * s, Ui::viewH() - ( h.m_slim ? 18.0f : 40.0f ) * s, size, { 255, 255, 255, 160 }, AlignE::RIGHT );
+    }
     rlDrawRenderBatchActive();
     rlPopMatrix();
     if ( !m_show.photo() ) m_touch.draw( m_ui );   // never in a photo

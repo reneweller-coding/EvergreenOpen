@@ -12,6 +12,7 @@
 
 #include "Clubs.h"
 #include "Feasts.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
@@ -754,6 +755,14 @@ void markerLabels( const HudContextS &h )
         const float tw = h.m_ui->width( m->m_label, S( 18 ) );
         const Vector2 p = { m->m_screen.x - Ui::inset().m_left, m->m_screen.y - Ui::inset().m_top };
         if ( p.x < -tw || p.x > Ui::viewW() + tw || p.y < 0 || p.y > Ui::viewH() ) continue;
+        if ( h.m_slim )
+        {
+            const Rectangle r = { p.x - tw * 0.5f - S( 21 ), p.y - S( 32 ), tw + S( 34 ), S( 28 ) };
+            hud::glass( r );
+            DrawCircleV( { r.x + S( 14 ), r.y + r.height * 0.5f }, S( 4 ), m->m_color );
+            hud::textAt( *h.m_ui, m->m_label, r.x + S( 23 ), r.y + r.height * 0.5f, S( 18 ), hud::Cream );
+            continue;
+        }
         h.m_ui->panel( { p.x - tw * 0.5f - S( 10 ), p.y - S( 30 ), tw + S( 20 ), S( 26 ) }, fade( m->m_color, 0.9f ) );
         DrawTriangle( { p.x - S( 6 ), p.y - S( 4 ) }, { p.x, p.y + S( 4 ) }, { p.x + S( 6 ), p.y - S( 4 ) }, fade( m->m_color, 0.9f ) );
         h.m_ui->text( m->m_label, p.x, p.y - S( 27 ), S( 18 ), Ink, AlignE::CENTER, false );
@@ -920,7 +929,7 @@ void badges( const HudContextS &h )
     {
         const float a = smooth01( age / 0.3f );
         const float tw = ui.width( text, S( 24 ) );
-        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = h.m_show->replaying() ? S( 56 ) : S( ( h.m_playerCount > 1 && h.m_golfer ? 172 : 140 ) + h.m_underHole );
+        const float x = S( 24 ) - ( 1.0f - a ) * S( 60 ), y = h.m_show->replaying() ? S( 56 ) : h.m_slim ? S( hud::Edge + hud::TopHeight + hud::Gap + 40.0f + h.m_underHole ) : S( ( h.m_playerCount > 1 && h.m_golfer ? 172 : 140 ) + h.m_underHole );
         ui.panel( { x, y, tw + S( 58 ), S( 40 ) }, fade( { 30, 36, 34, 210 }, a ) );
         const float blink = 0.6f + 0.4f * std::sin( static_cast<float>( GetTime() ) * 5.0f );
         DrawCircleV( { x + S( 22 ), y + S( 20 ) }, S( 7 ), fade( dot, a * blink ) );
@@ -1051,6 +1060,13 @@ float pinPillWidth( const HudContextS &h, const std::string &t, float size )
 /** @brief A pill with a flag icon and a distance: the pin's label. */
 void pinPill( const HudContextS &h, Rectangle r, const std::string &t, float size, float a )
 {
+    if ( h.m_slim )
+    {
+        hud::glass( r, a );
+        hud::flag( { r.x + S( 15 ), r.y + r.height - S( 8 ) }, r.height - S( 15 ), a );
+        hud::textAt( *h.m_ui, t, r.x + S( 32 ), r.y + r.height * 0.5f, size, fade( hud::Cream, a ) );
+        return;
+    }
     h.m_ui->panel( r, fade( Paper, a ) );
     flagIcon( { r.x + S( 16 ), r.y + r.height - S( 7 ) }, r.height - S( 14 ), a );
     h.m_ui->text( t, r.x + S( 28 ), r.y + ( r.height - size ) * 0.5f - S( 1 ), size, fade( Ink, a ), AlignE::LEFT, false );
@@ -1084,10 +1100,10 @@ BeaconS beaconPlace( const HudContextS &h )
     const float   W = Ui::viewW();
     const Vector2 p = h.m_pinScreen;
     // The column stands on the pin's foot and rises as far as the panels at the top leave room.
-    out.m_topY = std::min( std::max( p.y - S( 150 ), S( 244 ) ), p.y - S( 44 ) );
+    out.m_topY = std::min( std::max( p.y - S( 150 ), S( h.m_slim ? 112 : 244 ) ), p.y - S( 44 ) );
     out.m_text = TextFormat( "%s m", number( h.m_distance, h.m_distance < 20.0f ? 1 : 0 ).c_str() );
     out.m_size = S( 19 );
-    const float pw = pinPillWidth( h, out.m_text, out.m_size ) + S( 20 ), ph = S( 34 );
+    const float pw = h.m_slim ? h.m_ui->width( out.m_text, out.m_size ) + S( 22 ) : pinPillWidth( h, out.m_text, out.m_size ) + S( 20 ), ph = S( h.m_slim ? 29 : 34 );
     out.m_left = p.x + pw + S( 20 ) > W;
     out.m_label = { out.m_left ? p.x - pw - S( 6 ) : p.x + S( 6 ), out.m_topY - ph * 0.5f, pw, ph };
     const float x0 = std::min( out.m_label.x, p.x - S( 22 ) ), x1 = std::max( out.m_label.x + pw, p.x + S( 22 ) );
@@ -1113,6 +1129,15 @@ void pinBeacon( const HudContextS &h )
     }
     DrawCircleGradient( static_cast<int>( p.x ), static_cast<int>( p.y ), S( 16 ), fade( { 255, 244, 190, 140 }, a ), fade( { 255, 244, 190, 0 }, a ) );
     // The flag at its top and the distance beside it.
+    if ( h.m_slim )
+    {
+        Rectangle r = bc.m_label;
+        r.x += bc.m_left ? -S( 18 ) : S( 18 ), r.y = topY - S( 29 );   // right behind the cloth
+        hud::glass( r, a );
+        hud::textAt( *h.m_ui, bc.m_text, r.x + r.width * 0.5f, r.y + r.height * 0.5f, bc.m_size, fade( hud::Cream, a ), AlignE::CENTER );
+        hud::flag( { p.x, topY + S( 2 ) }, S( 32 ), a, bc.m_left ? -1.0f : 1.0f );
+        return;
+    }
     pinPill( h, bc.m_label, bc.m_text, bc.m_size, a );
     flagIcon( { p.x, topY + S( 2 ) }, S( 30 ), a, bc.m_left ? -1.0f : 1.0f );
 }
@@ -1123,13 +1148,13 @@ void edgeArrow( const HudContextS &h )
     if ( !pinHelpersOn( h ) || !h.m_settings->m_assists.m_edgeArrow || h.m_pinInView ) return;
     const float W = Ui::viewW(), H = Ui::viewH();
     // Where it may sit: clear of the hole panel, the wind, the minimap and the weather, the shot panel and the meter.
-    const float left = S( 40 ), right = W - S( 40 ), top = S( 232 ), bottom = H - S( 236 );
+    const float left = S( 40 ), right = W - S( 40 ), top = S( h.m_slim ? 130 : 232 ), bottom = H - S( h.m_slim ? 176 : 236 );
     const Vector2 c = { ( left + right ) * 0.5f, ( top + bottom ) * 0.5f };
     const Vector2 d = h.m_pinDir;
     const float   tx = std::fabs( d.x ) > 1e-3f ? ( ( right - left ) * 0.5f ) / std::fabs( d.x ) : 1e9f;
     const float   ty = std::fabs( d.y ) > 1e-3f ? ( ( bottom - top ) * 0.5f ) / std::fabs( d.y ) : 1e9f;
     Vector2       p = c + d * std::min( tx, ty );
-    if ( p.x > W - S( 80 ) ) p.y = std::max( p.y, S( 444 ) );   // not under the minimap and the weather
+    if ( p.x > W - S( 80 ) ) p.y = std::max( p.y, S( h.m_slim ? 320 : 444 ) );   // not under the minimap and the weather
     p.x = clampf( p.x, left, right );
     p.y = clampf( p.y, top, bottom );
     // The label inside of it (a flag and the distance), or above or below it.
@@ -1144,6 +1169,16 @@ void edgeArrow( const HudContextS &h )
         return Rectangle{ q.x - pw * 0.5f, q.y - ph * 0.5f, pw, ph };
     };
     Rectangle label = labelAt( p, 0 );
+    if ( h.m_slim )   // never over the golfer or the keys' card: up along the edge until both are clear
+    {
+        auto over = [&]( const Rectangle &r )
+        { return r.width > 0.0f && ( CheckCollisionRecs( label, r ) || CheckCollisionCircleRec( p, S( 20 ), r ) ); };
+        for ( int k = 0; k < 60 && p.y > top && ( over( h.m_figure ) || over( hud::keysPlace() ) ); ++k )
+        {
+            p.y = std::max( top, p.y - S( 10 ) );
+            label = labelAt( p, 0 );
+        }
+    }
     if ( h.m_touchControls )
     {
         // The touch buttons fill the edges: the nearest place along the edge, or further in, where the arrow and its
@@ -1320,8 +1355,32 @@ void drawPlayerMark( Vector2 p, int player, Color shirt, float scale )
     playerMark( p, player, shirt, scale );
 }
 
+void hud::clubPicture( Vector2 c, float s, ClubKindE kind, Color col )
+{
+    clubIcon( c, s, kind, col );
+}
+
+void hud::liePicture( Vector2 c, float s, SurfaceE lie )
+{
+    lieIcon( c, s, lie );
+}
+
+bool slimHud( const SettingsS &settings, bool touch )
+{
+    return settings.m_hudStyle == 0 && !touch;   // the touch buttons are still laid out round the detailed panels
+}
+
+float hudFootLine( const SettingsS &settings, bool touch )
+{
+    // The slim display's bubbles over the bar; the detailed one's meter with its note.
+    const float free = slimHud( settings, touch ) ? hud::Edge + hud::BarHeight + hud::BubbleRow + 18.0f : 222.0f;
+    const float line = Ui::inset().m_top + Ui::viewH() - S( free );
+    return std::clamp( 2.0f * line / static_cast<float>( std::max( 1, GetScreenHeight() ) ) - 1.0f, 0.2f, 0.85f );
+}
+
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least )
 {
+    if ( h.m_slim ) return { S( hud::Edge ), S( hud::Edge + hud::TopHeight + hud::Gap ), width, height };   // under the hole's line
     // Beside the panel only if it ends before the wind gauge and no button is there.
     const float     x = S( 20 + 300 + 8 );
     const Rectangle beside = { x, S( 18 ), std::min( width, windGaugeX( h ) - S( 70 + 8 ) - x ), height };
@@ -1341,14 +1400,16 @@ void drawHud( const HudContextS &h0 )
     // Toasts in the round go under the wind panel (and under a standing note), never over the gauges.
     if ( h.m_toastY <= 0.0f )
         h.m_toastY = S( !h.m_note.empty() && ( h.m_aiming || h.m_swinging ) ? ( aimOffsetShown( h ) ? 220 : 182 ) : aimOffsetShown( h ) ? 166 : 128 );
+    if ( h.m_slim && h.m_hole && !quiet( h ) && !( h.m_aiming || h.m_swinging ) )
+        h.m_toastX = S( hud::Edge ), h.m_toastY = S( hud::Edge + hud::TopHeight + hud::Gap + h.m_underHole );   // always at the same place
     if ( ( h.m_aiming || h.m_swinging ) && h.m_hole && !quiet( h ) )
     {
         // While aiming the middle belongs to the wind, the aim read-out and the pin beacon: toasts go left under the
         // hole panel; where a touch button or the beacon is, in the middle, or under the beacon's flag.
         const BeaconS bc = beaconPlace( h );
-        const float   tw = S( 440 ), th = S( 50 );   // as wide as a long discovery ("Discovered: Common frog")
+        const float   tw = S( h.m_slim ? 300 : 440 ), th = S( h.m_slim ? 36 : 50 );   // as wide as a long discovery ("Discovered: Common frog")
         auto          free = [&]( Rectangle r ) { return clearOfTouch( h, r, S( 8 ) ) && ( bc.m_alpha <= 0.0f || !CheckCollisionRecs( r, bc.m_area ) ); };
-        const float   below = S( 18 + ( h.m_playerCount > 1 && h.m_golfer ? 144 : 112 ) + 12 + h.m_underHole );
+        const float   below = h.m_slim ? S( hud::Edge + hud::TopHeight + hud::Gap + h.m_underHole ) : S( 18 + ( h.m_playerCount > 1 && h.m_golfer ? 144 : 112 ) + 12 + h.m_underHole );
         const float   W = Ui::viewW();
         if ( free( { S( 20 ), below, tw, th } ) ) h.m_toastX = S( 20 ), h.m_toastY = below;
         else if ( !free( { W * 0.5f - tw * 0.5f, h.m_toastY, tw, th } ) && bc.m_alpha > 0.0f )
@@ -1365,9 +1426,15 @@ void drawHud( const HudContextS &h0 )
     }
     // Paused on a phone the list fills the space under the hole panel: the lines that hang there wait.
     auto waits = [&]( const std::string &id ) { return h.m_paused && h.m_touch && ( id == "event" || id == "ghost" || id == "drill" || id == "team" ); };
+    // The slim display stands in for these panels (HudSlim.cpp), or they for it.
+    auto other = [&]( const std::string &id )
+    {
+        static const char *const detailed[] = { "hole", "wind", "weather", "note", "aimoffset", "shot", "impact", "meter", "minimap", "hints" };
+        return h.m_slim ? std::any_of( std::begin( detailed ), std::end( detailed ), [&]( const char *d ) { return id == d; } ) : id.rfind( "slim:", 0 ) == 0;
+    };
     const int from = feastFinaleTime() >= 0.0f ? 80 : -1000;   // New Year's fireworks: only the banner, the toasts and how to go on
     for ( const ElementS &e : elements() )
-        if ( !waits( e.m_id ) && e.m_order >= from ) e.m_fn( h );
+        if ( !waits( e.m_id ) && !other( e.m_id ) && e.m_order >= from ) e.m_fn( h );
 }
 
 Image minimapImage( const Terrain &t )

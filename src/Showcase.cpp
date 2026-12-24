@@ -644,7 +644,8 @@ void Showcase::update( float dt, bool aiming, bool result, const Camera3D &camer
     {
         if ( !m->m_on ) continue;
         const Vector3 top = m->m_pos + Vector3{ 0, 2.1f, 0 };
-        m->m_visible = Vector3DotProduct( top - camera.position, fwd ) > 1.0f && Vector3Distance( top, camera.position ) < 420.0f;
+        m->m_close = Vector3Distance( top, camera.position ) < 9.5f;
+        m->m_visible = !m->m_close && Vector3DotProduct( top - camera.position, fwd ) > 1.0f && Vector3Distance( top, camera.position ) < 420.0f;
         m->m_screen = GetWorldToScreen( top, camera );
     }
     m_vignette = approach( m_vignette, result ? m_vignetteTarget : 0.0f, 2.5f, dt );
@@ -891,7 +892,7 @@ void Showcase::draw3D( Renderer &r, const Terrain &terrain ) const
 {
     if ( r.inShadowPass() ) return;
     for ( const MarkerS *m : { &m_record, &m_drive } )
-        if ( m->m_on )
+        if ( m->m_on && !m->m_close )
         {
             const float yaw = m == &m_drive ? 0.6f : -0.4f;
             r.draw( m_pennant, LitModeE::PLAIN, MatrixMultiply( MatrixRotateY( yaw ), MatrixTranslate( m->m_pos.x, terrain.heightAt( m->m_pos.x, m->m_pos.z ) - 0.05f, m->m_pos.z ) ),

@@ -7,6 +7,9 @@
  * GameHud.cpp: pin beacon (8), hole panel (10), wind (20), aim offset (26), edge arrow (28), shot panel (30), impact
  * point (40), swing meter (50), minimap (60), banner (80), hints (90).
  *
+ * Two displays (SettingsS::m_hudStyle): the slim one (HudSlim.cpp, ids "slim:...") and the detailed panels. drawHud()
+ * leaves out the other one's elements; whatever is in neither list shows in both.
+ *
  * @author Rene Weller
  */
 #pragma once
@@ -93,6 +96,11 @@ struct HudContextS
     bool              m_pinInView = false;     ///< the pin is in front of the camera and inside the picture
     Vector2           m_pinDir{ 1.0f, 0.0f };  ///< the screen direction from the picture's middle towards the pin (unit)
     float             m_pinCamDist = 0.0f;     ///< camera to pin (m)
+    bool              m_slim = false;          ///< the slim display (HudSlim.cpp) instead of the detailed panels (slimHud())
+    bool              m_lookAhead = false;     ///< looking ahead: the map is large
+    float             m_aimTime = 0.0f;        ///< seconds since this shot is set up
+    float             m_idle = 0.0f;           ///< ... since the player last did something about it
+    Rectangle         m_figure{};              ///< where the golfer stands in the picture (HUD pixels; width 0: not shown): kept free
 };
 
 /** @brief A HUD element. */
@@ -144,6 +152,21 @@ void drawPlayerMark( Vector2 p, int player, Color shirt, float scale = 1.0f );
  * @return the rectangle (pixels)
  */
 Rectangle holeLineRect( const HudContextS &h, float top, float width, float height, float least );
+
+/**
+ * @param[in] settings  the display's choice
+ * @param[in] touch     the touch layer is on (it still has the detailed panels its buttons are laid out for)
+ * @return the slim display shows
+ */
+bool slimHud( const SettingsS &settings, bool touch );
+
+/**
+ * @brief The line over the HUD's lower panels: the aiming cameras put the golfer's shoes on it (CamInputS::m_footLine).
+ * @param[in] settings  the display's choice
+ * @param[in] touch     the touch layer is on
+ * @return 0 the picture's middle .. 1 its lower edge
+ */
+float hudFootLine( const SettingsS &settings, bool touch );
 
 /**
  * @param[in] ui   text

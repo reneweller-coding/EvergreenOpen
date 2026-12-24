@@ -536,6 +536,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                  out.m_changed |= CH_LANGUAGE;
              },
              true );
+        add( L( "Anzeige", "Display" ), st.m_hudStyle == 1 ? L( "Ausführlich", "Detailed" ) : L( "Schlank", "Slim" ), [&]( int ) { st.m_hudStyle = 1 - st.m_hudStyle; }, true,
+             L( "Schlank: freie Sicht auf Figur und Landschaft. Ausführlich: die großen Tafeln.", "Slim: a free view of golfer and landscape. Detailed: the large panels." ) );
         add( L( "Vollbild", "Fullscreen" ), onOff( st.m_fullscreen ),
              [&]( int )
              {
@@ -714,7 +716,7 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_RESTORE: return accessListArea();
     case PageE::OPT_FEASTS: return feastListArea();
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
-    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), std::min( S( 9 * 52 + 28 ), H - S( 120 + 48 ) ) } );
+    case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), std::min( S( 10 * 52 + 28 ), H - S( 120 + 48 ) ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
     case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
     case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), std::min( S( 8 * 52 + 28 ), H - S( 230 ) ) } );   // the heading above stands clear of the wind panel
@@ -763,7 +765,7 @@ Rectangle Menu::touchFit( Rectangle r ) const
 float Menu::rowBase() const
 {
     const PageE pg = page();
-    if ( pg == PageE::OPT_DISPLAY ) return std::min( S( 52 ), ( Ui::viewH() - S( 120 + 28 + 48 ) ) / 9.0f );   // nine rows above the foot's line
+    if ( pg == PageE::OPT_DISPLAY ) return std::min( S( 52 ), ( Ui::viewH() - S( 120 + 28 + 48 ) ) / 10.0f );   // ten rows above the foot's line
     return pg == PageE::OPT_ASSISTS || pg == PageE::OPT_CONTROLS || pg == PageE::ALBUM || pg == PageE::CAREER || pg == PageE::STANDINGS ||
                    pg == PageE::TRAINING || pg == PageE::EDITOR || pg == PageE::COSY || pg == PageE::STATS || pg == PageE::TERRACE || pg == PageE::COMPANIONS || pg == PageE::GHOSTS
                ? S( 44 )

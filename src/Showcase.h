@@ -287,6 +287,7 @@ public:
         Vector3     m_pos{};
         Vector2     m_screen{};     ///< where it shows (pixels)
         bool        m_visible = false;
+        bool        m_close = false;    ///< right before the camera (the ball is that very drive): not drawn, it would stand in the golfer
         std::string m_label;
         Color       m_color = WHITE;
     };

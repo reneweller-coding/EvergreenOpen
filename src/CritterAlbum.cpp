@@ -10,12 +10,14 @@
 #include "Career.h"
 #include "Critters.h"
 #include "GameHud.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Voice.h"
 #include "Showcase.h"
 #include "Stickers.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace evergreen
 {
@@ -41,6 +43,23 @@ void drawToast( const HudContextS &h )
     if ( hudQuiet() ) { g_toastAt += GetFrameTime(); return; }   // waits while a replay, banner or slow motion shows (Showcase.h)
     const float a = std::min( std::min( age / 0.3f, ( 3.6f - age ) / 0.5f ), 1.0f );
     const float w = Ui::viewW(), s = Ui::scale();
+    if ( h.m_slim )
+    {
+        // A small note at the side, a pawprint before it.
+        const float     size = 17.0f * s, wide = h.m_ui->width( g_toast, size ) + 50.0f * s, high = 32.0f * s;
+        const Rectangle r = { h.m_toastX >= 0.0f ? h.m_toastX - ( 1.0f - a ) * 14.0f * s : w * 0.5f - wide * 0.5f, h.m_toastY > 0.0f ? h.m_toastY : 66.0f * s, wide, high };
+        hud::glass( r, a );
+        const Vector2 c = { r.x + 21.0f * s, r.y + high * 0.56f };
+        const Color   paw = hud::faded( hud::Amber, a );
+        DrawEllipse( static_cast<int>( c.x ), static_cast<int>( c.y + 1.5f * s ), 4.6f * s, 3.8f * s, paw );
+        for ( int k = 0; k < 4; ++k )
+        {
+            const float t = ( static_cast<float>( k ) - 1.5f ) * 0.55f;
+            DrawCircleV( { c.x + std::sin( t ) * 8.0f * s, c.y + 1.0f * s - std::cos( t ) * 7.4f * s }, 1.9f * s, paw );
+        }
+        hud::textAt( *h.m_ui, g_toast, r.x + 36.0f * s, r.y + high * 0.5f, size, hud::faded( hud::Cream, a ) );
+        return;
+    }
     const float width = h.m_ui->width( g_toast, 26.0f * s ) + 60.0f * s, y = ( h.m_toastY > 0.0f ? h.m_toastY : 86.0f * s ) - ( 1.0f - a ) * 14.0f * s;
     const float x = h.m_toastX >= 0.0f ? h.m_toastX : w * 0.5f - width * 0.5f;   // GameHud moves it aside while aiming
     h.m_ui->panel( { x, y, width, 46.0f * s }, { 40, 60, 48, static_cast<unsigned char>( 190.0f * a ) } );

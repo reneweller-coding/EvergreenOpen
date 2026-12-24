@@ -318,6 +318,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "flyover" ) s.m_flyover = v != 0.0f;
         if ( key == "color_blind" ) s.m_colorBlind = std::clamp( n, 0, 2 );
         if ( key == "text_size" ) s.m_textSize = std::clamp( n, 0, 2 );
+        if ( key == "hud_style" ) s.m_hudStyle = std::clamp( n, 0, 1 );
         if ( key == "touch_mirror" ) s.m_touchMirror = v != 0.0f;
         if ( key.size() == 5 && key.compare( 0, 4, "left" ) == 0 && key[4] >= '0' && key[4] <= '3' ) s.m_leftHanded[key[4] - '0'] = v != 0.0f;
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
@@ -432,6 +433,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "flyover=" << ( s.m_flyover ? 1 : 0 ) << "\n";
     out << "color_blind=" << s.m_colorBlind << "\n";
     out << "text_size=" << s.m_textSize << "\n";
+    out << "hud_style=" << s.m_hudStyle << "\n";
     out << "touch_mirror=" << ( s.m_touchMirror ? 1 : 0 ) << "\n";
     for ( int i = 0; i < 4; ++i ) out << "left" << i << "=" << ( s.m_leftHanded[i] ? 1 : 0 ) << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";

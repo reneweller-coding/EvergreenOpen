@@ -6,6 +6,7 @@
  * @author Rene Weller
  */
 #include "GameHud.h"
+#include "HudStyle.h"
 #include "Lang.h"
 #include "Palette.h"
 #include "Showcase.h"
@@ -67,6 +68,15 @@ bool freePlace( const HudContextS &h, Rectangle r )
     const float W = Ui::viewW(), H = Ui::viewH();
     if ( r.x < px( 8 ) || r.x + r.width > W - px( 8 ) || r.y < px( 8 ) || r.y + r.height > H - px( 8 ) ) return false;
     if ( !clearOfTouch( h, r, px( 6 ) ) ) return false;
+    if ( h.m_slim )
+    {
+        // Never over the golfer either.
+        const Rectangle taken[] = { { 0, 0, px( 380 ), px( 74 + h.m_underHole ) }, { W * 0.5f - px( 190 ), 0, px( 440 ), px( 66 ) }, { 0, H - px( 122 ), W, px( 122 ) },
+                                    { W - px( 160 ), 0, px( 160 ), px( 210 ) }, h.m_figure, hud::keysPlace() };
+        for ( const Rectangle &t : taken )
+            if ( t.width > 0.0f && CheckCollisionRecs( r, t ) ) return false;
+        return true;
+    }
     const float     side = h.m_mirror ? W - px( 420 ) : 0.0f;   // the shot panel and the spin ball
     const Rectangle taken[] = { { 0, 0, px( 330 ), px( 170 + h.m_underHole ) }, { W * 0.5f - px( 200 ), 0, px( 400 ), px( 166 ) },
                                 { side, H - px( 196 ), px( 420 ), px( 196 ) },  { px( 300 ), H - px( 206 ), W - px( 600 ), px( 206 ) },
@@ -112,6 +122,12 @@ void waterDrop( const HudContextS &h )
     DrawCircleGradient( static_cast<int>( p.x ), static_cast<int>( p.y ), px( 26 ), { 150, 210, 255, 90 }, { 150, 210, 255, 0 } );
     drop( { p.x, p.y - px( 4 ) }, r, withAlpha( paletteColor( PaletteE::WATER_MARK ), 240 ) );
     const Rectangle pill = { p.x - tw * 0.5f, p.y + px( 12 ), tw, th };
+    if ( h.m_slim )
+    {
+        hud::glass( pill );
+        hud::textAt( *h.m_ui, t, p.x, pill.y + th * 0.5f, size, { 176, 220, 255, 255 }, AlignE::CENTER );
+        return;
+    }
     h.m_ui->panel( pill, faded( { 238, 247, 255, 230 }, 1.0f ) );
     h.m_ui->text( t, p.x, pill.y + ( th - size ) * 0.5f - px( 1 ), size, { 40, 104, 168, 255 }, AlignE::CENTER, false );
 }

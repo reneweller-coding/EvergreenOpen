@@ -103,6 +103,7 @@ struct SettingsS
     bool  m_flyover = true;              ///< the hole's flyover at its start
     int   m_colorBlind = 0;              ///< VisionE (Palette.h): 0 off, 1 red-green, 2 blue-yellow (key color_blind)
     int   m_textSize = 0;                ///< 0 normal, 1 large, 2 very large (HUD and menus; this device's own)
+    int   m_hudStyle = 0;                ///< the display while playing: 0 slim (HudSlim.cpp), 1 detailed, the panels of 0.7 (key hud_style)
     bool  m_leftHanded[4] = {};          ///< each player's golfer swings left-handed (keys left0..left3)
     bool  m_touchMirror = false;         ///< the touch controls and the swing meter on the other side (this device's own)
     bool  m_vibration = true;            ///< the gamepad rumbles
