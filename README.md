@@ -49,6 +49,19 @@ bringt die **Meisterplakette** fürs Regal und den Ball **Meistergold**. Für de
 Bestwerte bleiben, auch auf diesen acht Löchern; dort läuft ein Geist von früher nicht mit, weil der Boden ein anderer ist.
 Alle anderen 136 Löcher sind unverändert.
 
+### Neues Gras auf allen acht Plätzen
+
+- **Man sieht jetzt, wo man liegt:** Fairway, Semirough, Rough, Grün, Sand und Waldboden haben eigene Farben, Höhen und
+  klare Kanten, auch weit vorn auf der Bahn. Im Rough stehen echte Halme, die sich in den Böen neigen.
+- **Jeder Platz hat seinen Bewuchs:** Tau und Schilfgras am Silbersee, Strandhafer mit Sand dazwischen am Dünenkamm, Laub im Gras
+  der Goldbuche, die Blumenwiese auf der Almwiese, Blütenblätter im Kirschgarten, Heidekraut in Heidekamp, trockenes Gras
+  zwischen den Terrassen am Rebenhang.
+- **Jahreszeiten:** frisches Grün im Frühling, Stroh und Laub im Herbst, im Winter Schnee im Rough und Reif auf dem
+  Gemähten. Nachts leuchten die Laternen ins Gras.
+- **Der Ball bleibt zu finden:** er liegt in einer kleinen Mulde, die zur Kamera hin offen ist; ringsum liegen weder
+  Blüten noch Blätter.
+- *Grafik: niedrig* und Telefone zeigen den neuen Boden ohne Halme.
+
 ### Schlaggefühl, Schwung mit Stick oder Finger, Lieblingsschläge
 
 - **Ein perfekter Treffer ist sofort zu spüren:** der Moment des Treffens steht für ein paar Bilder still, die Kamera gibt um ein
