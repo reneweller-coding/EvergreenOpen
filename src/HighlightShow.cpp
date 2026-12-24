@@ -553,7 +553,7 @@ void HighlightShow::drawOver( Game &g ) const
     if ( m_cover < 1.0f )
     {
         // The caption and the buttons.
-        const std::string title = highlightTitle( h.m_kind );
+        const std::string title = highlightTitle( h );
         const float       tw =
             std::max( { ui.width( title, S( 30 ) ), ui.width( line + ( who.empty() ? "" : " · " + who ), S( 22 ) ),
                         ui.width( where, S( 18 ) ) } ) +
@@ -612,7 +612,7 @@ void HighlightShow::drawOver( Game &g ) const
     ui.text( TextFormat( L( "Schöner Schlag %d von %d", "Best shot %d of %d" ), m_at + 1,
                          static_cast<int>( m_shots.size() ) ),
              W * 0.5f, r.y + S( 26 ), S( 20 ), faded( Soft, a ), AlignE::CENTER, false );
-    ui.text( highlightTitle( h.m_kind ), W * 0.5f, r.y + S( 58 ), S( 46 ), faded( Ink, a ), AlignE::CENTER, false );
+    ui.text( highlightTitle( h ), W * 0.5f, r.y + S( 58 ), S( 46 ), faded( Ink, a ), AlignE::CENTER, false );
     ui.text( line, W * 0.5f, r.y + S( 118 ), S( 30 ), faded( Leaf, a ), AlignE::CENTER, false );
     ui.text( who.empty() ? where : who + " · " + where, W * 0.5f, r.y + S( 160 ), S( 22 ), faded( Soft, a ),
              AlignE::CENTER, false );

@@ -186,8 +186,8 @@ bool highlightSees( const Terrain &t, Vector3 c, Vector3 p );
  */
 std::vector<HighlightCamS> highlightPlan( const Terrain &t, const HighlightS &h );
 
-/** @return a kind's title ("Der längste Putt") */
-const char *highlightTitle( HighlightE kind );
+/** @return a shot's title ("Ein langer Putt") */
+const char *highlightTitle( const HighlightS &h );
 
 /**
  * @param[in] h  a shot

@@ -333,6 +333,8 @@ private:
     SwingPoseS teamPose( ReactionE r, float weight, float clock ) const;
     /** @brief Poses the partner for this frame. @return the player's own pose */
     const SwingPoseS &teamFigures( float dt );
+    /** @brief New Year's fireworks begin: the partner stands beside the player, seen from the finale's camera (Feasts.h). */
+    void teamFinale();
     /** @brief Draws the partner (in the shadow pass too). */
     void teamDraw();
     /** @brief The choice's and the high five's camera. @return it is one of them */

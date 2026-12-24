@@ -50,6 +50,8 @@ struct TeamStageS
     float       m_five = -1.0f;          ///< seconds into the high five (< 0: none)
     bool        m_fivePlanned = false;   ///< one comes at the end of this result
     bool        m_clapped = false;       ///< the hands have met
+    bool        m_finale = false;        ///< New Year's fireworks: the two watch them side by side
+    float       m_gazeUp = 0.0f;         ///< ... their heads (deg up)
     Vector3     m_meet{};                ///< where they meet
     Vector3     m_camPos{};              ///< the choice's, the high five's camera
     Vector3     m_camTarget{};           ///< ... what it looks at

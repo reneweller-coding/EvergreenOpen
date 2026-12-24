@@ -439,13 +439,14 @@ std::vector<HighlightCamS> highlightPlan( const Terrain &t, const HighlightS &h 
     return out;
 }
 
-const char *highlightTitle( HighlightE kind )
+const char *highlightTitle( const HighlightS &h )
 {
-    switch ( kind )
+    switch ( h.m_kind )
     {
     case HighlightE::ACE: return L( "Hole-in-one!", "Hole in one!" );
     case HighlightE::CHIP_IN: return L( "Direkt eingelocht", "Straight into the hole" );
-    case HighlightE::LONG_PUTT: return L( "Ein langer Putt", "A long putt" );
+    case HighlightE::LONG_PUTT:
+        return h.m_value < 5.0f ? L( "Ein schöner Putt", "A lovely putt" ) : L( "Ein langer Putt", "A long putt" );
     case HighlightE::APPROACH: return L( "An die Fahne", "Close to the pin" );
     default: return L( "Ein weiter Abschlag", "A long drive" );
     }

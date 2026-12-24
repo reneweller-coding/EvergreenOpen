@@ -130,7 +130,8 @@ void evaluate()
         n.m_rain = 0.0f;
         n.m_rainbow = 0.0f;
     }
-    if ( n.m_deep > 0.0f ) n.m_rain *= 1.0f - 0.9f * n.m_deep, n.m_snow *= 1.0f - 0.8f * n.m_deep;   // the fireworks want a clear sky
+    if ( n.m_deep > 0.0f )   // the fireworks want a clear sky, and no rainbow stands in the night
+        n.m_rain *= 1.0f - 0.9f * n.m_deep, n.m_snow *= 1.0f - 0.8f * n.m_deep, n.m_rainbow *= 1.0f - std::min( 1.0f, 1.3f * n.m_deep );
 }
 
 /** @return the luminance of a colour */

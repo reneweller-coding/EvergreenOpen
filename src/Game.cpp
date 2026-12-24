@@ -907,6 +907,7 @@ void Game::finishHole()
     {
         // New Year's Eve: the dusk falls, the camera looks up over the flag, fireworks (FeastDecor.cpp).
         feastFinaleStart( feastFinaleView( m_terrain, m_golferAt ) );
+        teamFinale();
         m_camera.snap();
         say( feastGreeting(), L( "Danke für die schöne Runde.", "Thank you for a lovely round." ), Gold );
     }
@@ -1892,6 +1893,7 @@ void Game::draw()
         card = drawScorecard( m_ui, v.m_teams ? teamCards( teamRound(), m_round ) : m_round, v );
     }
     if ( m_screen == ScreenE::TITLE || m_screen == ScreenE::PAUSE ) m_menuUi.draw( menuEnv() );
+    if ( m_best.active() ) card = { 0.0f, 14.0f * Ui::scale(), Ui::viewW(), Ui::viewH() };   // the best shots: up in the corner, not before the golfer
     toastsDraw( m_ui, m_screen == ScreenE::TITLE, card.width > 0.0f ? &card : nullptr );
     if ( m_demo && play && !m_launch.m_closeup )
         m_ui.text( "Demo", Ui::viewW() - 20 * Ui::scale(), Ui::viewH() - 40 * Ui::scale(),

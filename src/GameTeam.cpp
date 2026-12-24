@@ -12,6 +12,7 @@
 #include "Companion.h"
 #include "Course.h"
 #include "GolferPoses.h"
+#include "Feasts.h"
 #include "Friends.h"
 #include "Game.h"
 #include "Lang.h"
@@ -416,6 +417,7 @@ void Game::teamShotBegins()
     const TeamRoundS &t = teamRound();
     m_team.m_five = -1.0f;
     m_team.m_fivePlanned = false;
+    m_team.m_finale = false;
     m_team.m_react = m_team.m_reactTo = 0.0f;
     m_team.m_partner = -1;
     m_team.m_shown = false;
@@ -519,6 +521,33 @@ bool Game::teamPlanFive()
     return best < 5.0f;
 }
 
+void Game::teamFinale()
+{
+    TeamStageS &s = m_team;
+    if ( !teamRound().active() || s.m_partner < 0 || feastFinaleTime() < 0.0f ) return;
+    const FinaleStageS &st = feastFinaleStage();
+    const Vector3       pin = m_terrain.pin();
+    const float         yaw = yawTo( st.m_pos, st.m_target );
+    const Vector3       R = rightOf( ahead( yaw ) );
+    // On the player's side away from the flag, a little nearer or farther when the ground asks for it.
+    const float away = Vector3DotProduct( pin - m_golferAt, R ) > 0.0f ? -1.0f : 1.0f;
+    s.m_shown = false;
+    for ( float side : { away, -away } )
+        for ( float d : { 0.85f, 1.0f, 0.75f } )
+        {
+            Vector3 q = m_golferAt + R * ( side * d );
+            q.y = m_terrain.heightAt( q.x, q.z );
+            if ( s.m_shown || !standable( m_terrain, q, true ) || std::fabs( q.y - m_golferAt.y ) > 0.35f || flat( q, pin ) < 0.45f ) continue;
+            s.m_at = q;
+            s.m_shown = true;
+        }
+    s.m_finale = true;
+    s.m_five = -1.0f;
+    m_golferYaw = yawTo( m_golferAt, st.m_centre );
+    s.m_yaw = yawTo( s.m_at, st.m_centre );
+    s.m_gazeUp = clampf( std::atan2( st.m_centre.y - m_golferAt.y, flat( m_golferAt, st.m_centre ) ) * RadToDeg, 0.0f, 24.0f );
+}
+
 SwingPoseS Game::teamPose( ReactionE r, float weight, float clock ) const
 {
     SwingPoseS p;
@@ -558,6 +587,19 @@ const SwingPoseS &Game::teamFigures( float dt )
         s.m_at = s.m_partnerAt;
         s.m_yaw = s.m_strikerYaw + Pi;
         m_camera.snap();
+    }
+    if ( s.m_finale )
+    {
+        // Side by side under the fireworks: the heads up, now and then a glad nod.
+        SwingPoseS p = teamPose( ReactionE::NOD, 0.0f, 0.0f );
+        p.m_headPitch = s.m_gazeUp * smooth01( feastFinaleTime() / 2.0f );
+        if ( s.m_shown )
+        {
+            m_golfer.poseOther( p, lookOf( s.m_partner ) );
+            m_golfer.swapPose( s.m_figure );
+        }
+        s.m_strikerPose = p;
+        return s.m_strikerPose;
     }
     if ( s.m_five >= 0.0f )
     {
