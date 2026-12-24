@@ -205,6 +205,11 @@ void Cosy::fishFree()
     m_afterWater = nullptr;
 }
 
+bool Cosy::fishSits() const
+{
+    return m_walkStep == WalkStepE::FISH || ( m_walkStep == WalkStepE::PAUSE && m_walkPaused == WalkStepE::FISH );
+}
+
 bool Cosy::fishDemoWants() const
 {
     return m_demo && wishedPlace() && m_fish && !m_fish->m_places.empty() && m_fish->m_game.m_catches < 2;
@@ -796,7 +801,7 @@ Vector3 Cosy::bucketAt( const Game &g ) const
 
 void Cosy::fishCompanion( const Game &g, CompanionFrameS &f )
 {
-    if ( !m_fish || m_walkStep != WalkStepE::FISH ) return;
+    if ( !m_fish || !fishSits() ) return;
     const WalkFishingS &w = *m_fish;
     const FishSpotS    &s = w.m_spot;
     const Vector3       F = s.forward(), T = leadSide( w, s.m_yaw ) * -1.0f;   // the trail side: clear of the rod's swing
@@ -869,7 +874,7 @@ void Cosy::fishDraw( Game &g, const Camera3D &cam, const Matrix &gm )
     const FishingS &q = w.m_game;
     ToonList        list;
     w.m_left = g.m_settings.m_leftHanded[0];
-    const bool      sat = m_walkStep == WalkStepE::FISH || ( m_walkStep == WalkStepE::PAUSE && m_walkPaused == WalkStepE::FISH );
+    const bool      sat = fishSits();
     const bool      here = sat && w.m_phase != FishPhaseE::NONE;
     const bool      rodOut = here && w.m_phase != FishPhaseE::GO && w.m_phase != FishPhaseE::BACK;
     // The rod: the cork, the reel under it with its turning crank, the blank in pieces along its bend, thinner towards
@@ -1169,7 +1174,7 @@ bool Cosy::fishHud( Game &g )
             if ( news.empty() && !f.m_find ) news = TextFormat( L( "Dein Rekord: %s", "Your record: %s" ), fishLength( q.m_fish, fishRecord( g.m_settings, q.m_fish ) ).c_str() );
             if ( news.empty() ) news = L( "Schon wieder!", "Another one!" );
             ui.text( news, tx, y + S( 50 ), S( 22 ), q.m_new || q.m_record ? Color{ 196, 112, 24, 255 } : Soft, AlignE::LEFT, false );
-            ui.text( note ? fishNote( q.m_note ) : f.m_find ? L( "Kommt mit in den Eimer.", "It goes into the bucket." ) : L( "Gleich darf er zurück ins Wasser.", "Back into the water in a moment." ), tx, y + S( 80 ), S( 18 ), Soft, AlignE::LEFT, false );
+            ui.text( note ? fishNote( q.m_note ) : f.m_find ? L( "Kommt mit in den Eimer.", "It goes into the bucket." ) : L( "Gleich geht es zurück ins Wasser.", "Back into the water in a moment." ), tx, y + S( 80 ), S( 18 ), Soft, AlignE::LEFT, false );
             if ( q.m_time > 0.7f ) act = std::string( key ) + ": " + ( f.m_find ? L( "in den Eimer legen", "put it into the bucket" ) : L( "wieder freilassen", "let it go again" ) );
             break;
         }

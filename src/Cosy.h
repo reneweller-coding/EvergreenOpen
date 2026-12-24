@@ -127,6 +127,8 @@ private:
         CARD,       ///< the final card
         PAUSE       ///< the little pause menu
     };
+    /** @return somebody sits (or walks to the seat) by the water, the pause menu over it or not */
+    bool fishSits() const;
     /** @brief The walk's steps. */
     enum class WalkStepE : int
     {

@@ -449,22 +449,24 @@ void Cosy::walkFrame( Game &g, float dt, bool render )
     SwingPoseS pose;
     const ClubS &pc = club( putterIndex() );
     pose.m_carry = true;
+    const WalkStepE shown = m_walkStep == WalkStepE::PAUSE ? m_walkPaused : m_walkStep;   // the pause menu lies over what was going on
     pose.m_walk = m_walkStep == WalkStepE::WALK ? clampf( m_speed / WalkSpeed, 0.0f, 1.25f ) : 0.0f;
     pose.m_stride = m_stride;
-    pose.m_sit = m_walkStep == WalkStepE::SIT ? m_sit : 0.0f;
+    pose.m_sit = shown == WalkStepE::SIT ? m_sit : 0.0f;
     pose.m_clubLength = pc.m_length;
     pose.m_clubLie = pc.m_lie;
     pose.m_clubKind = 3;
-    const bool fishing = m_walkStep == WalkStepE::FISH;
-    if ( fishing ) fishPose( g, pose, dt );
+    const bool  fishing = shown == WalkStepE::FISH;
+    const float fishDt = m_walkStep == WalkStepE::FISH ? dt : 0.0f;
+    if ( fishing ) fishPose( g, pose, fishDt );
     g.m_pose = pose;
     g.m_golfer.update( pose, g.golfer(), dt );
-    if ( fishing ) fishMotion( g, walkMatrix( g, m_yaw ), dt );
+    if ( fishing ) fishMotion( g, walkMatrix( g, m_yaw ), fishDt );
     const Vector3 F = { std::sin( m_yaw ), 0.0f, std::cos( m_yaw ) };
     companion( g, m_at + F * 0.4f, m_yaw, pet, dt, g.golfer() );
     {
         const Vector3 C = { std::sin( m_camYaw ), 0.0f, std::cos( m_camYaw ) };
-        const bool    sitting = m_walkStep == WalkStepE::SIT;
+        const bool    sitting = shown == WalkStepE::SIT;
         CamInputS     ci;
         ci.m_freePos = m_at - C * ( sitting ? 3.2f : 4.2f ) + Vector3{ 0.0f, sitting ? 1.3f : 1.75f, 0.0f };
         ci.m_freeTarget = m_at + C * 2.5f + Vector3{ 0.0f, sitting ? 0.6f : 0.9f, 0.0f };
@@ -493,7 +495,7 @@ void Cosy::walkDraw( Game &g )
     BeginDrawing();
     ClearBackground( BLACK );
     const Camera3D cam = g.m_camera.camera();
-    const float    yaw = m_walkStep == WalkStepE::FISH ? m_yaw : photoYaw( g, m_yaw );   // posing for a photo: facing the camera
+    const float    yaw = fishSits() ? m_yaw : photoYaw( g, m_yaw );   // posing for a photo: facing the camera
     const Matrix   gm = walkMatrix( g, yaw );   // mirrored for a left-hander's club in the other hand
     drawWorld( g, cam, &g.golfer(), gm, 0.0f,
                [&]()
@@ -547,7 +549,7 @@ void Cosy::walkHud( Game &g )
     else act = touch ? L( "Tippen: einen Ball hinlegen und schlagen", "Tap: drop a ball and play it" )
              : pad   ? L( "A: einen Ball hinlegen und schlagen", "A: drop a ball and play it" )
                      : L( "Leertaste: einen Ball hinlegen und schlagen", "Space: drop a ball and play it" );
-    if ( !m_demo )
+    if ( !m_demo && m_walkStep != WalkStepE::PAUSE )
     {
         const float tw = ui.width( act, S( 22 ) );
         ui.panel( { W * 0.5f - tw * 0.5f - S( 18 ), H - S( 104 ), tw + S( 36 ), S( 40 ) }, Paper );
@@ -559,7 +561,7 @@ void Cosy::walkHud( Game &g )
                                             "WASD/arrows walk · Q/E look · Shift run · Tab next hole · H pet · F12 photo · P pause" );
         ui.text( hint, W * 0.5f, H - S( 30 ), S( 17 ), { 255, 252, 240, 230 }, AlignE::CENTER );
     }
-    else
+    else if ( m_demo )
         ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
     drawBanner( g );
     if ( m_walkStep == WalkStepE::PAUSE )
