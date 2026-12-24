@@ -90,6 +90,7 @@ enum class StickerIconE : int
     FEAST_CAKE,       ///< the birthday cake
     FISH,             ///< a catch from the water (m_kind: FishE)
     MASTER,           ///< a master hole's landmark (m_kind: the course; Master.h)
+    TOUR,             ///< a moment with the rivals (m_kind: TourStickerE, StoryStickers.h)
     COUNT             ///< how many
 };
 
@@ -102,7 +103,7 @@ struct StickerS
     std::string  m_howDe;           ///< how it is found / what it shows (German)
     std::string  m_howEn;           ///< ... (English)
     StickerIconE m_icon = StickerIconE::CRITTER;   ///< how it is drawn
-    int          m_kind = -1;       ///< CRITTER: the critter kind (CritterKindE); FISH: which (FishE); MASTER: the course
+    int          m_kind = -1;       ///< CRITTER: the critter kind (CritterKindE); FISH: which (FishE); MASTER: the course; TOUR: which (TourStickerE)
 };
 
 /** @brief One page of the book. */
@@ -121,6 +122,12 @@ struct StickerPageS
 
 /** @return how many pages the book has (the courses' pages first, then the moments') */
 int stickerPageCount();
+
+/**
+ * @param[in] reward  an album reward (AlbumRewardE)
+ * @return the title of the page of moments that earns it, in the language that is set; empty for the animals' rewards
+ */
+std::string stickerRewardPage( int reward );
 
 /**
  * @param[in] page  0 .. stickerPageCount() - 1 (clamped)

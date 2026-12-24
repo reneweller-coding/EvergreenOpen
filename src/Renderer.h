@@ -117,6 +117,7 @@ struct RenderProfileS
     float       m_contact = 1.0f;     ///< strength of the soft contact shadows on high and medium (LightPost.h), 0: none, no cost
     float       m_shafts = 1.0f;      ///< strength of the sun shafts on high, 0: none, no cost
     bool        m_moods = true;       ///< the courses' own moods (lightMood()); false: the plain light of 0.7
+    float       m_crowd = 1.0f;       ///< the share of a stand's spectators that come (0: nobody, CrowdLayer.cpp)
     bool        m_meshes = true;      ///< tests only (EVERGREEN_RP=mesh=0): false leaves the scene empty, so the logic runs fast without a GPU
 };
 

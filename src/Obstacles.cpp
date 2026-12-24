@@ -19,6 +19,7 @@ namespace
 {
 
 constexpr float Gap = 0.002f;        ///< a ball pushed out stays this far off the skin
+constexpr float CrowdReach = 4.5f;   ///< spectators this near before the ball are in its way (m)
 constexpr float SweepStep = 0.06f;   ///< a fast ball's step is looked at in pieces of this (a post is 9 cm thick)
 
 /** @brief How a kind sends the ball back: the share of the speed towards it, and what is left of all of it. */
@@ -28,6 +29,7 @@ Vector2 bounceOf( ObstacleKindE k )
     {
     case ObstacleKindE::SNOW: return { 0.22f, 0.5f };
     case ObstacleKindE::WOOD: return { 0.45f, 0.7f };
+    case ObstacleKindE::CROWD: return { 0.10f, 0.42f };
     default: return { 0.34f, 0.62f };
     }
 }
@@ -154,11 +156,28 @@ float obstacleDistance( const std::vector<ObstacleS> &list, float x, float z, in
     return best;
 }
 
+bool obstacleCrowdInWay( const std::vector<ObstacleS> &list, Vector3 from, Vector3 pin )
+{
+    const float len = std::hypot( pin.x - from.x, pin.z - from.z );
+    if ( len < 0.5f ) return false;
+    const Vector2 d = { ( pin.x - from.x ) / len, ( pin.z - from.z ) / len };
+    for ( const ObstacleS &o : list )
+    {
+        if ( o.m_kind != ObstacleKindE::CROWD || std::hypot( o.m_at.x - from.x, o.m_at.z - from.z ) > o.reach() + CrowdReach ) continue;
+        const std::vector<ObstacleS> one = { o };
+        for ( float k = 0.0f; k <= std::min( len, CrowdReach ); k += 0.25f )
+            if ( obstacleDistance( one, from.x + d.x * k, from.z + d.y * k ) < 0.3f ) return true;
+    }
+    return false;
+}
+
 bool obstacleRelief( const Terrain &t, Vector3 from, Vector3 &out )
 {
     const std::vector<ObstacleS> &list = t.obstacles();
-    if ( list.empty() || obstacleDistance( list, from.x, from.z ) >= ReliefAt ) return false;
+    if ( list.empty() ) return false;
     const Vector3    pin = t.pin();
+    const bool       people = obstacleCrowdInWay( list, from, pin );   // they stand right before the ball
+    if ( !people && obstacleDistance( list, from.x, from.z ) >= ReliefAt ) return false;
     const float      had = std::hypot( from.x - pin.x, from.z - pin.z );
     std::vector<int> near;
     auto             good = [&]( float x, float z, bool strict )
@@ -170,12 +189,13 @@ bool obstacleRelief( const Terrain &t, Vector3 from, Vector3 &out )
         if ( obstacleDistance( list, x, z ) < ReliefTo ) return false;
         if ( std::hypot( x - pin.x, z - pin.z ) < had - 0.02f ) return false;
         if ( !strict ) return true;
+        if ( obstacleCrowdInWay( list, { x, 0.0f, z }, pin ) ) return false;
         near.clear();
         t.treesNear( x, z, 1.4f, near );   // room to swing
         return near.empty() && t.normalAt( x, z ).y > 0.94f;
     };
     for ( const bool strict : { true, false } )
-        for ( float r = 0.2f; r < 7.0f; r += 0.2f )
+        for ( float r = 0.2f; r < ( people ? 10.0f : 7.0f ); r += 0.2f )
         {
             float   best = 1e9f;   // of the places round here the one that gives away least
             Vector2 at{};

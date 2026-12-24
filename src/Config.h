@@ -144,6 +144,7 @@ struct SettingsS
     int         m_shareId = 0;                  ///< the player's number in those files, drawn once (key share_id)
     bool        m_bestShots = true;             ///< the card offers the round's best shots to look at again (Highlights.h; key best_shots)
     bool        m_surprises = true;             ///< "Kleine Überraschungen": the rare little animal moments while aiming (MiniEvents.h; key surprises)
+    int         m_crowd = 0;                    ///< "Zuschauer": CrowdShowE (Crowd.h; key crowd_show), 0 in tournaments and matches, 1 always, 2 off
 
     /**
      * @brief Counts for the statistics.

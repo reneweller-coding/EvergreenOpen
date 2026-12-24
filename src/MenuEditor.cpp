@@ -135,11 +135,19 @@ const CharacterS *Menu::previewGolfer() const
 {
     if ( page() == PageE::CHARACTERS ) return &character( previewCharacter() );
     if ( page() == PageE::EDITOR || ( page() == PageE::EDITOR_NAME && !m_nameShare ) ) return &m_draftLook;
+    if ( page() == PageE::TOUR_FRIENDS && m_friendOf >= 0 ) return &m_friendLook;   // StoryPage.cpp
     return nullptr;
 }
 
 Menu::PreviewActE Menu::previewAction( float *t ) const
 {
+    if ( page() == PageE::TOUR_FRIENDS )
+    {
+        // A rival greets the player: glad about news, else with their habit.
+        const float since = static_cast<float>( GetTime() - m_friendSince );
+        if ( t ) *t = since;
+        return since > 2.6f ? PreviewActE::IDLE : m_friendNew ? PreviewActE::CELEBRATE : PreviewActE::HABIT;
+    }
     if ( t ) *t = m_previewTime;
     if ( page() != PageE::EDITOR && page() != PageE::EDITOR_NAME ) return PreviewActE::IDLE;
     return m_previewAct;
@@ -264,7 +272,14 @@ std::vector<Menu::RowS> Menu::editorRows( const MenuEnvS &env, MenuOutS &out )
             std::string  value = isStat( f ) ? std::string( TextFormat( "%d", v ) ) : choiceName( f, v );
             if ( reward >= 0 ) value += L( " · Album", " · album" );
             std::string hint;
-            if ( reward >= 0 )
+            const std::string page = stickerRewardPage( reward );
+            if ( !page.empty() )
+                hint = albumRewardEarned( reward )
+                           ? TextFormat( L( "Belohnung der Stickerseite „%s“ – verdient!", "Reward of the sticker page \"%s\" – earned!" ), page.c_str() )
+                           : TextFormat( L( "Belohnung für die volle Stickerseite „%s“ (jetzt schon frei: Alles freigeschaltet).",
+                                            "Reward for the full sticker page \"%s\" (open already: everything unlocked)." ),
+                                         page.c_str() );
+            else if ( reward >= 0 )
                 hint = albumRewardEarned( reward )
                            ? TextFormat( L( "Album-Belohnung aus %s – verdient!", "Album reward from %s – earned!" ), rewardCourseName( reward ).c_str() )
                            : TextFormat( L( "Album-Belohnung: alle Tiere in %s entdecken (jetzt schon frei: Alles freigeschaltet).",

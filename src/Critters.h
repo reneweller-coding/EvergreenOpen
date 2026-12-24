@@ -440,6 +440,9 @@ void critterSetCloseup( const std::string &kind, float angleDeg );
  */
 void critterPhotoLook( bool on, Vector3 camera, float dt, bool posing, Vector3 golfer, float golferYaw );
 
+/** @return the photo mode looks at the hole right now (critterPhotoLook()) */
+bool critterPhotoOn();
+
 /** @return the close-up's kind ("" in normal play; "decor:hut" ... asks the furniture layer for a look at a thing) and angle */
 const std::string &critterCloseupKind( float *angleDeg = nullptr );
 

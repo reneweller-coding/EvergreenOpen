@@ -69,7 +69,7 @@ enum class FieldE : int
     SOCKS,       ///< the socks' colour
     SHOES,       ///< the shoes' colour
     GLOVE,       ///< the glove's colour
-    ACCESSORY,   ///< none, scarf, bow tie, neckerchief, edelweiss pin, blossom clip (the last two album rewards)
+    ACCESSORY,   ///< none, scarf, bow tie, neckerchief, edelweiss pin, blossom clip, tour scarf (the last three album rewards)
     ACC_COLOR,   ///< the accessory's colour
     BAG,         ///< the golf bag's colour
     HABIT,       ///< HabitE

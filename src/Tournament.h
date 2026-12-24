@@ -93,9 +93,11 @@ std::string toParText( int toPar );
 
 /**
  * @param[in] board  a final leaderboard
+ * @param[in] places  name the first three and invite everybody to tea (not on the page, which draws the podium and lets a
+ *                    rival speak)
  * @return a few friendly lines for the prize-giving (the podium), in the current language
  */
-std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board );
+std::vector<std::string> podiumLines( const std::vector<LeaderRowS> &board, bool places = true );
 
 /**
  * @brief Plays one hole for every rival of the field (the terrain is built by the caller).

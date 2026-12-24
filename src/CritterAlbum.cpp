@@ -125,6 +125,9 @@ void critterDiscover( CritterKindE k, SettingsS *s )
 
 const AlbumRewardS &albumReward( int r )
 {
+    static const AlbumRewardS scarf = { "Tour-Schal", "Tour scarf", "Ein warmer Strickschal in den Farben der Evergreen Tour. Für alle, die dort Freunde gefunden haben.",
+                                        "A warm knitted scarf in the colours of the Evergreen Tour. For everyone who has made friends there." };
+    if ( r == REWARD_TOUR_SCARF ) return scarf;
     static const AlbumRewardS list[REWARD_COUNT] = {
         { "Eichhörnchenmütze", "Squirrel-ear hat", "Eine Bommelmütze mit zwei Pinselohren, wie die Eichhörnchen im Lindenhain.",
           "A bobble hat with two tufted ears, like the squirrels of Lindenhain." },

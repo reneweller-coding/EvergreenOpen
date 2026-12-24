@@ -17,6 +17,7 @@
 #include "MenuUtil.h"
 #include "Records.h"
 #include "Scorecard.h"
+#include "Stickers.h"
 #include "TeamHud.h"
 #include "TeamPlay.h"
 
@@ -226,7 +227,8 @@ void Menu::drawCharacterSide( const MenuEnvS &env, Rectangle r, int index ) cons
         DrawCircleV( { r.x + S( 34 ), y + S( 12 ) }, S( 8 ), Sun );
         ui.text( L( "Album-Belohnung", "Album reward" ), r.x + S( 50 ), y, S( 22 ), { 180, 130, 40, 255 }, AlignE::LEFT, false );
         y += S( 30 );
-        ui.text( albumRewardEarned( reward ) ? L( "verdient – alle Tiere gefunden", "earned – every animal found" )
+        ui.text( albumRewardEarned( reward ) ? ( stickerRewardPage( reward ).empty() ? L( "verdient – alle Tiere gefunden", "earned – every animal found" )
+                                                                                    : L( "verdient – Stickerseite voll", "earned – sticker page full" ) )
                                               : L( "mit „Alles freigeschaltet“ schon tragbar", "wearable now (everything unlocked)" ),
                  r.x + S( 50 ), y, S( 18 ), Soft, AlignE::LEFT, false );
     }
@@ -571,6 +573,7 @@ void Menu::drawPage( const MenuEnvS &env, const std::vector<RowS> &rs )
     case PageE::DAILY: drawDailyPage( env, rs ); break;
     case PageE::GHOSTS: drawGhostPage( env, rs ); break;
     case PageE::STATS: drawStatsPage( env, rs ); break;
+    case PageE::TOUR_FRIENDS: drawFriendPage( env, rs ); break;   // StoryPage.cpp
     case PageE::TERRACE: drawTerracePage( env, rs ); break;   // MenuTerrace.cpp
     case PageE::COMPANIONS: drawCompanionPage( env, rs ); break;
     case PageE::OPT_ACCESS:

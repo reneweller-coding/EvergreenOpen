@@ -100,7 +100,7 @@ const char *const TopN[] = { "Polo", "polo", "Pulli", "jumper", "Pullunder", "sw
 const char *const PatternN[] = { "einfarbig", "plain", "Streifen", "stripes", "Karo", "argyle", "Vichy", "gingham", "Zopfmuster", "cable knit", "Eicheln", "acorns" };
 const char *const LegN[] = { "lange Hose", "trousers", "kurze Hose", "shorts", "Rock", "skirt", "Knickerbocker", "plus fours" };
 const char *const AccN[] = { "keins", "none", "Schal", "scarf", "Fliege", "bow tie", "Halstuch", "neckerchief", "Edelweiß-Anstecker", "edelweiss pin",
-                             "Kirschblüten-Spange", "blossom clip" };
+                             "Kirschblüten-Spange", "blossom clip", "Tour-Schal", "tour scarf" };
 const char *const HabitN[] = { "keine", "none", "Mütze zurechtrücken", "tugs the hat", "Brille hochschieben", "pushes up the glasses", "wippt", "bounces",
                                "streicht den Bart", "strokes the beard", "Haar hinters Ohr", "tucks the hair", "lockert den Nacken", "rolls the neck",
                                "tätschelt den Bauch", "pats the tummy", "prüft den Wind", "tests the wind" };
@@ -147,7 +147,7 @@ const FieldS &fieldOf( FieldE f )
         { "Socken", "Socks", ClothCount, nullptr, Cloth },
         { "Schuhe", "Shoes", ClothCount, nullptr, Cloth },
         { "Handschuh", "Glove", ClothCount, nullptr, Cloth },
-        { "Accessoire", "Accessory", 6, AccN, nullptr },
+        { "Accessoire", "Accessory", 7, AccN, nullptr },
         { "Accessoire-Farbe", "Accessory colour", ClothCount, nullptr, Cloth },
         { "Golftasche", "Golf bag", ClothCount, nullptr, Cloth },
         { "Angewohnheit", "Habit", 9, HabitN, nullptr },
@@ -285,7 +285,7 @@ int choiceReward( FieldE f, int v )
         if ( v == static_cast<int>( HeadwearE::ANGLER ) ) return REWARD_ANGLER_HAT;
         return -1;
     case FieldE::PATTERN: return v == 5 ? REWARD_ACORNS : -1;
-    case FieldE::ACCESSORY: return v == 4 ? REWARD_EDELWEISS : v == 5 ? REWARD_BLOSSOM : -1;
+    case FieldE::ACCESSORY: return v == 4 ? REWARD_EDELWEISS : v == 5 ? REWARD_BLOSSOM : v == 6 ? REWARD_TOUR_SCARF : -1;
     default: return -1;
     }
 }
@@ -504,10 +504,11 @@ CharacterS buildCustom( const CustomS &c, const std::string &id )
     f.m_legwear = static_cast<LegwearE>( v( FieldE::LEGWEAR ) );
     f.m_socks = cloth( v( FieldE::SOCKS ) );
     f.m_glove = cloth( v( FieldE::GLOVE ) );
-    static const unsigned acc[6] = { ACC_NONE, ACC_SCARF, ACC_BOWTIE, ACC_BANDANA, ACC_EDELWEISS, ACC_BLOSSOM };
+    static const unsigned acc[7] = { ACC_NONE, ACC_SCARF, ACC_BOWTIE, ACC_BANDANA, ACC_EDELWEISS, ACC_BLOSSOM, ACC_SCARF };
     f.m_accessories = acc[v( FieldE::ACCESSORY )] | ( v( FieldE::GLASSES ) == 2 ? ACC_SUNGLASSES : ACC_NONE );
     f.m_accessory = v( FieldE::GLASSES ) == 2 && v( FieldE::ACCESSORY ) == 0 ? Color{ 44, 44, 52, 255 } : cloth( v( FieldE::ACC_COLOR ) );
     f.m_accessory2 = { 250, 246, 236, 255 };
+    if ( v( FieldE::ACCESSORY ) == 6 ) f.m_accessory = { 40, 118, 84, 255 }, f.m_accessory2 = { 250, 206, 92, 255 };   // the tour's own colours
     f.m_bag = cloth( v( FieldE::BAG ) );
     f.m_bag2 = { 246, 236, 214, 255 };
     f.m_towel = f.m_top2;

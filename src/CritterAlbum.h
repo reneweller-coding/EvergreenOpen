@@ -75,16 +75,17 @@ enum AlbumRewardE : int
     REWARD_FEAST_BASKET = 15,   ///< the page "Feste" full: a basket with an egg, a clover and a lantern on the shelf
     REWARD_ANGLER_HAT = 16,   ///< the page "Am Wasser" full: the angler's hat (an outfit, the editor, the shelf; and the koi ball)
     REWARD_MASTER_PLATE = 17,   ///< the page "Meisterlöcher" full: a golden plate on the shelf (and the ball "Meistergold")
+    REWARD_TOUR_SCARF = 18,   ///< the page "Auf der Tour" full: the tour's scarf (an outfit, the editor, the shelf)
     REWARD_COUNT           ///< how many (the numbers may have gaps: a gap has no page and is never earned)
 };
 
 /** @brief One album reward. */
 struct AlbumRewardS
 {
-    const char *m_nameDe;   ///< what it is (German)
-    const char *m_nameEn;   ///< ... (English)
-    const char *m_descDe;   ///< a line about it (German)
-    const char *m_descEn;   ///< ... (English)
+    const char *m_nameDe = "";   ///< what it is (German)
+    const char *m_nameEn = "";   ///< ... (English)
+    const char *m_descDe = "";   ///< a line about it (German)
+    const char *m_descEn = "";   ///< ... (English)
 };
 
 /**

@@ -21,6 +21,7 @@
 #include "Ambience.h"
 #include "Assets.h"
 #include "Config.h"
+#include "CrowdSound.h"
 #include "Music.h"
 #include "Samples.h"
 #include "Sfx.h"
@@ -128,6 +129,7 @@ struct ShotS
     std::shared_ptr<const Stereo> m_data;       ///< the sound
     size_t                        m_pos = 0;    ///< where it is
     float                         m_gain = 1.0f;
+    bool                          m_gallery = false;   ///< it comes from where the spectators stand (Audio::setGallery())
 };
 
 /** @brief The music's player state (audio thread). */
@@ -170,6 +172,8 @@ struct SharedS
     std::atomic<int>          m_rollHard{ 0 };
     std::atomic<int>          m_voiceState{ VOICE_IDLE };
     std::atomic<bool>         m_synthOnly{ false };  ///< always the synthesized music
+    std::atomic<float>        m_galleryPan{ 0.0f };  ///< where the spectators stand: -1 left .. 1 right
+    std::atomic<float>        m_galleryNear{ 0.0f }; ///< how near (0: nobody is there, the unseen gallery all around)
     int                       m_musicMode = 0;       ///< MusicE (game thread)
     int                       m_theme = 0;           ///< ThemeE (game thread)
 };
@@ -200,6 +204,7 @@ struct SfxRequestS
     SoundE m_sound;   ///< which
     bool   m_play;    ///< play it when built (else only keep it for later)
     float  m_gain = 1.0f;   ///< how loud (the strike's own layers, Impact.h; the others are always whole)
+    bool   m_alone = false;   ///< a jingle without the applause in it (the spectators' own follows; CrowdSound.h)
 };
 
 /** @brief Builds the slow sounds (jingles, applause ...) off the game thread, keeps the ambience's events coming and feeds the voice. */
@@ -450,6 +455,7 @@ struct SynthS
     std::shared_ptr<const VoiceClip>         m_voice;      ///< the line being spoken
     size_t                                   m_voicePos = 0;
     float                                    m_duck = 1.0f, m_soft = 0.0f;
+    float                                    m_galL = 1.0f, m_galR = 1.0f;   ///< the spectators' gains (galleryGains())
     std::vector<std::shared_ptr<OggStreamS>> m_toRetire;   ///< decoders to hand back (when the worker's lock was busy)
 };
 
@@ -551,16 +557,21 @@ void callback( void *buffer, unsigned int frames )
     const float duckTo = talking ? DuckLevel : 1.0f;
     const float duckStep = talking ? 1.0f / ( 0.12f * Rate ) : 1.0f / ( 0.6f * Rate );
     const float softStep = 1.0f / ( 1.6f * Rate );
+    // The spectators' sounds come from where they stand; the gains glide (the camera turns).
+    float       galL = 1.0f, galR = 1.0f;
+    galleryGains( g_shared.m_galleryPan.load(), g_shared.m_galleryNear.load(), galL, galR );
+    const float galStepL = ( galL - s.m_galL ) / static_cast<float>( std::max( frames, 1u ) ), galStepR = ( galR - s.m_galR ) / static_cast<float>( std::max( frames, 1u ) );
     float      *out = static_cast<float *>( buffer );
     for ( unsigned i = 0; i < frames; ++i )
     {
         float l = 0.0f, r = 0.0f;
+        s.m_galL += galStepL, s.m_galR += galStepR;
         // One-shot sounds.
         for ( ShotS &v : s.m_shots )
         {
             if ( v.m_pos >= v.m_data->size() ) continue;
-            l += v.m_data->m_l[v.m_pos] * v.m_gain * sfxVol;
-            r += v.m_data->m_r[v.m_pos] * v.m_gain * sfxVol;
+            l += v.m_data->m_l[v.m_pos] * v.m_gain * sfxVol * ( v.m_gallery ? s.m_galL : 1.0f );
+            r += v.m_data->m_r[v.m_pos] * v.m_gain * sfxVol * ( v.m_gallery ? s.m_galR : 1.0f );
             ++v.m_pos;
         }
         // Ambience: the synthesized layers and events, the bed under them.
@@ -688,19 +699,20 @@ void sfxLoop()
         serviceVoice();
         if ( req.m_sound == SoundE::COUNT ) continue;
         std::shared_ptr<const Stereo> data;
+        const int                     key = static_cast<int>( req.m_sound ) + ( req.m_alone ? 1000 : 0 );
         if ( kept( req.m_sound ) )
         {
             std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
-            const auto                  it = g_sfxWorker.m_cache.find( static_cast<int>( req.m_sound ) );
+            const auto                  it = g_sfxWorker.m_cache.find( key );
             if ( it != g_sfxWorker.m_cache.end() ) data = it->second;
         }
         if ( !data )
         {
-            data = std::make_shared<const Stereo>( buildSound( req.m_sound, 1.0f, seed++ ) );
+            data = std::make_shared<const Stereo>( req.m_alone ? jingleAlone( req.m_sound, seed++ ) : buildSound( req.m_sound, 1.0f, seed++ ) );
             if ( kept( req.m_sound ) )
             {
                 std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
-                g_sfxWorker.m_cache[static_cast<int>( req.m_sound )] = data;
+                g_sfxWorker.m_cache[key] = data;
             }
         }
         if ( req.m_play )
@@ -708,6 +720,7 @@ void sfxLoop()
             ShotS v;
             v.m_data = data;
             v.m_gain = soundGain( req.m_sound ) * req.m_gain;
+            v.m_gallery = gallerySound( req.m_sound );
             std::lock_guard<std::mutex> lock( g_shared.m_lock );
             g_shared.m_new.push_back( std::move( v ) );
         }
@@ -925,7 +938,8 @@ void Audio::play( SoundE s, float strength )
         {
             std::lock_guard<std::mutex> lock( g_sfxWorker.m_lock );
             const bool layer = s == SoundE::PUTT_PURE || s == SoundE::HOLE_GLOW;
-            g_sfxWorker.m_queue.push_back( { s, true, layer ? strength : 1.0f } );
+            const bool alone = s >= SoundE::JINGLE_PAR && s <= SoundE::JINGLE_ACE && g_shared.m_galleryNear.load() > 0.0f;
+            g_sfxWorker.m_queue.push_back( { s, true, layer ? strength : 1.0f, alone } );
         }
         g_sfxWorker.m_cv.notify_one();
         return;
@@ -970,6 +984,8 @@ void Audio::playLanding( SurfaceE surface, float strength )
 void Audio::playScore( int strokes, int par )
 {
     const int d = strokes - par;
+    if ( g_shared.m_galleryNear.load() > 0.0f )   // people are there: they clap where they stand, kindly after a bogey too
+        play( strokes == 1 || d <= -2 ? SoundE::APPLAUSE_L : d == -1 ? SoundE::APPLAUSE_M : SoundE::APPLAUSE_S );
     if ( strokes == 1 ) play( SoundE::JINGLE_ACE );
     else if ( d <= -2 ) play( SoundE::JINGLE_EAGLE );
     else if ( d == -1 ) play( SoundE::JINGLE_BIRDIE );
@@ -986,7 +1002,13 @@ void Audio::playShotReaction( float distanceToPin, bool onGreen, bool putt )
     }
     if ( distanceToPin < 1.5f ) play( SoundE::APPLAUSE_L );
     else if ( distanceToPin < 3.5f ) play( SoundE::APPLAUSE_M );
-    else if ( onGreen && distanceToPin < 8.0f ) play( SoundE::APPLAUSE_S );
+    else if ( onGreen && distanceToPin < ( g_shared.m_galleryNear.load() > 0.0f ? 16.0f : 8.0f ) ) play( SoundE::APPLAUSE_S );
+}
+
+void Audio::setGallery( float pan, float nearness )
+{
+    g_shared.m_galleryPan = std::clamp( pan, -1.0f, 1.0f );
+    g_shared.m_galleryNear = std::clamp( nearness, 0.0f, 1.0f );
 }
 
 void Audio::setWeather( float rain, bool drizzle, float breeze, float rainbow )

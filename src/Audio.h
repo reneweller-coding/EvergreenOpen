@@ -240,6 +240,13 @@ public:
     void playShotReaction( float distanceToPin, bool onGreen, bool putt );
 
     /**
+     * @brief Where the spectators stand (CrowdLayer.cpp): their applause and sighs come from there.
+     * @param[in] pan       -1 left .. 1 right, as the camera sees it
+     * @param[in] nearness  1 close by .. 0 nobody is there (the unseen gallery all around)
+     */
+    void setGallery( float pan, float nearness );
+
+    /**
      * @brief The three mixer volumes (each also scaled by the master volume).
      * @param[in] music    0..1
      * @param[in] effects  0..1 (the shots, bounces, reactions, UI)

@@ -6,6 +6,7 @@
 #include "ShaderCheck.h"
 
 #include "CritterShaders.h"
+#include "CrowdShaders.h"
 #include "FigureShaders.h"
 #include "FoliageShaders.h"
 #include "LightShaders.h"
@@ -74,6 +75,7 @@ int runShaderCheck( const LaunchS &launch )
 
     const std::string           ground = groundSource( LitFs ), blades = grassVertexSource( GrassBladeVs ),
                                 plants = grassVertexSource( GrassPlantVs );
+    const std::string crowd = crowdFragment( FigureFs );
     const std::vector<ProgramS> programs = {
         { "lit", LitVs, LitFs },
         { "lit instanced", InstVs, LitFs },
@@ -93,8 +95,8 @@ int runShaderCheck( const LaunchS &launch )
         { "sun shafts", DefaultVs, ShaftFs }, { "cloud bake", DefaultVs, CloudBakeFs }, { "sky heaps", SkyVs, SkyHeapsFs },
         { "ground", LitVs, ground.c_str() },
         { "grass blades", blades.c_str(), GrassFs },
-        { "grass plants", plants.c_str(), GrassFs }
-    };
+        { "grass plants", plants.c_str(), GrassFs },
+        { "crowd", CrowdVs, crowd.c_str() }, { "crowd depth", CrowdVs, CrowdDepthFs } };
     int failed = 0;
     for ( const ProgramS &p : programs )
     {

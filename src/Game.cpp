@@ -9,6 +9,8 @@
 
 #include "Palette.h"
 #include "Critters.h"
+#include "Crowd.h"
+#include "CrowdGame.h"
 
 #include "Achievements.h"
 #include "Album.h"
@@ -302,6 +304,7 @@ void Game::startRound()
         if ( m_round.m_hasLook[p] ) m_round.m_look[p] = dressed( character( c ), o );
     }
     const bool event = eventSetupRound( m_round, m_settings );   // a tournament, a match, a drill
+    crowdRoundStart();
     if ( event ) m_loadedHole = -1;
     teamRoundStart( m_round, m_settings, !event && !m_tutorialRun && !ghostChallengeOn(), m_demo, m_launch.m_seed );   // together (TeamPlay.h), but not against a friend's ghost
     m_team = TeamStageS{};
@@ -399,13 +402,16 @@ void Game::loadHole()
     if ( seasonWish < 0 && m_screen == ScreenE::TITLE ) clubhouseRecall( m_settings, &seasonWish, nullptr );   // the last round's season
     const SeasonE season = resolveSeason( seasonWish, theme );
     if ( season != activeSeason() ) m_loadedHole = -1;   // another season: build the hole again
+    if ( crowdHole( m_round, m_settings, idx, m_screen == ScreenE::TITLE || m_tutorialRun || m_cosy.active() ) ) m_loadedHole = -1;   // spectators come or go (Crowd.h)
     if ( idx != m_loadedHole || m_round.m_course != m_loadedCourse )
     {
         for ( auto &d : m_decor ) d->unloadHole();
         if ( m_groundJob.valid() ) m_groundJob.get();   // the title hole's ground from init()'s worker
         if ( m_groundHole != idx || m_groundCourse != m_round.m_course ) m_terrain.build( eventHoleSpec( c.m_holes[idx] ) );
         m_groundHole = m_groundCourse = -1;
-        m_terrain.setObstacles( masterObstacles( m_terrain, feastGroundObstacles( m_terrain, season ) ) );   // snowmen, presents ...: the ball bounces off (Obstacles.h)
+        std::vector<ObstacleS> ground = feastGroundObstacles( m_terrain, season );   // snowmen, presents ...: the ball bounces off (Obstacles.h)
+        crowdGround( m_terrain, idx, ground );                                       // ... and softly off the spectators' rope
+        m_terrain.setObstacles( masterObstacles( m_terrain, std::move( ground ) ) );
         benchStartup( "terrain" );
         m_scenery.setMood( mood );
         m_scenery.setLook( resolveLook( c.m_look ) );   // EVERGREEN_THEME=0..5 overrides the landscape
@@ -889,8 +895,15 @@ void Game::shotEnded( OutcomeE o )
             say( L( "Im Sand", "In the sand" ), L( "Ein schöner Bunkerschlag wartet.", "A nice sand shot awaits." ), Calm );
         if ( m_play.relieved() )   // it lay against a feast's thing (Obstacles.h)
         {
-            say( L( "Freier Drop", "Free drop" ), L( "Die Deko steht im Weg – ein Stück daneben, ohne Strafschlag.", "The decoration is in the way – a step aside, no penalty." ), Friendly );
-            m_note = L( "Deko im Weg: freier Drop, kein Strafschlag", "Decoration in the way: free drop, no penalty stroke" );
+            int body = 0;   // which thing: the nearest to where the ball lies now
+            obstacleDistance( m_terrain.obstacles(), m_play.ballPos().x, m_play.ballPos().z, &body );
+            const bool people = !m_terrain.obstacles().empty() && m_terrain.obstacles()[static_cast<size_t>( body )].m_kind == ObstacleKindE::CROWD;
+            say( L( "Freier Drop", "Free drop" ),
+                 people ? L( "Die Zuschauer stehen im Weg – ein Stück daneben, ohne Strafschlag.", "The spectators are in the way – a step aside, no penalty." )
+                        : L( "Die Deko steht im Weg – ein Stück daneben, ohne Strafschlag.", "The decoration is in the way – a step aside, no penalty." ),
+                 Friendly );
+            m_note = people ? L( "Zuschauer im Weg: freier Drop, kein Strafschlag", "Spectators in the way: free drop, no penalty stroke" )
+                            : L( "Deko im Weg: freier Drop, kein Strafschlag", "Decoration in the way: free drop, no penalty stroke" );
         }
         break;
     }
@@ -1682,7 +1695,8 @@ void Game::updateFlight( float dt )
             int body = 0;
             obstacleDistance( m_terrain.obstacles(), e.m_pos.x, e.m_pos.z, &body );
             const ObstacleKindE kind = m_terrain.obstacles().empty() ? ObstacleKindE::PARCEL : m_terrain.obstacles()[static_cast<size_t>( body )].m_kind;
-            m_audio.play( kind == ObstacleKindE::SNOW ? SoundE::SNOW_BUMP : kind == ObstacleKindE::WOOD ? SoundE::TRUNK : SoundE::PARCEL_BUMP, clampf( 2.0f * e.m_strength, 0.15f, 1.0f ) );
+            m_audio.play( kind == ObstacleKindE::SNOW ? SoundE::SNOW_BUMP : kind == ObstacleKindE::WOOD ? SoundE::TRUNK : SoundE::PARCEL_BUMP,
+                          clampf( ( kind == ObstacleKindE::CROWD ? 0.8f : 2.0f ) * e.m_strength, 0.15f, kind == ObstacleKindE::CROWD ? 0.4f : 1.0f ) );
             DecorEventS d{ DecorEventE::BUMP, e.m_pos, e.m_strength };
             for ( auto &l : m_decor ) l->onEvent( d );
             break;
@@ -1990,6 +2004,15 @@ Camera3D Game::characterCamera() const
     cam.up = { 0, 1, 0 };
     cam.fovy = 38.0f;
     cam.projection = CAMERA_PERSPECTIVE;
+    if ( const float shift = m_menuUi.previewShift(); shift != 0.0f )
+    {
+        // Beside a list and a panel (StoryPage.cpp): the camera steps aside until the golfer stands where there is room.
+        const float   d = 5.0f, b = 0.55f;
+        const Vector3 side = { std::cos( b ), 0.0f, -std::sin( b ) };
+        const Vector3 by = side * ( -shift * d * std::tan( 0.5f * cam.fovy * Pi / 180.0f ) * GetScreenWidth() / std::max( 1.0f, static_cast<float>( GetScreenHeight() ) ) );
+        cam.position = Vector3{ at.x + std::sin( b ) * d, at.y + 1.25f, at.z + std::cos( b ) * d } + by;
+        cam.target = Vector3{ at.x, at.y + 0.86f, at.z } + by;
+    }
     return cam;
 }
 

@@ -29,7 +29,8 @@ enum class ObstacleKindE : int
 {
     SNOW = 0,   ///< a snowman: takes nearly all the speed, wobbles
     PARCEL,     ///< a present, the lucky pig: a soft knock
-    WOOD        ///< a post, the sled: as a trunk
+    WOOD,       ///< a post, the sled: as a trunk
+    CROWD       ///< a stand of spectators (Crowd.h): takes nearly all the speed, softly
 };
 
 /** @brief One body. */
@@ -48,6 +49,15 @@ struct ObstacleS
     /** @return a radius round the foot (x, z) that holds it */
     float reach() const;
 };
+
+/**
+ * @brief A stand of spectators just in front of the ball, between it and the pin: nobody plays over people from there.
+ * @param[in] list  the bodies
+ * @param[in] from  the ball
+ * @param[in] pin   the pin
+ * @return the ball is dropped beside them (obstacleRelief())
+ */
+bool obstacleCrowdInWay( const std::vector<ObstacleS> &list, Vector3 from, Vector3 pin );
 
 /** @brief What a contact did. */
 struct ObstacleHitS

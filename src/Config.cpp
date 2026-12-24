@@ -362,6 +362,7 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key.size() == 5 && key.compare( 0, 4, "ball" ) == 0 && key[4] >= '0' && key[4] <= '3' ) s.m_ball[key[4] - '0'] = std::clamp( n, 0, 63 );
         if ( key.size() == 6 && key.compare( 0, 5, "trail" ) == 0 && key[5] >= '0' && key[5] <= '3' ) s.m_trail[key[5] - '0'] = std::clamp( n, 0, 63 );
         if ( key == "surprises" ) s.m_surprises = v != 0.0f;
+        if ( key == "crowd_show" ) s.m_crowd = std::clamp( static_cast<int>( v ), 0, 2 );
         if ( key == "ghost" ) s.m_ghost = v != 0.0f;
         if ( key == "share_name" ) s.m_shareName = value.substr( 0, 64 );
         if ( key == "share_id" ) s.m_shareId = std::clamp( n, 0, 0xFFFFFF );
@@ -475,6 +476,7 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "golden_trail=" << ( s.m_goldenTrail ? 1 : 0 ) << "\n";
     for ( int i = 0; i < 4; ++i ) out << "ball" << i << "=" << s.m_ball[i] << "\n" << "trail" << i << "=" << s.m_trail[i] << "\n";
     out << "surprises=" << ( s.m_surprises ? 1 : 0 ) << "\n";
+    out << "crowd_show=" << s.m_crowd << "\n";
     out << "ghost=" << ( s.m_ghost ? 1 : 0 ) << "\n";
     if ( !s.m_shareName.empty() ) out << "share_name=" << s.m_shareName << "\n";
     if ( s.m_shareId > 0 ) out << "share_id=" << s.m_shareId << "\n";

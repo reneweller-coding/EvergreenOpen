@@ -251,6 +251,32 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
 - Auf schmalen Schirmen (Telefon) steht nach dem Schlag nur das Wort zu Tempo und Linie da, ohne die Balken.
 - Minigolf kennt nur die Klicks.
 
+**Zuschauer und Geschichten der Rivalen (0.8)**
+
+- Kein Mensch hat ein Turnier mit Zuschauern gespielt. Gespielt haben der Computer (Dauerläufe) und ein Eingabe-Skript
+  (drei Loch im Turnier bis zur Siegerehrung und zur Seite *Freunde auf der Tour*; danach steht die Geschichte im Spielstand).
+- *Plätze:* die Reihe `crowd` rechnet alle 144 Löcher in drei Stufen durch (Spiellinie, Grün, Bunker, Wasser, Bäume, Bälle,
+  die hineinfliegen). Angesehen sind rund zwanzig Löcher. In etwa jedem fünftausendsten Blick von hinter dem Ball stünde
+  jemand im Bild; der wird ausgeblendet.
+- *Applaus von der Seite:* nur gerechnet (Pegel links und rechts), von niemandem gehört. Es ist der vorhandene Applaus an
+  einer anderen Stelle, kein neuer Klang.
+- *Leistung:* am PC gemessen (RTX 5090, 1280x800, hohe Grafik, letztes Loch mit vollem Haus, je fünf Läufe im Wechsel, Median).
+  Der Rechner war nicht allein, einzelne Läufe streuen stark. Auf dem Deck und auf Telefonen **nicht gemessen**; dort lässt
+  sich die Zahl der Leute über `RenderProfileS::m_crowd` senken.
+
+  | GPU gesamt (Szene) in ms | 0.7.0 | ohne Zuschauer | volles letztes Grün |
+  |---|---|---|---|
+  | Lindenhain 18, Putt | 1,00 (0,82) | 1,00 (0,83) | 1,00 (0,82) |
+  | Silbersee 18, Annäherung | 1,83 (0,97) | 1,85 (0,99) | 2,03 (1,12) |
+
+- In tiefem Waldschatten leuchten die Figuren wie die Golfer etwas aus dem Dunkel heraus (derselbe Shader).
+- Im Wasserspiegel sieht man sie nicht. Im Fotomodus halten sie still und schauen nicht in die Kamera.
+- *Geschichten:* 16 mal 5 Kapitel, Grüße und Sätze nach der Runde sind geschrieben, automatisch auf Vollständigkeit, Länge und
+  Zeichen geprüft, aber von niemandem gegengelesen, auch das Englische nicht. Bis alle erzählt sind, braucht es im
+  Modell rund 75 Turniere und Lochspiele. Was gewonnen oder verloren wurde, steht im Satz nach der Runde; die Kapitel
+  selbst sind immer dieselben.
+- Mit den Stimmen sind die Rivalen nicht verbunden: ihre Sätze stehen nur da.
+
 ## 3. Bekannte Schwächen
 
 - **Android-Emulator beendet sich (Exit 139), seit 0.5:** der Emulator-Prozess selbst (SwiftShader) stirbt nach etwa einer

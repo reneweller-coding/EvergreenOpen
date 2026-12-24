@@ -126,6 +126,7 @@ void overrideProfile( RenderProfileS &p )
         else if ( key == "mesh" ) p.m_meshes = v > 0.5f;
         else if ( key == "tex" ) p.m_textureMax = std::clamp( static_cast<int>( v ), 64, 8192 );
         else if ( key == "fps" ) p.m_fps = std::clamp( static_cast<int>( v ), 0, 240 );
+        else if ( key == "crowd" ) p.m_crowd = std::clamp( v, 0.0f, 1.0f );
         else if ( key == "scale" ) p.m_renderScale = std::clamp( v, 0.25f, 1.0f );
     }
     p.m_name = "custom";
@@ -190,6 +191,7 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
             p.m_textureMax = 256;
             p.m_fps = 30;
             p.m_renderScale = 0.67f;
+            p.m_crowd = 0.0f;
         }
         else if ( strongGpu && ( mb == 0 || mb >= 7000 ) )
         {
@@ -202,6 +204,7 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
             p.m_tuftReach = 0.8f;
             p.m_tuftDensity = 0.75f;
             p.m_fps = 60;
+            p.m_crowd = 0.75f;
         }
         else
         {
@@ -215,6 +218,7 @@ RenderProfileS pickRenderProfile( const char *glRenderer )
             p.m_textureMax = 512;
             p.m_fps = 30;
             p.m_renderScale = 0.8f;
+            p.m_crowd = 0.5f;
         }
     }
     overrideProfile( p );

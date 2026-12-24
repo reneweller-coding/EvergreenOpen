@@ -51,6 +51,9 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Xmas`, `XmasDecor`, `XmasProps`, `ClubhouseXmas` | Christmas time: whether it is (date, setting, switch), the courses' decoration (plan without GPU + decor layer), the things' shapes, the terrace (see "Christmas time") | logic and plan no, art yes |
 | `Feasts`, `FeastDecor`, `FeastProps`, `FeastHud`, `Fireworks`, `ClubhouseFeasts`, `MenuFeasts.cpp` | the feasts through the year: dates and rules, what stands on a hole, the shapes, the basket's line, New Year's rockets, the terrace, the options page | rules and plans no, drawing yes |
 | `Obstacles`, `GroundSpots`, `Wobble.h` | the solid things on a hole and the free drop beside them, where such things may stand, how they sway | no |
+| `Crowd`, `CrowdGame` | the spectators: who comes to a hole, where they stand, their soft bodies, who would be in a camera's way; what the running round says about it | no |
+| `CrowdWear`, `CrowdActing`, `CrowdMesh`, `CrowdShaders.h`, `CrowdLayer`, `CrowdSound` | what they wear and hold, what they do, their pieces, the shading, the decor layer that draws them, their side of the applause (see "Spectators") | wear, acting, sound: no; drawing: yes |
+| `Story`, `StoryTexts`, `StoryGame`, `StoryPage.cpp`, `StoryStickers` | the rivals' stories: how far each is told, the lines around a round; the texts; what a competition sets off, the cards on the screen; the page `PageE::TOUR_FRIENDS`; the sticker page "On the tour" (see "The rivals' stories") | rules and texts: no |
 | `PhotoFrames` | the photo mode's filters, frames and buttons | yes |
 | `PhotoPad` | the photo mode's fingers: the stick, the zoom buttons, looking around, the pinch (on given fingers) | no; `draw()`: yes |
 | `Scorecard` | the classic card (out/in/total, circles and squares), sums, verdicts | draw: yes |
@@ -953,7 +956,7 @@ raised to 0.6 from the first hole on); what the player picked stays.
 `Game` sets `feastGroundObstacles()` when a hole is loaded: Christmas's snowmen, presents, sleds and posts, the feasts' pig,
 basket, present with balloons, crooks and posts. The hare leaps aside instead. `obstacleStep()` in `Ball.cpp` runs only when
 the list is not empty: **without a feast every path is bit for bit 0.6's** (suite `feasts`, and `physics`, `roll`, `balance`
-print the same numbers). Balls bounce off softly, tilt off a flat top, and come to rest against a thing only for a moment:
+print the same numbers). The spectators' stands hang on the same list ("Spectators"). Balls bounce off softly, tilt off a flat top, and come to rest against a thing only for a moment:
 one that rests within `ReliefAt` (1 m) is dropped free of penalty at least `ReliefTo` (1.35 m) away, not nearer the hole
 (`HolePlay::relieved()`). `Wobble.h`: what was hit sways and settles.
 
@@ -1013,12 +1016,12 @@ keep the painted sky and the woods' band. The setting `flyover=0` in settings.in
 |---|---|---|
 | `Autopilot` | also the error model (distance and direction scatter by club, lie and skill; putting reads that miss some break; fluffed shots; pressure), `SkillLevelE` with `skillOf()` (calibrated by the `balance` suite), `PlayStyleS`, `pilotPlayHole()` | no |
 | `Rivals` | sixteen rivals (`RivalS`: names, a line, look, colours, level, style), `RivalRegistrarS`, `rivalCharacter()`, `rivalPilot()` | no |
-| `Tournament` | `TournamentS`, `pickField()`, `leaderboard()` with shared places, `podiumLines()`, `FieldSim` (the field's rounds on a worker thread, deterministic per seed) | no |
+| `Tournament` | `TournamentS`, `pickField()`, `leaderboard()` with shared places, `podiumLines()` (without the first three where the podium is drawn), `FieldSim` (the field's rounds on a worker thread, deterministic per seed) | no |
 | `MatchPlay` | `MatchS`, holes won/lost/halved, "2 auf", dormie, "3 & 2", `matchConcedes()` | no |
 | `Career` | the Evergreen Tour's season (`tourEvent()`), points, unlocks, "Alles freigeschaltet" (`unlockAll()`, on by default; the menu row "Freischalten durch Spielen" turns it off), menu choices; all in `SettingsS::m_stats` (`career:*`, `unlock:*`, `opt:*`) | no |
 | `Training` | the drills (range, putting, approach, longest drive, nearest to the pin, the daily round), scoring, records (`train:*`, `ld:*`, `ntp:*` in `m_best`; the daily round's: `Daily`), the drill's HUD panel and the range's target rings (a `DecorLayer`) | rules: no |
 | `Events` | the running event and the hooks `Game.cpp` calls (`eventSetupRound`, `eventPilot`, `eventHoleSpec`, `eventHoleSeed`, `eventHoleStart`, `eventShotDone`, `eventConcedes`, `eventCanConcede`, `eventHoleDone`, `eventDrawBetween`, `eventRoundOver`, `eventSkipScorecard`, `eventAfterPages`, `eventAbandon`); the event's HUD line | draw: yes |
-| `MenuEvents` | the pages TOURNAMENT (hub), CAREER, STANDINGS, TOURNEY_SETUP, MATCH_SETUP, PRIZES, TRAINING, TRAINING_DONE | yes |
+| `MenuEvents` | the pages TOURNAMENT (hub), CAREER, STANDINGS, TOURNEY_SETUP, MATCH_SETUP, PRIZES, TRAINING, TRAINING_DONE (TOUR_FRIENDS: `StoryPage.cpp`) | yes |
 
 A match's rival is a hot-seat player with `RoundS::m_computer[1]` and their own golfer in `RoundS::m_look[1]`; the game
 lets the rival's `Autopilot` swing (hold X to hurry it along; Tab concedes the rival's putt). Test runs pick an event
@@ -1027,6 +1030,58 @@ with the environment variable `EVERGREEN_EVENT=tournament|match|career|range|put
 together with `--demo`. Pages for screenshots: `career`, `tourney`, `match`, `standings`, `prizes`, `prizesmatch`,
 `trainingdone` (the result pages with sample results). Sim suites: `balance` (course x skill table), `career` (the
 rules above).
+
+### Spectators
+
+**Who comes** (`crowdLevel()`, no GPU): `SettingsS::m_crowd` (`crowd_show`: events, always, off), the kind of round and the
+hole's place in it; `CrowdGame.cpp` asks the running round before a hole is loaded (in a match it counts back from the first
+hole that can end it). Never in the daily round, a drill, practice, the tutorial or a cosy mode.
+
+**Where** (`crowdPlan()`): the same every time for a hole and a level, worked out from the `Terrain`: stands around the green
+and off the fairway, clear of greens, fairways, bunkers, water, trees, paths, the feasts' things and the lines from tee, landing
+spots and approach to the pin. Suite `crowd` checks all of it on every hole of every course at every level.
+
+**The ball**: each stand is one soft body (`ObstacleKindE::CROWD`, see "Things in the ball's way"): the ball is kept off at the
+rope, never touches anybody, and gets a free drop when it rests against a stand. Preview and computer golfers know them. With
+nobody there the list is empty and every flight is bit for bit the same (checked).
+
+**The picture** (`CrowdLayer`): a person is about ten pieces (torso, legs, arms, head, hair, hat, what is held ...); every piece is
+drawn once for all who wear it. An instance's 16 numbers are no matrix but place, lean, head, both hands and the face
+(`packCrowd()`), the colours come from a row of a small palette. The fragment stage is the golfers' `FigureFs` with its uniforms
+turned into variables (`crowdFragment()`): **a new uniform in `FigureFs` that differs from figure to figure must be added to
+`CrowdOwn`** and set in `CrowdFsMain`; the suite fails when one of the names is no longer found. All instances of a pass lie in
+one buffer (`InstancesS`). No outline beyond 26 m, no small pieces beyond 42 m, no shadow beyond 45 m, nothing in the water's
+mirror. Whoever stands between a camera and the ball, the golfer or the cup is thinned out of the picture (`crowdBlocks()`), in the
+replays and the best shots too; in the photo mode only somebody right before the lens (`critterPhotoOn()`).
+
+**What they do** (`CrowdActor`): eyes, head and body follow the ball; hush while somebody swings; cues (`CrowdCueE`)
+from the decor events, each on their own beat. `Audio::setGallery()` gets the side and the nearness of the stands; the applause
+that the game plays anyway then comes from there (`galleryGains()`), and with nobody there it is as before.
+
+`RenderProfileS::m_crowd` is the share that comes: 1 on PC and Deck, 0.75 and 0.5 on faster phones, 0 on slow ones (then without
+bodies too). For looking: `EVERGREEN_CROWD=0..3` (the level), `EVERGREEN_CROWD_RIVAL=<id>`, `EVERGREEN_CROWD_CUE=clap|cheer|gasp|
+sigh|duck|wave`, `--closeup --critter-closeup crowd1..9|crowd-face0..|crowd-dog|crowd-picnic|crowd-rival [--angle A]` together
+with `--start green`.
+
+### The rivals' stories
+
+`StoryTexts.cpp` holds sixteen `RivalStoryS` (in both languages): a title, five chapters, three greetings (the first one for the
+first meeting), lines for after the round (`{m}`: how it ended, "Du warst drei Schläge besser", `{b}`: the birdies) and a friend among the others.
+**A new rival needs a story there**; the suite `crowd` checks that everybody has one, that friendships are mutual, the length, two or
+three sentences a chapter, the marks and the glyphs.
+
+`Story.*` keeps in `SettingsS::m_stats` (so in the save and its backup): `story:<id>` chapters told, `story:read:<id>` read on the
+page, `story:met:<id>` rounds together, `story:won:<id>` how often the player was ahead. `storyTell()` is the only place that moves
+a story on: one chapter a competition, whoever won, never skipping one.
+
+`StoryGame.*` is what `Events.cpp` calls: `storyEventStart()` chooses the host (somebody of the field whose story is not through,
+rather one that has begun), `storyTournamentOver()` / `storyMatchOver()` say the line on the prize-giving (`EventResultS::m_says`,
+`m_sayer`), tell the chapters (the host's and that of whoever watched at the last green; in a match the opponent's) and give the
+stickers; an event that is left early tells nothing, a demo counts nothing. The HUD element "story" shows the greeting on the
+first hole and the state of play on the last one (in a match: on any hole that can end it). After the prize-giving the page
+"Freunde auf der Tour" opens by itself when there is a new chapter (`storyNews()`). Page for screenshots: `friends`
+(`EVERGREEN_STORY="rival chapter"` opens a card, `none` nobody met). `EVERGREEN_EVENT=tournament3|match3` plays only the last three
+holes.
 
 ## Team rounds
 

@@ -7,6 +7,7 @@
 
 #include "Characters.h"
 #include "Course.h"
+#include "Crowd.h"
 #include "Events.h"
 #include "FeastDecor.h"
 #include "Feasts.h"
@@ -178,7 +179,9 @@ void HighlightShow::build( Game &g )
                         [&g, spec, h]()
                         {
                             g.m_terrain.build( spec );
-                            g.m_terrain.setObstacles( masterObstacles( g.m_terrain, feastGroundObstacles( g.m_terrain, activeSeason() ) ) );   // no camera inside a snowman
+                            std::vector<ObstacleS> ground = feastGroundObstacles( g.m_terrain, activeSeason() );   // no camera inside a snowman
+                            crowdGround( g.m_terrain, h.m_hole, ground );                                          // the spectators who were there
+                            g.m_terrain.setObstacles( masterObstacles( g.m_terrain, std::move( ground ) ) );
                             return highlightPlan( g.m_terrain, h );
                         } );
 }
