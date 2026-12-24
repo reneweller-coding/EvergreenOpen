@@ -19,6 +19,7 @@
 #include "CrowdShaders.h"
 #include "CrowdSound.h"
 #include "FigureShaders.h"
+#include "Master.h"
 #include "MathUtil.h"
 #include "Obstacles.h"
 #include "Round.h"
@@ -110,6 +111,7 @@ struct PlacesS
     float m_longest = 0.0f, m_fastest = 0.0f;
     int   m_reliefs = 0, m_noRelief = 0, m_badRelief = 0;
     int   m_far = 0, m_farOther = 0, m_atTee = 0;
+    int   m_wet = 0, m_wetBad = 0, m_boards = 0, m_boardIn = 0;
     int   m_plays = 0, m_playStuck = 0, m_restIn = 0, m_strokes = 0, m_bare = 0, m_hits = 0, m_drops = 0;
     int   m_looks = 0, m_blocked = 0;
     float m_slowest = 0.0f;
@@ -128,6 +130,7 @@ struct PlacesS
         m_longest = std::max( m_longest, o.m_longest ), m_fastest = std::max( m_fastest, o.m_fastest );
         m_reliefs += o.m_reliefs, m_noRelief += o.m_noRelief, m_badRelief += o.m_badRelief, m_far += o.m_far,
             m_farOther += o.m_farOther, m_atTee += o.m_atTee;
+        m_wet += o.m_wet, m_wetBad += o.m_wetBad, m_boards += o.m_boards, m_boardIn += o.m_boardIn;
         m_slowest = std::max( m_slowest, o.m_slowest );
         m_plays += o.m_plays, m_playStuck += o.m_playStuck, m_restIn += o.m_restIn, m_strokes += o.m_strokes,
             m_bare += o.m_bare, m_hits += o.m_hits, m_drops += o.m_drops, m_looks += o.m_looks,
@@ -369,6 +372,19 @@ void placeChecks( const Terrain &t, const CrowdPlanS &p, int level, const std::s
     }
     for ( const CrowdStandS &s : p.m_stands )
         if ( s.m_dog ) ground( s.m_dogAt, 0.15f, "a dog" ), ++sum.m_dogs;
+    if ( Vector3 board{}; masterBoardAt( t, board ) )
+    {
+        // The board with the two ways stands free, not among the friends beside the tee.
+        std::vector<ObstacleS> all;
+        crowdObstacles( p, all );
+        ++sum.m_boards;
+        if ( !all.empty() && obstacleDistance( all, board.x, board.z ) < 1.5f )
+        {
+            ++sum.m_boardIn;
+            note( notes, "  %s: the board stands %.1f m from the spectators", name.c_str(),
+                  obstacleDistance( all, board.x, board.z ) );
+        }
+    }
     const int n = static_cast<int>( p.m_people.size() );
     sum.m_people += n, sum.m_empty += n == 0 ? 1 : 0, sum.m_bodies += static_cast<int>( p.m_stands.size() );
     if ( level == CROWD_FULL )
@@ -377,6 +393,22 @@ void placeChecks( const Terrain &t, const CrowdPlanS &p, int level, const std::s
         sum.m_noRival += rivals != 1 ? 1 : 0;
         if ( n < 16 ) note( notes, "  %s: only %d at the last green", name.c_str(), n );
     }
+}
+
+/** @brief Balls in the water near the green: where they are dropped nobody stands right before them. */
+void waterDrops( const Terrain &t, PlacesS &sum )
+{
+    const Vector3 pin = t.pin();
+    for ( float z = pin.z - 36.0f; z <= pin.z + 36.0f; z += 3.0f )
+        for ( float x = pin.x - 36.0f; x <= pin.x + 36.0f; x += 3.0f )
+        {
+            if ( t.surfaceAt( x, z ) != SurfaceE::WATER ) continue;
+            const Vector3 at = findDrop( t, { x, t.heightAt( x, z ), z }, t.tee() );
+            ++sum.m_wet;
+            if ( obstacleDistance( t.obstacles(), at.x, at.z ) < ReliefAt ||
+                 obstacleCrowdInWay( t.obstacles(), at, pin ) )
+                ++sum.m_wetBad;
+        }
 }
 
 /** @brief Everything about one hole. */
@@ -414,6 +446,7 @@ void holeChecks( const HoleSpecS &h, PlacesS &sum, std::vector<std::string> &not
             }
             for ( int k = 0; k < 3; ++k ) throwAt( t, plan, b, 0.4f + 2.1f * static_cast<float>( k ), 2, sum );
         }
+        waterDrops( t, sum );
         // Tee shots: the way the hole goes and to the flag, ten degrees to both sides, off low as with a long club.
         const Vector2 tee = { t.tee().x, t.tee().z }, pin = { t.pin().x, t.pin().z };
         for ( const float along : { 60.0f, 150.0f, -1.0f } )
@@ -501,6 +534,12 @@ void placesSuite( SimLog &log )
     log.check( s.m_badRelief == 0 && s.m_noRelief * 25 < s.m_reliefs,
                "free drops: %d, never nearer the hole, in water or sand (%d are); %d without a place", s.m_reliefs,
                s.m_badRelief, s.m_noRelief );
+    log.check( s.m_wet > 0 && s.m_wetBad == 0,
+               "%d balls in the water by a green are dropped with nobody right before them (%d are not)", s.m_wet,
+               s.m_wetBad );
+    log.check( s.m_boards >= 24 && s.m_boardIn == 0,
+               "the master holes' boards stand clear of the friends beside the tee (%d of %d do not)", s.m_boardIn,
+               s.m_boards );
     log.check( s.m_atTee == 0, "a tee shot up to ten degrees off meets nobody near the tee (%d do)", s.m_atTee );
     const float more = static_cast<float>( s.m_strokes - s.m_bare ) / static_cast<float>( std::max( 1, s.m_holes ) );
     log.check(
@@ -510,6 +549,28 @@ void placesSuite( SimLog &log )
     log.info( "  the slowest plan took %.1f ms", s.m_slowest );
     log.info( "  %d of %d looks from behind the ball would have met somebody (left out of the picture)", s.m_blocked,
               s.m_looks );
+}
+
+/** @brief A round's best shots build its holes again: each one with its own guests. */
+void againSuite( SimLog &log )
+{
+    Terrain t;
+    t.build( course( 0 ).m_holes[0] );
+    crowdRoundStart();
+    crowdBegin( 16, CROWD_SOME, -1 );
+    crowdBegin( 17, CROWD_FULL, 3 );
+    auto build = [&]( int hole, int level, int rival )
+    {
+        std::vector<ObstacleS> list;
+        crowdGround( t, hole, list );
+        return crowdLevelLoaded() == level && crowdRival() == rival && list.empty() == ( level == CROWD_NONE );
+    };
+    const bool last = build( 17, CROWD_FULL, 3 ), before = build( 16, CROWD_SOME, -1 ), back = build( 17, CROWD_FULL, 3 ),
+               none = build( 5, CROWD_NONE, -1 );
+    log.check( last && before && back && none,
+               "a hole built again has its own guests: the rival only at the last green (%d %d %d %d)", last, before, back,
+               none );
+    crowdRoundStart();
 }
 
 /** @brief Who stands between a camera and the ball is left out of the picture. */
@@ -622,6 +683,7 @@ void crowdSuite( SimLog &log, unsigned seed )
     figureSuite( log );
     actingSuite( log );
     soundSuite( log );
+    againSuite( log );
     storySuite( log );
     placesSuite( log );
 }

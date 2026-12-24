@@ -7,6 +7,7 @@
 
 #include "Decor.h"
 #include "GroundSpots.h"
+#include "Master.h"
 
 #include <algorithm>
 #include <cmath>
@@ -24,10 +25,16 @@ constexpr float RopeOff = 0.62f;   ///< the rope in front of the first row
 constexpr float GreenOff = 3.0f;   ///< a stand's first row at least this far from the green's fringe
 constexpr float OffLine = 4.0f;    ///< from the line tee to pin and from the fairway's middle
 
-std::map<int, int> g_levels;       ///< this round's holes: how many came
-int                g_level = 0;    ///< the hole loaded: how many stand on it
-int                g_rival = -1;   ///< the closest rival at the green
-Color              g_flag[2] = { { 232, 96, 86, 255 }, { 250, 246, 236, 255 } };   ///< the little flags
+/** @brief Who came to a hole. */
+struct GuestsS
+{
+    int m_level = 0;    ///< CrowdLevelE
+    int m_rival = -1;   ///< the closest rival at the green (rivalIndex())
+};
+
+std::map<int, GuestsS> g_guests;   ///< this round's holes
+GuestsS                g_here;     ///< the hole loaded
+Color                  g_flag[2] = { { 232, 96, 86, 255 }, { 250, 246, 236, 255 } };   ///< the little flags
 
 /** @brief A small random source of its own: the plan is the same on every machine. */
 struct DiceS
@@ -56,7 +63,13 @@ Vector2 turned( Vector2 d, float a )
 class Usher
 {
 public:
-    Usher( const Terrain &t, const std::vector<ObstacleS> &others ) : m_t( t ), m_spots( t ), m_others( others ) {}
+    Usher( const Terrain &t, const std::vector<ObstacleS> &others ) : m_t( t ), m_spots( t ), m_others( others )
+    {
+        m_board = masterBoardAt( t, m_boardAt );
+    }
+
+    /** @return the board of a master hole stands to the right of the tee */
+    bool board() const { return m_board; }
 
     /** @return one person (or a post) may stand here */
     bool room( float x, float z ) const
@@ -65,6 +78,7 @@ public:
         if ( !m_others.empty() && obstacleDistance( m_others, x, z ) < 0.9f ) return false;
         for ( const DecorSpotS &d : m_t.hole().m_decor )
             if ( std::hypot( d.m_pos.x - x, d.m_pos.y - z ) < 2.0f ) return false;
+        if ( m_board && std::hypot( m_boardAt.x - x, m_boardAt.z - z ) < 2.2f ) return false;
         // not in a low crown (a fir's branches reach the ground)
         std::vector<int> near;
         m_t.treesNear( x, z, 5.0f, near );
@@ -111,6 +125,8 @@ private:
     const Terrain                &m_t;
     GroundSpots                   m_spots;
     const std::vector<ObstacleS> &m_others;
+    Vector3                       m_boardAt{};       ///< the master hole's board (Master.h)
+    bool                          m_board = false;   ///< ... there is one
 };
 
 /** @return a place of a stand (x to its left, z ahead) in the world */
@@ -216,7 +232,7 @@ void roundTheGreen( const Terrain &t, const Usher &usher, CrowdPlanS &p, int lev
 /** @brief A few friends beside the tee, ahead of the golfer. */
 void besideTheTee( const Terrain &t, const Usher &usher, CrowdPlanS &p, DiceS &dice )
 {
-    const bool first = dice.roll() < 0.5f;
+    const bool first = dice.roll() < 0.5f || usher.board();   // on a master hole not before its board
     for ( const bool left : { first, !first } )
         for ( const float along : { 7.0f, 9.0f, 11.0f, 13.0f, 16.0f } )
             for ( const float outside : { 4.6f, 5.6f, 6.6f } )
@@ -369,31 +385,29 @@ bool crowdBlocks( Vector3 at, float height, Vector3 eye, Vector3 what )
 
 bool crowdBegin( int hole, int level, int rival )
 {
-    const bool other = level != g_level || rival != g_rival;
-    g_rival = rival;
-    g_levels[hole] = level;
-    return other;
+    g_guests[hole] = { level, rival };
+    return level != g_here.m_level || rival != g_here.m_rival;
 }
 
 void crowdRoundStart()
 {
-    g_levels.clear();
+    g_guests.clear();
 }
 
 int crowdLevelAt( int hole )
 {
-    const auto it = g_levels.find( hole );
-    return it == g_levels.end() ? 0 : it->second;
+    const auto it = g_guests.find( hole );
+    return it == g_guests.end() ? 0 : it->second.m_level;
 }
 
 int crowdLevelLoaded()
 {
-    return g_level;
+    return g_here.m_level;
 }
 
 int crowdRival()
 {
-    return g_rival;
+    return g_here.m_rival;
 }
 
 void crowdFlags( Color a, Color b )
@@ -408,8 +422,9 @@ void crowdFlagsNow( Color &a, Color &b )
 
 void crowdGround( const Terrain &t, int hole, std::vector<ObstacleS> &list )
 {
-    const int level = crowdLevelAt( hole );
-    g_level = level;
+    const auto it = g_guests.find( hole );
+    g_here = it == g_guests.end() ? GuestsS{} : it->second;   // a best shot is looked at with the guests of its own hole
+    const int level = g_here.m_level;
     if ( level <= CROWD_NONE ) return;
     const std::vector<ObstacleS> others = list;
     crowdObstacles( crowdPlan( t, level, others ), list );

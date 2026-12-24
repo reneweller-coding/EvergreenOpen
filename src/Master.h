@@ -30,6 +30,7 @@ class Terrain;
 
 constexpr Color MasterSafe = { 116, 200, 255, 255 };   ///< the safe way's colour (map, flyover, sign, legend)
 constexpr Color MasterBold = { 255, 140, 40, 255 };    ///< the bold way's
+constexpr int   MasterThing = 200;                     ///< ObstacleS::m_thing of a landmark's bodies (the feasts' are below)
 constexpr float MasterReach = 45.0f;   ///< a bold stroke ends this near its landing spot or the green (m)
 
 /**
@@ -68,6 +69,14 @@ bool masterGateCrossed( const HoleSpecS &hole, Vector2 a, Vector2 b );
  * @return it starts clearly farther from the green than the last safe spot
  */
 bool masterFromAfar( const HoleSpecS &hole, Vector2 from );
+
+/**
+ * @brief Where the board with both ways stands beside the tee (the spectators keep clear of it).
+ * @param[in]  t   the hole
+ * @param[out] at  its foot
+ * @return there is one; false: no master hole
+ */
+bool masterBoardAt( const Terrain &t, Vector3 &at );
 
 /**
  * @brief Adds the landmark's bodies to what the ball bounces off (Obstacles.h).

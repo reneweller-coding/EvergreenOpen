@@ -153,7 +153,7 @@ int crowdLevelAt( int hole );
 /** @return how many stand on the hole that is built (crowdGround()) */
 int crowdLevelLoaded();
 
-/** @return the closest rival standing at the green (rivalIndex()), or -1 */
+/** @return the closest rival standing at the green of the hole that is built (rivalIndex()), or -1 */
 int crowdRival();
 
 /**

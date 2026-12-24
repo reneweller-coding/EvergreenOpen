@@ -220,7 +220,9 @@ Vector3 findDrop( const Terrain &t, Vector3 from, Vector3 towards )
                 const SurfaceE s = t.surfaceAt( q.x + dx, q.y + dz );
                 if ( s == SurfaceE::WATER || s == SurfaceE::OB || s == SurfaceE::BUNKER ) return false;
             }
-        return t.obstacles().empty() || obstacleDistance( t.obstacles(), q.x, q.y ) >= ReliefTo;
+        // ... clear of what stands there, and with no spectators right before the ball
+        return t.obstacles().empty() || ( obstacleDistance( t.obstacles(), q.x, q.y ) >= ReliefTo &&
+                                          !obstacleCrowdInWay( t.obstacles(), { q.x, 0.0f, q.y }, t.pin() ) );
     };
     for ( float d = 0.0f; d < 160.0f; d += 1.0f )
     {
