@@ -115,6 +115,20 @@ void fishSticker( const PenS &p, int fish, float time );
 Color fishStickerColor( int fish );
 
 /**
+ * @brief A sticker of the page "Master holes": a course's landmark (StickerArtMaster.cpp).
+ * @param[in] p       the pen
+ * @param[in] course  0 .. 7 in the courses' order (StickerS::m_kind)
+ * @param[in] time    seconds (the windmill turns)
+ */
+void masterSticker( const PenS &p, int course, float time );
+
+/**
+ * @param[in] course  0 .. 7
+ * @return its badge's colour (the sky)
+ */
+Color masterStickerColor( int course );
+
+/**
  * @brief A small one-coloured fish, its head to the left (the panels).
  * @param[in] c     the middle (pixels)
  * @param[in] r     half its length

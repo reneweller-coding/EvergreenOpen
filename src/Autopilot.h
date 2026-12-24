@@ -64,6 +64,16 @@ struct PlayStyleS
  */
 float positionValue( const Terrain &terrain, Vector3 pos );
 
+/** @brief A way a computer golfer is sent along: landing spots one after the other (a master hole's two ways, Master.h). */
+struct RouteS
+{
+    std::vector<Vector2> m_spots;              ///< the landing spots from the tee on
+    bool                 m_inReach = false;    ///< the bold way: from the fairway only at spots the longest club reaches (the safe way lays up only where the green is in reach)
+
+    /** @return the spot to play at from a ball, or null: the last one is behind or right in front */
+    const Vector2 *next( Vector3 ball, Vector3 pin ) const;
+};
+
 /** @brief The computer golfer. */
 class Autopilot
 {
@@ -86,6 +96,12 @@ public:
      * @param[in] pressure  0 relaxed .. 1 the deciding putt
      */
     void setPressure( float pressure ) { m_pressure = clampf( pressure, 0.0f, 1.0f ); }
+
+    /**
+     * @brief Sends the golfer along a way (default: none, the best plan wins).
+     * @param[in] route  the way (it has to outlive the golfer), null: none
+     */
+    void setRoute( const RouteS *route ) { m_route = route; }
 
     /** @brief A new hole begins: a streaky golfer's form moves on. */
     void beginHole();
@@ -115,6 +131,7 @@ private:
     float      m_skill;             ///< 0..1
     Rng        m_rng;               ///< errors
     PlayStyleS m_style;             ///< leanings
+    const RouteS *m_route = nullptr;   ///< a way to follow
     float      m_pressure = 0.0f;   ///< 0..1
     float      m_formLog = 0.0f;    ///< the streak's random walk (log of the form)
     float      m_form = 1.0f;       ///< factor on the errors this hole

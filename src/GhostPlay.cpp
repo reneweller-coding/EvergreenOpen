@@ -47,6 +47,8 @@ struct GhostStateS
     Vector2          m_label{};              ///< where that name goes this frame (screen pixels)
     float            m_labelSeen = 0.0f;     ///< how clearly (0: not at all)
     int              m_hole = -1;            ///< the hole played
+    int              m_checked = -1;         ///< the hole m_fits is about
+    bool             m_fits = true;          ///< the ghost played the hole as it is now (ghostFits())
     int              m_shots = 0;            ///< shots the player has struck on it
     float            m_time = 0.0f;          ///< seconds since the last one was struck
 };
@@ -352,6 +354,9 @@ void ghostDraw( Renderer &r, const Camera3D &cam, const Terrain &terrain, Vector
     const GhostHoleS *hole = ghostShown() ? ghostHole() : nullptr;
     if ( !hole || g_g.m_shots <= 0 || g_g.m_shots > static_cast<int>( hole->m_shots.size() ) || r.inShadowPass() )
         return;
+    // A ghost from before the hole was laid out anew stays away on this hole: it would fly through hills and trees.
+    if ( g_g.m_checked != g_g.m_hole ) g_g.m_checked = g_g.m_hole, g_g.m_fits = ghostFits( *hole, terrain );
+    if ( !g_g.m_fits ) return;
     const GhostShotS &shot = hole->m_shots[g_g.m_shots - 1];
     const float       rest = g_g.m_time - shot.duration();   // seconds since it came to rest (negative: under way)
     Vector3           at = shot.at( g_g.m_time );

@@ -21,6 +21,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `CommandLine` | what `--help`, `--version` and a wrong option say, before anything is opened | no |
 | `Config` | `SettingsS` (incl. `AssistsS`), `DifficultyS`, `LaunchS`, settings folder and file | no |
 | `Lang` | `L( "deutsch", "english" )` for every shown text | no |
+| `Master`, `MasterPlay.cpp`, `MasterMarks.cpp`, `StickerArtMaster.cpp` | the master holes: the two ways and the gate; lines on the map and in the flyover, legend, hint, the bold way done; the tee board and the landmarks (solid ones: `masterObstacles()`); their stickers (see "A master hole") | `Master.cpp`: no; the others: yes |
 | `Course`, `Holes_*.cpp` | hole data (`HoleSpecS`), course data (`CourseSpecS`), the course registry | no |
 | `Surface` | `SurfaceE` and how each surface plays (bounce, grip, rolling, meter window, distance) | no |
 | `Terrain` | builds the height grid, surface map, water levels, trees from a `HoleSpecS`; `heightAt`, `normalAt`, `surfaceAt`, `waterLevelAt` | no |
@@ -99,6 +100,43 @@ registry stamps the course's `ThemeE` and woods' conifer share on each hole: the
 `holes` sim suite checks every registered hole automatically (dry tee and pin, puttable pin area, reachable fairway, the
 computer's average within par + 2, never stuck, a water band one level all along without gaps and with banks without
 cliffs); add a tee/green/water/tree layout and run `--sim --check --suite holes`.
+
+### A master hole
+
+One hole a course has a real choice, `HoleSpecS::m_master` (`MasterS` in `Course.h`), filled in the `Holes_*.cpp` file:
+
+```cpp
+makeMaster( h, { { -24, 200 } }, { { 78, 240 } }, { 26, 206 }, { 104, 214 }, "Meisterloch: ...", "Master hole: ..." );
+setMark( h, "temple", 108, 166, 215, 14 );   // landmark, x, z, angle, radius without trees
+addClearing( h, 40, 78, 14 );                // no trees in a sight line
+addPlateau( h, 24, 212, 15, 27, 19.5f, 0, 11 );   // level ground with steep faces (terraces)
+```
+
+The safe way's landing spots, the bold way's, and the **gate**: a line over the trouble that the bold stroke has to cross.
+All of it is optional data: a hole without `m_master`, plateaus and clearings is built to the bit as before (`terrain`:
+`EVERGREEN_FINGERPRINTS=1` lists every hole's own fingerprint; only the eight differ from 0.7).
+
+- **Shown:** `masterMapLines()` (map), `masterWaysDraw()` and `masterCamera()` (flyover, 1.4 times as long), the legend (HUD
+  element `master`), the board at the tee and the landmark (a decor layer, `MasterMarks.cpp`; table `Marks[]`: builder,
+  size, scale on the course). The hint comes once a course (`stat:master_hint:<course id>`).
+- **Bold way done:** `masterFlight()` watches the player's stroke: struck from clearly farther than the last safe spot
+  (`masterFromAfar()`), over the gate (`masterGateCrossed()`), ended in play within 45 m of a bold spot or the green
+  (`masterBoldDone()`). It finds the sticker `moment:master_<course id>`; page `page:master` (extra) = `REWARD_MASTER_PLATE`
+  (17) and the ball `BallLookE::MASTER_GOLD` (15).
+- **Old ghosts:** `ghostFits()` compares where a ghost's balls lay with the ground there; half a metre off and the ghost stays
+  away on that hole.
+- **Is it worth it?** Suite `master`. `Autopilot::setRoute()` sends a computer golfer along a way (the full strokes are drawn
+  to the next spot; the bold one only when it is in reach, laying up only when the green is). It checks all eight together
+  (20 rounds a way and level, about 15 s): a single hole needs some 400 rounds to be sure to 0.06 strokes. For one hole:
+
+      set EVERGREEN_SIM_COURSES=3
+      set EVERGREEN_MASTER_ROUNDS=400
+      bin\msvc\Evergreen.exe --sim --suite master
+
+  `EVERGREEN_MASTER_SHOTS=1` prints every stroke's end. What the measuring taught: water far to the side of the line (8 to 11
+  degrees) costs beginners and hardly touches good golfers; whatever brings the ball nearer to the green helps both alike;
+  a very broad safe way helps beginners only.
+- **Looking:** `--critter-closeup master:mark` or `master:sign` with `--angle DEG`.
 
 **Water bands** (`WaterBandS`): a river or the sea as one sheet of water. `m_path` is the centre line (`BandPointS`:
 position and full width), in the current's direction; `m_level` one level for the whole band (`WaterBandS::FromTerrain`:

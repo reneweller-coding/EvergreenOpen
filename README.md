@@ -23,6 +23,32 @@ Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadel
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
 
+## Neu in 0.8
+
+### Meisterlöcher
+
+Jeder Platz hat jetzt **ein Meisterloch**, an dem man sich am Abschlag (oder vor dem Grün) entscheidet: sicher außen herum
+oder mutig direkt. Der Überflug und die Karte zeigen beide Wege (sicher blau gestrichelt, mutig orange), am Abschlag
+steht eine Tafel, und beim ersten Mal sagt ein Satz, worum es geht.
+
+| Platz | Loch | Name | Die Entscheidung |
+|---|---|---|---|
+| Lindenhain | 11, Par 4 | **Tempelteich** | außen um die Teichwiese oder über das Wasser gleich aufs Grün |
+| Silbersee | 10, Par 4 | **Silberkap** | am Ufer entlang oder ein Stück See abkürzen |
+| Dünenkamm | 4, Par 5 | **Kuttertal** | die breite Bahn hinter den Dünen oder das schmale Tal am Strand |
+| Goldbuche | 10, Par 4 | **Burgblick** | hoch über dem Tal: um den Buchenwald herum oder über seine Wipfel |
+| Almwiese | 8, Par 5 | **Kapellenbach** | vor dem Bach ablegen oder mit dem zweiten Schlag drüber |
+| Kirschgarten | 16, Par 3 | **Schwanenhals** | rechts auf den Rasen oder aufs Grün auf der Halbinsel |
+| Heidekamp | 13, Par 4 | **Mühlengabel** | die geteilte Bahn: rechts an der Mühle vorbei oder links übers Moorwasser |
+| Rebenhang | 9, Par 4 | **Drei Terrassen** | unten breit oder hinauf auf die mittlere Terrasse |
+
+Mutig lohnt sich für gute Spieler und schwankt mehr; wer noch übt, kommt außen herum genauso gut oder besser ans Ziel. Wer den mutigen
+Weg schafft (über das Hindernis und im Spiel geblieben), findet den Sticker des Lochs; die volle Seite *Meisterlöcher*
+bringt die **Meisterplakette** fürs Regal und den Ball **Meistergold**. Für den Sticker-Rahmen des ganzen Hefts zählt sie nicht.
+
+Bestwerte bleiben, auch auf diesen acht Löchern; dort läuft ein Geist von früher nicht mit, weil der Boden ein anderer ist.
+Alle anderen 136 Löcher sind unverändert.
+
 ## Neu in 0.7
 
 ### Gemeinsam spielen
@@ -317,7 +343,7 @@ Windows (Visual Studio 2026):
     cmake --build --preset msvc --parallel 6
     ctest --preset msvc                      # Prüfungen: physics holes settings critters rules touch career balance
                                              #   voices roll companions joys stickers minigolf photo save daily stats xmas
-                                             #   cup share highlights team feasts fishing terrace friends
+                                             #   cup share highlights team feasts fishing terrace friends master
     bin\msvc\Evergreen.exe
 
 oder alles auf einmal: `.\build.ps1 -Test -Run`.

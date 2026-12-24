@@ -125,6 +125,14 @@ float positionValue( const Terrain &t, Vector3 pos )
     return v;
 }
 
+const Vector2 *RouteS::next( Vector3 ball, Vector3 pin ) const
+{
+    const float left = Vector2Distance( { ball.x, ball.z }, { pin.x, pin.z } );
+    for ( const Vector2 &s : m_spots )
+        if ( Vector2Distance( s, { pin.x, pin.z } ) < left - 25.0f && Vector2Distance( s, { ball.x, ball.z } ) > 100.0f ) return &s;   // a nearer one is not worth a stroke
+    return nullptr;
+}
+
 Autopilot::Autopilot( float skill, unsigned seed ) : m_skill( clampf( skill, 0.0f, 1.0f ) ), m_rng( seed )
 {
 }
@@ -213,6 +221,16 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
     m_lastDist = d;
     m_lastAccuracy = golfer.m_accuracy;
     m_lastPutting = golfer.m_putting;
+    // A way to follow: the full strokes go at its next spot instead of the pin.
+    const Vector2 *spot = m_route && lie != SurfaceE::PUTTING_GREEN ? m_route->next( ball, pin ) : nullptr;
+    if ( spot && !play.onTee() )
+    {
+        ShotSetupS s;
+        while ( s.m_club < putterIndex() - 1 && !clubAllowed( s.m_club, lie, play.onTee() ) ) ++s.m_club;
+        // The bold spot must be in reach; laying up only makes sense where the green is.
+        if ( ( m_route->m_inReach ? Vector2Distance( *spot, { ball.x, ball.z } ) : d ) > nominalCarry( s, golfer, lie ) * 1.1f + 5.0f ) spot = nullptr;
+    }
+    const float reach = spot ? Vector2Distance( *spot, { ball.x, ball.z } ) : d, toSpot = spot ? yawTo( ball, *spot ) : toPin;
     std::vector<ShotPlanS> cands;
     cands.reserve( 1024 );
     auto add = [&]( const ShotSetupS &s, float pw, float extra )
@@ -220,6 +238,7 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
         ShotPlanS p;
         evaluate( play, golfer, s, clampf( pw, 0.02f, 1.0f ), &p );
         p.m_value += extra;
+        if ( spot ) p.m_value += 0.06f * std::max( Vector2Distance( *spot, { p.m_rest.x, p.m_rest.z } ) - 5.0f, 0.0f );
         cands.push_back( p );
     };
 
@@ -294,7 +313,7 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
             if ( !clubAllowed( c, lie, play.onTee() ) ) continue;
             ShotSetupS s;
             s.m_club = c;
-            if ( nominalCarry( s, golfer, lie ) <= d * 1.12f + 8.0f ) clubs.push_back( c );
+            if ( nominalCarry( s, golfer, lie ) <= reach * 1.12f + 8.0f ) clubs.push_back( c );
             if ( clubs.size() >= 3 ) break;
         }
         if ( clubs.empty() ) clubs.push_back( putterIndex() - 1 );
@@ -305,10 +324,10 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
             s.m_type = ShotTypeE::NORMAL;
             const float carry = nominalCarry( s, golfer, lie );
             // Aim at the pin when it is in reach, else at the fairway where the ball comes down.
-            const float centre = carry * 1.05f >= d ? toPin : yawTo( ball, t.centreAt( along + carry * 1.02f ) );
+            const float centre = spot || carry * 1.05f >= d ? toSpot : yawTo( ball, t.centreAt( along + carry * 1.02f ) );
             std::vector<float> powers = { 1.0f };
-            if ( carry > d * 0.8f )
-                powers = { clampf( d * 0.98f / carry, 0.2f, 1.0f ), clampf( d * 0.92f / carry, 0.2f, 1.0f ), clampf( d * 0.84f / carry, 0.2f, 1.0f ) };
+            if ( carry > reach * 0.8f )
+                powers = { clampf( reach * 0.98f / carry, 0.2f, 1.0f ), clampf( reach * 0.92f / carry, 0.2f, 1.0f ), clampf( reach * 0.84f / carry, 0.2f, 1.0f ) };
             for ( float a = -21.0f; a <= 21.0f; a += 3.0f )
                 for ( float p : powers )
                 {

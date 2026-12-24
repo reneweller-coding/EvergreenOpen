@@ -158,6 +158,45 @@ struct HoleWindS
     float m_gusts = 0.3f;       ///< 0 steady .. 1 very gusty
 };
 
+/** @brief Level ground at its own height with steep faces: a vineyard's terrace, a castle's rock (a rounded box). */
+struct PlateauS
+{
+    Vector2 m_centre;             ///< middle (x, z)
+    Vector2 m_half;               ///< half extents (m)
+    float   m_angle = 0.0f;       ///< turned about y (deg)
+    float   m_level = 0.0f;       ///< the ground's height (m, like the waypoints')
+    Vector2 m_tilt{};             ///< its slope (rise per metre in x, z)
+    float   m_face = 4.0f;        ///< the face blends into the ground around over this much (m)
+    float   m_corner = 8.0f;      ///< the corners' radius (m)
+};
+
+/** @brief A round place without trees: a view, the ground a landmark stands on. */
+struct ClearingS
+{
+    Vector2 m_centre;   ///< middle (x, z)
+    float   m_radius;   ///< reach (m)
+};
+
+/**
+ * @brief What makes a hole a master hole (one a course; Master.h): two ways to play it, the landmark one sees from the
+ *        tee. The ways are the landing spots between the tee and the green; the map, the flyover, the sign at the tee
+ *        and the measuring computer golfers (suite "master") all read them here.
+ */
+struct MasterS
+{
+    bool                   m_on = false;       ///< this is a master hole
+    std::vector<Vector2>   m_safe;             ///< the safe way's landing spots
+    std::vector<Vector2>   m_bold;             ///< the bold way's (the green's middle: straight at it)
+    Vector2                m_gateA{};          ///< the bold stroke flies over the line from here ...
+    Vector2                m_gateB{};          ///< ... to here (the water, the wood, the terrace's face)
+    std::string            m_hintDe;           ///< the choice in a sentence (German)
+    std::string            m_hintEn;           ///< ... (English)
+    std::string            m_mark;             ///< the landmark ("temple", "boathouse" ...; MasterMarks.cpp)
+    Vector2                m_markPos{};        ///< where it stands (x, z)
+    float                  m_markAngle = 0.0f; ///< which way it faces (deg about y)
+    std::vector<ClearingS> m_clear;            ///< no trees here
+};
+
 enum class ThemeE : int;
 
 /** @brief One hole. */
@@ -177,6 +216,7 @@ struct HoleSpecS
     std::vector<TreeGroupS>    m_treeGroups;      ///< groups of trees
     std::vector<ForestEdgeS>   m_forests;         ///< forest edges
     std::vector<BumpS>         m_hills;           ///< hills and hollows of the terrain
+    std::vector<PlateauS>      m_plateaus;        ///< level ground with steep faces, over the hills (terraces)
     std::vector<Vector2>       m_path;            ///< a gravel path (x, z), empty: none
     std::vector<DecorSpotS>    m_decor;           ///< spots for decoration and critters (src/Decor.h)
     HoleWindS                  m_wind;            ///< wind
@@ -187,6 +227,7 @@ struct HoleSpecS
     ThemeE                     m_theme{};         ///< the course's landscape (the registry sets it): the trees' forms (Terrain)
     float                      m_woodConifers = 0.25f;   ///< the course's conifer share in the woods beyond out of bounds (the registry sets it)
     bool                       m_garden = false;   ///< the minigolf's clubhouse garden (its lawn lies under snow in winter)
+    MasterS                    m_master;           ///< the course's master hole: its two ways and its landmark
 };
 
 /** @brief Light and mood of a course. */

@@ -242,34 +242,51 @@ HoleSpecS murmeltierbau()
     return h;
 }
 
-/** @return hole 8: a long par 5 down a sea of flowers, the brook crossing in front of the green */
+/**
+ * @return hole 8, the master hole: a par 5 down a sea of flowers to a green behind a torrent, a chapel above it; the second
+ *         stroke goes over the water or waits before it
+ */
 HoleSpecS blumenmeer()
 {
-    HoleSpecS h = startHole( "Blumenmeer", "Sea of Flowers", 5, 571,
-                             { { 0, 0, 0, 20.0f }, { 0, 40, 0, 20.0f }, { 0, 80, 40, 19.0f }, { -8, 190, 44, 14.0f },
-                               { -18, 300, 42, 9.5f }, { -8, 385, 36, 6.6f }, { 8, 452, 30, 5.2f }, { 12, 494, 0, 4.6f },
-                               { 14, 522, 22, 4.6f }, { 16, 540, 0, 4.8f } } );
-    shapeGreen( h, 12, 12, 0, 0.2f, 160, { 0, 2 }, { 0.004f, -0.012f }, { { { -5, 3 }, 7, 0.16f }, { { 5, -3 }, 6, -0.1f } } );
-    h.m_streams = { { { { 78, 270 }, { 62, 340 }, { 50, 410 }, { 40, 462 }, { 18, 488 }, { -20, 500 }, { -70, 510 } }, 5.0f, 0.9f } };
-    addBunker( h, -14, 548, 5, 3.4f, -15 );
-    addBunker( h, 28, 536, 4.5f, 3.2f, 20 );
-    addBunker( h, -28, 330, 4.5f, 9, -5 );
-    addTrees( h, 56, 150, 10, 6, 0.9f, 18 );
-    addTrees( h, -58, 260, 11, 6, 0.9f, 19 );
-    addTrees( h, 36, 590, 12, 8, 0.9f, 20 );
+    HoleSpecS h = startHole( "Kapellenbach", "Chapel Brook", 5, 571,
+                             { { 0, 0, 0, 29.0f }, { 0, 40, 0, 23.0f }, { 0, 85, 38, 16.5f }, { -6, 180, 44, 11.6f }, { -14, 265, 42, 9.2f },
+                               { -28, 340, 46, 7.4f }, { -32, 390, 40, 6.4f }, { -14, 422, 0, 5.8f }, { 4, 447, 22, 6.2f }, { 10, 461, 0, 6.6f } } );
+    shapeGreen( h, 13, 12.5f, 0, 0.18f, 160, { 0, 2 }, { 0.004f, -0.012f }, { { { -5, 3 }, 7, 0.16f }, { { 5, -3 }, 6, -0.1f } } );
+    h.m_streams = { { { { 96, 500 }, { 66, 484 }, { 42, 464 }, { 28, 444 }, { 8, 435 }, { -14, 428 }, { -38, 416 }, { -64, 408 }, { -96, 404 } }, 9.0f, 1.0f },
+                    { { { 96, 196 }, { 66, 222 }, { 47, 262 }, { 39, 304 }, { 42, 336 }, { 34, 358 }, { 22, 374 } }, 6.5f, 1.0f } };
+    addPond( h, 12, 388, 18, 25, 8, 1.2f );   // the side brook's pool before the green
+    addBunker( h, -12, 466, 4.5f, 5, -15 );
+    addBunker( h, 12, 483, 6.5f, 3.4f, 0 );
+    addBunker( h, -56, 352, 4.0f, 7, -5 );
+    addTrees( h, 84, 150, 10, 6, 0.9f, 18 );
+    addTrees( h, -58, 230, 11, 6, 0.9f, 19 );
+    addTrees( h, -72, 462, 9, 6, 0.9f, 19 );
     alp( h, 56, 56 );
-    h.m_path = { { -14, 420 }, { -4, 470 }, { 0, 505 } };
-    addDecor( h, 14, 494, "bridge", 20 );
-    addDecor( h, 56, 436, "heron", 270 );
+    h.m_path = { { -40, 370 }, { -34, 414 }, { -28, 442 }, { -34, 474 }, { -39, 500 } };
+    addDecor( h, -34, 417, "bridge", 20 );
+    addDecor( h, 52, 462, "heron", 270 );
     addDecor( h, 40, 30, "picnic", 200 );
-    h.m_wind = { 170, 3.5f, 0.35f };
+    h.m_wind = { 170, 2.5f, 0.3f };
     h.m_banks = 0.015f;   // a brook in a shallow channel, not a gorge
+    addTrees( h, 66, 330, 10, 8, 0.9f, 18 );
+    addTrees( h, 48, 396, 13, 12, 0.9f, 18 );
+    addTrees( h, 52, 422, 11, 9, 0.9f, 18 );
+    addTrees( h, -66, 388, 11, 9, 0.9f, 18 );
     h.m_roughness = 0.6f;
     addDecor( h, -34, 150, "sheep", 0 );
-    addDecor( h, -38, 215, "hut", 90 );
-    single( h, 30, 250 );
-    single( h, -34, 420, 15.0f, 0.1f );
-    frameGreen( h );
+    addDecor( h, 40, 250, "hut", 270 );
+    single( h, 30, 215 );
+    addHill( h, -40, 512, 40, 13.0f );
+    makeMaster( h, { { -7, 238 }, { -31, 376 } }, { { -7, 238 }, { 10, 461 } }, { -34, 418 }, { 56, 474 },
+                "Meisterloch: vor dem Bach ablegen oder drüber aufs Grün?",
+                "Master hole: lay up before the brook or go for the green?" );
+    setMark( h, "chapel", -40, 510, 168, 22 );
+    addClearing( h, -38, 484, 14 );
+    addClearing( h, 58, 180, 18 );
+    addClearing( h, 60, 210, 16 );
+    addClearing( h, 52, 244, 13 );
+    addClearing( h, 45, 272, 12 );
+    addClearing( h, -36, 462, 12 );
     return h;
 }
 

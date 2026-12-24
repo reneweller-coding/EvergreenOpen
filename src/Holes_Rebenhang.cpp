@@ -452,28 +452,56 @@ HoleSpecS bachsteg()
     return h;
 }
 
-/** @return hole 9: a short par 4 uphill to a green on a ledge, the wine-press hut above */
+/**
+ * @return hole 9, the master hole: a short par 4 up three terraces; the lowest is broad, the middle one small and high, with a
+ *         clear look at the green on the third
+ */
 HoleSpecS kelterbalkon()
 {
-    HoleSpecS h = startHole( "Kelterbalkon", "Press-House Balcony", 4, 781,
-                             { { 0, 0, 0, 12.0f }, { 0, 40, 0, 12.4f }, { 0, 85, 36, 14.0f }, { 10, 170, 36, 20.0f },
-                               { 14, 240, 30, 27.0f }, { 10, 272, 22, 31.5f }, { 8, 294, 0, 33.0f } } );
-    valley( h );
-    shapeGreen( h, 12, 10, 10, 0.2f, 150, { 0, 1 }, { 0.0f, 0.008f }, { { { 4, 2 }, 6, 0.14f }, { { -4, -2 }, 5, -0.10f } } );
-    addHill( h, 8, 328, 16, 2.4f );
-    flankBunker( h, -14, 0, 8, 3.0f, 1.4f );
-    flankBunker( h, 2, 15, 4, 3.0f, 0.9f );
-    flankBunker( h, 2, -15, 4, 3.0f, 0.9f );
-    fwBunker( h, 150, -22, 4.5f, 8 );
-    slope( h, 1, 7.0f, 60, 290 );
-    vines( h, 1, 34, 60, 260, 3 );
-    vines( h, -1, 36, 80, 230, 2 );
-    wallAcross( h, 235, -44, -24 );
-    addDecor( h, 28, 340, "hut", 230 );
-    addDecor( h, 46, 330, "picnic", 200 );
-    addDecor( h, -26, 312, "bench", 120 );
-    walnut( h, -46, 130 );
-    fruit( h, 48, 160 );
+    HoleSpecS h = startHole( "Drei Terrassen", "Three Terraces", 4, 781,
+                             { { 0, 0, 0, 27.0f }, { -4, 40, 0, 21.0f }, { -18, 90, 34, 12.6f }, { -38, 150, 58, 12.4f }, { -36, 205, 50, 13.6f },
+                               { 6, 252, 26, 23.0f }, { 16, 290, 0, 27.4f } } );
+    valley( h, 66.0f );
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 14, 120 }, 0, 0 }, { { 23, 185 }, 0, 0 }, { { 23, 190 }, 24, 0 }, { { 23, 236 }, 26, 0 }, { { 18, 262 }, 20, 0 } } };
+    addPlateau( h, -36, 144, 30, 70, 12.2f, 3, 7 );
+    addPlateau( h, 7, 124, 50, 52, 12.2f, 0, 15 );
+    addPlateau( h, 24, 212, 15, 27, 19.5f, 0, 11 );
+    addPlateau( h, 18, 294, 27, 21, 26.5f, 0, 10 );
+    // The terraces' faces: dry-stone walls with vines between them, the old cistern pond at their foot.
+    for ( float x : { 14.0f, 26.0f, 38.0f } )
+    {
+        addDecor( h, x, 184.5f, "wall", 90 );
+        addDecor( h, x, 180.5f, "vines", 90 );
+        addDecor( h, x, 176.5f, "wall", 90 );
+    }
+    for ( float x : { -6.0f, 6.0f, 18.0f, 30.0f, 42.0f } )
+    {
+        addDecor( h, x, 272.5f, "wall", 90 );
+        addDecor( h, x, 268.5f, "wall", 90 );
+    }
+    addPond( h, 24, 155, 20, 12, 0, 1.2f );
+    addPond( h, 44, 165, 11, 9.5f, 0, 1.2f );
+    addClearing( h, 44, 172, 13 );
+    shapeGreen( h, 13, 11, 10, 0.2f, 150, { 0, 1 }, { 0.0f, 0.008f }, { { { 4, 2 }, 6, 0.14f }, { { -4, -2 }, 5, -0.10f } } );
+    addBunker( h, -6, 262, 6, 3.4f, 20, 1.0f );
+    addBunker( h, 36, 290, 3.6f, 6, 0, 0.9f );
+    fwBunker( h, 150, -26, 4.5f, 8 );
+    addTrees( h, 50, 200, 7, 6, 0.0f, 9 );
+    addTrees( h, 51, 218, 7, 6, 0.0f, 9 );
+    addTrees( h, 0, 194, 5, 4, 0.0f, 8 );
+    addTrees( h, 0, 210, 5, 4, 0.0f, 8 );
+    addTrees( h, 2, 226, 5, 4, 0.0f, 8 );
+    slope( h, 1, 7.0f, 60, 290, 70.0f );
+    vineBlock( h, 56, 190, 60, 250, 2, 8.0f );
+    vineBlock( h, 52, 66, 58, 130, 3, 7.0f );
+    vines( h, -1, 40, 60, 250, 3 );
+    addDecor( h, -34, 312, "bench", 120 );
+    walnut( h, -46, 40 );
+    fruit( h, 40, 60 );
+    makeMaster( h, { { -36, 194 } }, { { 23, 214 } }, { 6, 183 }, { 44, 183 },
+                "Meisterloch: unten breit oder hinauf auf die mittlere Terrasse?",
+                "Master hole: broad below or up to the middle terrace?" );
+    setMark( h, "vinetower", 46, 306, 200, 14 );
     return h;
 }
 

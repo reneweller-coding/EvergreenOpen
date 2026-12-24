@@ -161,6 +161,10 @@ foreach( suite holes critters )
             ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}/${name};EVERGREEN_SIM_COURSES=${part}" )
     endforeach()
 endforeach()
+# The master holes: all eight together (the gain of the bold way is only sure over all of them).
+add_test( NAME master COMMAND Evergreen --sim --check --suite master --settings-dir ${EVERGREEN_TEST_SETTINGS}/master )
+set_tests_properties( master PROPERTIES COST 150 PROCESSORS 8
+    ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}/master;EVERGREEN_MASTER_THREADS=8" )
 # It shares its work among threads itself.
 set_tests_properties( balance PROPERTIES COST 200 PROCESSORS 8
     ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}/balance;EVERGREEN_BALANCE_THREADS=8" )

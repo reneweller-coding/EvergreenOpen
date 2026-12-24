@@ -206,7 +206,7 @@ void holesSuite( SimLog &log, unsigned seed )
                 const ShotPlanS p = best.plan( play, averageCharacter() );
                 const SurfaceE  s = p.m_restLie;
                 const bool      ok = h.m_par == 3 ? ( s == SurfaceE::PUTTING_GREEN || s == SurfaceE::FRINGE )
-                                                  : ( s == SurfaceE::FAIRWAY || s == SurfaceE::SEMIROUGH || s == SurfaceE::PUTTING_GREEN );
+                                                  : ( s == SurfaceE::FAIRWAY || s == SurfaceE::SEMIROUGH || s == SurfaceE::PUTTING_GREEN || ( h.m_master.m_on && s == SurfaceE::FRINGE ) );   // (a master hole's green in reach)
                 log.check( ok, "the tee shot can reach the %s (%s with %s ends on %s)", h.m_par == 3 ? "green" : "fairway",
                            club( p.m_setup.m_club ).m_short, shotTypeName( p.m_setup.m_type ), surfaceName( s ) );
             }

@@ -5,7 +5,9 @@
  */
 #include "Ghost.h"
 
+#include "Ball.h"
 #include "Config.h"
+#include "Terrain.h"
 
 #include <algorithm>
 #include <cmath>
@@ -398,6 +400,18 @@ bool ghostBetter( const GhostRunS &run, const GhostRunS &old )
     if ( old.m_key != run.m_key || old.m_holes.empty() ) return true;
     if ( ( run.m_key == "daily" || run.m_key == "late" ) && old.m_date != run.m_date ) return true;
     return run.strokes() < old.strokes();
+}
+
+bool ghostFits( const GhostHoleS &hole, const Terrain &terrain )
+{
+    auto lies = [&]( Vector3 p ) { return std::fabs( p.y - BallRadius - terrain.heightAt( p.x, p.z ) ) < 0.5f; };
+    for ( const GhostShotS &s : hole.m_shots )
+    {
+        if ( s.m_path.empty() ) continue;
+        if ( !lies( s.m_path.front().m_pos ) ) return false;
+        if ( !s.m_lost && !s.m_holed && !lies( s.m_path.back().m_pos ) ) return false;
+    }
+    return true;
 }
 
 }   // namespace evergreen

@@ -12,6 +12,7 @@
 #include "Feasts.h"
 #include "Game.h"
 #include "Lang.h"
+#include "Master.h"
 #include "MathUtil.h"
 #include "Platform.h"
 #include "Season.h"
@@ -177,7 +178,7 @@ void HighlightShow::build( Game &g )
                         [&g, spec, h]()
                         {
                             g.m_terrain.build( spec );
-                            g.m_terrain.setObstacles( feastGroundObstacles( g.m_terrain, activeSeason() ) );   // no camera inside a snowman
+                            g.m_terrain.setObstacles( masterObstacles( g.m_terrain, feastGroundObstacles( g.m_terrain, activeSeason() ) ) );   // no camera inside a snowman
                             return highlightPlan( g.m_terrain, h );
                         } );
 }

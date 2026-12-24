@@ -198,6 +198,42 @@ automatisch geprüft** (Prüfungen ohne Fenster, Computer-Demos und Eingabe-Skri
 - Mit abgestellter Laterne sind alle sechs angesehen (je zwei bis fünf Kunststücke), nur auf flachem Rasen.
 - Feste mit voller und mit sparsamer Terrasse angesehen, im Titelbild; aus den Kameras der Einrichten-Seite nicht.
 
+**Meisterlöcher** (0.8, Reihe `master`; Computergolfer, auf jeden Weg gezwungen, je Loch, Weg und Stufe 400 Runden, Gewinn des
+mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
+
+| Loch | Einsteiger | Könner | Profi |
+|---|---|---|---|
+| Lindenhain 11, Tempelteich | -0,22 | +0,42 | +0,47 |
+| Silbersee 10, Silberkap | -0,14 | +0,19 | +0,26 |
+| Dünenkamm 4, Kuttertal | +0,01 | +0,20 | +0,25 |
+| Goldbuche 10, Burgblick | -0,12 | +0,19 | +0,31 |
+| Almwiese 8, Kapellenbach | +0,01 | +0,25 | +0,52 |
+| Kirschgarten 16, Schwanenhals | -0,04 | +0,23 | +0,36 |
+| Heidekamp 13, Mühlengabel | -0,02 | +0,16 | +0,28 |
+| Rebenhang 9, Drei Terrassen | -0,29 | +0,26 | +0,42 |
+| alle acht | -0,10 | +0,24 | +0,36 |
+
+- *Knapp:* Silberkap, Burgblick und Mühlengabel liegen für Könner am unteren Rand des Gewünschten (0,2 bis 0,5). An Kuttertal,
+  Kapellenbach, Schwanenhals und Mühlengabel ist es für Einsteiger im Mittel gleich, welchen Weg sie nehmen; mutig kostet sie
+  dort mehr Strafschläge und schwankt mehr, aber nicht mehr Schläge.
+- Gemessen haben Computergolfer. Ob sich die Entscheidung für Menschen lohnt und reizvoll ist, muss jemand spielen. In einer
+  normalen Runde wählt der Computer frei und kennt die beiden Wege nicht.
+- Wer am Tempelteich oder am Silberkap ins Wasser schlägt, legt vor dem Wasser ab, bis zu 150 m zurück: richtig, aber hart.
+- Der Sticker verlangt einen Schlag über das Hindernis, der im Spiel und nahe am mutigen Ziel endet. Wer zu kurz bleibt, aber
+  trocken liegt, bekommt ihn nicht; das Spiel sagt nicht, warum.
+- Bestwerte je Platz gelten weiter, obwohl acht Löcher jetzt anders sind: ein alter Rekord kann leichter oder schwerer zu
+  schlagen sein.
+- *Alte Geister:* mit acht in 0.7.0 aufgezeichneten Neun-Loch-Runden geprüft: auf allen acht Meisterlöchern bleiben sie weg,
+  auf den 64 anderen Löchern laufen sie mit. Verglichen wird, ob ihre Bälle auf dem heutigen Boden liegen (halber Meter);
+  neue Bäume allein würde die Prüfung nicht bemerken.
+- *Bildzeit* (`--bench`, hohe Grafik, 1280x800, RTX 5090, gegen 0.7.0 im Wechsel, je drei Läufe, Median): vom Abschlag 3,3 bis
+  3,8 ms statt 3,1 bis 3,7, im Überflug 2,6 bis 3,6 statt 2,0 bis 3,2; davon GPU höchstens 0,7 ms mehr (Spiegel an Löchern, die
+  jetzt Wasser haben). Niedrige Grafik (vier Löcher): am Abschlag gleich, der Überflug 0,15 bis 0,25 ms GPU mehr, weil
+  er höher fliegt und mehr sieht; er bleibt billiger als der Abschlag. Auf dem Steam Deck nicht gemessen.
+- Angesehen in versteckten Fenstern: alle acht vom Abschlag, vor dem Grün, am Grün, aus der Luft, bei Nacht, zur Weihnachtszeit
+  und in anderen Jahreszeiten, auf Englisch bei 1280x720 mit niedriger Grafik und mit `--touch`. Am Kuttertal steht die Tafel
+  halb hinter dem Schlagbalken; am Touchscreen verdecken die Knöpfe sie meist.
+
 ## 3. Bekannte Schwächen
 
 - **Android-Emulator beendet sich (Exit 139), seit 0.5:** der Emulator-Prozess selbst (SwiftShader) stirbt nach etwa einer

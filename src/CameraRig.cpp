@@ -6,6 +6,7 @@
 #include "CameraRig.h"
 
 #include "Obstacles.h"
+#include "Master.h"
 
 #include <algorithm>
 #include <cmath>
@@ -353,7 +354,7 @@ void frameTwo( Vector3 pos, Vector3 a, Vector3 b, float margin, float lo, float 
 float CameraRig::flyoverTime( const Terrain &terrain )
 {
     const float len = terrain.centreLine().empty() ? 0.0f : terrain.centreLine().back().m_along;
-    return clampf( 4.4f + len / 300.0f, 4.5f, 6.0f );
+    return masterFlyover( terrain, clampf( 4.4f + len / 300.0f, 4.5f, 6.0f ) );
 }
 
 bool CameraRig::clearView( const Terrain &terrain, Vector3 a, Vector3 b, float margin )
@@ -801,6 +802,7 @@ void CameraRig::update( CamModeE mode, const CamInputS &in, const Terrain &terra
         }
         target = pos + view * 60.0f;
         fov = 50.0f;
+        masterCamera( terrain, t / 0.8f, pos, target );   // a master hole has a flight of its own (Master.h)
         // The end: down behind the golfer into the aim camera's place.
         if ( t > 0.8f )
         {

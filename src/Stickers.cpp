@@ -25,14 +25,15 @@ namespace
 struct MomentS
 {
     const char  *m_id;            ///< without "moment:"
-    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 photo tasks, 4 Christmas, 5 feasts, TeamPage
+    int          m_page;          ///< 0 lovely shots, 1 special rounds, 2 days out, 3 photo tasks, 4 Christmas, 5 feasts, TeamPage, MasterPage
     StickerIconE m_icon;          ///< its art
     const char  *m_achievement;   ///< the achievement that finds it ("" none: stickerMoment())
     const char  *m_nameDe, *m_nameEn, *m_howDe, *m_howEn;
-    int          m_kind = -1;     ///< CRITTER art: the animal
+    int          m_kind = -1;     ///< CRITTER art: the animal; MASTER: the course
 };
 
-constexpr int TeamPage = 6;   ///< the place of "page:team" in MomentPages
+constexpr int TeamPage = 6;     ///< the place of "page:team" in MomentPages
+constexpr int MasterPage = 8;   ///< ... and of "page:master"
 
 const MomentS Moments[] = {
     { "first_birdie", 0, StickerIconE::BIRDIE, "first_birdie", "Erstes Birdie", "First birdie", "Ein Loch einen Schlag unter Par.", "A hole one under par." },
@@ -91,6 +92,14 @@ const MomentS Moments[] = {
     { "team_birdie", TeamPage, StickerIconE::TEAM_BIRDIE, "", "Birdie zu zweit", "A shared birdie", "Als Team ein Loch unter Par gespielt.", "Played a hole under par as a team." },
     { "team_both", TeamPage, StickerIconE::TEAM_BOTH, "", "Hand in Hand", "Hand in hand", "Auf einem Loch zählte von jedem ein Ball.", "On one hole everyone had a ball that counted." },
     { "team_rescue", TeamPage, StickerIconE::TEAM_RESCUE, "", "Gerettet!", "Rescued!", "Ein Ball ging verloren, der des Partners lag gut.", "One ball was lost, the partner's lay well." },
+    { "master_lindenhain", MasterPage, StickerIconE::MASTER, "", "Tempelteich", "Temple Pond", "Lindenhain, Loch 11: über den Teich.", "Lindenhain, hole 11: over the pond.", 0 },
+    { "master_silbersee", MasterPage, StickerIconE::MASTER, "", "Silberkap", "Silver Cape", "Silbersee, Loch 10: den See abgekürzt.", "Silbersee, hole 10: cut across the lake.", 1 },
+    { "master_duenenkamm", MasterPage, StickerIconE::MASTER, "", "Kuttertal", "Cutter Valley", "Dünenkamm, Loch 4: durch das Tal am Strand.", "Dünenkamm, hole 4: through the valley by the beach.", 2 },
+    { "master_goldbuche", MasterPage, StickerIconE::MASTER, "", "Burgblick", "Castle View", "Goldbuche, Loch 10: über die goldenen Wipfel.", "Goldbuche, hole 10: over the golden treetops.", 3 },
+    { "master_almwiese", MasterPage, StickerIconE::MASTER, "", "Kapellenbach", "Chapel Brook", "Almwiese, Loch 8: über den Bach gleich aufs Grün.", "Almwiese, hole 8: over the brook straight to the green.", 4 },
+    { "master_kirschgarten", MasterPage, StickerIconE::MASTER, "", "Schwanenhals", "Swan's Neck", "Kirschgarten, Loch 16: über den Schwanenteich.", "Kirschgarten, hole 16: across the swan pond.", 5 },
+    { "master_heidekamp", MasterPage, StickerIconE::MASTER, "", "Mühlengabel", "Windmill Fork", "Heidekamp, Loch 13: links über das Moorwasser.", "Heidekamp, hole 13: left over the moor water.", 6 },
+    { "master_rebenhang", MasterPage, StickerIconE::MASTER, "", "Drei Terrassen", "Three Terraces", "Rebenhang, Loch 9: hinauf auf die mittlere Terrasse.", "Rebenhang, hole 9: up to the middle terrace.", 7 },
 };
 constexpr int MomentCount = static_cast<int>( sizeof( Moments ) / sizeof( Moments[0] ) );
 
@@ -108,7 +117,8 @@ const struct
                     { "page:xmas", "Weihnachten", "Christmas", REWARD_SNOW_GLOBE, { 240, 246, 250, 255 }, true },
                     { "page:feasts", "Feste", "Feasts", REWARD_FEAST_BASKET, { 250, 244, 232, 255 }, true },
                     { "page:team", "Gemeinsam", "Together", REWARD_TEAM_PENNANT, { 246, 240, 228, 255 }, true },
-                    { "page:fish", "Am Wasser", "By the water", REWARD_ANGLER_HAT, { 230, 242, 244, 255 }, true } };
+                    { "page:fish", "Am Wasser", "By the water", REWARD_ANGLER_HAT, { 230, 242, 244, 255 }, true },
+                    { "page:master", "Meisterlöcher", "Master holes", REWARD_MASTER_PLATE, { 250, 244, 222, 255 }, true } };
 constexpr int MomentPageCount = static_cast<int>( sizeof( MomentPages ) / sizeof( MomentPages[0] ) );
 
 /** @return a landscape's page tint */

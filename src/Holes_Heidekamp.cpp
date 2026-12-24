@@ -408,28 +408,40 @@ HoleSpecS heidemulde()
     return h;
 }
 
-/** @return hole 13: a split fairway round an island of heather, pine and birch; the left strip shorter but narrow */
+/**
+ * @return hole 13, the master hole: a fairway split by a windmill's knoll; the right strip is broad and long, the left one lies
+ *         narrow behind a moor pond and opens the green
+ */
 HoleSpecS zwiegabel()
 {
-    HoleSpecS h = startHole( "Zwiegabel", "The Fork", 4, 1221,
-                             { { 0, 0, 0, 4.0f }, { 0, 40, 0, 4.0f }, { 0, 85, 30, 3.8f }, { -4, 160, 30, 3.6f },
-                               { -34, 228, 26, 3.6f }, { -34, 296, 26, 3.8f }, { -8, 350, 30, 4.0f }, { 0, 384, 0, 4.0f } } );
-    h.m_altFairways = { { { { -4, 160 }, 30, 3.6f }, { { 32, 225 }, 18, 3.8f }, { { 32, 292 }, 18, 4.0f }, { { -8, 350 }, 30, 4.0f } } };
+    HoleSpecS h = startHole( "Mühlengabel", "Windmill Fork", 4, 1221,
+                             { { 0, 0, 0, 14.0f }, { -4, 45, 0, 10.6f }, { -24, 100, 32, 7.2f }, { -57, 165, 66, 5.6f }, { -68, 216, 52, 5.0f },
+                               { -56, 256, 34, 4.8f }, { -16, 294, 26, 4.6f }, { 30, 307, 0, 4.8f } }, 80.0f );
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 16, 110 }, 0, 0 }, { { 28, 214 }, 34, 0 }, { { 30, 248 }, 44, 0 }, { { 32, 284 }, 28, 0 } } };
     heath( h );
-    shapeGreen( h, 12, 12, 0, 0.18f, 100, { 1, -1 }, { 0.008f, -0.012f }, { { { -4, 3 }, 7, 0.15f }, { { 5, -4 }, 6, -0.11f } } );
-    pines( h, -2, 262, 12.0f, 12 );
-    birches( h, 2, 245, 8.0f, 6 );
-    sand( h, -2, 205, 5, 8, 0, 0.7f );
-    sand( h, 56, 270, 7, 5, 10, 0.6f );
-    sand( h, -66, 280, 7, 5, -20, 0.6f );
-    flank( h, -8, 14, 4, 3.2f );
-    flank( h, 6, -13, 4, 3.2f );
+    shapeGreen( h, 10.0f, 13.5f, 0, 0.16f, 100, { 1, -1 }, { 0.008f, -0.012f }, { { { -4, 3 }, 7, 0.15f }, { { 5, -4 }, 6, -0.11f } } );
+    addPond( h, 20, 155, 26, 47, -8, 1.6f );
+    addPond( h, 83.5f, 246, 22, 50, 0, 1.6f );
+    addPond( h, -31.5f, 218, 16, 25, 0, 1.5f );
+    addHill( h, -15, 262, 18, 3.0f );
+    sand( h, -48, 286, 8, 6, 30, 0.8f );
+    sand( h, -92, 236, 7, 5, -20, 0.6f );
+    sand( h, 12, 298, 5.0f, 10, -20, 1.1f );
+    addBunker( h, 34, 330, 6, 3.6f, 0 );
+    birches( h, 74, 316, 9.0f, 7 );
+    birches( h, 28, 14, 5.0f, 4 );
+    pines( h, -30, 12, 5.0f, 4 );
+    pines( h, 66, 342, 10.0f, 7 );
+    pines( h, -76, 316, 11.0f, 8 );
+    juniper( h, -20, 338, 5 );
     swells( h, 1.2f );
-    juniper( h, 50, 110, 4 );
-    birches( h, -56, 340, 9.0f, 5 );
-    addDecor( h, 2, 322, "bench", 180 );
-    addDecor( h, 52, 190, "sheep", 0 );
-    h.m_wind = { 210, 4.0f, 0.35f };
+    addDecor( h, -62, 292, "bench", 180 );
+    addDecor( h, -100, 180, "sheep", 0 );
+    h.m_wind = { 210, 3.0f, 0.3f };
+    makeMaster( h, { { -58, 184 } }, { { 32, 250 } }, { -8, 184 }, { 62, 176 },
+                "Meisterloch: rechts an der Mühle vorbei oder links übers Moor?",
+                "Master hole: right past the mill or left over the moor?" );
+    setMark( h, "windmill", -15, 262, 175, 12 );
     return h;
 }
 
