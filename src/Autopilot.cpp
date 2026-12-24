@@ -129,7 +129,7 @@ const Vector2 *RouteS::next( Vector3 ball, Vector3 pin ) const
 {
     const float left = Vector2Distance( { ball.x, ball.z }, { pin.x, pin.z } );
     for ( const Vector2 &s : m_spots )
-        if ( Vector2Distance( s, { pin.x, pin.z } ) < left - 25.0f && Vector2Distance( s, { ball.x, ball.z } ) > 60.0f ) return &s;
+        if ( Vector2Distance( s, { pin.x, pin.z } ) < left - 25.0f && Vector2Distance( s, { ball.x, ball.z } ) > 100.0f ) return &s;   // a nearer one is not worth a stroke
     return nullptr;
 }
 
@@ -223,7 +223,7 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
     m_lastPutting = golfer.m_putting;
     // A way to follow: the full strokes go at its next spot instead of the pin.
     const Vector2 *spot = m_route && lie != SurfaceE::PUTTING_GREEN ? m_route->next( ball, pin ) : nullptr;
-    if ( spot && m_route->m_inReach )
+    if ( spot && m_route->m_inReach && !play.onTee() )
     {
         ShotSetupS s;
         while ( s.m_club < putterIndex() - 1 && !clubAllowed( s.m_club, lie, play.onTee() ) ) ++s.m_club;
@@ -237,7 +237,7 @@ ShotPlanS Autopilot::plan( const HolePlay &play, const CharacterS &golfer )
         ShotPlanS p;
         evaluate( play, golfer, s, clampf( pw, 0.02f, 1.0f ), &p );
         p.m_value += extra;
-        if ( spot ) p.m_value += 0.03f * std::max( Vector2Distance( *spot, { p.m_rest.x, p.m_rest.z } ) - 5.0f, 0.0f );
+        if ( spot ) p.m_value += 0.06f * std::max( Vector2Distance( *spot, { p.m_rest.x, p.m_rest.z } ) - 5.0f, 0.0f );
         cands.push_back( p );
     };
 

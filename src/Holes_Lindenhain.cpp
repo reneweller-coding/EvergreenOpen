@@ -327,16 +327,17 @@ HoleSpecS talwaerts()
 HoleSpecS teichhuepfer()
 {
     HoleSpecS h = startHole( "Tempelteich", "Temple Pond", 4, 211,
-                             { { 0, 0, 0, 13.0f }, { -4, 40, 0, 10.4f }, { -14, 90, 32, 6.4f }, { -20, 150, 40, 4.4f }, { -12, 210, 38, 3.8f },
-                               { 26, 246, 30, 3.8f }, { 60, 252, 20, 4.2f }, { 80, 250, 0, 4.6f } }, 56.0f );
-    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 39, 118 }, 0, 0 }, { { 74, 230 }, 0, 0 } } };   // the straight way: in bounds, no trees on it
+                             { { 0, 0, 0, 13.0f }, { -4, 40, 0, 10.4f }, { -16, 90, 32, 6.4f }, { -28, 150, 56, 4.4f }, { -26, 205, 58, 3.8f },
+                               { 6, 224, 28, 3.8f }, { 50, 240, 18, 4.2f }, { 78, 240, 0, 4.6f } }, 56.0f );
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 39, 118 }, 0, 0 }, { { 72, 220 }, 0, 0 } } };   // the straight way: in bounds, no trees on it
     shapeGreen( h, 13, 11, -18, 0.14f, 60, { 1, 1 }, { -0.008f, -0.010f }, { { { 4, -3 }, 7, 0.14f }, { { -5, 4 }, 6, -0.10f } } );
     h.m_tees[0].m_raise = 1.6f;
-    addPond( h, 50, 148, 31, 68, -18.3f, 1.8f );
-    addPond( h, 76, 206, 29, 17, 0, 1.8f );
-    addBunker( h, 97, 243, 4.0f, 6.0f, 10 );
-    addBunker( h, 60, 236, 5.0f, 3.4f, 25 );
-    addBunker( h, 86, 268, 6.5f, 3.4f, -10 );
+    addPond( h, 51, 142, 29, 66, -18.3f, 1.8f );
+    addPond( h, 57, 206.5f, 39, 14.5f, -9, 1.8f );
+    addPond( h, 112, 214, 20, 35, -4, 1.8f );
+    addPond( h, 32, 221, 16, 11, 10, 1.8f );
+    addBunker( h, 58, 234, 5.0f, 3.4f, 25 );
+    addBunker( h, 84, 258, 6.5f, 3.4f, -10 );
     edgeAlong( h, 1, 44, 5, 7, 24, 0.2f, 18.0f );
     edgeAlong( h, -1, 40, 0, 6, 28, 0.25f );
     addTrees( h, 26, 10, 5, 3, 0.0f, 17 );
@@ -344,14 +345,17 @@ HoleSpecS teichhuepfer()
     addTrees( h, 112, 150, 10, 7, 0.1f, 18 );
     addTrees( h, 96, 118, 9, 5, 0.1f, 17 );
     addTrees( h, 110, 262, 14, 10, 0.2f, 19 );
+    addTrees( h, 16, 252, 14, 14, 0.1f, 18 );
+    addTrees( h, -12, 258, 14, 10, 0.1f, 18 );
+    addTrees( h, 40, 270, 10, 6, 0.1f, 17 );
     addHill( h, -40, 70, 28, 1.6f );
     addDecor( h, 30, 100, "ducks" );
     addDecor( h, 18, 160, "pond_bank", 90 );
     h.m_wind = { 120, 2.5f, 0.3f };
-    makeMaster( h, { { -14, 172 } }, { { 80, 250 } }, { 34, 200 }, { 116, 200 },
+    makeMaster( h, { { -24, 200 } }, { { 78, 240 } }, { 26, 206 }, { 104, 214 },
                 "Außen herum über die Wiese, oder mit dem ersten Schlag über den Teich aufs Grün.",
                 "Round by the meadow, or over the pond to the green with your first stroke." );
-    setMark( h, "temple", 114, 180, 225, 14 );
+    setMark( h, "temple", 108, 166, 215, 14 );
     addClearing( h, 40, 78, 14 );
     addClearing( h, 60, 108, 13 );
     addClearing( h, 82, 146, 12 );

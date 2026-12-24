@@ -415,33 +415,33 @@ HoleSpecS heidemulde()
 HoleSpecS zwiegabel()
 {
     HoleSpecS h = startHole( "Mühlengabel", "Windmill Fork", 4, 1221,
-                             { { 0, 0, 0, 14.0f }, { -4, 45, 0, 10.6f }, { -22, 100, 32, 7.2f }, { -46, 165, 38, 5.6f }, { -56, 232, 38, 5.0f },
-                               { -42, 300, 34, 4.8f }, { -4, 352, 28, 4.6f }, { 34, 384, 0, 4.8f } }, 80.0f );
-    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 16, 110 }, 0, 0 }, { { 30, 208 }, 20, 0 }, { { 36, 250 }, 24, 0 }, { { 38, 310 }, 26, 0 }, { { 36, 356 }, 26, 0 } } };
+                             { { 0, 0, 0, 14.0f }, { -4, 45, 0, 10.6f }, { -24, 100, 32, 7.2f }, { -57, 165, 66, 5.6f }, { -68, 216, 52, 5.0f },
+                               { -56, 256, 34, 4.8f }, { -16, 294, 26, 4.6f }, { 30, 307, 0, 4.8f } }, 80.0f );
+    h.m_altFairways = { { { { 0, 0 }, 0, 0 }, { { 16, 110 }, 0, 0 }, { { 28, 214 }, 34, 0 }, { { 30, 248 }, 44, 0 }, { { 32, 284 }, 28, 0 } } };
     heath( h );
-    shapeGreen( h, 12, 13, 30, 0.18f, 100, { 1, -1 }, { 0.008f, -0.012f }, { { { -4, 3 }, 7, 0.15f }, { { 5, -4 }, 6, -0.11f } } );
-    addPond( h, 18, 146, 26, 52, -8, 1.6f );
-    addHill( h, -10, 236, 30, 5.0f );
-    sand( h, -14, 196, 7, 6, 0, 0.7f );
-    sand( h, -20, 280, 9, 8, 20, 0.8f );
-    sand( h, -84, 246, 7, 5, -20, 0.6f );
-    sand( h, 10, 366, 8, 5, 40, 0.9f );
-    sand( h, 58, 232, 5, 9, 5, 0.6f );
-    addBunker( h, 40, 408, 6, 3.6f, 10 );
-    birches( h, 66, 300, 9.0f, 7 );
+    shapeGreen( h, 10.0f, 13.5f, 0, 0.16f, 100, { 1, -1 }, { 0.008f, -0.012f }, { { { -4, 3 }, 7, 0.15f }, { { 5, -4 }, 6, -0.11f } } );
+    addPond( h, 20, 155, 26, 47, -8, 1.6f );
+    addPond( h, 83.5f, 246, 22, 50, 0, 1.6f );
+    addPond( h, -31, 218, 16, 25, 0, 1.5f );
+    addHill( h, -15, 262, 18, 3.0f );
+    sand( h, -48, 286, 8, 6, 30, 0.8f );
+    sand( h, -92, 236, 7, 5, -20, 0.6f );
+    sand( h, 12, 298, 5.0f, 10, -20, 1.1f );
+    addBunker( h, 34, 330, 6, 3.6f, 0 );
+    birches( h, 74, 316, 9.0f, 7 );
     birches( h, 28, 14, 5.0f, 4 );
     pines( h, -30, 12, 5.0f, 4 );
-    pines( h, 70, 396, 10.0f, 7 );
-    pines( h, -86, 330, 11.0f, 8 );
-    juniper( h, -14, 312, 5 );
+    pines( h, 66, 342, 10.0f, 7 );
+    pines( h, -76, 316, 11.0f, 8 );
+    juniper( h, -20, 338, 5 );
     swells( h, 1.2f );
-    addDecor( h, -30, 330, "bench", 180 );
-    addDecor( h, 60, 180, "sheep", 0 );
+    addDecor( h, -62, 292, "bench", 180 );
+    addDecor( h, -100, 180, "sheep", 0 );
     h.m_wind = { 210, 3.0f, 0.3f };
-    makeMaster( h, { { -50, 192 } }, { { 34, 240 } }, { -8, 176 }, { 60, 168 },
+    makeMaster( h, { { -58, 184 } }, { { 32, 250 } }, { -8, 184 }, { 62, 176 },
                 "Rechts an der Mühle vorbei ist es breit und weit. Links über das Moorwasser ist es schmal, aber kurz.",
                 "Right past the mill it is broad and long. Left over the moor water it is narrow but short." );
-    setMark( h, "windmill", -10, 236, 175, 12 );
+    setMark( h, "windmill", -15, 262, 175, 12 );
     return h;
 }
 

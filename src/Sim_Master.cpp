@@ -6,7 +6,8 @@
  *
  * Environment for designing: EVERGREEN_MASTER_ROUNDS (rounds per way and level, default 24), EVERGREEN_MASTER_THREADS
  * (default 2), EVERGREEN_MASTER_FULL=1 (club golfers too, and everyone as they like), EVERGREEN_SIM_COURSES ("0,3":
- * only these).
+ * only these), EVERGREEN_MASTER_SHOTS=1 (every stroke as a line: course, level, way, round, stroke, x, z, surface,
+ * outcome, strokes on the card).
  *
  * @author Rene Weller
  */
@@ -19,6 +20,7 @@
 #include "Terrain.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstdio>
@@ -77,6 +79,7 @@ struct WayPlayS
     bool       m_stuck = false;   ///< a ball never came to rest
     int        m_gate = 0;        ///< 1: a stroke flew over the gate, 2: ... and stayed dry
     float      m_left = 0.0f;     ///< metres to the pin after that stroke
+    std::vector<std::array<float, 4>> m_shots;   ///< every stroke: x, z, surface, outcome
 };
 
 /** @brief Plays a hole as pilotPlayHole() does, watching the gate. */
@@ -101,6 +104,7 @@ WayPlayS playWay( const Terrain &t, Autopilot &pilot, const CharacterS &golfer, 
             at = play.ballPos();
         }
         out.m_stuck = o == OutcomeE::NONE;
+        out.m_shots.push_back( { at.x, at.z, static_cast<float>( t.surfaceAt( at.x, at.z ) ), static_cast<float>( o ) } );
         if ( over && out.m_gate == 0 )
         {
             out.m_gate = o == OutcomeE::WATER || o == OutcomeE::OB ? 1 : 2;
@@ -135,8 +139,13 @@ void playWays( const Terrain &t, unsigned seed, int rounds, int threads, bool fu
     for ( int i = 1; i < threads; ++i ) pool.emplace_back( work );
     work();
     for ( std::thread &th : pool ) th.join();
+    const bool lines = std::getenv( "EVERGREEN_MASTER_SHOTS" ) != nullptr;
     for ( size_t j = 0; j < out.size(); ++j )
     {
+        for ( size_t k = 0; lines && k < out[j].m_shots.size(); ++k )
+            std::printf( "shot,%u,%d,%d,%d,%d,%.1f,%.1f,%.0f,%.0f,%d\n", t.hole().m_seed, static_cast<int>( j ) % Levels, static_cast<int>( j ) / Levels % Ways,
+                         static_cast<int>( j ) / ( Levels * Ways ), static_cast<int>( k ), out[j].m_shots[k][0], out[j].m_shots[k][1], out[j].m_shots[k][2], out[j].m_shots[k][3],
+                         out[j].m_score.m_strokes );
         WayStatS         &w = stats[j % Levels][j / Levels % Ways];
         const HoleScoreS &s = out[j].m_score;
         if ( s.m_strokes == 0 ) continue;   // not played
@@ -170,11 +179,12 @@ void masterSuite( SimLog &log, unsigned seed )
         {
             const WayStatS &a = stats[l][0], &b = stats[l][1], &f = stats[l][2];
             if ( a.m_n == 0 || b.m_n == 0 ) continue;
-            std::printf( "    %-12s safe %.2f +-%.2f pen %.2f  bold %.2f +-%.2f pen %.2f  gain %+.2f  free %.2f  under par %d%% %d%%  over the gate %d%% %d%% %d%%, dry %d%%, %.0f m left\n",
-                         skillLevelName( static_cast<SkillLevelE>( l ) ), a.mean(), a.sigma(), a.m_penalty / a.m_n, b.mean(), b.sigma(), b.m_penalty / b.m_n,
-                         a.mean() - b.mean(), f.mean(), 100 * a.m_best / a.m_n, 100 * b.m_best / b.m_n,
-                         100 * a.m_tried / a.m_n, 100 * b.m_tried / b.m_n, 100 * f.m_tried / std::max( f.m_n, 1 ), b.m_tried > 0 ? 100 * b.m_made / b.m_tried : 0,
+            std::printf( "    %-11s gain %+.2f  safe %.2f +-%.2f pen %.2f birdie %2d%%  bold %.2f +-%.2f pen %.2f birdie %2d%%, over the gate %d%% %d%% (%d%% dry, %.0f m left)",
+                         skillLevelName( static_cast<SkillLevelE>( l ) ), a.mean() - b.mean(), a.mean(), a.sigma(), a.m_penalty / a.m_n, 100 * a.m_best / a.m_n, b.mean(), b.sigma(),
+                         b.m_penalty / b.m_n, 100 * b.m_best / b.m_n, 100 * a.m_tried / a.m_n, 100 * b.m_tried / b.m_n, b.m_tried > 0 ? 100 * b.m_made / b.m_tried : 0,
                          b.m_made > 0 ? b.m_left / b.m_made : 0.0 );
+            if ( f.m_n > 0 ) std::printf( "  as they like %.2f, over the gate %d%%", f.mean(), 100 * f.m_tried / f.m_n );
+            std::printf( "\n" );
         }
         std::fflush( stdout );
         int stuck = 0;

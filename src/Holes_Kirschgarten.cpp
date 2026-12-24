@@ -422,11 +422,13 @@ HoleSpecS lilienteich()
 {
     HoleSpecS h = startHole( "Schwanenhals", "Swan's Neck", 3, 651,
                              { { 0, 0, 0, 12.0f }, { 0, 50, 0, 8.6f }, { 2, 110, 0, 5.6f }, { 4, 148, 18, 5.4f }, { 5, 164, 0, 5.4f } }, 56.0f );
-    h.m_altFairways = { { { { -30, 112 }, 18, 0 }, { { -33, 138 }, 22, 0 }, { { -22, 160 }, 18, 0 }, { { -8, 168 }, 14, 0 } } };
-    shapeGreen( h, 10.5f, 11.5f, 0, 0.12f, 160, { 0, 1 }, { 0.0f, -0.012f }, { { { 3, 2 }, 5, 0.14f } } );
-    addPond( h, 10, 106, 34, 40, 0 );
-    addPond( h, 30, 160, 8.5f, 34, 0 );
-    addPond( h, 18, 195, 24, 12, -8 );
+    h.m_altFairways = { { { { -32, 116 }, 20, 0 }, { { -37, 145 }, 26, 0 }, { { -31, 166 }, 24, 0 }, { { -12, 170 }, 14, 0 } } };
+    shapeGreen( h, 11.0f, 12.5f, 0, 0.12f, 160, { 0, 1 }, { 0.0f, -0.012f }, { { { 3, 2 }, 5, 0.14f } } );
+    
+addPond( h, 14, 108, 34, 41, 0 );
+    addPond( h, 28, 160, 9.5f, 34, 0 );
+    addPond( h, 14, 192, 26, 12, -4 );
+    addPond( h, -11, 140.5f, 11.2f, 10.7f, 0 );
     addBunker( h, -13, 178, 4.4f, 3.6f, -20 );
     orchard( h, 34, 48, 11, 0b1110, 0b1100 );
     addDecor( h, -22, 96, "pond_bank", 90 );
@@ -436,7 +438,7 @@ HoleSpecS lilienteich()
     addTrees( h, 26, 4, 4, 3, 0.0f, 9 );
     addTrees( h, -30, 186, 7, 5, 0.0f, 10 );
     addTrees( h, 10, 222, 12, 8, 0.0f, 10 );
-    makeMaster( h, { { -33, 140 } }, { { 5, 164 } }, { -14, 128 }, { 60, 128 },
+    makeMaster( h, { { -37, 146 } }, { { 5, 164 } }, { -14, 128 }, { 60, 128 },
                 "Rechts auf den Rasen und über den Hals zum Grün, oder gleich über den Schwanenteich.",
                 "Right to the lawn and over the neck to the green, or straight across the swan pond." );
     setMark( h, "gardenbridge", 30, 170, 0, 11 );
