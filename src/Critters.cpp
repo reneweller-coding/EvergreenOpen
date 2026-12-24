@@ -1379,7 +1379,9 @@ public:
                 {
                     const float rad = c.m_model->m_shadow * size * ( 0.75f + 0.25f * fade );
                     const Color tint = { 255, 255, 255, static_cast<unsigned char>( 120.0f * fade ) };
-                    m_shadows.push_back( { MatrixMultiply( MatrixMultiply( MatrixScale( rad, 1.0f, rad * 1.25f ), MatrixRotateY( c.m_yaw ) ), MatrixTranslate( c.m_pos.x, base + 0.02f, c.m_pos.z ) ), tint } );
+                    const float back = c.m_companion >= 0 ? c.m_pose[0].m_pos.z * size : 0.0f;   // on its hind legs the body's middle is over them
+                    m_shadows.push_back( { MatrixMultiply( MatrixMultiply( MatrixScale( rad, 1.0f, rad * 1.25f ), MatrixRotateY( c.m_yaw ) ),
+                                                           MatrixTranslate( c.m_pos.x + std::sin( c.m_yaw ) * back, base + 0.02f, c.m_pos.z + std::cos( c.m_yaw ) * back ) ), tint } );
                 }
             }
         }
