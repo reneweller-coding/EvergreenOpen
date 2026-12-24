@@ -14,7 +14,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
+#include <future>
 
 namespace evergreen
 {
@@ -135,6 +135,24 @@ std::vector<float> signedDistance( const std::vector<unsigned char> &in, int nx,
             }
     }
     return out;
+}
+
+/**
+ * @brief Runs over rows on a few threads (rows must not depend on each other).
+ * @param[in] rows  how many
+ * @param[in] row   does one
+ */
+void overRows( int rows, const std::function<void( int )> &row )
+{
+    constexpr int                  Slices = 4;
+    std::vector<std::future<void>> parts;
+    for ( int k = 0; k < Slices; ++k )
+        parts.push_back( std::async( std::launch::async,
+                                     [&row, k, rows]()
+                                     {
+                                         for ( int j = rows * k / Slices; j < rows * ( k + 1 ) / Slices; ++j ) row( j );
+                                     } ) );
+    for ( std::future<void> &p : parts ) p.get();
 }
 
 /** @return a signed distance as a byte of the field */
@@ -300,17 +318,21 @@ void grassRound( const Terrain &terrain, Vector3 eye, Vector3 ball, const Vector
     if ( putting ) grassPress( ball, terrain.pin(), 0.4f, 0.0f, 0.0f );
 }
 
-float grassStripeAt( const Terrain &terrain, float x, float z )
+float Grass::stripeAt( float x, float z ) const
 {
-    const float   along = terrain.alongAt( x, z );
-    const Vector2 a = terrain.centreAt( along - 1.5f ), b = terrain.centreAt( along + 1.5f ),
-                  c = terrain.centreAt( along );
-    const Vector2 d = Vector2Normalize( b - a );
+    if ( m_line.size() < 4 ) return 0.0f;
+    // The hole's direction there out of the points a metre apart (a little to either side, so bends stay round).
+    const int     last = static_cast<int>( m_line.size() ) - 1;
+    const float   along = clampf( m_terrain->alongAt( x, z ), 0.0f, static_cast<float>( last ) );
+    const int     i = std::min( static_cast<int>( along ), last - 1 );
+    const Vector2 c = Vector2Lerp( m_line[i], m_line[i + 1], along - static_cast<float>( i ) );
+    const Vector2 d = Vector2Normalize( m_line[std::min( i + 2, last )] - m_line[std::max( i - 1, 0 )] );
     const float   across = ( x - c.x ) * d.y - ( z - c.y ) * d.x;
     bool          tee = false;
-    for ( float dz = -1.5f; dz <= 1.5f && !tee; dz += 1.5f )
-        for ( float dx = -1.5f; dx <= 1.5f && !tee; dx += 1.5f )
-            tee = terrain.surfaceAt( x + dx, z + dz ) == SurfaceE::TEE;
+    if ( along < m_teeTo )
+        for ( float dz = -1.5f; dz <= 1.5f && !tee; dz += 1.5f )
+            for ( float dx = -1.5f; dx <= 1.5f && !tee; dx += 1.5f )
+                tee = m_terrain->surfaceAt( x + dx, z + dz ) == SurfaceE::TEE;
     return across / ( tee ? TeeStripe : FairwayStripe );
 }
 
@@ -328,6 +350,11 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
     const Vector2 lo = terrain.gridMin(), hi = terrain.gridMax();
     const size_t  count = static_cast<size_t>( nx ) * nz;
 
+    // The centre line, a point every metre.
+    if ( !terrain.centreLine().empty() )
+        for ( float a = 0.0f; a < terrain.centreLine().back().m_along + 1.0f; a += 1.0f )
+            m_line.push_back( terrain.centreAt( a ) );
+
     // The edges as signed distances, the wild grass's height, at the terrain's own grid.
     std::vector<unsigned char> mown( count ), green( count ), sand( count );
     std::vector<float>         tall( count );
@@ -339,17 +366,25 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
             green[k] = s == SurfaceE::PUTTING_GREEN;
             mown[k] = green[k] || s == SurfaceE::FAIRWAY || s == SurfaceE::TEE || s == SurfaceE::FRINGE;
             sand[k] = s == SurfaceE::BUNKER;
+            if ( s == SurfaceE::TEE )
+                m_teeTo = std::max( m_teeTo, terrain.alongAt( lo.x + i * cell, lo.y + j * cell ) + 3.0f );
             // Under short grass and sand the height of the grass beside them: it is cut off at the edge itself.
             tall[k] = s == SurfaceE::ROUGH || s == SurfaceE::OB     ? look.m_roughTall
                       : s == SurfaceE::FOREST                       ? look.m_forestTall
                       : s == SurfaceE::WATER || s == SurfaceE::PATH ? 0.0f
                                                                     : look.m_semiTall;
         }
-    const std::vector<float>   dm = signedDistance( mown, nx, nz, cell, 4 ),
-                               dg = signedDistance( green, nx, nz, cell, 2 ),
-                               ds = signedDistance( sand, nx, nz, cell, 2 );
+    // (One thread each: they are the longest part of a hole's grass.)
+    const auto edge = [&]( const std::vector<unsigned char> &in, int passes )
+    {
+        return std::async( std::launch::async,
+                           [&in, nx, nz, cell, passes]() { return signedDistance( in, nx, nz, cell, passes ); } );
+    };
+    std::future<std::vector<float>> mownEdge = edge( mown, 4 ), greenEdge = edge( green, 2 );
+    const std::vector<float>   ds = signedDistance( sand, nx, nz, cell, 2 ), dm = mownEdge.get(), dg = greenEdge.get();
     std::vector<unsigned char> px( count * 4 );
-    for ( int j = 0; j < nz; ++j )
+    const auto                 fieldRow = [&]( int j )
+    {
         for ( int i = 0; i < nx; ++i )
         {
             const size_t k = static_cast<size_t>( j ) * nx + i;
@@ -366,6 +401,8 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
             px[k * 4 + 2] = static_cast<unsigned char>( clampf( sum / n / GrassFieldTall, 0.0f, 1.0f ) * 255.0f );
             px[k * 4 + 3] = fieldByte( ds[k] );
         }
+    };
+    overRows( nz, fieldRow );
     Image img = { px.data(), nx, nz, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
     m_field = LoadTextureFromImage( img );
     SetTextureFilter( m_field, TEXTURE_FILTER_BILINEAR );
@@ -376,13 +413,14 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
     const float                sx = cell * nx / gx, sz = cell * nz / gz;
     std::vector<float>         grid( static_cast<size_t>( gx ) * gz * 4 );
     std::vector<unsigned char> tone( grid.size() );
-    for ( int j = 0; j < gz; ++j )
+    const auto                 toneRow = [&]( int j )
+    {
         for ( int i = 0; i < gx; ++i )
         {
             const float      x = lo.x - cell * 0.5f + ( i + 0.5f ) * sx, z = lo.y - cell * 0.5f + ( j + 0.5f ) * sz;
             const size_t     k = ( static_cast<size_t>( j ) * gx + i ) * 4;
             const GrassSpotS at = spot( x, z );
-            grid[k] = terrain.heightAt( x, z ), grid[k + 1] = grassStripeAt( terrain, x, z );
+            grid[k] = terrain.heightAt( x, z ), grid[k + 1] = stripeAt( x, z );
             grid[k + 2] = at.m_foot, grid[k + 3] = at.m_sun;
             Vector3 sum{};
             float   wild = 0.0f;
@@ -410,6 +448,8 @@ void Grass::build( const Terrain &terrain, const GrassLookS &look, int quality,
             tone[k + 2] = static_cast<unsigned char>( clampf( sum.z / 9.0f * var, 0.0f, 1.0f ) * 255.0f );
             tone[k + 3] = static_cast<unsigned char>( clampf( heather, 0.0f, 1.0f ) * 255.0f );
         }
+    };
+    overRows( gz, toneRow );
     m_tone = LoadTextureFromImage( { tone.data(), gx, gz, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 } );
     SetTextureFilter( m_tone, TEXTURE_FILTER_BILINEAR );
     SetTextureWrap( m_tone, TEXTURE_WRAP_CLAMP );
@@ -456,6 +496,8 @@ void Grass::unload()
         *b = 0;
     }
     m_bare.clear();
+    m_line.clear();
+    m_teeTo = 0.0f;
     m_on = false;
 }
 

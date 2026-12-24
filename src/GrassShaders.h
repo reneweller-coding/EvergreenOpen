@@ -91,6 +91,7 @@ void grassGround( float fragDist, inout vec3 n, vec3 v, inout vec3 base, inout f
     rough *= ( 1.0 - 0.30 * among * ( 0.35 + 0.65 * wild ) ) * ( 1.0 + ( strokes - 0.5 ) * 0.5 * near );
     float paint = texDetail * ( 1.0 - smoothstep( 0.08, 0.5, fw ) );
     if ( paint > 0.0 ) rough *= 1.0 + ( texture( detailTex, p * 0.29 ).g - 0.5 ) * 0.5 * paint * ( 0.3 + 0.7 * wild );
+    if ( heathland && detail < 0.5 ) rough = mix( rough, mix( vec3( 0.46, 0.30, 0.42 ), vec3( 0.27, 0.27, 0.18 ), g ), 0.75 * tone.a );
     if ( detail > 0.5 && mown < 0.999 )
     {
         float show = 1.0 - smoothstep( 0.35, 1.6, fw );

@@ -1185,7 +1185,7 @@ void Scenery::buildGround( int quality )
                                                      static_cast<unsigned char>( 255.0f * clampf( sunVis, 0.0f, 1.0f ) ) } );
                     m.m_uv.insert( m.m_uv.end(), { t.alongAt( x, z ) / ( t.surfaceAt( x, z ) == SurfaceE::TEE ? 1.6f : 7.5f ), wild * k } );
                     m.m_uv2.insert( m.m_uv2.end(),
-                                    { std::max( ao, 0.45f ), m_grass.on() ? grassStripeAt( t, x, z ) : 0.0f } );
+                                    { std::max( ao, 0.45f ), m_grass.on() ? m_grass.stripeAt( x, z ) : 0.0f } );
                     bmin = Vector3Min( bmin, { x, h, z } );
                     bmax = Vector3Max( bmax, { x, h, z } );
                 }

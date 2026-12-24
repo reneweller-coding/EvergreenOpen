@@ -649,7 +649,7 @@ colours from fairway to forest floor, the heights, how much straw and heather); 
 - **The ground** is its own program (`groundSource()`): `LitFs` with `mode` fixed to 8 and `grassGround()` put in, so
   light, shadows, weather and haze are LitFs's own and follow every change there. Edges come out of the distance field
   (sharp at any distance, a round lip, a soft shade at the foot, a thin line from afar); the stripes run along the hole
-  (`grassStripeAt()`, 5 m on the fairway, 1.4 m on the tee), the green has its checker.
+  (`Grass::stripeAt()`, 5 m on the fairway, 1.4 m on the tee), the green has its checker.
 - **The blades**: one tile of 4 m with 2800 blades, drawn again for every tile in view up to 70 m (Deck 56 m). All that
   differs from place to place is worked out in the vertex stage: height, colour, lean, light (LitFs's formula, one
   shadow tap). Every blade has a rank; the higher ranks sink into the ground first with the distance, the rest get wider:

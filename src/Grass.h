@@ -110,6 +110,13 @@ public:
     /** @brief Frees it. */
     void unload();
 
+    /**
+     * @param[in] x  x
+     * @param[in] z  z
+     * @return the mowing stripes' coordinate there: every whole number a new stripe along the hole (the tee's are narrower)
+     */
+    float stripeAt( float x, float z ) const;
+
     /** @return the hole has the new grass */
     bool on() const { return m_on; }
 
@@ -147,19 +154,13 @@ private:
     Texture2D                    m_grid = {}, m_tone = {}, m_field = {};   ///< see GrassShaders.h
     Mesh                         m_near = {}, m_far = {};   ///< the tile: bent blades, and plain ones for the distance
     std::vector<char>            m_bare;                    ///< per tile of the hole: what grows on it
+    std::vector<Vector2>         m_line;                    ///< the hole's centre line, a point every metre
+    float                        m_teeTo = 0.0f;            ///< the last tee ends here along the hole (m)
     int                          m_tilesX = 0, m_tilesZ = 0;   ///< how many tiles the hole has
     unsigned                     m_plants[PlantKinds] = {};    ///< the plants' instances
     unsigned                     m_tileBuf[3] = {};            ///< the tiles' instances: one buffer a frame, in turn
     mutable int                  m_frame = 0;                  ///< ... which one
     mutable std::vector<Vector4> m_draw[12], m_tiles;          ///< this frame's tiles by how much of the tile is drawn
 };
-
-/**
- * @param[in] terrain  a hole
- * @param[in] x        x
- * @param[in] z        z
- * @return the mowing stripes' coordinate there: every whole number a new stripe along the hole (the tee's are narrower)
- */
-float grassStripeAt( const Terrain &terrain, float x, float z );
 
 }   // namespace evergreen
