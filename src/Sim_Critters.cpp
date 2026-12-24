@@ -58,6 +58,7 @@ void crittersSuite( SimLog &log, unsigned seed )
                     }
                     cs.push_back( makeCritter( p, w ) );
                 }
+                if ( !simCourse( ci ) ) continue;   // planned on every course (each part sees all kinds), let loose on this part's
                 // Thousands of random events, a few hundred seconds.
                 Rng rng( seed * 977u + static_cast<unsigned>( ci * 31 + hi * 7 + g ) );
                 w.m_all = &cs;

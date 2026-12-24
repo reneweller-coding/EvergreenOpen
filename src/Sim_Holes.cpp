@@ -159,6 +159,7 @@ void holesSuite( SimLog &log, unsigned seed )
 {
     for ( int ci = 0; ci < courseCount(); ++ci )
     {
+        if ( !simCourse( ci ) ) continue;
         const CourseSpecS &c = course( ci );
         log.info( "course %s: %d holes", c.m_nameEn.c_str(), static_cast<int>( c.m_holes.size() ) );
         std::vector<RowS> rows;

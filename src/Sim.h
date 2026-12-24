@@ -57,6 +57,14 @@ struct SimSuiteRegistrarS
 };
 
 /**
+ * @brief The slow suites split their work by course, so that several processes share it: EVERGREEN_SIM_COURSES="0,1" names
+ *        this run's courses (CMakeLists.txt gives every part its own test; together they are all courses).
+ * @param[in] course  a course's index
+ * @return this run plays it (without the variable: every course)
+ */
+bool simCourse( int course );
+
+/**
  * @brief Runs the checks.
  * @param[in] check  return failure when a check fails
  * @param[in] suite  one suite by name (empty: all)

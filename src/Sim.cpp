@@ -8,6 +8,8 @@
 #include <chrono>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
+#include <sstream>
 #include <utility>
 #include <vector>
 
@@ -53,6 +55,17 @@ void SimLog::info( const char *fmt, ... )
 SimSuiteRegistrarS::SimSuiteRegistrarS( const char *name, SimSuiteFn fn )
 {
     suites().emplace_back( name, fn );
+}
+
+bool simCourse( int course )
+{
+    const char *e = std::getenv( "EVERGREEN_SIM_COURSES" );
+    if ( !e || !*e ) return true;
+    std::stringstream ss( e );
+    std::string       item;
+    while ( std::getline( ss, item, ',' ) )
+        if ( !item.empty() && std::atoi( item.c_str() ) == course ) return true;
+    return false;
 }
 
 int runSimulation( bool check, const std::string &suite, unsigned seed )
