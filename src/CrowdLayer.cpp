@@ -544,9 +544,11 @@ void CrowdLayer::update( float dt, const DecorContextS &ctx )
     const bool    cut = Vector3Distance( lastEye, m_eye ) > 2.5f;   // another camera: no fading, it is as it is
     const Vector3 golfer = { ctx.m_golfer.x, ctx.m_golfer.y + 0.6f, ctx.m_golfer.z };
     const bool    cup = Vector3Distance( m_ball, m_pin ) < 60.0f;
+    const bool    photo = critterPhotoOn();   // the picture is the player's own: only nobody's coat before the lens
     auto          hides = [&]( Vector3 at, float height )
     {
         if ( close ) return false;
+        if ( photo ) return Vector3Distance( { at.x, at.y + 0.6f, at.z }, m_eye ) < 0.9f;
         if ( Vector2Distance( { at.x, at.z }, { m_eye.x, m_eye.z } ) < PersonalSpace && m_eye.y < at.y + height + 1.0f )
             return true;
         if ( crowdBlocks( at, height, m_eye, m_ball ) || crowdBlocks( at, height, m_eye, golfer ) ) return true;
@@ -554,8 +556,8 @@ void CrowdLayer::update( float dt, const DecorContextS &ctx )
     };
     auto fade = [&]( float &gone, bool hide )
     {
-        gone =
-            cut ? ( hide ? 1.0f : 0.0f ) : clampf( gone + ( hide ? dt : -dt ) / ( hide ? 0.18f : 0.45f ), 0.0f, 1.0f );
+        gone = cut || photo ? ( hide ? 1.0f : 0.0f )
+                            : clampf( gone + ( hide ? dt : -dt ) / ( hide ? 0.18f : 0.45f ), 0.0f, 1.0f );
     };
     for ( PersonS &p : m_people )
     {
@@ -586,7 +588,7 @@ void CrowdLayer::update( float dt, const DecorContextS &ctx )
 void CrowdLayer::drawLists( bool shadow ) const
 {
     // All instances in one buffer, filled once a pass; every call only looks at its own stretch of it. (DrawMeshInstanced
-    // makes and frees a buffer and sends every uniform again for each call: three times the time.)
+    // makes and frees a buffer and sends every uniform again for each call.)
     m_flat.clear();
     std::array<int, static_cast<size_t>( PieceCount )> first{};
     for ( size_t i = 0; i < m_lists.size(); ++i )

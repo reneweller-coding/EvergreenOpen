@@ -22,6 +22,7 @@
 #include "MathUtil.h"
 #include "Obstacles.h"
 #include "Round.h"
+#include "SaveBackup.h"
 #include "Sim.h"
 #include "Sim_Story.h"
 #include "Terrain.h"
@@ -91,6 +92,8 @@ void whenSuite( SimLog &log )
     readSettings( was, old );
     log.check( back.m_crowd == 2 && old.m_crowd == 0,
                "the option survives a round trip; a file from 0.7 has them in events" );
+    log.check( !saveDeviceKey( "crowd_show" ) && !saveDeviceKey( "stat:story:paula" ),
+               "the option and the stories come back with a restored save" );
     readSettings( odd, old );
     log.check( old.m_crowd >= 0 && old.m_crowd < static_cast<int>( CrowdShowE::COUNT ), "a wrong number does no harm" );
 }

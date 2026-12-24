@@ -23,6 +23,26 @@ Die acht Plätze: **Lindenhain** (Parklandschaft), **Silbersee** (Seen und Nadel
 Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obstgarten im Frühling), **Heidekamp**
 (Heide mit Schafen), **Rebenhang** (Weinberg am Fluss) – je 18 Löcher.
 
+## Neu in 0.8
+
+### Zuschauer und die Freunde auf der Tour
+
+In Turnieren und Lochspielen stehen an den letzten Löchern **Zuschauer**, die meisten am letzten Grün: kleine
+Spielzeugleute mit Fähnchen, Teebechern, Picknickdecke und manchmal einem Hund. Sie schauen dem Ball nach, halten beim
+Schwung still, klatschen, halten den Atem an und seufzen mit. Bei Regen kommen sie mit Schirm, im Winter mit Mütze und
+Schal, abends mit Laterne. Sie stehen nie auf der Spiellinie; einen Ball, der zu ihnen fliegt, hält das Seil weich auf, und
+wer direkt an ihnen liegt, bekommt einen freien Drop. Der Applaus kommt von dort, wo sie stehen. *Optionen → Zuschauer*:
+Turniere, Immer (auf jedem Loch ein paar) oder Aus. In Tagesrunde und Übungen steht nie jemand, damit alle dasselbe Loch
+spielen.
+
+Die **sechzehn Rivalen** haben jeder eine kleine Geschichte in fünf Kapiteln. Vor der Runde grüßt jemand aus dem Feld (im
+Lochspiel der Gegner), danach sagt er etwas zu dem, was gespielt wurde, und erzählt ein Kapitel weiter, egal wer gewonnen
+hat. *Wettspiele → Freunde auf der Tour* sammelt alles: wen du getroffen hast, wie oft du vorn lagst, die Kapitel und wer sich
+mit wem gut versteht. Auf dem letzten Loch steht, wie es steht, und wer dir am nächsten ist, schaut am Grün zu.
+
+Die Stickerheft-Seite *Auf der Tour* hat acht Sticker und bringt den **Tour-Schal** für alle Figuren; für den Sticker-Rahmen
+zählt sie nicht.
+
 ## Neu in 0.7
 
 ### Gemeinsam spielen
@@ -359,6 +379,7 @@ im Git.
 | `--character N\|customK` | Spieler 1 spielt Figur N oder die eigene Figur K (0..3; ein freier Platz bekommt für diesen Start eine Zufallsfigur) |
 | `--script DATEI\|"BEFEHLE"` | Testlauf mit echten Tasten und Mausklicks im versteckten Fenster: Menüs bedienen, Schläge ausführen, Bilder und Spielstand ablegen (Befehle in `src/InputScript.h`; nur mit eigenem `--settings-dir`) |
 | `--soak --demo-speed 8` | Testlauf: eine Runde/ein Ereignis bis zum Ende, Wachhund, Exit-Code (mit `EVERGREEN_EVENT=tournament9\|match9\|range\|…\|target\|minigolf\|walk`; `EVERGREEN_BEST=1`: die schönsten Schläge laufen auf der Scorekarte von selbst) |
+| `--critter-closeup crowd1` … `crowd9`, `crowd-face3`, `crowd-dog`, `crowd-picnic` | die Zuschauer aus der Nähe (`EVERGREEN_CROWD=0..3`: so viele kommen; `EVERGREEN_CROWD_CUE=clap\|cheer\|gasp\|sigh\|duck\|wave`) |
 | `--critter-closeup caddie:<id>` | ein Begleiter aus der Nähe (`EVERGREEN_CADDIE_ACT=walk\|pet\|flag\|trick1…trick5\|…`); `joys:squirrel\|duck\|mole\|butterfly\|holeout` die kleinen Freuden |
 
 Testläufe mit `--screenshot`, `--quit-after` oder `--soak` öffnen ein verstecktes Fenster ohne Fokus und speichern keine

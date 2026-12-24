@@ -1170,6 +1170,11 @@ void critterPhotoLook( bool on, Vector3 camera, float dt, bool posing, Vector3 g
     g_photoLook = { on, posing, camera, golfer, dt, golferYaw };
 }
 
+bool critterPhotoOn()
+{
+    return g_photoLook.m_on;
+}
+
 void critterPrebuildStart()
 {
     if ( g_prebuild.m_done.valid() ) return;
