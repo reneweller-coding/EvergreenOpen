@@ -156,7 +156,8 @@ const FieldS &fieldOf( FieldE f )
         { "Weite", "Power", StatMaxPoints + 1, nullptr, nullptr },
         { "Präzision", "Accuracy", StatMaxPoints + 1, nullptr, nullptr },
         { "Spin", "Spin", StatMaxPoints + 1, nullptr, nullptr },
-        { "Putten", "Putting", StatMaxPoints + 1, nullptr, nullptr } };
+        { "Putten", "Putting", StatMaxPoints + 1, nullptr, nullptr },
+        { "Lieblingsschlag", "Favourite shot", static_cast<int>( FavouriteE::COUNT ) - 1, nullptr, nullptr } };
     return list[std::clamp( static_cast<int>( f ), 0, FieldCount - 1 )];
 }
 
@@ -164,6 +165,20 @@ const FieldS &fieldOf( FieldE f )
 int val( const CustomS &c, FieldE f )
 {
     return c.m_v[static_cast<int>( f )];
+}
+
+/** @brief A favourite shot that suits the best stat: random golfers, and those kept before there were any (0.7). */
+void suitFavourite( CustomS &c )
+{
+    static const struct
+    {
+        FieldE     m_stat;
+        FavouriteE m_favourite;
+    } suits[4] = { { FieldE::POWER, FavouriteE::BIG_DRIVE }, { FieldE::ACCURACY, FavouriteE::STRAIGHT }, { FieldE::SPIN, FavouriteE::STOPPER }, { FieldE::PUTTING, FavouriteE::CALM_PUTT } };
+    int best = 0;
+    for ( int i = 1; i < 4; ++i )
+        if ( val( c, suits[i].m_stat ) > val( c, suits[best].m_stat ) ) best = i;
+    c.m_v[static_cast<int>( FieldE::FAVOURITE )] = static_cast<int>( suits[best].m_favourite ) - 1;
 }
 
 /** @return a cloth colour */
@@ -246,6 +261,7 @@ std::string choiceName( FieldE f, int v )
     v = std::clamp( v, 0, d.m_n - 1 );
     if ( d.m_palette ) return L( d.m_palette[v].m_de, d.m_palette[v].m_en );
     if ( d.m_names ) return L( d.m_names[v * 2], d.m_names[v * 2 + 1] );
+    if ( f == FieldE::FAVOURITE ) return favouriteName( static_cast<FavouriteE>( v + 1 ) );
     return TextFormat( "%d", v );
 }
 
@@ -312,7 +328,7 @@ CustomS randomCustom( unsigned seed )
     for ( int i = 0; i < FieldCount; ++i )
     {
         const FieldE f = static_cast<FieldE>( i );
-        if ( isStat( f ) ) continue;
+        if ( isStat( f ) || f == FieldE::FAVOURITE ) continue;
         for ( int tries = 0; tries < 8; ++tries )
         {
             const int v = d.below( fieldChoices( f ) );
@@ -354,6 +370,7 @@ CustomS randomCustom( unsigned seed )
     set( FieldE::GLOVE, d.below( 3 ) == 0 ? top : 0 );
     if ( d.below( 2 ) == 0 ) set( FieldE::PATTERN, 0 );
     spreadPoints( c, d );
+    suitFavourite( c );
     c.m_name = Names[d.below( static_cast<int>( sizeof( Names ) / sizeof( Names[0] ) ) )];
     return c;
 }
@@ -392,6 +409,7 @@ bool customFromText( const std::string &text, CustomS &c )
             if ( c.m_v[static_cast<int>( f )] > *big ) big = &c.m_v[static_cast<int>( f )];
         --*big;
     }
+    if ( i <= static_cast<int>( FieldE::FAVOURITE ) ) suitFavourite( c );   // kept before 0.8
     return i > 0;
 }
 
@@ -408,6 +426,7 @@ CharacterS buildCustom( const CustomS &c, const std::string &id )
     g.m_accuracy = StatBase + StatStep * v( FieldE::ACCURACY );
     g.m_spin = StatBase + StatStep * v( FieldE::SPIN );
     g.m_putting = StatBase + StatStep * v( FieldE::PUTTING );
+    g.m_favourite = static_cast<FavouriteE>( v( FieldE::FAVOURITE ) + 1 );
     // A line about them from their best stat.
     const float best = std::max( std::max( g.m_power, g.m_accuracy ), std::max( g.m_spin, g.m_putting ) );
     if ( best == g.m_power ) g.m_blurbDe = "Eigene Figur – schlägt den Ball gern weit", g.m_blurbEn = "Your own golfer – likes to hit it a long way";

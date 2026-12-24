@@ -26,6 +26,8 @@ constexpr float Forgiving = 1.12f;         ///< a finger counts this much outsid
 constexpr float MarginLeft = 4.0f;         ///< mm from the safe area's left edge to the first control
 constexpr float BackRadius = 7.0f;         ///< mm: the menus' Back circle
 constexpr float BackGap = 1.5f;            ///< mm kept free right of it (a little air)
+constexpr float StrokeRange = 20.0f;       ///< mm a finger draws back for full power
+constexpr float StrokeLift = 8.0f;         ///< mm the swing button stands higher then
 
 /** @return the action a control presses (SWING for the spin pad is never asked) */
 ActionE actionOf( ControlE c )
@@ -47,6 +49,7 @@ ActionE actionOf( ControlE c )
     case ControlE::RIGHT: return ActionE::AIM_RIGHT;
     case ControlE::BACK: return ActionE::BACK;
     case ControlE::CONCEDE: return ActionE::SHOT_TYPE;   // the key that does it on the keyboard, too
+    case ControlE::FAVOURITE: return ActionE::FAVOURITE;
     default: return ActionE::COUNT;
     }
 }
@@ -78,7 +81,7 @@ std::vector<PointerS> touchFingers()
 }
 
 std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float width, float height, float dpi, Vector4 safe, bool clubs, float hud,
-                                          bool concede, float map )
+                                          bool concede, float map, bool stroke, bool fav )
 {
     std::vector<TouchControlS> out;
     if ( mode == TouchModeE::OFF || mode == TouchModeE::TAP ) return out;
@@ -87,9 +90,13 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     const float L = std::max( safe.x, 0.0f ) + MarginLeft * mm, T = std::max( safe.y, 0.0f ) + 3.0f * mm;
     const float R = width - std::max( safe.z, 0.0f ) - 4.0f * mm, B = height - std::max( safe.w, 0.0f ) - 5.0f * mm;
     auto        add = [&]( ControlE id, float x, float y, float rMm ) { out.push_back( { id, { x, y }, std::max( rMm, 4.5f ) * mm } ); };
+    const float k = hud > 0.0f ? hud : 1.15f * ( height - std::max( safe.y, 0.0f ) - std::max( safe.w, 0.0f ) ) / 800.0f;
+    // The drawn swing needs room below its button: as far as the row above it leaves the buttons at the top alone, and it the
+    // hole's map (which ends 324 units down).
+    const float lift = stroke ? std::clamp( std::min( B - 38.0f * mm - ( T + 10.5f * mm ), B - 24.0f * mm - std::max( safe.y, 0.0f ) - 325.0f * k ), 0.0f, StrokeLift * mm ) : 0.0f;
     if ( mode == TouchModeE::SWING )
     {
-        add( ControlE::SWING, R - 12.0f * mm, B - 12.0f * mm, 12.0f );
+        add( ControlE::SWING, R - 12.0f * mm, B - 12.0f * mm - lift, 12.0f );
         return out;
     }
     if ( mode == TouchModeE::MENU_ROWS )
@@ -109,7 +116,7 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
         return out;
     }
     // AIM: the right thumb swings, the left thumb picks the club and the spin.
-    const float sx = R - 12.0f * mm, sy = B - 12.0f * mm;
+    const float sx = R - 12.0f * mm, sy = B - 12.0f * mm - ( mode == TouchModeE::AIM ? lift : 0.0f );
     // The small buttons at the top: left of the hole's map (a tablet's is wider than the thumb's reach).
     const float topR = std::min( R, width - std::max( safe.z, 0.0f ) - map + 23.0f * mm );
     if ( mode == TouchModeE::WATCH )
@@ -129,7 +136,6 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     }
     float       y1 = std::max( height * 0.33f, T + 9.0f * mm ), apart = 16.0f * mm, clubMm = 7.0f, spinX = L + 32.0f * mm;
     const float pinX = std::max( topR - 68.0f * mm, L + 20.0f * mm );
-    const float k = hud > 0.0f ? hud : 1.15f * ( height - std::max( safe.y, 0.0f ) - std::max( safe.w, 0.0f ) ) / 800.0f;
     if ( pinX - 5.0f * mm < std::max( safe.x, 0.0f ) + 602.0f * k )
     {
         // A screen too narrow for a line beside the hole's panel (holeLineRect() in GameHud.cpp): the drill's or the ghost's
@@ -152,6 +158,8 @@ std::vector<TouchControlS> Touch::layout( TouchModeE mode, bool putt, float widt
     if ( !putt ) add( ControlE::SPIN, spinX, y1 + apart * 0.5f, 11.0f );
     add( ControlE::PAUSE, topR - 29.0f * mm, T + 5.0f * mm, 5.0f );
     add( ControlE::LOOK, topR - 42.0f * mm, T + 5.0f * mm, 5.0f );
+    if ( fav && putt )   // the last one: it comes and goes; a full swing's is on the power button
+        add( ControlE::FAVOURITE, std::min( sx - 14.0f * mm, width - std::max( safe.z, 0.0f ) - map - 7.3f * mm ), rowY, 7.0f );
     return out;
 }
 
@@ -160,7 +168,7 @@ void Touch::mirror( std::vector<TouchControlS> &c, float width, Vector4 safe, fl
     for ( TouchControlS &t : c )
     {
         const bool left = t.m_id == ControlE::CLUB_LONGER || t.m_id == ControlE::CLUB_SHORTER || t.m_id == ControlE::SPIN;
-        if ( !left && t.m_id != ControlE::SWING && t.m_id != ControlE::POWER && t.m_id != ControlE::SHOT_TYPE && t.m_id != ControlE::CONCEDE ) continue;
+        if ( !left && t.m_id != ControlE::SWING && t.m_id != ControlE::POWER && t.m_id != ControlE::SHOT_TYPE && t.m_id != ControlE::CONCEDE && t.m_id != ControlE::FAVOURITE ) continue;
         t.m_centre.x = std::max( safe.x, 0.0f ) + width - std::max( safe.z, 0.0f ) - t.m_centre.x;
         // The map stands at the right edge: the club buttons come in from it.
         if ( t.m_id == ControlE::CLUB_LONGER || t.m_id == ControlE::CLUB_SHORTER )
@@ -221,8 +229,8 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
     }
     m_modeTime += dt;
     const size_t had = m_controls.size();
-    m_controls = m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe, view.m_clubs, view.m_hud, view.m_concede, view.m_map ) : std::vector<TouchControlS>();
-    if ( view.m_mode == TouchModeE::WATCH && m_controls.size() != had )   // the button came or went: no finger may hold another by its number
+    m_controls = m_visible ? layout( view.m_mode, view.m_putt, width, height, dpi, safe, view.m_clubs, view.m_hud, view.m_concede, view.m_map, view.m_stroke, view.m_fav ) : std::vector<TouchControlS>();
+    if ( ( view.m_mode == TouchModeE::WATCH || view.m_mode == TouchModeE::AIM ) && m_controls.size() != had )   // the button came or went: no finger may hold another by its number
         for ( TrackS &t : m_tracks )
             if ( t.m_owner >= 0 ) t.m_owner = -2;
     if ( view.m_mirror && ( view.m_mode == TouchModeE::AIM || view.m_mode == TouchModeE::SWING || view.m_mode == TouchModeE::WATCH ) )
@@ -238,6 +246,17 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
         in.m_pressed[i] = in.m_pressed[i] || pressed;
         in.m_down[i] = in.m_down[i] || down;
     };
+
+    // The finger that draws the club is followed from the button through the whole swing, across the change of the mode.
+    if ( !view.m_stroke || !m_visible || ( view.m_mode != TouchModeE::AIM && view.m_mode != TouchModeE::SWING ) ) m_strokeId = -1;
+    if ( m_strokeId >= 0 )
+    {
+        const auto f = std::find_if( fingers.begin(), fingers.end(), [this]( const PointerS &p ) { return p.m_id == m_strokeId; } );
+        const bool held = f != fingers.end();
+        if ( held ) m_strokeAt = { ( f->m_pos.x - m_strokeFrom.x ) / m_strokeRange, ( f->m_pos.y - m_strokeFrom.y ) / m_strokeRange };
+        else m_strokeId = -1;
+        in.m_stroke = { StrokeDeviceE::FINGER, held, m_strokeAt };
+    }
 
     // Forget the fingers that left; follow the new ones.
     for ( size_t i = 0; i < m_tracks.size(); )
@@ -301,6 +320,19 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
                 }
                 continue;
             }
+            if ( c.m_id == ControlE::SWING && view.m_stroke )
+            {
+                if ( fresh )
+                {
+                    const float mm = dpi / 25.4f;
+                    m_strokeId = f.m_id;
+                    m_strokeFrom = f.m_pos;
+                    m_strokeAt = { 0, 0 };
+                    m_strokeRange = std::clamp( height - std::max( safe.w, 0.0f ) - 1.5f * mm - f.m_pos.y, 9.0f * mm, StrokeRange * mm );
+                    in.m_stroke = { StrokeDeviceE::FINGER, true, m_strokeAt };
+                }
+                continue;
+            }
             const ActionE a = actionOf( c.m_id );
             bool          pulse = fresh;
             if ( repeats( c.m_id ) )
@@ -320,7 +352,7 @@ void Touch::process( InputS &in, float dt, const TouchViewS &view, const std::ve
         switch ( view.m_mode )
         {
         case TouchModeE::SWING:
-            press( ActionE::SWING, fresh, true );
+            if ( !view.m_stroke ) press( ActionE::SWING, fresh, true );
             break;
         case TouchModeE::TAP:
             press( ActionE::SWING, fresh, true );
@@ -352,8 +384,8 @@ void Touch::draw( const Ui &ui ) const
         Color       ring = { 252, 249, 240, held ? static_cast<unsigned char>( 255 ) : static_cast<unsigned char>( 190 ) };
         if ( c.m_id == ControlE::SWING || c.m_id == ControlE::OK ) fill = { 70, 140, 62, held ? static_cast<unsigned char>( 225 ) : static_cast<unsigned char>( 170 ) };
         if ( c.m_id == ControlE::CONCEDE ) fill = { 214, 116, 84, held ? static_cast<unsigned char>( 235 ) : static_cast<unsigned char>( 200 ) };
-        if ( c.m_id == ControlE::POWER && m_view.m_powerOn ) fill = { 232, 140, 40, 215 };
-        if ( c.m_id == ControlE::POWER && !m_view.m_powerOn && !m_view.m_powerAvail ) ring.a = 90;
+        if ( ( c.m_id == ControlE::POWER && ( m_view.m_powerOn || m_view.m_favOn ) ) || ( c.m_id == ControlE::FAVOURITE && m_view.m_favOn ) ) fill = { 232, 140, 40, 215 };
+        if ( c.m_id == ControlE::POWER && !m_view.m_powerOn && !m_view.m_powerAvail && !m_view.m_fav ) ring.a = 90;
         if ( c.m_id == ControlE::SPIN )
         {
             // A ball seen from behind: the dot is where the club meets it.
@@ -372,9 +404,25 @@ void Touch::draw( const Ui &ui ) const
         DrawRing( c.m_centre, r * 0.93f, r, 0.0f, 360.0f, 48, ring );
         const auto label = [&]( const char *text, float size )
         { ui.text( text, c.m_centre.x, c.m_centre.y - size * 0.62f, size, ink, AlignE::CENTER ); };
+        const auto star = []( Vector2 at, float outer )   // the shot of one's own
+        {
+            Vector2 p[12];
+            p[0] = at;
+            for ( int k = 0; k <= 10; ++k )
+            {
+                const float a = 1.5707963f + static_cast<float>( k ) * 0.62831853f, q = outer * ( k % 2 ? 0.42f : 1.0f );
+                p[k + 1] = { at.x + std::cos( a ) * q, at.y - std::sin( a ) * q };
+            }
+            DrawTriangleFan( p, 12, { 255, 222, 120, 255 } );
+        };
         switch ( c.m_id )
         {
-        case ControlE::SWING: label( L( "Schlag", "Swing" ), r * 0.46f ); break;
+        case ControlE::SWING:
+            label( m_view.m_stroke ? L( "Ziehen", "Draw" ) : L( "Schlag", "Swing" ), r * 0.46f );
+            if ( m_view.m_stroke )   // the way back: an arrowhead under the word
+                DrawTriangle( { c.m_centre.x - r * 0.2f, c.m_centre.y + r * 0.42f }, { c.m_centre.x, c.m_centre.y + r * 0.64f }, { c.m_centre.x + r * 0.2f, c.m_centre.y + r * 0.42f }, ink );
+            break;
+        case ControlE::FAVOURITE: star( c.m_centre, r * 0.62f ); break;
         case ControlE::OK: label( "OK", r * 0.62f ); break;
         case ControlE::CONCEDE:
             ui.text( L( "Putt", "Concede" ), c.m_centre.x, c.m_centre.y - r * 0.42f, r * 0.38f, ink, AlignE::CENTER );
@@ -384,7 +432,11 @@ void Touch::draw( const Ui &ui ) const
         case ControlE::CLUB_LONGER: label( "+", r * 1.1f ); break;
         case ControlE::CLUB_SHORTER: label( "-", r * 1.1f ); break;
         case ControlE::SHOT_TYPE: label( L( "Typ", "Type" ), r * 0.58f ); break;
-        case ControlE::POWER: label( "Power", r * 0.48f ); break;
+        case ControlE::POWER:   // the power shot and, when it is full, the favourite: one after the other
+            if ( m_view.m_favOn ) star( c.m_centre, r * 0.62f );
+            else label( "Power", r * 0.48f );
+            if ( m_view.m_fav && !m_view.m_favOn ) star( { c.m_centre.x + r * 0.68f, c.m_centre.y - r * 0.68f }, r * 0.34f );
+            break;
         case ControlE::LOOK: label( L( "Blick", "Look" ), r * 0.5f ); break;
         case ControlE::PIN:
         {

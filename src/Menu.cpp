@@ -624,6 +624,20 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
     }
     case PageE::OPT_CONTROLS:
     {
+        const char *modes[3] = { L( "drei Klicks", "three clicks" ), L( "Ziehen", "drawn" ), L( "Ziehen mit links", "drawn, left stick" ) };
+        const char *modeHints[3] = { L( "Klicken für Start, Kraft und Treffpunkt.", "Click for the start, the power and the impact." ),
+                                     L( "Rechter Stick, linke Maustaste oder Finger auf „Ziehen“: zurückziehen, ruhig durchschwingen. Langsam zurück bricht ab.",
+                                        "Right stick, left mouse button or a finger on \"Draw\": draw back, swing through calmly. Slowly back cancels." ),
+                                     L( "Der linke Stick schwingt, der rechte zielt. Finger und Maus wie bei „Ziehen“.", "The left stick swings, the right one aims. Finger and mouse as with \"drawn\"." ) };
+        const int   mode = std::clamp( st.m_swingMode, 0, 2 );
+        add( L( "Schwung", "Swing" ), modes[mode], [&st]( int d ) { st.m_swingMode = cyc( st.m_swingMode, d, 3 ); }, true, modeHints[mode] );
+        const char *feels[3] = { L( "voll", "full" ), L( "sanft", "gentle" ), L( "aus", "off" ) };
+        const char *feelHints[3] = { L( "Der Treffer: ein Wimpernschlag Innehalten, Funken, satter Klang, Vibration.", "The strike: a blink of a pause, sparks, a full sound, rumble." ),
+                                     L( "Klang und ein paar Funken; das Bild hält nicht an und wackelt nicht.", "Sound and a few sparks; the picture neither pauses nor nudges." ),
+                                     L( "Nur der einfache Schlagklang.", "Just the plain sound of the shot." ) };
+        const int   feel = std::clamp( st.m_swingImpact, 0, 2 );
+        add( L( "Schlagwirkung", "Impact feel" ), feels[feel], [&st]( int d ) { st.m_swingImpact = cyc( st.m_swingImpact, d, 3 ); }, true, feelHints[feel] );
+        head( L( "Tasten", "Buttons" ) );
         for ( int i = 0; i < static_cast<int>( ActionE::COUNT ); ++i )
         {
             const ActionE act = static_cast<ActionE>( i );
@@ -647,7 +661,8 @@ std::vector<Menu::RowS> Menu::rows( const MenuEnvS &env, MenuOutS &out )
                                 m_notice = L( "Standard-Belegung wiederhergestellt.", "Default bindings restored." );
                             } );
         r[rd].m_center = true;
-        r[rd].m_hint = L( "Fest: W A S D Treffpunkt, F11 Vollbild, F12 Foto, Esc/Eingabe im Menü, Maus.", "Fixed: W A S D impact point, F11 fullscreen, F12 photo, Esc/Enter in menus, mouse." );
+        r[rd].m_hint = st.m_swingMode == 0 ? L( "Fest: W A S D Treffpunkt, F11 Vollbild, F12 Foto, Esc/Eingabe im Menü, Maus.", "Fixed: W A S D impact point, F11 fullscreen, F12 photo, Esc/Enter in menus, mouse." )
+                                            : L( "Fest: W A S D oder Zeitraffer-Taste + Stick Treffpunkt, F11 Vollbild, F12 Foto.", "Fixed: W A S D or the fast-forward button + stick impact point, F11 fullscreen, F12 photo." );
         back();
         break;
     }
@@ -718,7 +733,11 @@ Rectangle Menu::listArea( const MenuEnvS &env ) const
     case PageE::OPT_ASSISTS: return touchFit( { W * 0.5f - S( 410 ), S( 30 ), S( 820 ), H - S( 120 ) } );
     case PageE::OPT_DISPLAY: return touchFit( { W * 0.5f - S( 340 ), S( 120 ), S( 680 ), std::min( S( 10 * 52 + 28 ), H - S( 120 + 48 ) ) } );
     case PageE::OPT_SOUND: return touchFit( { W * 0.5f - S( 340 ), S( 140 ), S( 680 ), S( 6 * 52 + 28 ) } );
-    case PageE::OPT_CONTROLS: return touchFit( { W * 0.5f - S( 460 ), S( 50 ), S( 920 ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
+    case PageE::OPT_CONTROLS:
+    {
+        const float x = std::max( W * 0.5f - S( 460 ), touchGutter() );   // beside the back button: the first row is one to tap
+        return touchFit( { x, S( 50 ), std::min( S( 920 ), W - S( 20 ) - x ), std::min( S( 14 * 44 + 28 ), H - S( 140 ) ) } );
+    }
     case PageE::PAUSE: return touchFit( { W * 0.5f - S( 300 ), S( 182 ), S( 600 ), std::min( S( 8 * 52 + 28 ), H - S( 230 ) ) } );   // the heading above stands clear of the wind panel
     default: return isEventPage( page() ) ? eventListArea() : Rectangle{ 0, 0, 0, 0 };
     }

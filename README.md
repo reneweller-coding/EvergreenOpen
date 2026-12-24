@@ -49,6 +49,36 @@ bringt die **Meisterplakette** fürs Regal und den Ball **Meistergold**. Für de
 Bestwerte bleiben, auch auf diesen acht Löchern; dort läuft ein Geist von früher nicht mit, weil der Boden ein anderer ist.
 Alle anderen 136 Löcher sind unverändert.
 
+### Schlaggefühl, Schwung mit Stick oder Finger, Lieblingsschläge
+
+- **Ein perfekter Treffer ist sofort zu spüren:** der Moment des Treffens steht für ein paar Bilder still, die Kamera gibt um ein
+  Haar nach, unter dem Klang des Schlägers liegen ein satter Schlag und ein helles Knacken, Funken fliegen, das Gamepad
+  soll antworten (Vibration unter Windows und Linux, noch an keinem Controller ausprobiert). Gute Treffer haben etwas davon;
+  ein *dünner* (zu spät) klackt hart, ein *fetter* (zu früh) dumpft und wirft Gras.
+  Das Einlochen hat sein eigenes kleines Leuchten. *Optionen → Steuerung → Schlagwirkung*: voll, sanft (nichts hält an, alles
+  leiser) oder aus (wie bisher). Auf den Ball, den Wind und den Balken hat das keinen Einfluss.
+- **Schwung durch Ziehen** (*Optionen → Steuerung → Schwung*; die drei Klicks bleiben die Voreinstellung): den rechten Stick, den
+  Finger auf dem Schwung-Knopf oder die Maus mit gehaltener linker Taste zurückziehen, bis die Marke auf dem Balken stimmt, und ruhig
+  nach vorn durchschwingen. Wie weit zurück bestimmt die Kraft, nicht wie schnell; gleichmäßig und gerade ist genau, hastig
+  zieht nach links, zaghaft nach rechts. Langsam zurückführen bricht ab. Danach steht da, wie Tempo und Linie waren. Beim Putten
+  geht es genauso. *Ziehen mit links* tauscht die Sticks.
+- **Lieblingsschläge:** drei gute Treffer füllen den eigenen Schlag der Figur (die Sterne-Zeile über dem Schläger), dann gilt
+  er für einen Schlag, mit ehrlicher Vorschau:
+
+  | Figur | Schlag | |
+  |---|---|---|
+  | Ole | Der flache Lange | bleibt unter dem Wind und rollt lange aus |
+  | Tilda | Der Stopper | kommt steil herunter und bleibt auf dem Grün liegen |
+  | Hinnerk | Der sichere Gerade | verzeiht fast alles, etwas kürzer |
+  | Mats | Der Zauber-Lob | steil hoch und weich aufs Grün (bis etwa 45 m) |
+  | Frieda | Der ruhige Putt | zeigt die ganze Linie, verzeiht eine unruhige Hand |
+  | Juna | Der Bogen | um Bäume herum, links oder rechts, und zurück aufs Ziel |
+  | Bruno | Der weite Drive | vom Abschlag ein gutes Stück weiter, das Fenster ist schmaler |
+  | Selma | Der Windleser | rechnet den Seitenwind ein |
+
+  Eigene Figuren wählen ihren im Editor. Auch Rivalen spielen ihren, aber selten. Er gilt überall wie der Power-Schlag, auch in
+  Tagesrunde, Wochenpokal und Turnier. Zehn Stück öffnen die Ballspur *Seidenband*.
+
 ## Neu in 0.7
 
 ### Gemeinsam spielen
@@ -317,9 +347,11 @@ zielt genau darauf.
 | Zielen | Pfeil links/rechts | linker Stick | über die Szene wischen |
 | Schläger | Pfeil hoch/runter, Mausrad | Steuerkreuz hoch/runter | **+** / **−** |
 | Schwung (Start, Kraft, Treffpunkt) | Leertaste, Enter, linke Maustaste | A | großer Knopf *Schlag*, dann tippen |
+| Schwung durch Ziehen (Option) | linke Maustaste halten, zurück, durch | rechter (oder linker) Stick zurück, durch | den Knopf *Ziehen* nach unten, dann hoch durch |
 | Schlagart | Tab | X | *Typ* |
-| Treffpunkt am Ball (Spin) | W A S D | rechter Stick | den Punkt auf dem Ball ziehen |
+| Treffpunkt am Ball (Spin) | W A S D | rechter Stick (beim Schwung durch Ziehen: LB halten + rechter Stick) | den Punkt auf dem Ball ziehen |
 | Power-Schlag | Q | RB | *Power* |
+| Lieblingsschlag (gefüllt) | E | RB noch einmal | *Power* noch einmal; auf dem Grün der Stern |
 | Blick zum Landepunkt; nach dem Schlag: Wiederholung | C | Y | *Blick* |
 | Auf die Fahne zielen (oder die geplante Linie) | F | rechten Stick drücken | Fahnen-Knopf oben |
 | Schlag zurücknehmen | M | linken Stick drücken | Pause-Menü |

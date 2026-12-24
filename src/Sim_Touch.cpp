@@ -59,11 +59,12 @@ void panels( SimLog &log )
                 mapHit += onPanel( watch, hud( W - 216.0f * k, 12.0f * k, 202.0f, 312.0f ) );
                 Touch::mirror( watch, s.w, s.safe, 216.0f * k );
             }
-            for ( const bool putt : { false, true } )
+            for ( int kind = 0; kind < 8; ++kind )   // a full shot or a putt; clicks or the drawn swing; the favourite's button or not
             {
+                const bool putt = ( kind & 1 ) != 0, drawn = ( kind & 2 ) != 0, fav = ( kind & 4 ) != 0;
                 for ( float map = 80.0f; map <= 190.0f; map += 5.0f )   // the maps' widths of the 144 holes: 79 to 190
                 {
-                    const auto list = Touch::layout( TouchModeE::AIM, putt, s.w, s.h, s.dpi, s.safe, true, k, false, ( map + 26.0f ) * k );
+                    const auto list = Touch::layout( TouchModeE::AIM, putt, s.w, s.h, s.dpi, s.safe, true, k, false, ( map + 26.0f ) * k, drawn, fav );
                     float      pinLeft = 0.0f;
                     for ( const TouchControlS &c : list )
                         if ( c.m_id == ControlE::PIN ) pinLeft = c.m_centre.x - c.m_radius - s.safe.x;
@@ -79,7 +80,8 @@ void panels( SimLog &log )
                     shotHit += onPanel( swapped, hud( W - 320.0f * k, H - 186.0f * k, 300.0f, 166.0f ) );
                     for ( size_t i = 0; i < list.size(); ++i )
                         for ( size_t j = i + 1; j < list.size(); ++j )
-                            own += std::hypot( list[i].m_centre.x - list[j].m_centre.x, list[i].m_centre.y - list[j].m_centre.y ) < list[i].m_radius + list[j].m_radius - 1.0f;
+                            if ( std::hypot( list[i].m_centre.x - list[j].m_centre.x, list[i].m_centre.y - list[j].m_centre.y ) < list[i].m_radius + list[j].m_radius - 1.0f && own++ == 0 )
+                                log.info( "%s: map %.0f, text %.2f, kind %d: controls %d and %d overlap", s.name, map, text, kind, static_cast<int>( list[i].m_id ), static_cast<int>( list[j].m_id ) );
                     for ( size_t i = 0; i < swapped.size(); ++i )
                     {
                         const TouchControlS &a = swapped[i];

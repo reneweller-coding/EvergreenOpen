@@ -50,6 +50,12 @@ float lieFactor( int c, SurfaceE lie )
     return surfaceProps( lie ).m_power;
 }
 
+/** @return what the setup's type does: a favourite shot shapes an ordinary full swing (Favourite.h) */
+const TypeS &typeOf( const ShotSetupS &s )
+{
+    return Types[static_cast<int>( s.m_favourite != FavouriteE::NONE && s.m_type != ShotTypeE::PUTT ? ShotTypeE::NORMAL : s.m_type )];
+}
+
 }   // namespace
 
 const char *shotTypeName( ShotTypeE t )
@@ -77,17 +83,20 @@ BallLaunchS computeLaunch( const ShotSetupS &setup, const SwingResultS &swing, c
         // (on the grass as it is: in the rain the same metres need a firmer stroke).
         const float grass = surfaceProps( SurfaceE::PUTTING_GREEN ).m_rolling * activeConditions().m_roll;
         const float v = std::sqrt( 2.0f * grass * std::max( d, 0.0f ) ) * 1.01f;
-        const float off = e * ( ae <= 1.0f ? 0.9f : 2.2f ) * ( 1.2f - 0.4f * golfer.m_putting ) * DegToRad;
+        float       off = e * ( ae <= 1.0f ? 0.9f : 2.2f ) * ( 1.2f - 0.4f * golfer.m_putting ) * DegToRad;
+        if ( setup.m_favourite != FavouriteE::NONE ) off *= favouriteShape( setup.m_favourite ).m_error;
         const float yaw = setup.m_aim + off;
         out.m_vel = Vector3{ std::sin( yaw ), 0.0f, std::cos( yaw ) } * v;
         return out;
     }
-    const TypeS &t = Types[static_cast<int>( setup.m_type )];
+    const TypeS &t = typeOf( setup );
+    // The favourite shot's shape: nothing below is touched without one.
+    const FavouriteShapeS *fav = setup.m_favourite != FavouriteE::NONE ? &favouriteShape( setup.m_favourite ) : nullptr;
     float        share = clampf( swing.m_power, 0.0f, 1.0f ) * ( setup.m_powerShot ? 1.1f : 1.0f ) * t.m_share;
     if ( ae > 1.0f ) share *= 1.0f - 0.07f * std::min( ae - 1.0f, 2.0f );
     if ( swing.m_missed ) share *= 0.5f;
     share *= powerFactor( golfer ) * lieFactor( setup.m_club, lie );
-    const float speed = launchSpeed( setup.m_club, share );
+    const float speed = fav ? favouriteSpeed( setup.m_favourite, setup.m_club, share * fav->m_carry ) : launchSpeed( setup.m_club, share );
 
     // Spin: the club's, shaped by the type and the impact point; the timing error curves it (hook or slice).
     const float spinStat = 0.8f + 0.4f * clampf( golfer.m_spin, 0.0f, 1.0f );
@@ -98,8 +107,18 @@ BallLaunchS computeLaunch( const ShotSetupS &setup, const SwingResultS &swing, c
     const float curveBase = std::max( rad, 4200.0f * 2.0f * Pi / 60.0f );
     float       side = -ix * curveBase * 0.16f * spinStat;
     side += e * curveBase * ( ae <= 1.0f ? 0.06f : 0.13f );
-    const float off = e * ( ae <= 1.0f ? 1.0f : 2.6f ) * DegToRad;
+    float       off = e * ( ae <= 1.0f ? 1.0f : 2.6f ) * DegToRad;
     float       launch = c.m_launch * t.m_launch + t.m_add;
+    if ( fav )
+    {
+        launch = c.m_launch * fav->m_launch + fav->m_add;
+        back *= fav->m_spin;
+        // The error's part of curve and direction, then the favourite's own curve and its start beside the aim.
+        side -= e * curveBase * ( ae <= 1.0f ? 0.06f : 0.13f ) * ( 1.0f - fav->m_error );
+        side += setup.m_side * curveBase * fav->m_side;
+        off = off * fav->m_error + setup.m_lead;
+        if ( setup.m_favourite == FavouriteE::FLOP && lie == SurfaceE::BUNKER ) launch -= 3.0f;   // the face is open enough
+    }
     if ( lie == SurfaceE::BUNKER ) launch += 3.0f;
     if ( lie == SurfaceE::ROUGH || lie == SurfaceE::FOREST ) launch += 1.0f, back *= 0.7f;
     const float   el = launch * DegToRad, yaw = setup.m_aim + off;
@@ -112,9 +131,10 @@ BallLaunchS computeLaunch( const ShotSetupS &setup, const SwingResultS &swing, c
 float nominalCarry( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie )
 {
     if ( setup.m_type == ShotTypeE::PUTT || club( setup.m_club ).m_kind == ClubKindE::PUTTER ) return setup.m_puttRange;
-    const TypeS &t = Types[static_cast<int>( setup.m_type )];
-    return club( setup.m_club ).m_carry * t.m_share * powerFactor( golfer ) * lieFactor( setup.m_club, lie ) *
-           ( setup.m_powerShot ? 1.1f : 1.0f );
+    const TypeS &t = typeOf( setup );
+    const float  carry = club( setup.m_club ).m_carry * t.m_share * powerFactor( golfer ) * lieFactor( setup.m_club, lie ) *
+                        ( setup.m_powerShot ? 1.1f : 1.0f );
+    return setup.m_favourite != FavouriteE::NONE ? carry * favouriteShape( setup.m_favourite ).m_carry : carry;
 }
 
 float distanceAtPower( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE lie, float power )
@@ -138,9 +158,10 @@ float meterWindow( const ShotSetupS &setup, const CharacterS &golfer, SurfaceE l
     const bool  putt = setup.m_type == ShotTypeE::PUTT;
     const float stat = putt ? golfer.m_putting : golfer.m_accuracy;
     float       w = 0.065f * diff.m_window * ( 0.8f + 0.4f * clampf( stat, 0.0f, 1.0f ) );
-    w *= Types[static_cast<int>( setup.m_type )].m_window;
+    w *= typeOf( setup ).m_window;
     if ( !putt ) w *= lerpf( 1.0f, surfaceProps( lie ).m_window, clampf( diff.m_rough, 0.0f, 1.5f ) );
     if ( setup.m_powerShot ) w *= 0.7f;
+    if ( setup.m_favourite != FavouriteE::NONE ) w *= favouriteShape( setup.m_favourite ).m_window;
     return w;
 }
 
@@ -290,6 +311,36 @@ void SwingMeter::hold( float power, bool set )
     m_power = clampf( power, 0.02f, 1.0f );
     m_state = set ? StateE::FALLING : StateE::RISING;
     m_marker = set ? m_power * 0.6f : m_power;
+}
+
+void SwingMeter::draw( float power )
+{
+    m_state = StateE::RISING;
+    m_marker = clampf( power, 0.0f, 1.0f );
+}
+
+void SwingMeter::through( float power, float marker )
+{
+    m_power = clampf( power, 0.02f, 1.0f );
+    m_marker = clampf( marker, -0.3f, m_power );
+    m_state = StateE::FALLING;
+}
+
+void SwingMeter::strike( float power, float error, bool clean )
+{
+    m_power = clampf( power, 0.02f, 1.0f );
+    const float e = m_twoClick ? 0.0f : clampf( error, -3.0f, 3.0f );
+    m_marker = clampf( e * m_window, -0.3f, 1.0f );   // where a click with this error would have stopped it
+    finish( e, false );
+    m_result.m_perfect = m_result.m_perfect && clean;
+}
+
+void SwingMeter::cancel()
+{
+    m_state = StateE::IDLE;
+    m_marker = 0.0f;
+    m_power = 0.0f;
+    m_time = 0.0f;
 }
 
 void SwingMeter::click()

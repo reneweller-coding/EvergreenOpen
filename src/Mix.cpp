@@ -32,6 +32,7 @@ float soundGain( SoundE s )
     case SoundE::METER_CONFIRM: db = -4.0f; break;
     case SoundE::HIT_SAND:
     case SoundE::PERFECT:
+    case SoundE::HIT_FAT:   // a fat strike is a dull one, not the loudest
     case SoundE::STING_UNLOCK: db = -2.0f; break;
     case SoundE::MOTIF_BOGEY:
     case SoundE::JINGLE_PAR: db = -1.0f; break;

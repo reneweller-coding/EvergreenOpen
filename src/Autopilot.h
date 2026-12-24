@@ -122,6 +122,11 @@ public:
      */
     SwingResultS swing( const ShotPlanS &plan, float window );
 
+    /** @return clean strikes counted for the golfer's favourite shot (Favourite.h; FavouriteFull: the next plan may use it) */
+    int charge() const { return m_charge; }
+    /** @brief Sets them (the checks). */
+    void setCharge( int strikes ) { m_charge = strikes; }
+
     /** @return the skill */
     float skill() const { return m_skill; }
     /** @return the form factor on the errors (1 neutral) */
@@ -139,9 +144,15 @@ private:
     float      m_lastDist = 0.0f;           ///< its distance to the pin
     float      m_lastAccuracy = 0.5f;       ///< the golfer's accuracy stat
     float      m_lastPutting = 0.5f;        ///< the golfer's putting stat
+    float      m_lastLine = 0.0f;           ///< how far a putt's line was off the hand's own (degrees)
+    int        m_charge = 0;                ///< clean strikes for the favourite shot
 
     /** @brief Flies a candidate and values its end. */
     float evaluate( const HolePlay &play, const CharacterS &golfer, const ShotSetupS &s, float power, ShotPlanS *out ) const;
+    /** @brief The value of a plan with this golfer's errors (the sum of five looks at it). */
+    float forgiven( const HolePlay &play, const CharacterS &golfer, const ShotPlanS &c ) const;
+    /** @brief The golfer's favourite shot from here, if it is charged and clearly better than the best plan. */
+    void considerFavourite( const HolePlay &play, const CharacterS &golfer, ShotPlanS &best, float bestV ) const;
     /** @return the factor of this moment on every error (form, pressure) */
     float errorScale() const;
     /** @return the direction error's spread (meter windows) for a shot */
@@ -166,9 +177,10 @@ struct PilotHoleS
  * @param[in]     seed       the hole's wind and deflections
  * @param[in]     windScale  the difficulty's wind factor
  * @param[in]     limit      strokes at which the hole is picked up (0: three times par)
+ * @param[in,out] favourites counts the favourite shots played (may be nullptr)
  * @return what happened
  */
 PilotHoleS pilotPlayHole( const Terrain &terrain, Autopilot &pilot, const CharacterS &golfer, unsigned seed, float windScale = 1.0f,
-                          int limit = 0 );
+                          int limit = 0, int *favourites = nullptr );
 
 }   // namespace evergreen

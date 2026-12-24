@@ -144,7 +144,7 @@ enable_testing()
 # The checks without a window (src/Sim*.cpp), one test per suite. Each runs with a scratch settings folder, so the
 # player's own settings are never touched.
 set( EVERGREEN_TEST_SETTINGS ${CMAKE_BINARY_DIR}/test-settings )
-foreach( suite physics terrain settings rules touch career balance voices roll companions joys stickers minigolf photo save daily stats xmas cup share highlights team feasts fishing terrace friends )
+foreach( suite physics terrain settings rules touch career balance voices roll companions joys stickers minigolf photo save daily stats xmas cup share highlights team feasts fishing terrace friends swing )
     add_test( NAME ${suite} COMMAND Evergreen --sim --check --suite ${suite} --settings-dir ${EVERGREEN_TEST_SETTINGS}/${suite} )
     set_tests_properties( ${suite} PROPERTIES ENVIRONMENT "EVERGREEN_SETTINGS_DIR=${EVERGREEN_TEST_SETTINGS}/${suite}" )
 endforeach()

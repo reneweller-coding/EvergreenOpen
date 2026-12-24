@@ -234,6 +234,23 @@ mutigen Wegs in Schlägen, je Loch auf etwa ±0,06 genau)
   und in anderen Jahreszeiten, auf Englisch bei 1280x720 mit niedriger Grafik und mit `--touch`. Am Kuttertal steht die Tafel
   halb hinter dem Schlagbalken; am Touchscreen verdecken die Knöpfe sie meist.
 
+**Schlaggefühl, Schwung durch Ziehen, Lieblingsschläge (0.8)**
+
+- **Gespürt, gehört und gezogen hat es niemand.** Alles ist mit künstlichen Kurven (Prüfreihe `swing`) und Eingabe-Skripten
+  geprüft (Maus, `--touch` und ein vorgespielter Stick), nie mit einer Hand, einem Finger auf Glas oder einem echten Controller.
+- *Fairness gegen die Klicks* hängt an einer Annahme: wie unruhig eine Hand zieht. Stimmt sie nicht, sind die Fenster für Tempo
+  und Linie in `SwingStick.cpp` zu verstellen, nicht die des Balkens.
+- *Vibration:* raylib kann sie auf dem Rechner gar nicht; die Einstellung war bis 0.7 wirkungslos. `Rumble.*` spricht die Motoren
+  jetzt selbst an (Windows XInput, Linux/Deck `evdev`). Gelaufen ist das an keinem Gerät; der Linux-Teil ist nur übersetzt.
+  Controller ohne XInput (etwa DualSense ohne Steam) und Android bleiben stumm.
+- *Klang:* die Lautheit ist gemessen (`docs/AUDIO.md`), ob ein dünner und ein fetter Treffer richtig klingen, muss jemand hören.
+- *Innehalten und Kamera-Ruck* (höchstens 75 ms, 0,17 Grad) sind gezählt und als Bildfolge angesehen. Vom Abschlag aus verdeckt
+  der Schwungbalken Figur und Ball: von Funken und Ring sieht man dort kaum etwas.
+- *Der Zauber-Lob* lohnt sich selten: für den Computer kostet er im Schnitt etwa 0,1 Schläge, er spielt ihn kaum. *Der weite
+  Drive* war in 32 Runden nicht messbar besser (+0,22 Schläge bei etwa 0,9 Streuung). Die Werte der acht sind überhaupt grob.
+- Auf schmalen Schirmen (Telefon) steht nach dem Schlag nur das Wort zu Tempo und Linie da, ohne die Balken.
+- Minigolf kennt nur die Klicks.
+
 ## 3. Bekannte Schwächen
 
 - **Android-Emulator beendet sich (Exit 139), seit 0.5:** der Emulator-Prozess selbst (SwiftShader) stirbt nach etwa einer

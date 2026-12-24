@@ -202,13 +202,13 @@ void Showcase::shotStruck( const HolePlay &play, const ShotFactsS &facts )
     else if ( std::fabs( r.m_error ) <= 1.0f )
         m_tag = L( "Ordentlich", "Decent" ), m_tagColor = Calm;
     else
-        m_tag = L( "Dünn getroffen", "Thin contact" ), m_tagSub = ( r.m_error > 0.0f ) != facts.m_leftHanded ? "Hook" : "Slice", m_tagColor = Calm;
+        m_tag = r.m_error > 0.0f ? L( "Fett getroffen", "Fat contact" ) : L( "Dünn getroffen", "Thin contact" ), m_tagSub = ( r.m_error > 0.0f ) != facts.m_leftHanded ? "Hook" : "Slice", m_tagColor = Calm;
     if ( putt && !r.m_perfect && !r.m_missed ) m_tag.clear();
     m_tagAge = 0.0f;
-    if ( r.m_perfect ) sparkle( facts.m_origin + Vector3{ 0, 0.1f, 0 }, putt ? 10 : 22, { 255, 236, 150, 255 } );
+    if ( r.m_perfect && facts.m_glitter ) sparkle( facts.m_origin + Vector3{ 0, 0.1f, 0 }, putt ? 10 : 22, { 255, 236, 150, 255 } );
 
-    // A divot from irons and wedges off grass; sand from a bunker.
-    if ( !putt && ( facts.m_club == ClubKindE::IRON || facts.m_club == ClubKindE::WEDGE || facts.m_lie == SurfaceE::BUNKER ) )
+    // A divot from irons and wedges off grass; sand from a bunker. A thin strike clips the ball and leaves the turf alone.
+    if ( !putt && !( !facts.m_glitter && r.m_error < -1.0f && facts.m_lie != SurfaceE::BUNKER ) && ( facts.m_club == ClubKindE::IRON || facts.m_club == ClubKindE::WEDGE || facts.m_lie == SurfaceE::BUNKER ) )
         divot( facts.m_origin, facts.m_aim, facts.m_lie );
 
     // The director: which camera watches this shot.
@@ -317,7 +317,7 @@ void Showcase::flight( const HolePlay &play, const std::vector<BallEventS> &even
         if ( e.m_kind == BallEventE::FLAGSTICK || e.m_kind == BallEventE::LIP_OUT ) slow = true, want = 0.3f, m_slowHold = 0.9f;
         if ( e.m_kind == BallEventE::HOLED )
         {
-            sparkle( pin + Vector3{ 0, 0.05f, 0 }, 26, { 255, 240, 170, 255 } );
+            sparkle( pin + Vector3{ 0, 0.05f, 0 }, m_facts.m_glitter ? 26 : 10, { 255, 240, 170, 255 } );
             m_slowHold = std::max( m_slowHold, 0.5f );
         }
     }
@@ -477,6 +477,13 @@ void Showcase::divot( Vector3 at, float aim, SurfaceE lie )
         b.m_fall = 9.0f;
         b.m_drag = kind == 0 ? 0.3f : 1.0f;
         b.m_color = kind == 0 ? Color{ 84, 120, 52, 255 } : kind == 1 ? Color{ 122, 92, 62, 235 } : Color{ 120, 170, 76, 235 };
+        if ( !m_facts.m_glitter )
+        {
+            // Beside the strike's sparks: smaller, so that the ball and they are seen, and spread along the shot.
+            b.m_size *= kind == 0 ? 0.42f : 0.5f;
+            b.m_pos = b.m_pos + f * rnd( -0.12f, 0.1f );
+            if ( kind == 1 ) b.m_color = { 84, 68, 46, 245 };
+        }
         m_bits.push_back( b );
     }
 }

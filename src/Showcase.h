@@ -60,6 +60,7 @@ struct ShotFactsS
     float        m_toPin = 0.0f;                 ///< distance to the pin before the shot (m)
     float        m_aim = 0.0f;                   ///< the aim (rad)
     bool         m_leftHanded = false;           ///< a left-hander struck it (hook and slice swap names)
+    bool         m_glitter = true;               ///< 0.7's glitter and divots (false: the strike has its own sparks, Impact.h)
 };
 
 /** @brief The round's presentation. */

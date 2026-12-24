@@ -240,7 +240,8 @@ const char *soundName( SoundE s )
                                    "dog_bark", "dog_yip", "dog_whine", "badger_huff", "fox_yip", "hedgehog_sniff", "hedgehog_huff", "duck_quack",
                                    "sheep_bleat", "pet_happy", "sticker_peel", "sticker_stick", "page_turn", "photo_shutter", "photo_pin", "ball_pick",
                                    "mini_rail", "mini_windmill", "mini_cup", "mini_bridge", "frog_jump", "village_bell", "squirrel_chitter",
-                                   "sleigh_bells", "snow_bump", "parcel_bump", "firework_rise", "firework_burst", "egg_found", "tusch" };
+                                   "sleigh_bells", "snow_bump", "parcel_bump", "firework_rise", "firework_burst", "egg_found", "tusch",
+                                   "impact_thump", "impact_snap", "hit_thin", "hit_fat", "putt_pure", "hole_glow" };
     static_assert( sizeof( names ) / sizeof( names[0] ) == static_cast<size_t>( SoundE::COUNT ), "a name for every sound" );
     const int i = static_cast<int>( s );
     return i >= 0 && i < static_cast<int>( SoundE::COUNT ) ? names[i] : "?";
@@ -993,6 +994,64 @@ Stereo renderSfx( SoundE s, float strength, uint32_t seed )
         }
         mono( glideVoice( 0.09f, 2800.0f, 4200.0f, 0.004f, 0.04f, 0.2f ), t + 0.04f, 0.5f );
         peak = 0.22f;
+        break;
+    }
+    case SoundE::IMPACT_THUMP:
+    {
+        // The push of a ball struck from the middle: a short deep drop and a soft wooden body, no click of its own.
+        mono( glideVoice( 0.22f, 118.0f, 52.0f, 0.002f, 0.055f, 0.12f ), 0.0, 1.0f );
+        mono( ringVoice( 0.2f, 1.0f, { { 176.0f, 0.6f, 0.05f }, { 352.0f, 0.22f, 0.025f } } ), 0.0, 0.5f );
+        peak = 0.62f;
+        break;
+    }
+    case SoundE::IMPACT_SNAP:
+    {
+        // The ball leaving the face: a dry crack, its short echo from the trees far off.
+        mono( click( rng, 2600.0f, 0.9f, 0.0045f ), 0.0, 1.0f );
+        mono( click( rng, 5200.0f, 1.2f, 0.002f ), 0.0008, 0.5f );
+        mono( ringVoice( 0.12f, 1.0f, { { 1180.0f, 0.5f, 0.014f }, { 2140.0f, 0.3f, 0.009f } } ), 0.0, 0.6f );
+        mono( noiseVoice( rng, 0.3f, 1500.0f, 700.0f, 0.7f, FilterE::BAND, 0.03f, 0.08f ), 0.11, 0.05f );
+        peak = 0.5f;
+        break;
+    }
+    case SoundE::HIT_THIN:
+    {
+        // The edge of the club: hard and high, and the shaft goes on humming.
+        const float f = rng.range( 0.97f, 1.03f );
+        mono( click( rng, 5200.0f, 2.2f, 0.0022f ), 0.0, 0.8f );
+        mono( ringVoice( 0.45f, f, { { 1720.0f, 0.7f, 0.06f }, { 2980.0f, 0.5f, 0.045f }, { 4650.0f, 0.25f, 0.02f } } ), 0.0, 0.8f );
+        Mono  hum = ringVoice( 0.5f, f, { { 236.0f, 1.0f, 0.13f }, { 472.0f, 0.35f, 0.08f } } );
+        for ( size_t i = 0; i < hum.size(); ++i ) hum[i] *= 0.6f + 0.4f * std::sin( TwoPi * 31.0f * static_cast<float>( i ) / Rate );   // the sting in the hands
+        mono( hum, 0.004, 0.32f );
+        peak = 0.55f;
+        break;
+    }
+    case SoundE::HIT_FAT:
+    {
+        // The ground first: a dull, heavy thud, then the turf tearing and a few crumbs coming down.
+        mono( glideVoice( 0.26f, 96.0f, 46.0f, 0.004f, 0.07f, 0.12f ), 0.0, 1.0f );
+        mono( noiseVoice( rng, 0.3f, 520.0f, 240.0f, 0.7f, FilterE::LOW, 0.006f, 0.07f ), 0.0, 0.9f );
+        mono( noiseVoice( rng, 0.22f, 1900.0f, 900.0f, 0.8f, FilterE::BAND, 0.02f, 0.06f ), 0.012, 0.22f );
+        mono( grains( rng, 0.5f, 16, 700.0f, 1900.0f, 0.16f, 1.2f ), 0.16, 1.0f );
+        peak = 0.66f;
+        break;
+    }
+    case SoundE::PUTT_PURE:
+    {
+        // From the middle of the putter: a warm bar of wood, a fifth over it, gone in half a second.
+        mono( ringVoice( 0.6f, 1.0f, { { 392.0f, 1.0f, 0.13f }, { 588.0f, 0.35f, 0.09f }, { 1568.0f, 0.12f, 0.03f } } ), 0.0, 1.0f );
+        reverb( out, 0.25f, 0.5f, 0.12f, 0.3f );
+        peak = 0.2f;
+        break;
+    }
+    case SoundE::HOLE_GLOW:
+    {
+        // In: a low, soft swell under the plunk, and three glints rising out of the cup.
+        mono( glideVoice( 0.7f, 98.0f, 147.0f, 0.05f, 0.24f, 0.3f ), 0.0, 0.9f );
+        const float f[3] = { 784.0f, 1174.7f, 1568.0f };
+        for ( int i = 0; i < 3; ++i ) mono( bell( f[i], 1.2f, 0.5f ), 0.1 + 0.07 * i, 0.34f, 0.42f + 0.08f * static_cast<float>( i ) );
+        reverb( out, 0.45f, 0.45f, 0.22f, 0.8f );
+        peak = 0.3f;
         break;
     }
     default: break;

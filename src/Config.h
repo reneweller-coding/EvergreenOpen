@@ -107,6 +107,8 @@ struct SettingsS
     bool  m_leftHanded[4] = {};          ///< each player's golfer swings left-handed (keys left0..left3)
     bool  m_touchMirror = false;         ///< the touch controls and the swing meter on the other side (this device's own)
     bool  m_vibration = true;            ///< the gamepad rumbles
+    int   m_swingMode = 0;               ///< SwingModeE (SwingStick.h): 0 clicks, 1 drawn, 2 drawn with the left stick (key swing_mode, this device's own)
+    int   m_swingImpact = 0;             ///< ImpactLevelE (Impact.h): 0 full, 1 gentle, 2 off as in 0.7 (key swing_impact)
     BindingsS m_bind = defaultBindings();   ///< the keys and gamepad buttons of the actions
     int   m_players = 1;                 ///< hot-seat players 1..4
     int   m_playerChar[4] = { 0, 1, 2, 3 };   ///< each player's character (index into the registry)

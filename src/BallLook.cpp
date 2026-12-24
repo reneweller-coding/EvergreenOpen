@@ -36,6 +36,7 @@ constexpr int XmasPresent = -2;   ///< opened by Christmas time itself, and kept
 constexpr int SparksPresent = -3;    ///< ... by New Year's Eve (feastGift(), Feasts.h)
 constexpr int EggPresent = -4;       ///< ... by the Easter eggs found
 constexpr int LampionPresent = -5;   ///< ... by the lantern festival
+constexpr int FavouritePresent = -6; ///< ten favourite shots played (Favourite.h)
 
 /** @return a feast's present is in the bag (page: one of the codes above) */
 bool presentOpen( int page, const SettingsS &s )
@@ -46,6 +47,11 @@ bool presentOpen( int page, const SettingsS &s )
     case SparksPresent: return feastGift( s, FeastGiftE::SPARKS );
     case EggPresent: return feastGift( s, FeastGiftE::EASTER_EGG );
     case LampionPresent: return feastGift( s, FeastGiftE::LAMPION );
+    case FavouritePresent:
+    {
+        const auto it = s.m_stats.find( "favourites" );
+        return it != s.m_stats.end() && it->second >= 10.0f;
+    }
     default: return false;
     }
 }
@@ -58,7 +64,7 @@ const int LookPage[LookCount] = { -1, -1, -1, -1, -1, REWARD_EARHAT, REWARD_BLOS
 
 /** @brief ... and a trail. */
 const int TrailPage[TrailCount] = { -1, -1, REWARD_STRAWHAT, REWARD_ACORNS, REWARD_WOOLHAT, REWARD_SOUWESTER, REWARD_GOLDEN_TRAIL,
-                                    XmasPresent, REWARD_SNOW_GLOBE, SparksPresent };
+                                    XmasPresent, REWARD_SNOW_GLOBE, SparksPresent, FavouritePresent };
 
 Mesh   g_meshes[LookCount] = {};
 bool   g_built = false;
@@ -311,6 +317,7 @@ const char *ballTrailName( int trail )
     case BallTrailE::XMAS_STARS: return L( "Weihnachtssterne", "Christmas stars" );
     case BallTrailE::SNOWFLAKES: return L( "Schneeflocken", "Snowflakes" );
     case BallTrailE::SPARKS: return L( "Funken", "Sparks" );
+    case BallTrailE::RIBBON: return L( "Seidenband", "Satin ribbon" );
     default: return L( "Sanft weiß", "Soft white" );
     }
 }
@@ -366,6 +373,7 @@ const char *ballLockHint( bool trail, int which )
     case XmasPresent: return L( "Ein Geschenk: zur Weihnachtszeit ein Loch spielen.", "A present: play a hole at Christmas time." );
     case SparksPresent: return L( "Ein Geschenk: an Silvester ein Loch spielen.", "A present: play a hole on New Year's Eve." );
     case EggPresent: return L( "Zu Ostern zwölf bemalte Eier finden.", "Find twelve painted eggs at Easter." );
+    case FavouritePresent: return L( "Zehn Lieblingsschläge spielen.", "Play ten favourite shots." );
     case LampionPresent: return L( "Ein Geschenk: zum Laternenfest ein Loch spielen.", "A present: play a hole at the lantern festival." );
     default: return "";
     }
@@ -574,6 +582,7 @@ bool ballTrailRibbon( int trail, Color &color, float &width, float &grow )
     case BallTrailE::XMAS_STARS: color = { 255, 220, 130, 120 }, width = 0.045f, grow = 0.003f; return true;
     case BallTrailE::SNOWFLAKES: color = { 226, 240, 255, 110 }, width = 0.04f, grow = 0.003f; return true;
     case BallTrailE::SPARKS: color = { 255, 206, 120, 120 }, width = 0.045f, grow = 0.003f; return true;
+    case BallTrailE::RIBBON: color = { 238, 96, 112, 225 }, width = 0.06f, grow = 0.0045f; return true;
     default: color = { 255, 255, 255, 170 }, width = 0.05f, grow = 0.004f; return true;
     }
 }

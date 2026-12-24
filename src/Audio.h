@@ -100,6 +100,13 @@ enum class SoundE : int
     FIREWORK_BURST,    ///< it opens: a soft far puff and a shimmer of sparks, never a bang
     EGG_FOUND,         ///< an Easter egg into the basket: three quick marimba notes up
     TUSCH,             ///< the birthday's little flourish: three pickups and a chord
+    // ---- 0.8: the strike's layers (Impact.h) ----
+    IMPACT_THUMP,      ///< a clean strike's body: a short deep push under the club's own sound
+    IMPACT_SNAP,       ///< ... and the ball's crack leaving the face
+    HIT_THIN,          ///< a thin one: the club's edge, a hard clack that rings on in the shaft
+    HIT_FAT,           ///< a fat one: the ground first, a dull thud and torn turf
+    PUTT_PURE,         ///< a putt from the middle: a warm wooden tone after the tock
+    HOLE_GLOW,         ///< holed: a low soft swell and three rising glints over the cup's plunk
     COUNT          ///< how many
 };
 
@@ -206,8 +213,9 @@ public:
      * @param[in] lie      the ball's lie (a bunker blast, a bit of turf)
      * @param[in] power    0..1
      * @param[in] perfect  the perfect-impact sparkle
+     * @param[in] body     factor on the club's own sound (under 1: a thin or a fat strike, Impact.h)
      */
-    void playImpact( ClubKindE kind, SurfaceE lie, float power, bool perfect );
+    void playImpact( ClubKindE kind, SurfaceE lie, float power, bool perfect, float body = 1.0f );
 
     /**
      * @brief The ball landing or bouncing.

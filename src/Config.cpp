@@ -287,6 +287,7 @@ void readSettings( std::istream &in, SettingsS &s )
     // preset, not from the struct (an older file on hard must not switch on the guide line).
     bool        seen[5] = {};
     const char *later[5] = { "assist_pin_beacon", "assist_edge_arrow", "assist_guide_line", "assist_aim_offset", "assist_putt_aim" };
+    int         keys = 0;   // how many actions' keys the file knows
     std::string line;
     while ( std::getline( in, line ) )
     {
@@ -322,11 +323,14 @@ void readSettings( std::istream &in, SettingsS &s )
         if ( key == "touch_mirror" ) s.m_touchMirror = v != 0.0f;
         if ( key.size() == 5 && key.compare( 0, 4, "left" ) == 0 && key[4] >= '0' && key[4] <= '3' ) s.m_leftHanded[key[4] - '0'] = v != 0.0f;
         if ( key == "vibration" ) s.m_vibration = v != 0.0f;
+        if ( key == "swing_mode" ) s.m_swingMode = std::clamp( n, 0, 2 );
+        if ( key == "swing_impact" ) s.m_swingImpact = std::clamp( n, 0, 2 );
         if ( key.compare( 0, 4, "key_" ) == 0 || key.compare( 0, 4, "pad_" ) == 0 )
         {
             const int a = std::atoi( key.c_str() + 4 );
             if ( a >= 0 && a < static_cast<int>( ActionE::COUNT ) )
             {
+                if ( key[0] == 'k' ) keys = std::max( keys, a + 1 );
                 if ( key[0] == 'k' ) s.m_bind.m_key[a] = std::clamp( n, 0, 400 );
                 else s.m_bind.m_pad[a] = std::clamp( n, 0, 17 );
             }
@@ -389,6 +393,10 @@ void readSettings( std::istream &in, SettingsS &s )
     if ( !seen[2] ) as.m_guideLine = preset.m_guideLine;
     if ( !seen[3] ) as.m_aimOffset = preset.m_aimOffset;
     if ( !seen[4] ) as.m_puttAim = preset.m_puttAim;
+    // An action newer than the file has no key when the player gave its key to something else.
+    for ( int a = keys; keys > 0 && a < static_cast<int>( ActionE::COUNT ); ++a )
+        for ( int b = 0; b < keys; ++b )
+            if ( s.m_bind.m_key[b] == s.m_bind.m_key[a] ) s.m_bind.m_key[a] = 0;
 }
 
 bool saveSettings( const SettingsS &s )
@@ -437,6 +445,8 @@ void writeSettings( std::ostream &out, const SettingsS &s )
     out << "touch_mirror=" << ( s.m_touchMirror ? 1 : 0 ) << "\n";
     for ( int i = 0; i < 4; ++i ) out << "left" << i << "=" << ( s.m_leftHanded[i] ? 1 : 0 ) << "\n";
     out << "vibration=" << ( s.m_vibration ? 1 : 0 ) << "\n";
+    out << "swing_mode=" << s.m_swingMode << "\n";
+    out << "swing_impact=" << s.m_swingImpact << "\n";
     for ( int i = 0; i < static_cast<int>( ActionE::COUNT ); ++i )
         out << "key_" << i << "=" << s.m_bind.m_key[i] << "\n" << "pad_" << i << "=" << s.m_bind.m_pad[i] << "\n";
     out << "players=" << s.m_players << "\n";

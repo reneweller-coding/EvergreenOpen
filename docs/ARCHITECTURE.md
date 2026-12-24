@@ -29,7 +29,10 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Ball` | ball physics in fixed steps (drag, Magnus, wind, bounce/roll, slopes, trees, flagstick, cup and lip-outs, water) | no |
 | `Clubs` | the 14 clubs; ball speed per carry, calibrated by flying the ball once | no |
 | `Wind` | hole wind with gusts and a height profile | no |
-| `Shot` | shot setup, three-click `SwingMeter` (two-click assist), `computeLaunch`, club/type suggestions | no |
+| `Shot` | shot setup, three-click `SwingMeter` (two-click assist; the drawn swing sets it), `computeLaunch`, club/type suggestions | no |
+| `Favourite`, `SwingStick`, `Impact` | the eight favourite shots and their charge; the drawn swing's measure; what a strike does to picture, sound and hand (see "The strike, the drawn swing, the favourite shots") | no; `Impact`'s layer: yes |
+| `Rumble` | the gamepad's motors by platform (XInput, evdev; none on Android) | no |
+| `GameSwing.cpp`, `SwingStage.h`, `SwingHud` | the three of them in the game: the stage kept per round, the hooks, the two slips | yes |
 | `Round` | `HolePlay` (strokes, penalties, drops, holing out, pick-up at triple par, gimmies, mulligans, putts/fairway/GIR counters), `RoundS` (1-4 players, per-player `HoleScoreS` cards, honour order), `nextToPlay()` (turn order), game-mode registry | no |
 | `Records`, `Achievements`, `Album`, `CritterAlbum` | personal records and statistics in `SettingsS`; ~30 achievements, `achievementUnlock()`, toasts; the album registry with the sources "courses" (`Album.cpp`), "critters" (`CritterAlbum.cpp`) and "moments" (`Stickers.cpp`) | no |
 | `Daily`, `MenuDaily.cpp` | the daily round ("Tagesrunde"): a date's hole, pin, wind, weather, tee time and season; the day's best and the streak; its page (see "Daily round, ghost, statistics, medals") | no; page: yes |
@@ -39,7 +42,7 @@ The game lands in `bin/msvc/Evergreen.exe`; assets are read from `assets/` besid
 | `Highlights`, `HighlightShow` | the round's best shots: collecting, choosing three, planning the cameras; the show behind the scorecard's button (see "The best shots") | no; show: yes |
 | `Stats`, `MenuStats.cpp` | the statistics per course and overall, the medals; their page | no; page: yes |
 | `TeamPlay`, `GameTeam`, `TeamHud`, `MenuTeam.cpp` | playing together ("Spielart"): the rules, the computer partner and the team records; the partner's figure, the high five and the choice of the best ball; the HUD line and the choice's cards; the setup's rows (see "Team rounds") | rules: no |
-| `BallLook` | the ball's looks (twelve colours and patterns) and trails (nine), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
+| `BallLook` | the ball's looks (twelve colours and patterns) and trails (ten), what opens them, their readability on every ground and the halo rim, the balls' meshes, the particle trails (a decor layer) | meshes: yes |
 | `MiniEvents` | the little joys: each course's hole-out moment and the rare mini-events (squirrel, duck, mole, butterfly) in a decor layer of their own; `MiniDirector` and `SquirrelScriptS` (the rules, no GPU) | layer: yes |
 | `Stickers`, `StickerArt`, `MenuStickers.cpp` | the sticker book: pages (a course's animals, five of moments), found and stuck stickers, the moments (`stickerMoment()`), `stickerPageComplete()`; the stickers drawn in code; the book's page and the clubhouse's notice board page | logic no, art yes |
 | `Clubhouse`, `ClubhouseNotes.cpp` | the title's and the main menu's terrace (meshes on a worker, a site on the hole, its life, the board's polaroids); what it remembers, the trophy shelf, the board's notes (window-free) | yes |
@@ -493,6 +496,50 @@ window width, meter speed, wind and rough factors and the rivals' skill. A setti
 `assist_guide_line`, `assist_aim_offset`, `assist_putt_aim`) takes them from `assistsFor( difficulty )` (`readSettings()`;
 the settings suite checks it). Mulligans are wired
 (`HolePlay::takeBack()`, M / left stick press / pause menu). Auto aim takes the line, the club and (with the auto shot type) the shot from an error-free `Autopilot`'s plan for the player's character.
+
+### The strike, the drawn swing, the favourite shots
+
+**The strike** (`src/Impact.*`, option *Schlagwirkung*, `swing_impact`): `strikeFeel( facts, level )` is one window-free
+table from how the ball was met (`strikeKind()`: perfect, good, decent, thin = late, fat = early, missed), the club, the lie
+and the power to a hold, a nudge of the camera, sounds under the club's own, a rumble, sparks, turf and a ring.
+`Game::strikeFelt()` (`GameSwing.cpp`) carries it out. **The hold leaves out whole frames of `updateFlight()` before its
+first one** (`HoldS`, at most `ImpactHoldMost` = 0.08 s): the ball, the wind's clock, the ghosts and the replay's recorder all
+start together a moment later and see the same steps, so nothing may be "caught up" afterwards. A computer golfer's shot has
+no hold, no nudge, no rumble; *off* asks for 0.7's sound and rumble exactly. Holing out: `holedFelt()`. The motors are run by
+`src/Rumble.*` (XInput, evdev), since raylib's `SetGamepadVibration()` is empty on the desktop; it stays silent in hidden runs. A new sound for a strike: a
+`SoundE`, a recipe in `Sfx.cpp`, a line in the table; its loudness by `--audio-test` and `tools/loudness.py` against the
+clubs' hits. The flight trail is `flightTrail()` (0.75 s long at every frame rate: a halo, a line, a bright core; the satin
+ribbon `BallTrailE::RIBBON` as two strands).
+
+**The drawn swing** (`src/SwingStick.*`, option *Schwung*, `swing_mode` 0 clicks, 1 right stick, 2 left stick; finger and
+mouse are the same with 1 and 2): `SwingStroke` measures a movement and gives a power and an error **in the meter's own
+windows**; `Game::strokeSwing()` sets them on the `SwingMeter`, so everything behind the meter (assists, difficulty, the
+strike) is the same code. `Input::setStroke()` and `TouchViewS::m_stroke` say when a device may draw; `InputS::m_stroke` is
+where the club is. The clicks (key, A) go on working beside it.
+
+| Device | draws the club | the spin point | aiming and looking |
+|---|---|---|---|
+| right stick (1) | right stick | LB held + right stick; W A S D | left stick; right stick pressed: at the pin |
+| left stick (2) | left stick | LB held + right stick; W A S D | right stick |
+| finger | from the swing button only | its pad | swiping anywhere else, as before |
+| mouse | left button held | W A S D | keys, wheel |
+
+In flight the stick nudges the spin only after it stood in the middle once (`spinSettled()`): a swing's follow-through is never
+spin. Leading the club slowly back, letting go before the way through, back, pause and take-back cancel. The left-handed
+figure changes nothing here: left stays left on the screen. Minigolf has the clicks only.
+
+**The favourite shots** (`src/Favourite.*`; the table of the eight is in the header) are a part of `ShotSetupS`
+(`m_favourite`, `m_side`, `m_lead`), and `computeLaunch()` is the only place that knows what they do; preview, power mark,
+planner and strike ask it, so what is shown is what flies. A setup without one launches bit for bit as 0.7. The charge
+(`FavouriteChargeS`) belongs to a player and a round (`SwingStageS::m_charge`); a taken-back shot gives it back. **A new
+one**: a number at the end of `FavouriteE`, a row in `favouriteShape()`, the texts, `favouriteFits()` and `favouriteClub()`, a
+case in the suite. Computer golfers carry their own charge (`Autopilot::charge()`) and take the shot only where its plan is a
+tenth of a stroke better (`considerFavourite()`); it draws no random number, so a golfer without one (the balance table's
+average) plays as before.
+
+The HUD's parts are elements of their own (`src/SwingHud.*`: `favourite` 31, `stroke` 51). Suite: `swing`
+(`EVERGREEN_SWING_ROUNDS=4` measures the favourites' worth over all courses). Test runs without a hand:
+`--script "set swing_mode=1; until AIM 20; draw 0.8"` (the mouse; the finger with `--touch`; `pad on` before it: a gamepad's stick).
 
 ## Command line
 

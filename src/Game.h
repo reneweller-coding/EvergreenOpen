@@ -28,6 +28,7 @@
 #include "Scenery.h"
 #include "Touch.h"
 #include "Showcase.h"
+#include "SwingStage.h"
 #include "Ui.h"
 
 #include <future>
@@ -162,6 +163,23 @@ private:
     PuttAimS     m_puttAim;                    ///< the putt's aim point (assist; worked out with the mark's power)
     void updatePuttAim();
     void drawPuttAim();
+    SwingStageS  m_swing;                      ///< the favourite shots, the drawn swing, the strike's effects (GameSwing.cpp)
+    int  favouriteClubHere( int from = -1 ) const;   ///< the club for the golfer's favourite from here (from: instead of the one chosen; -1: not from here)
+    void favouriteCheck();                     ///< the setup changed: does the favourite still fit, can it be chosen?
+    void favouriteAim();                       ///< its start line (the curve, the wind)
+    void favouritePlanned( const Vector3 &rest );   ///< the aim is the planned line, which ends there
+    void favouriteSet( int side );             ///< chooses it (+1 / -1: the curve's side) or lays it aside (0)
+    void favouriteKeys();                      ///< the power shot's and the favourite's buttons
+    void favouriteStruck( const SwingResultS &r );   ///< counts a strike for it, or uses it up
+    void favouriteTakeBack( int player );      ///< a shot taken back gives the charge back as it was
+    void strokeFrame( float dt );              ///< before the input is read: what draws the club
+    bool strokeAim( float dt );                ///< aiming: the drawn swing begins. @return it has
+    bool strokeSwing( float dt );              ///< the drawn swing goes on. @return it is one
+    bool spinSettled();                        ///< after a drawn swing the stick was in the middle again
+    void strikeFelt( const SwingResultS &r, SurfaceE lie );   ///< the strike's sound, sparks, rumble, hold
+    void holedFelt();                          ///< the ball is in: its own moment
+    void rumbleWith( const RumbleS &r ) const;   ///< both motors
+    Camera3D nudged( Camera3D cam ) const;     ///< the camera with the strike's nudge
     float        m_shotWindTime = 0.0f;        ///< the wind's clock when the shot was set up (the mark's wind: no gusts later)
     bool         m_previewDirty = true;
     Vector3      m_aimFocus{};                 ///< the aim camera's focus (the preview's landing, kept still while the marker rises)

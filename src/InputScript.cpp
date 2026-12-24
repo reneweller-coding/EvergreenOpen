@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -51,7 +52,13 @@ void feed( int type, int a = 0, int b = 0, int c = 0 )
 }
 
 // raylib's AutomationEventType (rcore.c keeps it to itself).
-constexpr int KeyUp = 1, KeyDown = 2, MouseUp = 5, MouseDown = 6, MousePosition = 7;
+constexpr int KeyUp = 1, KeyDown = 2, MouseUp = 5, MouseDown = 6, MousePosition = 7, PadConnect = 9, PadUp = 11, PadDown = 12, PadAxis = 13;
+
+/** @return an axis' value in full ranges of the drawn swing (Input.cpp) as the event wants it */
+int padValue( float v )
+{
+    return static_cast<int>( std::clamp( v * 0.95f, -1.0f, 1.0f ) * 32767.0f );
+}
 
 }   // namespace
 
@@ -66,7 +73,7 @@ bool InputScript::load( const std::string &spec, const std::string &out )
         o << in.rdbuf();
         text = o.str();
     }
-    static const char *const known[] = { "key", "hold", "goto", "choose", "page", "expect", "rows", "wait", "until", "swing", "play", "tap", "drag", "set", "shot", "dump", "quit" };
+    static const char *const known[] = { "key", "hold", "goto", "choose", "page", "expect", "rows", "wait", "until", "swing", "draw", "pad", "stick", "play", "tap", "drag", "set", "shot", "dump", "quit" };
     std::istringstream lines( text );
     std::string        line;
     int                number = 0;
@@ -117,8 +124,61 @@ void InputScript::next( int idle )
     m_idle = idle;
 }
 
+void InputScript::letGo()
+{
+    if ( !m_pad ) return feed( MouseUp, MOUSE_BUTTON_LEFT );
+    for ( int a = GAMEPAD_AXIS_LEFT_X; a <= GAMEPAD_AXIS_RIGHT_Y; ++a ) feed( PadAxis, 0, a, 0 );
+}
+
+bool InputScript::drawStep( Game &g, float power, float side, float through )
+{
+    // A hand's movement (SwingStick.h) with the mouse, or with --touch the finger on the swing button.
+    if ( g.m_screen != ScreenE::AIM && g.m_screen != ScreenE::SWING )
+    {
+        if ( m_strokeTime >= 0.0f ) letGo();
+        m_strokeTime = -1.0f;
+        return true;
+    }
+    if ( m_strokeTime < 0.0f )
+    {
+        if ( m_phase++ % 30 != 20 || !g.m_swing.m_draws ) return false;
+        m_strokeFrom = { 0.6f * static_cast<float>( GetScreenWidth() ), 0.5f * static_cast<float>( GetScreenHeight() ) };
+        for ( const TouchControlS &c : g.m_touch.controls() )
+            if ( c.m_id == ControlE::SWING ) m_strokeFrom = c.m_centre;
+        m_curve = StrokeCurveS{};
+        const float mark = g.m_meter.recommend();
+        m_curve.m_power = power > 0.0f ? power : mark > 0.0f ? std::min( mark, 1.0f ) : 0.9f;
+        m_curve.m_side = side;
+        m_curve.m_through = through > 0.0f ? through : 0.34f;
+        if ( through == 0.0f ) m_curve.m_through = 3.0f;
+        m_strokeTime = 0.0f;
+        if ( m_pad ) return false;
+        feed( MousePosition, static_cast<int>( m_strokeFrom.x ), static_cast<int>( m_strokeFrom.y ) );
+        feed( MouseDown, MOUSE_BUTTON_LEFT );
+        return false;
+    }
+    m_strokeTime += 1.0f / 60.0f;
+    const Vector2 p = strokeCurveAt( m_curve, m_strokeTime );
+    if ( m_pad )
+    {
+        const bool left = g.m_settings.m_swingMode == static_cast<int>( SwingModeE::DRAW_LEFT );
+        feed( PadAxis, 0, left ? GAMEPAD_AXIS_LEFT_X : GAMEPAD_AXIS_RIGHT_X, padValue( p.x ) );
+        feed( PadAxis, 0, left ? GAMEPAD_AXIS_LEFT_Y : GAMEPAD_AXIS_RIGHT_Y, padValue( p.y ) );
+    }
+    const float   range = g.m_touch.enabled() ? g.m_touch.strokeRange() : g.m_input.strokeRange();
+    if ( !m_pad ) feed( MousePosition, static_cast<int>( std::lround( m_strokeFrom.x + p.x * range ) ), static_cast<int>( std::lround( m_strokeFrom.y + p.y * range ) ) );
+    if ( m_strokeTime > strokeCurveLength( m_curve ) + 0.1f )
+    {
+        letGo();
+        m_strokeTime = -1.0f;
+        return true;
+    }
+    return false;
+}
+
 bool InputScript::swingStep( Game &g )
 {
+    if ( g.m_settings.m_swingMode != static_cast<int>( SwingModeE::CLICK ) ) return drawStep( g, 0.0f, 0.0f, -1.0f );
     // The meter is read, the clicks are keys: the first at once, the second at the mark, the third at the line.
     const SwingMeter &m = g.m_meter;
     if ( g.m_screen == ScreenE::AIM )
@@ -139,6 +199,7 @@ bool InputScript::swingStep( Game &g )
 
 void InputScript::step( Game &g )
 {
+    if ( m_pad ) feed( PadConnect, 0 );   // the window's own look at the gamepads takes it away every frame
     if ( m_downKey != 0 && --m_downFor < 0 )
     {
         feed( KeyUp, m_downKey );
@@ -226,12 +287,35 @@ void InputScript::step( Game &g )
     {
         if ( swingStep( g ) ) next( 2 );
     }
+    else if ( s.m_name == "draw" )
+    {
+        std::vector<float> v;
+        for ( float x = 0.0f; args >> x; ) v.push_back( x );
+        if ( drawStep( g, !v.empty() ? v[0] : 0.0f, v.size() > 1 ? v[1] : 0.0f, v.size() > 2 ? v[2] : -1.0f ) ) next( 2 );
+    }
+    else if ( s.m_name == "pad" )
+    {
+        m_pad = s.m_text != "off";
+        next( 2 );
+    }
+    else if ( s.m_name == "stick" )
+    {
+        float       x = 0.0f, y = 0.0f, seconds = 0.5f;
+        std::string with;
+        args >> x >> y >> seconds >> with;
+        const bool over = ++m_phase > static_cast<int>( seconds * 60.0f );
+        feed( PadAxis, 0, GAMEPAD_AXIS_RIGHT_X, over ? 0 : padValue( x ) );
+        feed( PadAxis, 0, GAMEPAD_AXIS_RIGHT_Y, over ? 0 : padValue( y ) );
+        feed( with == "lb" && !over ? PadDown : PadUp, 0, GAMEPAD_BUTTON_LEFT_TRIGGER_1 );
+        if ( over ) next( 2 );
+    }
     else if ( s.m_name == "play" )
     {
         if ( m_holesLeft < 0 ) m_holesLeft = std::max( 1, std::atoi( s.m_text.c_str() ) );
         if ( ( g.m_screen == ScreenE::AIM || g.m_screen == ScreenE::SWING ) && !g.computerTurn() ) (void)swingStep( g );
         else if ( g.m_screen == ScreenE::CHOICE ) { if ( m_phase++ % 30 == 25 && g.m_screenTime > 0.6f ) press( KEY_SPACE ); }   // the ball proposed
         else m_phase = std::max( m_phase, 1 );
+        if ( m_strokeTime >= 0.0f && g.m_screen != ScreenE::AIM && g.m_screen != ScreenE::SWING ) (void)drawStep( g, 0.0f, 0.0f, -1.0f );   // it struck: let go
         if ( g.m_screen == ScreenE::INTRO && g.m_screenTime > 0.4f ) press( KEY_X );
         if ( g.m_screen == ScreenE::HOLE_DONE && g.m_screenTime > 1.5f )
         {
