@@ -1355,7 +1355,7 @@ void drawHud( const HudContextS &h0 )
         // On a phone a button may be there as well: then the nearest gap beside or below.
         const float narrow = S( 320 );
         if ( h.m_touch && h.m_toastX < 0.0f && !free( { W * 0.5f - narrow * 0.5f, h.m_toastY, narrow, th } ) )
-            for ( int k = 0; k < 60 && h.m_toastX < 0.0f; ++k )
+            for ( int k = 0; k < 156 && h.m_toastX < 0.0f; ++k )
             {
                 const float x = W * 0.5f - narrow * 0.5f + ( k % 2 ? 1.0f : -1.0f ) * S( 24.0f * ( ( k % 12 + 1 ) / 2 ) ),
                             y = h.m_toastY + S( 14.0f * ( k / 12 ) );
