@@ -161,7 +161,10 @@ def itch_theme():
         im.paste(q, (x, base - q.height), q)
         x += q.width + 12
     save_jpg(im, "Deploy", "itch", "banner.jpg", quality=93)
-    back = cover(still("park", 7.3), 1920, 1080, 0.5, 0.5, 1.0).filter(ImageFilter.GaussianBlur(7))
+    # The background runs out into the page's own green (#4d8a34) at the bottom: no edge on a tall window, where it does not repeat.
+    back = cover(still("park", 7.3), 2560, 1440, 0.5, 0.5, 1.0).filter(ImageFilter.GaussianBlur(9))
+    fade = Image.linear_gradient("L").resize((2560, 520))
+    back.paste((0x4D, 0x8A, 0x34), (0, 920), fade)
     save_jpg(back, "Deploy", "itch", "background.jpg", quality=86)
 
 
