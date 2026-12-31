@@ -54,13 +54,20 @@ def shoot(name):
 
 # --- putting together ---------------------------------------------------------------------------------------------------
 
-SCREENS = ["beech", "putt", "heath", "winter", "title", "night"]   # itch.io's screenshots, in this order
+SCREENS = ["beech", "putt", "heath", "winter", "title", "night", "alm", "lakes"]   # itch.io's screenshots, in this order
 KEY, KEY_2 = "key", "key2"        # the pictures behind the logo: golfer and dachshund, nothing written on them
 SOCIAL_CUT, COVER_CUT = {"ax": 0.1, "ay": 0.8, "zoom": 1.2}, {"ax": 0.62, "ay": 1.0, "zoom": 1.15}   # the golfer right of the logo
 
 
 def picture(name):
     return Image.open(os.path.join(OUT, name + ".png")).convert("RGB")
+
+
+def still(take, at):
+    """A moment out of the film takes (tools/make_video.py), where the flyover has ended and nothing is written on the picture yet."""
+    p = os.path.join(OUT, f"still_{take}.png")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", str(at), "-i", os.path.join(ROOT, "work", "video", "rec", take + ".mp4"), "-frames:v", "1", p], check=True)
+    return Image.open(p).convert("RGB")
 
 
 def cover(im, w, h, ax=0.5, ay=0.5, zoom=1.0):
@@ -103,6 +110,7 @@ def make():
     key = picture(KEY)
     social(key)
     itch_cover(key)
+    itch_theme()
     thumbnail(key, "trailer", SOCIAL_CUT)
     thumbnail(picture(KEY_2), "gameplay", SOCIAL_CUT)
 
@@ -125,6 +133,22 @@ def itch_cover(key):
     lg = logo(380)
     im.paste(lg, (16, 12), lg)
     im.save(os.path.join(ROOT, "Deploy", "itch", "cover.png"), optimize=True)
+
+
+def itch_theme():
+    """The page's banner (the logo's letters over a course) and its background, soft enough to lie behind text."""
+    im = cover(still("beech", 7.3), 960, 260, 0.5, 0.3, 1.0)
+    whole = Image.open(LOGO).convert("RGBA")
+    parts = [whole.crop((0, top, whole.width, bottom)) for top, bottom in ((248, 508), (512, 718))]   # its two lines, here side by side
+    parts = [q.crop(q.getbbox()) for q in parts]
+    parts = [q.resize((round(q.width * 0.49), round(q.height * 0.49)), Image.LANCZOS) for q in parts]
+    x, base = (960 - sum(q.width for q in parts) - 12) // 2, 186
+    for q in parts:
+        im.paste(q, (x, base - q.height), q)
+        x += q.width + 12
+    save_jpg(im, "Deploy", "itch", "banner.jpg", quality=93)
+    back = cover(still("park", 7.3), 1920, 1080, 0.5, 0.5, 1.0).filter(ImageFilter.GaussianBlur(7))
+    save_jpg(back, "Deploy", "itch", "background.jpg", quality=86)
 
 
 def thumbnail(back, kind, cut):

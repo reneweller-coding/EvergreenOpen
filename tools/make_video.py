@@ -89,7 +89,7 @@ def sheet(name):
     step = 2 if length(name) > 40 else 1
     n = int(length(name) / step)
     run(["ffmpeg", "-y", "-v", "error", "-i", path("rec", name + ".mp4"), "-vf",
-         f"fps=1/{step}:start_time=0:round=down,scale=384:-1,tile=6x{(n + 6) // 6}", "-frames:v", "1", path("sheet", name + ".png")])
+         f"fps=1/{step}:start_time=0:round=up,scale=384:-1,tile=6x{(n + 6) // 6}", "-frames:v", "1", path("sheet", name + ".png")])
     im = Image.open(path("sheet", name + ".png")).convert("RGB")
     d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, 26)
     for k in range(n + 1):
@@ -106,9 +106,44 @@ MUSIC = {"title": "title", "park": "parkland", "lakes": "lakes", "dune": "links"
 CREAM, AMBER, GLASS = (255, 246, 224), (255, 196, 84), (24, 40, 30)
 LINKS = ["reneweller-coding.itch.io/evergreen-open", "github.com/reneweller-coding/EvergreenOpen"]
 
-# The trailer: take, start (s), length (bars), words. The gameplay video: take, start, seconds, title, line below.
-TRAILER = []
-GAMEPLAY = []
+# The trailer: take, start (s), length (bars), words. The gameplay video: take, start, seconds, title, line below. The first shot
+# carries the logo, the last one the links.
+TRAILER = [
+    ("beech", 0.0, 2, "A cosy arcade golf game"),
+    ("park", 8.6, 2, "Eight classic courses"),
+    ("lakes", 11.2, 1, ""),
+    ("dune", 13.0, 1, ""),
+    ("cherry", 11.4, 1, ""),
+    ("alm", 15.3, 1, ""),
+    ("beech", 12.6, 1, ""),
+    ("vine", 12.4, 1, ""),
+    ("heath", 7.7, 2, "Three clicks make the swing"),
+    ("cherry", 26.4, 2, "Read the green, hole the putt"),
+    ("lakes", 43.4, 2, "A dachshund holds the flag"),
+    ("winter", 5.3, 2, "Four seasons"),
+    ("night", 5.3, 2, "Night rounds by lantern light"),
+    ("crowd", 65.2, 1, "Tournaments with a crowd"),
+    ("mini", 41.8, 2, "Minigolf"),
+    ("walk", 8.4, 1, "And time for a rest"),
+    ("title", 2.0, 3, ""),
+]
+GAMEPLAY = [
+    ("park", 0.0, 7.4, "Lindenhain", "Eight courses, played by the game itself"),
+    ("park", 7.4, 30.4, "Lindenhain", "A park with ponds and old trees  ·  Ole"),
+    ("lakes", 0.0, 59.4, "Silbersee", "Woods and lakes  ·  Tilda"),
+    ("dune", 0.0, 37.0, "Dünenkamm", "Links golf by the sea  ·  Mats"),
+    ("beech", 0.0, 44.4, "Goldbuche", "Beech woods below the castle  ·  Frieda"),
+    ("alm", 24.8, 40.4, "Almwiese", "Alpine meadows  ·  Hinnerk"),
+    ("cherry", 0.0, 32.0, "Kirschgarten", "Cherry trees in blossom  ·  Juna"),
+    ("heath", 0.0, 52.8, "Heidekamp", "Heather and a windmill  ·  Bruno"),
+    ("vine", 0.0, 45.4, "Rebenhang", "Vineyards on terraces  ·  Selma"),
+    ("winter", 0.0, 55.4, "Winter", "Every course in every season"),
+    ("night", 4.4, 28.8, "Night round", "Lanterns, fireflies and a ball that glows"),
+    ("crowd", 35.8, 32.0, "Tournament", "The last hole, with a crowd around the green"),
+    ("mini", 34.4, 13.2, "Minigolf", "Nine lanes behind the clubhouse"),
+    ("walk", 0.0, 26.0, "A walk", "Stroll across the course, sit down, somebody joins you"),
+    ("title", 1.0, 11.0, "Get the game", ""),
+]
 
 
 def font(size):
@@ -182,7 +217,7 @@ def piece(k, take, start, seconds, card, out, blur=False, fade=(0.0, 0.0), card_
         until = min(card_for or n / FPS, n / FPS)
         cmd += ["-loop", "1", "-framerate", FPS, "-i", card]
         graph += f"[v];[1:v]format=rgba,fade=t=in:st=0.15:d=0.3:alpha=1,fade=t=out:st={until - 0.4:.3f}:d=0.3:alpha=1[c];[v][c]overlay=0:0:shortest=0"
-    run(cmd + ["-filter_complex", graph + ",format=yuv420p[o]", "-map", "[o]", "-an", "-frames:v", n, "-r", FPS, "-c:v", "libx264", "-preset", "medium",
+    run(cmd + ["-filter_complex", graph + ",format=yuv420p[o]", "-map", "[o]", "-an", "-frames:v", n, "-r", FPS, "-c:v", "libx264", "-preset", "faster",
                "-crf", "17", "-threads", "6", out])
     return n
 
@@ -261,9 +296,12 @@ def gameplay():
         out, card = path("cut", f"g{k:02d}.mp4"), path("cut", f"g{k:02d}.png")
         first, last = k == 0, k == len(GAMEPLAY) - 1
         card_logo(line, card) if first else card_end(card) if last else card_place(title, line, card)
-        jobs.append(((k, take, start, seconds, card, out), {"blur": last, "fade": (0.4, 1.2 if last else 0.4), "card_for": 99 if last or first else 6.5}))
+        cut = GAMEPLAY[k + 1][:2] != (take, start + seconds) if not last else True   # the next shot goes on where this one ends: no fade
+        into = not first and GAMEPLAY[k - 1][0] == take
+        jobs.append(((k, take, start, seconds, card, out), {"blur": last, "fade": (0.0 if into else 0.4, 1.2 if last else 0.4 if cut else 0.0), "card_for": 99 if last else 6.5}))
         parts.append(out)
-        marks.append((int(at), title))
+        if not marks or marks[-1][1] != title:
+            marks.append((int(at), title))
         at += round(seconds * FPS) / FPS
     ns = make(jobs)
     total = sum(ns) * RATE // FPS
@@ -295,7 +333,7 @@ Source code on GitHub: https://github.com/reneweller-coding/EvergreenOpen
 
 Early access: version 0.9 is complete to play and looking for people who tell me how it feels.
 
-Free and open source under the AGPL-3.0, for Windows, Linux and the Steam Deck. The music (ACE-Step 1.5) and the voices (Qwen3-TTS) come from AI models run on my own computer; the code was written together with Claude."""
+Free and open source under the AGPL-3.0, for Windows, Linux and the Steam Deck. The music (ACE-Step 1.5), the voices (Qwen3-TTS), some sounds and two ground textures come from AI models run on my own computer; the code was written together with Claude."""
 TAGS = ["Evergreen Open", "golf game", "arcade golf", "cosy game", "cozy game", "cute game", "minigolf", "relaxing game", "local multiplayer", "indie game",
         "free game", "open source game", "open source", "raylib", "Windows", "Linux", "Steam Deck"]
 
