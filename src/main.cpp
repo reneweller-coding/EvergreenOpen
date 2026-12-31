@@ -25,6 +25,7 @@
 #include "ShaderCheck.h"
 #include "Sim.h"
 #include "Skin.h"
+#include "SystemLanguage.h"
 #include "Ui.h"
 
 #include <raylib.h>
@@ -130,6 +131,7 @@ int main( int argc, char **argv )
     // The Deck: fullscreen. High runs there in its own render profile (Renderer.h: shadow map 2048, a cheaper mirror,
     // earlier far versions): about 7.5 ms median, 10 ms at 95 % on the pond holes (was 11 / 15 ms; medium 6 / 7 ms).
     if ( !hadFile && runningOnSteamDeck() ) settings.m_fullscreen = true;
+    if ( !hadFile ) settings.m_language = languageGuess( systemLanguage() );
     if ( launch.m_display >= 0 ) settings.m_fullscreen = launch.m_display == 1;
 
     SetTraceLogLevel( launch.background() || onAndroid() ? LOG_INFO : LOG_WARNING );   // Android: the log is the only way to see inside

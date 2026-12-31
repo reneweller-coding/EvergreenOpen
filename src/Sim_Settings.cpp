@@ -13,6 +13,7 @@
 #include "Lang.h"
 #include "Menu.h"
 #include "Sim.h"
+#include "SystemLanguage.h"
 
 #include <cmath>
 #include <cstdlib>
@@ -85,6 +86,12 @@ void settingsSuite( SimLog &log, unsigned seed )
         GraphicsWatch once;
         for ( int k = 0; k < 60 * 60; ++k ) once.frame( k > 600 && k < 900 ? 0.05f : 1.0f / 60.0f, 60.0f );
         log.check( once.verdict() == 0, "a few slow seconds in a smooth hole do not count" );
+    }
+    {   // The language of the first start.
+        for ( const char *t : { "de", "de-DE", "de-AT", "de_CH.UTF-8", "DE" } ) log.check( languageGuess( t ) == 0, "a system in \"%s\" starts in German", t );
+        for ( const char *t : { "en-US", "en_US.UTF-8", "fr", "nl-NL", "den", "C", "C.UTF-8", "POSIX", "" } )
+            log.check( languageGuess( t ) == 1, "a system in \"%s\" starts in English", t );
+        log.info( "this system: \"%s\"", systemLanguage().c_str() );
     }
     {   // The page about the game: every work in it has a licence's text.
         bool whole = licences().size() >= 15;

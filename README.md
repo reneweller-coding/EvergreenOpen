@@ -2,7 +2,7 @@
 
 Ein gemütliches, niedliches Arcade-Golfspiel: Drei-Klick-Schwung, acht Plätze in warmen Landschaften, runde
 Spielzeugfiguren mit eigenen Outfits, Begleiter-Tiere, Tiere am Wegesrand, Wetter und Jahreszeiten, Turniere, Training,
-Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.9.0. Der Plan steht
+Minigolf und Spaziergänge. C++20 mit raylib 5.5, für Windows, Linux/Steam Deck und Android. Version 0.9.1. Der Plan steht
 in `docs/PLAN.md` und `docs/PLAN_0.5.md` bis `docs/PLAN_0.8.md`, der Aufbau des Codes in `docs/ARCHITECTURE.md`, die Plattformen in
 `docs/PLATFORMS.md`, offene Punkte in `docs/OPEN_POINTS.md`.
 
@@ -468,7 +468,7 @@ Android (NDK 27, Build-Tools in `C:\Android-Buildtools`, kein Gradle):
 `sign_android.ps1` legt beim ersten Mal den Schlüssel an (`%USERPROFILE%\EvergreenOpen-Key`, nie im Git). Ein Telefon nimmt Updates
 nur mit demselben Schlüssel an: den Ordner sichern, das Passwort aufschreiben.
 
-Die Version (`<version>`, jetzt 0.9.0) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommen
+Die Version (`<version>`, jetzt 0.9.1) steht an einer Stelle: `project( Evergreen VERSION ... )` in `CMakeLists.txt`; daraus kommen
 `EVERGREEN_VERSION` im Code (klein auf dem Titelbild) und die beiden Versionsangaben der Android-Version (1.2.3 wird 10203).
 
 Pakete nach `dist/` (nicht im Git), jedes gegen `assets/` geprüft:
