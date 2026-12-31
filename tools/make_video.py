@@ -10,6 +10,7 @@ The game films itself (`--film`, src/Film.h): a hidden window, 60 pictures a sec
 comes from the game's own mixer without the music; the music (the same pieces the game plays) is laid under the cut, so that it
 does not jump at every cut. Everything goes to work/video (not in the repository). Needs ffmpeg, numpy, Pillow.
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -122,7 +123,7 @@ TRAILER = [
     ("lakes", 43.4, 2, "A dachshund holds the flag"),
     ("winter", 5.3, 2, "Four seasons"),
     ("night", 5.3, 2, "Night rounds by lantern light"),
-    ("crowd", 65.2, 1, "Tournaments with a crowd"),
+    ("crowd", 62.1, 1, "Tournaments with a crowd"),
     ("mini", 41.8, 2, "Minigolf"),
     ("walk", 8.4, 1, "And time for a rest"),
     ("title", 2.0, 3, ""),
@@ -139,7 +140,7 @@ GAMEPLAY = [
     ("vine", 0.0, 45.4, "Rebenhang", "Vineyards on terraces  ·  Selma"),
     ("winter", 0.0, 55.4, "Winter", "Every course in every season"),
     ("night", 4.4, 28.8, "Night round", "Lanterns, fireflies and a ball that glows"),
-    ("crowd", 35.8, 32.0, "Tournament", "The last hole, with a crowd around the green"),
+    ("crowd", 35.4, 29.2, "Tournament", "The last hole, with a crowd around the green"),
     ("mini", 34.4, 13.2, "Minigolf", "Nine lanes behind the clubhouse"),
     ("walk", 0.0, 26.0, "A walk", "Stroll across the course, sit down, somebody joins you"),
     ("title", 1.0, 11.0, "Get the game", ""),
@@ -260,10 +261,26 @@ def finish(parts, mix, out):
     print(f"{os.path.relpath(out, ROOT)}: {len(mix) / RATE:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB")
 
 
+def recipe(j):
+    """Everything a shot's file depends on: its arguments, its take, its card."""
+    (_, take, _, seconds, card, _), _ = j
+    drawn = hashlib.md5(Image.open(card).tobytes()).hexdigest() if card else ""
+    return round(seconds * FPS), f"{j} {os.path.getmtime(path('rec', take + '.mp4'))} {drawn}"
+
+
 def make(jobs):
-    """Cuts all shots, some at a time; each job is the arguments of piece()."""
+    """Cuts all shots, some at a time; each job is the arguments of piece(). A shot that has not changed keeps its file."""
+    def one(j):
+        n, says = recipe(j)
+        out = j[0][5]
+        note = out + ".txt"
+        if not (os.path.exists(out) and os.path.exists(note) and open(note, encoding="utf-8").read() == says):
+            piece(*j[0], **j[1])
+            with open(note, "w", encoding="utf-8") as f:
+                f.write(says)
+        return n
     with ThreadPoolExecutor(4) as pool:
-        return list(pool.map(lambda j: piece(*j[0], **j[1]), jobs))
+        return list(pool.map(one, jobs))
 
 
 def trailer():
