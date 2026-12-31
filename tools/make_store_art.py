@@ -4,10 +4,11 @@
     python G:\\Tools\\Games\\gpu_card.py run --label "Evergreen: pictures" --below-normal -- python tools\\make_store_art.py shoot [NAME ...]
     python tools\\make_store_art.py make
 
-shoot takes the pictures into work/art (hidden windows, a settings folder of its own). make writes
+shoot takes the pictures into work/art (hidden windows, a settings folder of its own). make needs them and two takes of
+tools/make_video.py (beech, park) and writes
     docs/shots/*.jpg            the README's pictures (1280 wide)
     docs/social-preview.jpg     GitHub's social picture (1280x640, under 1 MB)
-    Deploy/itch/cover.png       itch.io's cover (630x500)
+    Deploy/itch/cover.png       itch.io's cover (630x500), with banner.jpg and background.jpg for the page's theme
     Deploy/itch/shots/*.jpg     itch.io's screenshots, in order (1920x1080)
     dist/trailer/*.jpg          the videos' thumbnails (1280x720)
 """
@@ -37,10 +38,16 @@ SHOTS = {
     "putt":   (6, "--play --no-intro --course 5 --hole 3 --holes 18 --weather 0 --start green --character 5", {}, ""),
     "title":  (6, "--title --xmas 0 --season 1", {}, ""),
 }
+# The pictures behind the logo: a golfer who cheers and the dachshund, nothing written on them.
+CLOSE = "--play --no-intro --holes 18 --weather 0 --closeup --angle 150 --dist 5.5 --height 1.1 --pose 0.0 --react 3"
+KEYS = {
+    "key":    (5, CLOSE + " --course 3 --hole 10 --character 0", {}, ""),
+    "key2":   (5, CLOSE + " --course 5 --hole 16 --character 5", {}, ""),
+}
 
 
 def shoot(name):
-    at, args, env, extra = SHOTS[name]
+    at, args, env, extra = {**SHOTS, **KEYS}[name]
     home = os.path.join(OUT, "set", name)
     os.makedirs(home, exist_ok=True)
     known = "".join(f"stat:critter:{a}=1\n" for a in ANIMALS)   # no messages, and no help for beginners, in the picture
@@ -55,8 +62,8 @@ def shoot(name):
 # --- putting together ---------------------------------------------------------------------------------------------------
 
 SCREENS = ["beech", "putt", "heath", "winter", "title", "night", "alm", "lakes"]   # itch.io's screenshots, in this order
-KEY, KEY_2 = "key", "key2"        # the pictures behind the logo: golfer and dachshund, nothing written on them
-SOCIAL_CUT, COVER_CUT = {"ax": 0.1, "ay": 0.8, "zoom": 1.2}, {"ax": 0.62, "ay": 1.0, "zoom": 1.15}   # the golfer right of the logo
+SOCIAL_CUT = {"ax": 0.1, "ay": 1.0, "zoom": 1.2}   # the golfer right of the logo
+COVER_CUT = (520, 60, 1000)                        # left, top, height: the golfer and the dog below the letters
 
 
 def picture(name):
@@ -83,6 +90,14 @@ def logo(width):
     return im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
 
 
+def letters(width, line=0):
+    """One of the logo's two lines alone; the width is the first line's, the second keeps its size to it."""
+    whole = Image.open(LOGO).convert("RGBA")
+    first, one = [q.crop(q.getbbox()) for q in (whole.crop((0, 248, whole.width, 508)), whole.crop((0, *((248, whole.width, 508), (512, whole.width, 718))[line])))]
+    k = width / first.width
+    return one.resize((round(one.width * k), round(one.height * k)), Image.LANCZOS)
+
+
 def shade(im, box, dark):
     """A soft dark patch, so that light words can be read on a light picture."""
     m = Image.new("L", im.size, 0)
@@ -107,12 +122,12 @@ def make():
         save_jpg(picture(n).resize((1280, 720), Image.LANCZOS), "docs", "shots", n + ".jpg")
     for k, n in enumerate(SCREENS):
         save_jpg(picture(n), "Deploy", "itch", "shots", f"{k + 1}_{n}.jpg", quality=92)
-    key = picture(KEY)
+    key = picture("key")
     social(key)
     itch_cover(key)
     itch_theme()
     thumbnail(key, "trailer", SOCIAL_CUT)
-    thumbnail(picture(KEY_2), "gameplay", SOCIAL_CUT)
+    thumbnail(picture("key2"), "gameplay", SOCIAL_CUT)
 
 
 def social(key):
@@ -129,19 +144,18 @@ def social(key):
 
 
 def itch_cover(key):
-    im = cover(key, 630, 500, **COVER_CUT)
-    lg = logo(380)
-    im.paste(lg, (16, 12), lg)
+    x, y, h = COVER_CUT
+    im = key.crop((x, y, x + round(h * 1.26), y + h)).resize((630, 500), Image.LANCZOS)
+    ever, open_ = letters(602), letters(602, 1)
+    im.paste(ever, (14, 14), ever)
+    im.paste(open_, (610 - open_.width, 144), open_)
     im.save(os.path.join(ROOT, "Deploy", "itch", "cover.png"), optimize=True)
 
 
 def itch_theme():
     """The page's banner (the logo's letters over a course) and its background, soft enough to lie behind text."""
     im = cover(still("beech", 7.3), 960, 260, 0.5, 0.3, 1.0)
-    whole = Image.open(LOGO).convert("RGBA")
-    parts = [whole.crop((0, top, whole.width, bottom)) for top, bottom in ((248, 508), (512, 718))]   # its two lines, here side by side
-    parts = [q.crop(q.getbbox()) for q in parts]
-    parts = [q.resize((round(q.width * 0.49), round(q.height * 0.49)), Image.LANCZOS) for q in parts]
+    parts = [letters(600), letters(600, 1)]
     x, base = (960 - sum(q.width for q in parts) - 12) // 2, 186
     for q in parts:
         im.paste(q, (x, base - q.height), q)
@@ -166,7 +180,7 @@ if __name__ == "__main__":
     what, names = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
     if what == "shoot":
         with ThreadPoolExecutor(3) as pool:
-            list(pool.map(shoot, names or SHOTS))
+            list(pool.map(shoot, names or [*SHOTS, *KEYS]))
     elif what == "make":
         make()
     else:

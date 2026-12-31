@@ -44,7 +44,7 @@ TAKES = {
     "vine":   (90, "--demo --course 7 --hole 9 --holes 18 --weather 0 --character 7", {}, ""),
     "winter": (90, "--demo --course 0 --hole 3 --holes 18 --season 3 --xmas 1 --character 1", {}, ""),
     "night":  (80, "--demo --course 1 --hole 3 --holes 18 --weather 0 --character 4", {"EVERGREEN_NIGHT": "1", "EVERGREEN_MOOD": "3"}, ""),
-    "crowd":  (95, "--demo --course 0 --hole 18 --holes 18 --weather 1 --character 5", {"EVERGREEN_CROWD": "3"}, ""),
+    "crowd":  (66, "--demo --course 0 --hole 18 --holes 18 --weather 1 --character 5", {"EVERGREEN_CROWD": "3"}, ""),
     "mini":   (70, "--demo --hole 1 --character 0", {"EVERGREEN_EVENT": "minigolf"}, ""),
     "walk":   (60, "--demo --course 5 --hole 5 --character 5", {"EVERGREEN_EVENT": "walk"}, ""),
 }
