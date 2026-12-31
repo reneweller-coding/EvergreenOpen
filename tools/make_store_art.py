@@ -6,7 +6,7 @@
 
 shoot takes the pictures into work/art (hidden windows, a settings folder of its own). make writes
     docs/shots/*.jpg            the README's pictures (1280 wide)
-    docs/social-preview.png     GitHub's social picture (1280x640, under 1 MB)
+    docs/social-preview.jpg     GitHub's social picture (1280x640, under 1 MB)
     Deploy/itch/cover.png       itch.io's cover (630x500)
     Deploy/itch/shots/*.jpg     itch.io's screenshots, in order (1920x1080)
     dist/trailer/*.jpg          the videos' thumbnails (1280x720)
@@ -54,8 +54,9 @@ def shoot(name):
 
 # --- putting together ---------------------------------------------------------------------------------------------------
 
-SCREENS = ["beech", "putt", "heath", "title", "winter", "lakes"]   # itch.io's screenshots, in this order
-KEY = "key"                                                        # the picture behind the logo: golfer and dachshund, nothing written on it
+SCREENS = ["beech", "putt", "heath", "winter", "title", "night"]   # itch.io's screenshots, in this order
+KEY, KEY_2 = "key", "key2"        # the pictures behind the logo: golfer and dachshund, nothing written on them
+SOCIAL_CUT, COVER_CUT = {"ax": 0.1, "ay": 0.8, "zoom": 1.2}, {"ax": 0.62, "ay": 1.0, "zoom": 1.15}   # the golfer right of the logo
 
 
 def picture(name):
@@ -88,20 +89,6 @@ def words(im, xy, text, size, fill=CREAM, anchor="mm"):
     d.text(xy, text, font=f, fill=fill, anchor=anchor, stroke_width=1, stroke_fill=fill)
 
 
-def framed(im, small, xy, tilt):
-    """A small picture like a photo on the pin board."""
-    b = 9
-    p = Image.new("RGBA", (small.width + 2 * b, small.height + 2 * b), (255, 250, 238, 255))
-    p.paste(small, (b, b))
-    p = p.rotate(tilt, Image.BICUBIC, expand=True)
-    s = Image.new("RGBA", p.size, (0, 0, 0, 0))
-    s.putalpha(p.getchannel("A").point(lambda v: v * 120 // 255))
-    big = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    big.paste(s, (xy[0] + 4, xy[1] + 8), s)
-    im.paste(Image.alpha_composite(im.convert("RGBA"), big.filter(ImageFilter.GaussianBlur(7))).convert("RGB"))
-    im.paste(p, xy, p)
-
-
 def save_jpg(im, *rel, quality=88):
     p = os.path.join(ROOT, *rel)
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -116,39 +103,38 @@ def make():
     key = picture(KEY)
     social(key)
     itch_cover(key)
-    for kind in ("trailer", "gameplay"):
-        thumbnail(key if kind == "trailer" else picture("beech"), kind)
+    thumbnail(key, "trailer", SOCIAL_CUT)
+    thumbnail(picture(KEY_2), "gameplay", SOCIAL_CUT)
 
 
 def social(key):
-    im = cover(key, 1280, 640)
-    lg = logo(560)
-    im.paste(lg, (50, 40), lg)
-    words(im, (330, 420), "A cosy arcade golf game", 40)
-    words(im, (330, 476), "Free and open source", 32, AMBER)
-    words(im, (330, 520), "Windows  ·  Linux  ·  Steam Deck", 32)
-    for k, (n, t) in enumerate((("putt", 3), ("cherry", -2), ("heath", 2))):
-        framed(im, picture(n).resize((256, 144), Image.LANCZOS), (984, 22 + 200 * k), t)
-    p = os.path.join(ROOT, "docs", "social-preview.png")
-    im.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.FLOYDSTEINBERG).save(p, optimize=True)
-    print("docs/social-preview.png", os.path.getsize(p) // 1024, "KB")
+    im = cover(key, 1280, 640, **SOCIAL_CUT)
+    shade(im, (-80, 330, 600, 720), 150)
+    lg = logo(520)
+    im.paste(lg, (44, 34), lg)
+    words(im, (304, 408), "A cosy arcade golf game", 44)
+    words(im, (304, 474), "Free and open source", 36, AMBER)
+    words(im, (304, 528), "Windows  ·  Linux  ·  Steam Deck", 34)
+    p = os.path.join(ROOT, "docs", "social-preview.jpg")
+    im.save(p, quality=93, optimize=True)
+    print("docs/social-preview.jpg", os.path.getsize(p) // 1024, "KB")
 
 
 def itch_cover(key):
-    im = cover(key, 630, 500)
-    lg = logo(420)
-    im.paste(lg, ((630 - lg.width) // 2, 14), lg)
+    im = cover(key, 630, 500, **COVER_CUT)
+    lg = logo(380)
+    im.paste(lg, (16, 12), lg)
     im.save(os.path.join(ROOT, "Deploy", "itch", "cover.png"), optimize=True)
 
 
-def thumbnail(back, kind):
-    im = cover(back, 1280, 720)
-    lg = logo(760)
-    im.paste(lg, (40, 40), lg)
-    d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, 84)
+def thumbnail(back, kind, cut):
+    im = cover(back, 1280, 720, **cut)
+    lg = logo(620)
+    im.paste(lg, (36, 30), lg)
+    d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, 88)
     w = d.textlength(kind.upper(), font=f) + 90
-    d.rounded_rectangle((40, 560, 40 + w, 680), 30, fill=(24, 40, 30))
-    d.text((40 + w / 2, 620), kind.upper(), font=f, fill=AMBER, anchor="mm", stroke_width=2, stroke_fill=AMBER)
+    d.rounded_rectangle((40, 566, 40 + w, 686), 30, fill=(24, 40, 30))
+    d.text((40 + w / 2, 626), kind.upper(), font=f, fill=AMBER, anchor="mm", stroke_width=3, stroke_fill=AMBER)
     save_jpg(im, "dist", "trailer", f"evergreen-open_{kind}.jpg", quality=92)
 
 

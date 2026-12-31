@@ -347,6 +347,8 @@ private:
     float m_slowWant = 1.0f;                 ///< how slow it wants
     float m_slowStart = 0.0f;                ///< --show slowmo: when it began
     float m_slowHold = 0.0f;                 ///< seconds the slow motion stays after the moment
+    float m_slowSpent = 0.0f;                ///< seconds of slow motion this shot has had by the cup (SlowMost)
+    float m_replaySlow = 0.0f;               ///< the same in the replay
 
     // Replay.
     std::vector<FrameS> m_frames;

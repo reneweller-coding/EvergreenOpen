@@ -29,6 +29,8 @@ namespace evergreen
 namespace
 {
 
+constexpr float SlowMost = 2.4f;   ///< so long the slow motion by the cup lasts at most (s)
+
 const Color Gold = { 250, 206, 92, 255 };
 const Color Friendly = { 140, 214, 120, 255 };
 const Color Calm = { 236, 230, 220, 255 };
@@ -160,6 +162,7 @@ void Showcase::shotStruck( const HolePlay &play, const ShotFactsS &facts )
     m_replayPending = -1.0f;
     m_slowUsed = false;
     m_slowTrig = false;
+    m_slowSpent = 0.0f;
     m_scaleTarget = 1.0f;
     m_vignetteTarget = 0.0f;
     m_readout = {};
@@ -292,7 +295,8 @@ void Showcase::flight( const HolePlay &play, const std::vector<BallEventS> &even
     // A side shot of a ball that comes down by the green: the low camera there for the roll.
     if ( m_cam == CamModeE::SIDE && b.m_landed && m_camSince > 1.2f && dist2( b.m_pos, pin ) < 35.0f ) cutTo( CamModeE::GREENSIDE );
 
-    // Slow motion: the ball near the cup (chip-ins, near-aces, the flagstick, the lip), a long putt's last half metre.
+    // Slow motion: the ball near the cup (chip-ins, near-aces, the flagstick, the lip), a long putt's last half metre. A moment, not
+    // the whole roll: a ball that creeps to its rest does so at its own pace again after SlowMost seconds.
     const float toCup = dist2( b.m_pos, pin );
     const float speed = Vector3Length( b.m_vel );
     bool        slow = false;
@@ -305,6 +309,7 @@ void Showcase::flight( const HolePlay &play, const std::vector<BallEventS> &even
         slow = true, want = 0.3f;
     else if ( m_facts.m_stroke == 1 && m_facts.m_par == 3 && b.m_landed && toCup < 5.0f && speed > 0.1f )
         slow = true, want = 0.45f;
+    slow = slow && m_slowSpent < SlowMost;
     if ( m_forceSlow && b.m_landed && m_frames.size() > 2 && ( !m_slowUsed || m_slowHold > 0.0f || m_scaleTarget < 1.0f ) && m_shotTime < 30.0f )
     {
         // --show slowmo: from the first bounce on for two seconds (screenshots of the moment).
@@ -542,6 +547,7 @@ void Showcase::update( float dt, bool aiming, bool result, const Camera3D &camer
     else if ( ( m_slowHold -= dt ) <= 0.0f )
         m_scaleTarget = 1.0f;
     m_slowTrig = false;
+    if ( m_scaleTarget < 1.0f ) m_slowSpent += dt;
     if ( !m_inShot && !result ) m_scaleTarget = 1.0f;
     m_scale = approach( m_scale, m_scaleTarget, m_scaleTarget < m_scale ? 9.0f : 3.0f, dt );
 
@@ -551,8 +557,9 @@ void Showcase::update( float dt, bool aiming, bool result, const Camera3D &camer
     {
         const Vector3 pin = m_terrain ? m_terrain->pin() : Vector3{};
         const float   near = dist2( m_replayBall, pin );
-        const float   speed = near < 2.6f && m_replayBall.y - pin.y < 1.6f ? 0.32f : 1.0f;
-        m_replayT += dt * speed;
+        const bool    slow = near < 2.6f && m_replayBall.y - pin.y < 1.6f && m_replaySlow < SlowMost;
+        if ( slow ) m_replaySlow += dt;
+        m_replayT += dt * ( slow ? 0.32f : 1.0f );
         // The ball between the recorded moments.
         auto it = std::lower_bound( m_frames.begin(), m_frames.end(), m_replayT, []( const FrameS &f, float t ) { return f.m_t < t; } );
         if ( it == m_frames.end() ) m_replayBall = m_frames.back().m_pos;
@@ -680,6 +687,7 @@ bool Showcase::startReplay()
     m_replayTo = m_frames.back().m_t;
     m_replayFrom = std::max( m_frames.front().m_t, m_replayTo - 5.5f );
     m_replayT = m_replayFrom;
+    m_replaySlow = 0.0f;
     m_replayNear = false;
     ++m_cut;
     m_replayBall = m_frames.front().m_pos;

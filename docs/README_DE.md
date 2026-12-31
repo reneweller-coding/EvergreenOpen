@@ -41,6 +41,10 @@ Küste), **Goldbuche** (Herbstwald), **Almwiese** (Berge), **Kirschgarten** (Obs
 - **Touch:** Figur und Golftasche stehen frei neben den Knöpfen, auch gespiegelt und in der ausführlichen Anzeige.
 - **Anzeige:** Schriftbänder wie „Birdie!“ weichen der Fahne aus, das Kraftschild hält bei kurzen Putts Abstand zur Fahne.
 - **Heller Ball auf hellem Gras:** ein feiner dunkler Saum, solange er rollt oder liegt.
+- **Sprache (0.9.1):** Beim ersten Start spricht das Spiel die Sprache des Systems, Deutsch oder sonst Englisch.
+- **Zeitlupe am Loch (0.9.1):** ein Moment von höchstens 2,4 Sekunden; vorher blieb sie an, bis ein langsam ausrollender Ball lag, bis zu
+  zwölf Sekunden lang.
+- **Lizenz (0.9.1):** Das Spiel ist freie Software unter der AGPL-3.0; `LICENSE` und `docs/CREDITS.txt` liegen den Paketen bei.
 
 ## Neu in 0.8
 
@@ -518,7 +522,7 @@ Einstellungen. Alle Optionen: `docs/ARCHITECTURE.md`.
 
 - Icon (Windows, Fenster, Android): `python tools/make_icon.py`
 - Gemalte Detailtexturen: `python tools/make_textures.py` (lokaler Bildgenerator in WSL, siehe `docs/ARCHITECTURE.md`)
-- Steam-Bilder: im Arbeitsbaum der Grafik (`G:\Tools\Games\Golf-art\work\art`), Vorschauen in `docs/steam/`
+- Bilder für die Ladenseiten: `python tools/make_store_art.py`; Videos: `python tools/make_video.py`; Steam-Vorschauen in `docs/steam/`
 - Musik und Stimmen: `tools/make_music.py` und `tools/make_voices.py` (lokale Modelle; kommen mit dem Audio-Zweig),
   die Klänge sind im Code synthetisiert (`--audio-test all --out work\audio`, `tools/audio_check.py`)
 

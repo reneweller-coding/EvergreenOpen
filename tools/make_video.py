@@ -3,7 +3,8 @@
 
     python G:\\Tools\\Games\\gpu_card.py run --label "Evergreen: video" --below-normal -- python tools\\make_video.py record [TAKE ...]
     python tools\\make_video.py sheet [TAKE ...]     a contact sheet per take (a picture a second, with its time)
-    python tools\\make_video.py trailer | gameplay   cut, with sound
+    python tools\\make_video.py trailer | gameplay   cut, with sound, into dist/trailer
+    python tools\\make_video.py texts               dist/trailer/youtube.json: titles, descriptions, tags
 
 The game films itself (`--film`, src/Film.h): a hidden window, 60 pictures a second in real time, the computer plays. Its sound
 comes from the game's own mixer without the music; the music (the same pieces the game plays) is laid under the cut, so that it
@@ -34,11 +35,11 @@ TAKES = {
     "title":  (14, "--title --season 1 --xmas 0", {}, ""),
     "winterhouse": (12, "--title --season 3 --xmas 1", {}, ""),
     "park":   (95, "--demo --course 0 --hole 11 --holes 18 --weather 1 --character 0", {}, ""),
-    "lakes":  (100, "--demo --course 1 --hole 10 --holes 18 --weather 1 --character 1", {}, ""),
-    "dune":   (110, "--demo --course 2 --hole 4 --holes 18 --weather 1 --character 3", {}, ""),
+    "lakes":  (60, "--demo --course 1 --hole 10 --holes 18 --weather 1 --character 1", {}, ""),
+    "dune":   (75, "--demo --course 2 --hole 4 --holes 18 --weather 1 --character 3", {}, ""),
     "beech":  (95, "--demo --course 3 --hole 10 --holes 18 --weather 0 --character 4", {}, ""),
-    "alm":    (110, "--demo --course 4 --hole 8 --holes 18 --weather 1 --character 2", {}, ""),
-    "cherry": (80, "--demo --course 5 --hole 16 --holes 18 --weather 0 --character 5", {}, ""),
+    "alm":    (66, "--demo --course 4 --hole 8 --holes 18 --weather 1 --character 2", {}, ""),
+    "cherry": (40, "--demo --course 5 --hole 16 --holes 18 --weather 0 --character 5", {}, ""),
     "heath":  (95, "--demo --course 6 --hole 13 --holes 18 --weather 5 --character 6", {}, ""),
     "vine":   (90, "--demo --course 7 --hole 9 --holes 18 --weather 0 --character 7", {}, ""),
     "winter": (90, "--demo --course 0 --hole 3 --holes 18 --season 3 --xmas 1 --character 1", {}, ""),
@@ -99,7 +100,7 @@ def sheet(name):
 
 # --- cutting ------------------------------------------------------------------------------------------------------------
 
-BAR = 60.0 / 92 * 4             # a bar of the title's music, the trailer's measure
+BAR = 60.0 / 94 * 4             # a bar of the title's music (measured), the trailer's measure
 MUSIC = {"title": "title", "park": "parkland", "lakes": "lakes", "dune": "links", "beech": "autumn", "alm": "alpine", "cherry": "orchard", "heath": "heath",
          "vine": "vineyard", "winter": "alpine", "night": "lakes", "crowd": "parkland", "mini": "orchard", "walk": "orchard"}
 CREAM, AMBER, GLASS = (255, 246, 224), (255, 196, 84), (24, 40, 30)
@@ -281,7 +282,42 @@ def gameplay():
     e = int(RATE * 2.5)
     mix[-e:] *= np.linspace(1, 0, e)[:, None]
     finish(parts, mix, os.path.join(ROOT, "dist", "trailer", "evergreen-open_gameplay.mp4"))
-    print("\n".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in marks))
+    texts(marks)
+
+
+# --- texts --------------------------------------------------------------------------------------------------------------
+
+ABOUT = """A cosy arcade golf game: eight classic courses with woods, lakes and greens, round little golfers, and an animal that trots along and holds the flag for you. Three clicks make a swing, the metres stand on the bar, and the pin is always in the picture.
+
+144 holes, four seasons, night rounds and weather. Tournaments, match play and a tour against sixteen friends who each have a story. Teams on one device, a hole of the day, minigolf, target games, walks, fishing, a sticker book and a terrace to furnish. For one to four players, in English and German, with difficulties and aids for everyone."""
+WHERE = """Download it free on itch.io: https://reneweller-coding.itch.io/evergreen-open
+Source code on GitHub: https://github.com/reneweller-coding/EvergreenOpen
+
+Early access: version 0.9 is complete to play and looking for people who tell me how it feels.
+
+Free and open source under the AGPL-3.0, for Windows, Linux and the Steam Deck. The music (ACE-Step 1.5) and the voices (Qwen3-TTS) come from AI models run on my own computer; the code was written together with Claude."""
+TAGS = ["Evergreen Open", "golf game", "arcade golf", "cosy game", "cozy game", "cute game", "minigolf", "relaxing game", "local multiplayer", "indie game",
+        "free game", "open source game", "open source", "raylib", "Windows", "Linux", "Steam Deck"]
+
+
+def texts(marks=None):
+    """dist/trailer/youtube.json, as the upload script reads it; the chapters come with the gameplay video's cut."""
+    p = os.path.join(ROOT, "dist", "trailer", "youtube.json")
+    j = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"game": "Evergreen Open", "videos": {}}
+    old = j["videos"].get("gameplay", {}).get("chapters", "")
+    chapters = "\n".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in marks) if marks else old
+    j["videos"]["trailer"] = {**j["videos"].get("trailer", {}), "file": "evergreen-open_trailer.mp4", "thumbnail": "evergreen-open_trailer.jpg",
+                              "title": "Evergreen Open – Trailer | a cosy golf game, free and open source for Windows, Linux and Steam Deck",
+                              "description": ABOUT + "\n\n" + WHERE, "tags": TAGS, "category": "Gaming", "language": "en", "notify_subscribers": True}
+    j["videos"]["gameplay"] = {**j["videos"].get("gameplay", {}), "file": "evergreen-open_gameplay.mp4", "thumbnail": "evergreen-open_gameplay.jpg",
+                               "title": "Evergreen Open – Gameplay | All eight golf courses of the cosy arcade golf game",
+                               "description": ABOUT + "\n\nPlayed by the game's own autopilot, with music from its soundtrack.\n\n" + chapters + "\n\n" + WHERE,
+                               "chapters": chapters, "tags": TAGS + ["gameplay"], "category": "Gaming", "language": "en", "notify_subscribers": False}
+    for v in j["videos"].values():
+        assert len(v["title"]) <= 100 and len(v["description"]) <= 5000 and len(",".join(v["tags"])) <= 480, v["title"]
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(j, f, indent=1, ensure_ascii=False)
 
 
 if __name__ == "__main__":
@@ -294,5 +330,7 @@ if __name__ == "__main__":
             list(pool.map(sheet, names or [t for t in TAKES if os.path.exists(path("rec", t + ".f32"))]))
     elif what in ("trailer", "gameplay"):
         {"trailer": trailer, "gameplay": gameplay}[what]()
+    elif what == "texts":
+        texts()
     else:
         sys.exit(__doc__)
