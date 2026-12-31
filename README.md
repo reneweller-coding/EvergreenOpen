@@ -3,7 +3,6 @@
 <p align="center">
 <a href="https://reneweller-coding.itch.io/evergreen-open"><b>itch.io</b></a> ·
 <a href="https://github.com/reneweller-coding/EvergreenOpen/releases/latest"><b>Download</b></a> ·
-<!-- videos -->
 <a href="docs/README_DE.md">Deutsch</a> ·
 <a href="LICENSE">AGPL-3.0</a>
 </p>
