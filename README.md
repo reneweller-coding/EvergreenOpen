@@ -3,6 +3,8 @@
 <p align="center">
 <a href="https://reneweller-coding.itch.io/evergreen-open"><b>itch.io</b></a> ·
 <a href="https://github.com/reneweller-coding/EvergreenOpen/releases/latest"><b>Download</b></a> ·
+<a href="https://youtu.be/I84c29X2VKQ"><b>Trailer</b></a> ·
+<a href="https://youtu.be/_3vymRPHpMk">Gameplay video</a> ·
 <a href="docs/README_DE.md">Deutsch</a> ·
 <a href="LICENSE">AGPL-3.0</a>
 </p>
@@ -30,6 +32,13 @@ The same packages are on **[itch.io](https://reneweller-coding.itch.io/evergreen
 
 Requirements: a graphics chip with OpenGL 3.3; keyboard, mouse or gamepad. The program is not code-signed: Windows'
 SmartScreen may warn once ("More info", "Run anyway").
+
+## Videos
+
+| | |
+|:---:|:---:|
+| [![Trailer](https://img.youtube.com/vi/I84c29X2VKQ/maxresdefault.jpg)](https://youtu.be/I84c29X2VKQ) | [![Gameplay video](https://img.youtube.com/vi/_3vymRPHpMk/maxresdefault.jpg)](https://youtu.be/_3vymRPHpMk) |
+| The trailer (one minute) | Gameplay (several minutes, the game's autopilot at the controls) |
 
 ## Pictures
 
