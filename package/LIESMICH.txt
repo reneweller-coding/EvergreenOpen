@@ -12,6 +12,7 @@ STARTEN
   Das Programm ist nicht signiert; Windows kann deshalb beim ersten Start nachfragen.
 
   Nötig sind Windows 10 oder 11 (64 Bit) oder ein 64-Bit-Linux und eine Grafikkarte oder ein Grafikchip mit OpenGL 3.3.
+  Die Sprache richtet sich nach dem System, Deutsch oder Englisch. Ändern: Optionen > Anzeige & Sprache > Sprache.
 
 
 SO GEHT EIN SCHLAG
@@ -69,5 +70,8 @@ WENN ES ABSTÜRZT
 WER UND WAS
 
   Ein Spiel von Rene Weller. Musik, Stimmen, einige Klänge und die Bodentexturen entstanden mit KI-Modellen auf dem eigenen
-  Rechner. Die verwendeten freien Werke und ihre Lizenzen stehen unter Optionen > Über das Spiel und in
-  assets/licenses/licenses.txt.
+  Rechner; der Code wurde zusammen mit Claude geschrieben. Die verwendeten freien Werke und ihre Lizenzen stehen unter
+  Optionen > Über das Spiel und in assets/licenses/licenses.txt.
+
+  Evergreen Open ist freie Software unter der GNU Affero General Public License 3.0 (LICENSE.txt). Der Quellcode und der Ort
+  für alles, was nicht stimmt oder fehlt: https://github.com/reneweller-coding/EvergreenOpen

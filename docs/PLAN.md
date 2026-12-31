@@ -84,11 +84,11 @@ Gliederanimation, alle harmlos, keines stört den Ball unfair):
 
 ## 4. Technik
 
-Wie Cold Gold (`G:\Tools\Games\SkiJump`), von dem Gerüst und Bausteine übernommen werden:
+Wie das Wintersportspiel, von dem Gerüst und Bausteine übernommen werden:
 
 - C++20, **raylib 5.5** (mitgeliefert in `third_party/raylib`), CMake-Presets `msvc`, `linux`, dazu `android`.
-- Code-Stil nach `docs/STYLE.md` (CGVR-Richtlinie, wie Cold Gold; Präfix `EVERGREEN_`, Namespace `evergreen`).
-- **Skelettanimation:** `Skin.cpp/.h` aus Cold Gold (Quaternius-Körper und Mocap-Clips, CC0). Der Golfschwung wird
+- Code-Stil nach `docs/STYLE.md` (CGVR-Richtlinie, wie im Wintersportspiel; Präfix `EVERGREEN_`, Namespace `evergreen`).
+- **Skelettanimation:** `Skin.cpp/.h` aus dem Wintersportspiel (Quaternius-Körper und Mocap-Clips, CC0). Der Golfschwung wird
   wie die Sporthaltungen dort prozedural auf das Skelett gesetzt (Hüfte, Wirbelsäule, Zwei-Knochen-IK für Arme und
   Beine, beide Hände am Griff), die Mocap-Clips liefern Atmen, Gehen, Jubel, Ärger.
 - **Comic-Look der Figuren:** dieselben Skelette, aber mit umgerechneten Proportionen (großer Kopf, große Hände und
@@ -102,7 +102,7 @@ Wie Cold Gold (`G:\Tools\Games\SkiJump`), von dem Gerüst und Bausteine übernom
   (PC) und GLSL ES 3.00 (Android) übersetzt. Grafikstufen hoch/mittel/niedrig.
 - **Eingabe:** Gamepad (Deck), Tastatur/Maus, Touch (Android: Wischen zum Zielen, große Schaltflächen, Tippen für
   den Balken). Eine Eingabeschicht, die alle drei auf dieselben Aktionen abbildet.
-- **Ton:** alles synthetisiert wie in Cold Gold (Schwung, Treffer, Aufprall, Einlochen, Vögel, Wind, Wasser, Applaus,
+- **Ton:** alles synthetisiert wie im Wintersportspiel (Schwung, Treffer, Aufprall, Einlochen, Vögel, Wind, Wasser, Applaus,
   Menümusik, Fanfaren).
 - **Prüfbarkeit ohne Fenster:** `--sim --check --suite <name>` (Physik, jedes Loch von der KI in höchstens Par + 2
   gespielt, kein Abschlag/Grün im Wasser, Einstellungen), `--demo`, `--screenshot f.png --shot-at S`, `--closeup`
@@ -133,7 +133,7 @@ Ton, Plattformen, Tests).
 
 | Welle | Agent | Modell | Aufgabe |
 |---|---|---|---|
-| 0 | Fundament | Opus | Projektgerüst aus Cold Gold, Gelände aus Lochdaten, Ballphysik, Schwungbalken, Kamera, einfache Figur, HUD, 3 spielbare Löcher, `--sim`/`--demo`/`--screenshot`, erste Tests |
+| 0 | Fundament | Opus | Projektgerüst aus dem Wintersportspiel, Gelände aus Lochdaten, Ballphysik, Schwungbalken, Kamera, einfache Figur, HUD, 3 spielbare Löcher, `--sim`/`--demo`/`--screenshot`, erste Tests |
 | 1 | Grafik | Opus | Beleuchtung, Schatten, Wasser, Gras, Bäume, Himmel, Tageszeiten, Kulisse |
 | 1 | Figuren | Opus | Comic-Proportionen, Cel-Look, 8 Figuren, Schwung-/Putt-/Jubel-Animationen, Schläger, Kappen |
 | 1 | Plätze | Sonnet | Lochdaten für Lindenhain (18), Prüfungen je Loch, Minikarte |
@@ -153,7 +153,7 @@ Regeln für alle Agenten:
 - Jeder Agent arbeitet in einem **eigenen Git-Worktree** (`G:\Tools\Games\Golf-<name>`, Branch `<name>`) mit eigenem
   Build-Ordner und committet dort; zusammengeführt wird zentral auf `master`. Kein Push, kein GitHub.
 - Höchstens 8 Build-Jobs; Fenster nur versteckt und unfokussiert; Tests mit eigenem Einstellungsordner.
-- Nur lokale CC0-Quellen (`G:\Tools\Games\_Sources`, Cold Gold); keine Downloads, nichts außerhalb der eigenen
+- Nur lokale CC0-Quellen (`G:\Tools\Games\_Sources`, das Wintersportspiel); keine Downloads, nichts außerhalb der eigenen
   Ordner verändern.
 - Texturen (Gras, Rinde, Laub, Sand, Stoffe, Tierfell, Himmel) dürfen mit dem lokalen Bildgenerator entstehen
   (FLUX in WSL, `DarkConcordance/tools/flux_wsl.py`), nach der GPU-Regel der Spielesitzungen: immer nur ein

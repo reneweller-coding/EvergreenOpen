@@ -610,6 +610,7 @@ The HUD's parts are elements of their own (`src/SwingHud.*`: `favourite` 31, `st
 | `--xmas 0\|1` | Christmas time off/on for this run (see "Christmas time") |
 | `--feast newyear\|easter\|lantern\|birthday\|none` | this feast for this run (see "The feasts"); env `EVERGREEN_FEAST_DAY=2026-12-31`: the calendar's feasts and Christmas of that day, in a hidden run too |
 | `--weather N` | the round's weather (0 clear, 1 fair, 2 breezy, 3 summer rain, 4 morning mist, 5 golden hour, 6 drizzle; see "Weather"); env `EVERGREEN_WEATHER=N`, `EVERGREEN_WEATHER_T=S` (the weather clock's start: a shower is u = S mod 170 - 10, rain 0..60, rainbow 55..150), `EVERGREEN_WEATHER_SPEED=K` |
+| `--film SOUND.f32` | the run films itself for the trailers (`src/Film.h`, `tools/make_video.py`): every picture raw (RGBA) to the standard output, 60 a second, the game's own mix (32 bit float, stereo, 44100) into the file; no "Demo" on the picture |
 | `--soak`, `--demo-speed N` | test runs: the computer plays one round or event (`EVERGREEN_EVENT=...`) to its end, exit code 0; a screen held for 60 simulated seconds fails with a dump (exit 2), `--quit-after` first: exit 3. `--demo-speed N` runs N fixed steps per drawn frame without vsync |
 
 Runs with `--screenshot`, `--script` or `--quit-after` open a **hidden, unfocused** window, use fixed 1/60 s time steps (so the

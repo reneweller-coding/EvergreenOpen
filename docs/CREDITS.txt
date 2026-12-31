@@ -1,0 +1,22 @@
+EVERGREEN OPEN - credits
+========================
+
+A game by Rene Weller. All courses, golfers, animals and places are invented; any likeness to real persons, clubs or
+businesses is a coincidence.
+
+Built with
+- raylib 5.5 (zlib licence), https://www.raylib.com, and the libraries it carries (GLFW, miniaudio, the stb libraries ...)
+- Quaternius' animation library (CC0 1.0 Universal), https://quaternius.com: the skeleton and movements of the golfers
+- the Barlow typeface by Jeremy Tribby (SIL Open Font License 1.1)
+All licences in full: assets/licenses/licenses.txt, in the game under Options > About the game.
+
+Made with AI models, on the author's own computer
+- the music: ACE-Step 1.5
+- the voices of the golfers and the announcer: Qwen3-TTS (designed voices, nobody's in particular)
+- some of the sounds: Stable Audio Open 1.0; the others are synthesised by the game
+- two ground textures and the store pictures' paintings: FLUX.2 [dev]
+- the code: written together with Claude (Anthropic)
+
+Licence
+Evergreen Open is free software under the GNU Affero General Public License 3.0 (LICENSE): use it, change it, pass it on, with
+the source of what you change. The source is at https://github.com/reneweller-coding/EvergreenOpen

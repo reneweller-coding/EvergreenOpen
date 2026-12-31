@@ -17,6 +17,7 @@
 #include "Config.h"
 #include "Cosy.h"
 #include "Decor.h"
+#include "Film.h"
 #include "GameHud.h"
 #include "GameTeam.h"
 #include "Golfer.h"
@@ -116,6 +117,7 @@ private:
     Touch     m_touch;      ///< the on-screen controls (Android, --touch)
     InputS    m_in;
     Audio     m_audio;
+    Film      m_film;   ///< --film
     CameraRig m_camera;
     Golfer    m_golfer;
     Terrain   m_terrain;

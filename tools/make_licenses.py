@@ -37,6 +37,8 @@ def between(path, start, end, last=False):
 
 MIT_END = "SOFTWARE."
 SECTIONS = [
+    ("Evergreen Open", "AGPL 3.0", "Dieses Spiel selbst; Quellcode: github.com/reneweller-coding/EvergreenOpen", "This game itself; source: github.com/reneweller-coding/EvergreenOpen",
+     lambda: "Copyright (C) 2026 Rene Weller\n\n" + clean(read("LICENSE"))),
     ("raylib 5.5", "zlib", "Fenster, Grafik, Ton und Eingabe", "Window, graphics, sound and input", lambda: clean(read("third_party/raylib/LICENSE"))),
     ("GLFW", "zlib", "Fenster und Gamepads unter Windows und Linux", "Windows and gamepads on Windows and Linux", lambda: clean(read(EXT + "glfw/LICENSE.md"))),
     ("miniaudio, dr_wav, dr_mp3", "Public Domain / MIT-0", "Tonausgabe", "Sound output",

@@ -568,9 +568,9 @@ void Cosy::walkHud( Game &g )
         ui.text( holeName( c.m_holes[m_hole] ), p.x + S( 16 ), p.y + S( 66 ), S( 18 ), Soft, AlignE::LEFT, false );
         feastBasketLine( ui, p.x, p.y + p.height + S( 10 ), false );   // Easter's eggs found on foot
     }
-    if ( m_demo )
+    if ( m_demo && !g.m_film.active() )
         ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
-    else if ( !slimHud( g.m_settings ) && m_walkStep != WalkStepE::PAUSE )
+    else if ( !m_demo && !slimHud( g.m_settings ) && m_walkStep != WalkStepE::PAUSE )
     {
         const float tw = ui.width( act, S( 22 ) );
         ui.panel( { W * 0.5f - tw * 0.5f - S( 18 ), H - S( 104 ), tw + S( 36 ), S( 40 ) }, Paper );

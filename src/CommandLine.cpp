@@ -58,6 +58,7 @@ const char *commandLineHelp()
            "\n"
            "Test runs (hidden window; the player's own save stays untouched only with --settings-dir)\n"
            "  --screenshot F.png --shot-at S [--shot-every S], --quit-after S, --page NAME\n"
+           "  --film SOUND.f32              raw pictures to the standard output, the sound into the file (tools/make_video.py)\n"
            "  --demo, --soak, --demo-speed N, --bench, --script FILE|\"COMMANDS\" [--out DIR]\n"
            "  --sim [--check] [--suite NAME], --shader-check [--glsl es|desktop]\n"
            "\n"

@@ -2,8 +2,8 @@
 
 The C++ of Evergreen Open follows the programming guideline of the Computer Graphics and Virtual Reality group of the
 Universität Bremen (CGVR, <https://cgvr.informatik.uni-bremen.de/progr/guidelines.shtml): its layout, its names and
-its comment template, as Cold Gold (`G:\Tools\Games\SkiJump`) does. Where the code does something else, this page says
-what and why. `.clang-format` is Cold Gold's file.
+its comment template, as the author's winter sports game does. Where the code does something else, this page says
+what and why. `.clang-format` is that game's file.
 
 ## Layout
 
@@ -62,6 +62,6 @@ The comment template of the guideline, written for Doxygen:
 - **The guideline's language rules are not taken over:** the classes follow the rule of zero, only polymorphic classes
   have a virtual destructor, a parameter may be a non-const reference (documented `[out]` or `[in,out]`), small inline
   functions stay in the class, no exceptions are thrown.
-- **Skin.h and Skin.cpp** come from Cold Gold (and before that Dark Concordance) and keep their own, terser comments.
+- **Skin.h and Skin.cpp** come from the winter sports game (and before that Dark Concordance) and keep their own, terser comments.
 - **Registries register themselves** from static objects in their own `.cpp` files (courses, characters, game modes,
   HUD elements, sim suites). This is why `evergreen_core` is a CMake OBJECT library: see docs/ARCHITECTURE.md.

@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Films the game for its trailer and its gameplay video, and cuts them.
+
+    python G:\\Tools\\Games\\gpu_card.py run --label "Evergreen: video" --below-normal -- python tools\\make_video.py record [TAKE ...]
+    python tools\\make_video.py sheet [TAKE ...]     a contact sheet per take (a picture a second, with its time)
+    python tools\\make_video.py trailer | gameplay   cut, with sound
+
+The game films itself (`--film`, src/Film.h): a hidden window, 60 pictures a second in real time, the computer plays. Its sound
+comes from the game's own mixer without the music; the music (the same pieces the game plays) is laid under the cut, so that it
+does not jump at every cut. Everything goes to work/video (not in the repository). Needs ffmpeg, numpy, Pillow.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "work", "video")
+EXE = os.path.join(ROOT, "bin", "msvc", "Evergreen.exe")
+FONT = os.path.join(ROOT, "assets", "fonts", "Barlow-Regular.ttf")
+LOGO = os.path.join(ROOT, "docs", "logo.png")
+W, H, FPS, RATE = 1920, 1080, 60, 44100
+AT_ONCE = 3
+ANIMALS = """squirrel sparrow duck swan mole rabbit hedgehog frog fish dachshund butterfly dragonfly firefly deer heron gull fox sheep marmot
+           bee cat owl badger""".split()
+
+# name: (seconds, arguments, environment, settings). Whole holes with their flyover; the cuts take from them.
+TAKES = {
+    "title":  (14, "--title --season 1 --xmas 0", {}, ""),
+    "winterhouse": (12, "--title --season 3 --xmas 1", {}, ""),
+    "park":   (95, "--demo --course 0 --hole 11 --holes 18 --weather 1 --character 0", {}, ""),
+    "lakes":  (100, "--demo --course 1 --hole 10 --holes 18 --weather 1 --character 1", {}, ""),
+    "dune":   (110, "--demo --course 2 --hole 4 --holes 18 --weather 1 --character 3", {}, ""),
+    "beech":  (95, "--demo --course 3 --hole 10 --holes 18 --weather 0 --character 4", {}, ""),
+    "alm":    (110, "--demo --course 4 --hole 8 --holes 18 --weather 1 --character 2", {}, ""),
+    "cherry": (80, "--demo --course 5 --hole 16 --holes 18 --weather 0 --character 5", {}, ""),
+    "heath":  (95, "--demo --course 6 --hole 13 --holes 18 --weather 5 --character 6", {}, ""),
+    "vine":   (90, "--demo --course 7 --hole 9 --holes 18 --weather 0 --character 7", {}, ""),
+    "winter": (90, "--demo --course 0 --hole 3 --holes 18 --season 3 --xmas 1 --character 1", {}, ""),
+    "night":  (80, "--demo --course 1 --hole 3 --holes 18 --weather 0 --character 4", {"EVERGREEN_NIGHT": "1", "EVERGREEN_MOOD": "3"}, ""),
+    "crowd":  (95, "--demo --course 0 --hole 18 --holes 18 --weather 1 --character 5", {"EVERGREEN_CROWD": "3"}, ""),
+    "mini":   (70, "--demo --hole 1 --character 0", {"EVERGREEN_EVENT": "minigolf"}, ""),
+    "walk":   (60, "--demo --course 5 --hole 5 --character 5", {"EVERGREEN_EVENT": "walk"}, ""),
+}
+
+
+def run(args, **kw):
+    kw.setdefault("check", True)
+    return subprocess.run([str(a) for a in args], **kw)
+
+
+def path(*p):
+    q = os.path.join(OUT, *p)
+    os.makedirs(os.path.dirname(q), exist_ok=True)
+    return q
+
+
+# --- filming ------------------------------------------------------------------------------------------------------------
+
+def film(name):
+    seconds, args, env, extra = TAKES[name]
+    home = path("set", name, "settings.ini")
+    known = "".join(f"stat:critter:{a}=1\n" for a in ANIMALS)   # nothing is discovered for the first time: no messages in the picture
+    with open(home, "w", encoding="utf-8") as f:
+        f.write("tutorial_seen=1\nlanguage=1\ngraphics=2\nvolume=1\nmusic=0\neffectsvolume=1\nambiencevolume=0.8\nvoicevolume=0.9\n" + known + extra)
+    encode = subprocess.Popen(["ffmpeg", "-y", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
+                               "-c:v", "libx264", "-preset", "veryfast", "-crf", "13", "-g", "30", "-pix_fmt", "yuv420p", path("rec", name + ".mp4")],
+                              stdin=subprocess.PIPE)
+    started = time.time()
+    with open(path("log", name + ".txt"), "w") as log:
+        code = subprocess.run([EXE, *args.split(), "--size", f"{W}x{H}", "--film", path("rec", name + ".f32"), "--settings-dir", os.path.dirname(home),
+                               "--quit-after", str(seconds)], stdout=encode.stdin, stderr=log, env={**os.environ, **env}, timeout=seconds * 4 + 60).returncode
+    encode.stdin.close()
+    encode.wait()
+    print(f"{name}: exit {code}, {length(name):.1f} s in {time.time() - started:.0f} s", flush=True)
+
+
+def length(name):
+    return os.path.getsize(path("rec", name + ".f32")) / (8 * RATE)
+
+
+def sheet(name):
+    step = 2 if length(name) > 40 else 1
+    n = int(length(name) / step)
+    run(["ffmpeg", "-y", "-v", "error", "-i", path("rec", name + ".mp4"), "-vf",
+         f"fps=1/{step}:start_time=0:round=down,scale=384:-1,tile=6x{(n + 6) // 6}", "-frames:v", "1", path("sheet", name + ".png")])
+    im = Image.open(path("sheet", name + ".png")).convert("RGB")
+    d, f = ImageDraw.Draw(im), ImageFont.truetype(FONT, 26)
+    for k in range(n + 1):
+        d.text(((k % 6) * 384 + 8, (k // 6) * 216 + 180), f"{k * step}", font=f, fill="yellow", stroke_width=2, stroke_fill="black")
+    im.save(path("sheet", name + ".jpg"), quality=82)
+    os.remove(path("sheet", name + ".png"))
+
+
+# --- cutting ------------------------------------------------------------------------------------------------------------
+
+BAR = 60.0 / 92 * 4             # a bar of the title's music, the trailer's measure
+MUSIC = {"title": "title", "park": "parkland", "lakes": "lakes", "dune": "links", "beech": "autumn", "alm": "alpine", "cherry": "orchard", "heath": "heath",
+         "vine": "vineyard", "winter": "alpine", "night": "lakes", "crowd": "parkland", "mini": "orchard", "walk": "orchard"}
+CREAM, AMBER, GLASS = (255, 246, 224), (255, 196, 84), (24, 40, 30)
+LINKS = ["reneweller-coding.itch.io/evergreen-open", "github.com/reneweller-coding/EvergreenOpen"]
+
+# The trailer: take, start (s), length (bars), words. The gameplay video: take, start, seconds, title, line below.
+TRAILER = []
+GAMEPLAY = []
+
+
+def font(size):
+    return ImageFont.truetype(FONT, size)
+
+
+def words(d, xy, text, size, fill, anchor="ma", shade=170):
+    """Text as the game sets it: a little shadow, thicker than the plain typeface."""
+    f = font(size)
+    d.text((xy[0], xy[1] + size * 0.05), text, font=f, fill=(0, 0, 0, shade), anchor=anchor, stroke_width=max(1, size // 22), stroke_fill=(0, 0, 0, shade))
+    d.text(xy, text, font=f, fill=fill + (255,), anchor=anchor, stroke_width=max(1, size // 40), stroke_fill=fill + (255,))
+
+
+def logo(width):
+    im = Image.open(LOGO).convert("RGBA")
+    return im.resize((width, im.height * width // im.width), Image.LANCZOS)
+
+
+def card_words(text, out):
+    """The trailer's words: one line in a dark glass at the bottom, clear of the game's own bar."""
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    w = d.textlength(text, font=font(64)) + 110
+    d.rounded_rectangle(((W - w) / 2, 800, (W + w) / 2, 906), 53, fill=GLASS + (205,))
+    words(d, (W / 2, 853), text, 64, CREAM, "mm", 0)
+    im.save(out)
+
+
+def card_place(title, line, out):
+    """The gameplay video's caption: the place and a line about it, left below the middle."""
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    w = max(d.textlength(title, font=font(56)), d.textlength(line, font=font(34))) + 84
+    d.rounded_rectangle((44, 690, 44 + w, 836), 26, fill=GLASS + (215,))
+    words(d, (84, 706), title, 56, CREAM, "la", 0)
+    words(d, (84, 778), line, 34, AMBER, "la", 0)
+    im.save(out)
+
+
+def card_logo(line, out):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    lg = logo(1000)
+    im.alpha_composite(lg, ((W - lg.width) // 2, 130))
+    if line:
+        words(ImageDraw.Draw(im), (W / 2, 800), line, 58, CREAM)
+    im.save(out)
+
+
+def card_end(out):
+    im = Image.new("RGBA", (W, H), (10, 24, 16, 120))
+    lg = logo(860)
+    im.alpha_composite(lg, ((W - lg.width) // 2, 90))
+    d = ImageDraw.Draw(im)
+    words(d, (W / 2, 640), "Free and open source  ·  Windows  ·  Linux  ·  Steam Deck", 52, CREAM)
+    for k, l in enumerate(LINKS):
+        words(d, (W / 2, 740 + 78 * k), l, 48, AMBER)
+    im.save(out)
+
+
+def piece(k, take, start, seconds, card, out, blur=False, fade=(0.0, 0.0), card_for=None):
+    """One shot of the cut: its pictures with the card over them. Every shot is a whole number of pictures long."""
+    n = round(seconds * FPS)
+    look = "gblur=sigma=14," if blur else ""
+    graph = f"[0:v]{look}setpts=PTS-STARTPTS"
+    if fade[0]:
+        graph += f",fade=t=in:st=0:d={fade[0]}"
+    if fade[1]:
+        graph += f",fade=t=out:st={n / FPS - fade[1]:.3f}:d={fade[1]}"
+    cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.3f}", "-i", path("rec", take + ".mp4")]
+    if card:
+        until = min(card_for or n / FPS, n / FPS)
+        cmd += ["-loop", "1", "-framerate", FPS, "-i", card]
+        graph += f"[v];[1:v]format=rgba,fade=t=in:st=0.15:d=0.3:alpha=1,fade=t=out:st={until - 0.4:.3f}:d=0.3:alpha=1[c];[v][c]overlay=0:0:shortest=0"
+    run(cmd + ["-filter_complex", graph + ",format=yuv420p[o]", "-map", "[o]", "-an", "-frames:v", n, "-r", FPS, "-c:v", "libx264", "-preset", "medium",
+               "-crf", "17", "-threads", "6", out])
+    return n
+
+
+def sound_of(take, start, n):
+    """The game's own sound of a shot, with soft edges."""
+    a = np.memmap(path("rec", take + ".f32"), dtype=np.float32, mode="r").reshape(-1, 2)
+    i, m = int(start * RATE), n * RATE // FPS
+    s = np.zeros((m, 2), np.float32)
+    part = a[i:i + m]
+    s[:len(part)] = part
+    e = RATE // 25
+    s[:e] *= np.linspace(0, 1, e)[:, None]
+    s[-e:] *= np.linspace(1, 0, e)[:, None]
+    return s
+
+
+def music_of(name):
+    raw = run(["ffmpeg", "-v", "error", "-i", os.path.join(ROOT, "assets", "music", name + ".ogg"), "-f", "f32le", "-ac", "2", "-ar", RATE, "-"],
+              capture_output=True).stdout
+    a = np.frombuffer(raw, np.float32).reshape(-1, 2).copy()
+    return a / np.sqrt(np.mean(a ** 2)) * 0.1   # all pieces equally loud
+
+
+def finish(parts, mix, out):
+    """The shots in a row, the sound at -14 LUFS (measured first, then set, so that nothing pumps)."""
+    listing = path("cut", "parts.txt")
+    with open(listing, "w") as f:
+        f.writelines(f"file '{p}'\n" for p in parts)
+    wav = path("cut", "mix.f32")
+    mix.astype(np.float32).tofile(wav)
+    raw = ["-f", "f32le", "-ar", RATE, "-ac", "2", "-i", wav]
+    said = run(["ffmpeg", "-hide_banner", *raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"], capture_output=True).stderr.decode()
+    m = json.loads(said[said.rindex("{"):said.rindex("}") + 1])
+    norm = (f"loudnorm=I=-14:TP=-1.5:LRA=11:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:"
+            f"measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", listing, *raw, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-af", norm,
+         "-c:a", "aac", "-b:a", "256k", "-ar", "48000", "-shortest", "-movflags", "+faststart", out])
+    print(f"{os.path.relpath(out, ROOT)}: {len(mix) / RATE:.1f} s, {os.path.getsize(out) / 1e6:.0f} MB")
+
+
+def make(jobs):
+    """Cuts all shots, some at a time; each job is the arguments of piece()."""
+    with ThreadPoolExecutor(4) as pool:
+        return list(pool.map(lambda j: piece(*j[0], **j[1]), jobs))
+
+
+def trailer():
+    jobs, parts = [], []
+    for k, (take, start, bars, text) in enumerate(TRAILER):
+        out, card = path("cut", f"t{k:02d}.mp4"), path("cut", f"t{k:02d}.png")
+        last = k == len(TRAILER) - 1
+        if k == 0:
+            card_logo(text, card)
+        elif last:
+            card_end(card)
+        elif text:
+            card_words(text, card)
+        jobs.append(((k, take, start, bars * BAR, card if text or last else None, out), {"blur": last, "fade": (0.5 if k == 0 else 0.0, 1.2 if last else 0.0),
+                                                                                         "card_for": 99 if last else None}))
+        parts.append(out)
+    ns = make(jobs)
+    own = np.concatenate([sound_of(j[0][1], j[0][2], n) for j, n in zip(jobs, ns)])
+    tune = music_of("title")[:len(own)]
+    mix = own * 0.55
+    mix[:len(tune)] += tune
+    e = int(RATE * 2.2)
+    mix[-e:] *= np.linspace(1, 0, e)[:, None] ** 1.5
+    finish(parts, mix, os.path.join(ROOT, "dist", "trailer", "evergreen-open_trailer.mp4"))
+
+
+def gameplay():
+    jobs, parts, marks, at = [], [], [], 0.0
+    for k, (take, start, seconds, title, line) in enumerate(GAMEPLAY):
+        out, card = path("cut", f"g{k:02d}.mp4"), path("cut", f"g{k:02d}.png")
+        first, last = k == 0, k == len(GAMEPLAY) - 1
+        card_logo(line, card) if first else card_end(card) if last else card_place(title, line, card)
+        jobs.append(((k, take, start, seconds, card, out), {"blur": last, "fade": (0.4, 1.2 if last else 0.4), "card_for": 99 if last or first else 6.5}))
+        parts.append(out)
+        marks.append((int(at), title))
+        at += round(seconds * FPS) / FPS
+    ns = make(jobs)
+    total = sum(ns) * RATE // FPS
+    mix, i = np.zeros((total + RATE * 2, 2), np.float32), 0
+    for (j, _), n in zip(jobs, ns):
+        m = n * RATE // FPS
+        mix[i:i + m] += sound_of(j[1], j[2], n) * 0.8
+        tune = music_of(MUSIC[j[1]])
+        tune = np.concatenate([tune] * (1 + (m + RATE) // len(tune)))[:m + RATE]   # a second longer: the pieces overlap
+        e = int(RATE * 1.0)
+        tune[:e] *= np.linspace(0, 1, e)[:, None]
+        tune[-e:] *= np.linspace(1, 0, e)[:, None]
+        mix[i:i + m + RATE] += tune * 0.7
+        i += m
+    mix = mix[:total]
+    e = int(RATE * 2.5)
+    mix[-e:] *= np.linspace(1, 0, e)[:, None]
+    finish(parts, mix, os.path.join(ROOT, "dist", "trailer", "evergreen-open_gameplay.mp4"))
+    print("\n".join(f"{t // 60}:{t % 60:02d} {name}" for t, name in marks))
+
+
+if __name__ == "__main__":
+    what, names = (sys.argv[1] if len(sys.argv) > 1 else ""), sys.argv[2:]
+    if what == "record":
+        with ThreadPoolExecutor(AT_ONCE) as pool:
+            list(pool.map(film, names or TAKES))
+    elif what == "sheet":
+        with ThreadPoolExecutor(6) as pool:
+            list(pool.map(sheet, names or [t for t in TAKES if os.path.exists(path("rec", t + ".f32"))]))
+    elif what in ("trailer", "gameplay"):
+        {"trailer": trailer, "gameplay": gameplay}[what]()
+    else:
+        sys.exit(__doc__)

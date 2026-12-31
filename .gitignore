@@ -10,3 +10,4 @@ CMakeUserPresets.json
 *.keystore
 *.jks
 dist/
+__pycache__/

@@ -830,7 +830,7 @@ void Cosy::miniHud( Game &g )
         miniSlim( g );
     else
         miniPanels( g );
-    if ( m_demo ) g.m_ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
+    if ( m_demo && !g.m_film.active() ) g.m_ui.text( "Demo", W - S( 20 ), H - S( 40 ), S( 22 ), { 255, 255, 255, 160 }, AlignE::RIGHT );
     drawBanner( g );
     if ( m_mini == MiniStepE::PAUSE )
     {

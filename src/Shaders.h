@@ -1055,7 +1055,7 @@ float contactAt( vec2 uv )
 }
 // How blurred a distance is, 0 .. 1 of the largest blur.
 float coc( float d ) { return clamp( aperture * abs( d - focusDist ) / max( d, 0.01 ), 0.0, 1.0 ); }
-// The depth of field as a lens does it (from Cold Gold): a sample counts where its own blur reaches this pixel;
+// The depth of field as a lens does it (from the winter sports game): a sample counts where its own blur reaches this pixel;
 // behind this pixel only as far as this pixel's blur reaches (a sharp subject keeps its edge).
 vec3 dof( vec2 uv, vec3 sharp )
 {

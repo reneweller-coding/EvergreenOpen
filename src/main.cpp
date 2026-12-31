@@ -18,6 +18,7 @@
 #include "Critters.h"
 #include "Daily.h"
 #include "Golfer.h"
+#include "Film.h"
 #include "Game.h"
 #include "IconPng.h"
 #include "InputScript.h"
@@ -88,6 +89,7 @@ int main( int argc, char **argv )
     const LaunchS launch = parseCommandLine( argc, argv );
     // Before anything is touched: a list, the version, or an option nobody knows (it must not start the player's own game).
     if ( const int code = commandLineAnswer( launch.m_help, launch.m_version, launch.m_wrong ); code >= 0 ) return code;
+    if ( !launch.m_film.empty() ) filmTakeOutput();
     if ( !launch.m_settingsDir.empty() ) setSettingsDir( launch.m_settingsDir );
     if ( !launch.m_dailyDate.empty() )
     {

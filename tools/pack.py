@@ -30,8 +30,11 @@ def assets():
     return out
 
 
+TEXTS = {"LIESMICH.txt": "package/LIESMICH.txt", "README.txt": "package/README.txt", "LICENSE.txt": "LICENSE", "CREDITS.txt": "docs/CREDITS.txt"}
+
+
 def readme(name, newline):
-    t = open(f"{ROOT}/package/{name}", encoding="utf-8").read().replace("@VERSION@", VERSION)
+    t = open(f"{ROOT}/{TEXTS[name]}", encoding="utf-8").read().replace("@VERSION@", VERSION)
     return ("\ufeff" if newline == "\r\n" else "").encode("utf-8") + t.replace("\n", newline).encode("utf-8")   # the BOM is for Windows' editor
 
 
@@ -69,7 +72,7 @@ def windows():
         holds(exe)
         with zipfile.ZipFile(fresh(path), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             z.write(exe, f"{top}/Evergreen.exe")
-            for r in ("LIESMICH.txt", "README.txt"):
+            for r in TEXTS:
                 z.writestr(f"{top}/{r}", readme(r, "\r\n"))
             for a in sorted(ASSETS):
                 z.write(f"{ROOT}/{a}", f"{top}/{a}")
@@ -94,10 +97,10 @@ def linux():
 
         with tarfile.open(fresh(path), "w:gz") as t:
             t.add(exe, f"{top}/Evergreen", filter=lambda i: plain(i, 0o755))
-            for r in ("LIESMICH.txt", "README.txt"):
+            for r in TEXTS:
                 text = readme(r, "\n")
                 info = tarfile.TarInfo(f"{top}/{r}")
-                info.size, info.mtime = len(text), int(os.path.getmtime(f"{ROOT}/package/{r}"))
+                info.size, info.mtime = len(text), int(os.path.getmtime(f"{ROOT}/{TEXTS[r]}"))
                 t.addfile(plain(info), io.BytesIO(text))
             for a in sorted(ASSETS):
                 t.add(f"{ROOT}/{a}", f"{top}/{a}", filter=plain)

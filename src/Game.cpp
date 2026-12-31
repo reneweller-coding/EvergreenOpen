@@ -183,7 +183,8 @@ void Game::init()
     benchStartup( "renderer" );
     m_ui.init();
     m_show.init( m_launch.m_show, m_launch.m_cam );
-    if ( !m_launch.m_mute && m_audio.init() )
+    if ( !m_launch.m_film.empty() && !m_film.open( m_launch.m_film ) ) logLine( "no film: %s cannot be written", m_launch.m_film.c_str() );
+    if ( !m_launch.m_mute && ( m_film.active() ? m_audio.initOffline() : m_audio.init() ) )
     {
         m_audio.setVolume( m_settings.m_volume );
         m_audio.setMixer( m_settings.m_music ? m_settings.m_musicVolume : 0.0f, m_settings.m_effectsVolume, m_settings.m_ambienceVolume );
@@ -1138,7 +1139,7 @@ void Game::applyFrameRate()
     // The setting, else the profile's (phones: 30 or 60 by their GPU; the desktop and the Deck: vsync alone). Test
     // runs and --bench are never capped.
     const int cap = m_settings.m_fpsCap > 0 ? m_settings.m_fpsCap : renderProfile().m_fps;
-    SetTargetFPS( m_launch.m_bench || m_launch.background() || m_launch.m_demoSpeed > 1 ? 0 : cap );
+    SetTargetFPS( !m_launch.m_film.empty() ? 60 : m_launch.m_bench || m_launch.background() || m_launch.m_demoSpeed > 1 ? 0 : cap );
 }
 
 bool Game::clubhouseShown() const
@@ -2036,7 +2037,7 @@ void Game::draw()
     if ( m_best.active() ) card = { 0.0f, 14.0f * Ui::scale(), Ui::viewW(), Ui::viewH() };   // the best shots: up in the corner, not before the golfer
     const bool inHud = h.m_slim && play && !m_launch.m_closeup && !m_best.active() && !h.m_photo;   // the slim display has its own place for them
     if ( !inHud || h.m_between ) toastsDraw( m_ui, m_screen == ScreenE::TITLE, card.width > 0.0f ? &card : nullptr );
-    if ( m_demo && play && !m_launch.m_closeup )
+    if ( m_demo && play && !m_launch.m_closeup && !m_film.active() )
     {
         const float s = Ui::scale(), size = h.m_slim ? 18.0f * s : 22.0f * s;   // the slim display: in the margin under the bar
         m_ui.text( "Demo", Ui::viewW() - 20 * s, Ui::viewH() - ( h.m_slim ? 19.5f : 40.0f ) * s, size, { 255, 255, 255, 160 }, AlignE::RIGHT );
@@ -2547,6 +2548,7 @@ void Game::takeScreenshot()
         save( m_scriptShot );
         m_scriptShot.clear();
     }
+    if ( m_film.active() ) m_film.frame( m_audio );
     if ( m_launch.m_screenshot.empty() || m_launch.m_shotAt < 0.0f ) return;
     if ( every > 0.0f )
     {

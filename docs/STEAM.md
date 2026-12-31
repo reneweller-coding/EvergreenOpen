@@ -1,7 +1,6 @@
 # Evergreen Open auf Steam
 
-Was im Spiel vorbereitet ist und was für die Veröffentlichung noch von außen kommen muss. Aufgebaut wie bei Cold Gold
-(`G:\Tools\Games\SkiJump\docs\STEAM.md`).
+Was im Spiel vorbereitet ist und was für die Veröffentlichung noch von außen kommen muss. Aufgebaut wie beim Wintersportspiel.
 
 ## Im Code vorbereitet
 

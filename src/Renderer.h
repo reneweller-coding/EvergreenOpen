@@ -1,7 +1,7 @@
 /**
  * @file Renderer.h
  * @brief The shaders and the per-frame light: a sun with a shadow map, the sky, haze, an HDR frame with bloom, a
- *        tone curve and a warm grade (taken over from Cold Gold's renderer and made softer for the cosy look).
+ *        tone curve and a warm grade (taken over from the winter sports game's renderer and made softer for the cosy look).
  * @author Rene Weller
  */
 #pragma once

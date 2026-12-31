@@ -1,5 +1,5 @@
 # EVERGREEN OPEN -- an arcade golf game: three-click swing, stylized parkland courses, easy to pick up, hard to master.
-# C++20 on raylib, for Windows and Linux (Steam Deck), later Android. Scaffold taken over from Cold Gold.
+# C++20 on raylib, for Windows and Linux (Steam Deck), later Android. Scaffold taken over from the winter sports game.
 cmake_minimum_required( VERSION 3.22 )   # 3.22: Ubuntu 22.04, the Steam Deck's build box
 
 # raylib 5.5 and its GLFW still ask for old CMake versions; CMake 4 refuses those without this floor. The static

@@ -3,7 +3,7 @@
  * @brief The golfer: a soft, round toy figure of our own (FigureBody.h: a bean torso, short limbs, mitten hands, a big
  *        round head with a painted face) skinned to the Quaternius skeleton (CC0), whose joints are moved to the
  *        character's proportions; cel shaded with an outline (FigureShaders.h). The swing is set on the skeleton
- *        procedurally, as Cold Gold sets its sport postures: the hips placed and turned, the spine bent towards the
+ *        procedurally, as the winter sports game sets its sport postures: the hips placed and turned, the spine bent towards the
  *        ball and turned about its own axis, the head kept on the ball, the arms and legs reaching their targets by
  *        two-bone IK (the hands' targets are taken relative to the shoulders, so they fit any proportions, and pushed
  *        clear of the round head and tummy), both mittens round the grip, the club drawn from the lead hand. Around the

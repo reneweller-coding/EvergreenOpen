@@ -189,6 +189,7 @@ struct LaunchS
     float       m_shotAt = -1.0f;       ///< --shot-at S (with --screenshot)
     float       m_shotEvery = 0.0f;     ///< --shot-every S: from --shot-at on a picture every S seconds (name_NNN.png)
     std::string m_screenshot;           ///< --screenshot file.png
+    std::string m_film;                 ///< --film SOUND: the pictures raw to the standard output, the sound into that file (Film.h)
     bool        m_mute = false;         ///< --mute
     std::string m_audioTest;            ///< --audio-test NAME|all: render sounds, ambiences, music to WAV files (see AudioTest.h)
     std::string m_out;                  ///< --out DIR: where --audio-test and --script write
@@ -226,7 +227,7 @@ struct LaunchS
     int         m_demoSpeed = 1;        ///< --demo-speed N: N fixed 1/60 s steps per drawn frame (test runs; no vsync)
     bool        m_soak = false;         ///< --soak: with --demo, end with exit code 0 once the round or event is over; a stuck screen fails
 
-    bool background() const { return !m_screenshot.empty() || m_quitAfter > 0.0f || m_soak || !m_script.empty(); }
+    bool background() const { return !m_screenshot.empty() || !m_film.empty() || m_quitAfter > 0.0f || m_soak || !m_script.empty(); }
 };
 
 /**

@@ -12,7 +12,7 @@ STARTING
   The program is not signed, so Windows may ask at the first start.
 
   It needs Windows 10 or 11 (64 bit) or a 64-bit Linux, and a graphics card or chip with OpenGL 3.3.
-  The language: Optionen > Anzeige & Sprache > Sprache.
+  The language is your system's, English or German. To change it: Options > Display & language > Language.
 
 
 HOW TO PLAY A SHOT
@@ -70,4 +70,8 @@ IF IT CRASHES
 WHO AND WHAT
 
   A game by Rene Weller. Music, voices, some sounds and the ground's textures were made with AI models on the author's own
-  computer. The free works used and their licences: Options > About the game, and assets/licenses/licenses.txt.
+  computer; the code was written together with Claude. The free works used and their licences: Options > About the game, and
+  assets/licenses/licenses.txt.
+
+  Evergreen Open is free software under the GNU Affero General Public License 3.0 (LICENSE.txt). The source, and the place to
+  tell what is wrong or missing: https://github.com/reneweller-coding/EvergreenOpen
